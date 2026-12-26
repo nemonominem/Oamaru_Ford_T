@@ -35,8 +35,8 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: History index and source log are current
-        run: python3 tools/build_history_sources.py --check
+      - name: New ledger rows fit, history and its references hold together
+        run: python3 tools/ledger.py && python3 tools/build_history_sources.py --check
 
       - name: Type check (npm run lint)
         run: npm run lint

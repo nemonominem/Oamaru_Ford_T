@@ -12,6 +12,8 @@ import { carPenetration, carShape, type BoxShape, type CarPose } from './carFoot
 
 /** Lying body: from the feet along the head direction. Pipes and drones lie within the same band. */
 export const PIPER_LYING = { length: 1.8, radius: 0.34 } as const;
+/** Where he plays when the game opens. */
+export const PIPER_START = { x: -10, z: 4.2 } as const;
 /** Standing body radius used for the recovery jump. */
 export const PIPER_STANDING_RADIUS = 0.36;
 /** Gap kept from the car body at the moment of landing. */

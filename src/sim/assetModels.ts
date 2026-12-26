@@ -26,6 +26,7 @@ export type ModelId =
   | 'wagon-nzr-l-wool-1914'
   | 'wagon-nzr-l-grain-1914'
   | 'wagon-nzr-l-coal-1914'
+  | 'street-piper-1914'
   | 'street-worker-1914'
   | 'street-townswoman-1914'
   | 'street-gentleman-1914'
@@ -61,6 +62,8 @@ const MODEL_FILES: Record<ModelId, string> = {
   'wagon-nzr-l-wool-1914': 'models/wagon-nzr-l-wool-1914.glb',
   'wagon-nzr-l-grain-1914': 'models/wagon-nzr-l-grain-1914.glb',
   'wagon-nzr-l-coal-1914': 'models/wagon-nzr-l-coal-1914.glb',
+  // Angus MacLeod with his pipes: piperFigure.ts.
+  'street-piper-1914': 'models/street-piper-1914.glb',
   // Three of the people in the street (C-141, P-30): src/sim/people/generatedBody.ts says who wears them; built by tools/assets/streetBodies/.
   'street-worker-1914': 'models/street-worker-1914.glb',
   'street-townswoman-1914': 'models/street-townswoman-1914.glb',

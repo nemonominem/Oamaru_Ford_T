@@ -122,7 +122,7 @@ same route, one per pass.
 
 Budgets are per spec (`budget.maxTriangles`, `budget.maxBytes`) and enforced by `build.py` and by
 `tests/assets.test.mjs`. What all of them may weigh together is held
-by moment, not by folder (C-195, `tests/loading.test.mjs`): the start 1.9 MB with the page, the lesson 2.6 MB, one game 10 MB.
+by moment, not by folder (C-197, `tests/loading.test.mjs`): the start 1.9 MB with the page, the lesson 2.6 MB, one game 10 MB.
 
 ### 5.1 Frame-rate targets (C-096, agreed with Gilles 14 Dec)
 
@@ -146,7 +146,7 @@ by moment, not by folder (C-195, `tests/loading.test.mjs`): the start 1.9 MB wit
 
 ## 6. Feasibility results (14 Dec, headless Chromium, SwiftShader software GL)
 
-- **Skinned person:** `driver-farmer-1914` (removed 26 Dec, C-195) 4,452 triangles, 208 KB, 24 bones, clips idle 3.0 s, walk 1.08 s,
+- **Skinned person:** `driver-farmer-1914` (removed 26 Dec, C-197) 4,452 triangles, 208 KB, 24 bones, clips idle 3.0 s, walk 1.08 s,
   sit. Loads with GLTFLoader, clones with SkeletonUtils, plays in AnimationMixer.
 - **Runtime IK:** two-bone arms and legs in `driverRig.ts`; grip bones on the rim within 5 mm from full left to
   full right lock (CI test); the lower hand slides past 75 degrees, as a driver's does, so the sleeve never

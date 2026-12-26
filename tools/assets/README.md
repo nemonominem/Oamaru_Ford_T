@@ -30,6 +30,7 @@ tools/assets/build.py             reads every spec, runs tools/assets/builders/<
         │
 tools/assets/pack.mjs             packs the export to about half its bytes (C-166). Decoded, every number has the type it had and
                                   is at most 0.1 mm off, so no code that reads a model knows; what is kept of each kind is `KEEP`
+                                  In the clips it leaves out what stays at rest in all of them (`dropStill`): two thirds of what Blender writes
         │
 public/models/<id>.glb            one or more named mesh nodes, one primitive per material, optional vertex
                                   colours, no textures; skinned assets add one armature and glTF clips
@@ -39,7 +40,7 @@ src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static pro
                                   the primitive fallback out of sight unless the GLB cannot load; bringForward()
                                   fetches the people in the car first (U-086);
                                   loadModel() for skinned figures (scene + clips)
-src/sim/arrivals.ts               where each model is first seen: a new one needs a row (C-195)
+src/sim/arrivals.ts               where each model is first seen: a new one needs a row (C-197)
 src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,
                                   origin on the ground, listed in MODEL_FILES
@@ -113,6 +114,14 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - A stout man's sleeve joins his coat low down, near the elbow: `driver.sleeveFrom` (metres from the shoulder) says from where on it hangs
   free, and above it the share of the arm fades evenly along the inner side. A short coat worn closed: `seatedFit.hem`, the height of its hem.
   `glassHand` places the hand of the clip `sitSpyglass`; that hand stays closed in every clip (Captain Pike, C-173).
+- `--fists K:S:A` instead of `--hands` for hands the generator made closed: no finger joints, only where the wrist is and which way the fist points
+  (`hands.json`). In the spec, `piper.armLength` and `piper.sleeveFrom` mean what they do for a driver.
+- A chart of the picture that folds over itself paints two places with one colour (red patches in a green check). `merge_slivers()` looks for such charts and
+  takes them apart.
+- A kilt (C-182, `organic.piper`, `builders/piper.py`): the generator closes it underneath with a disc grown on to the legs. `kilt.py` takes that away, lines the
+  cloth, carries the legs on inside and hangs the kilt on six bones that the thighs push out. `plaid.py` lays a separate cloth on the figure in his playing pose
+  from one table; `added_cloth.py` puts a strip of tartan and plain patches on top of the figure's own picture, so everything stays one mesh with one picture. In the
+  figure check `PLEATS` says how far a kilt's pleats may open.
 - `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and

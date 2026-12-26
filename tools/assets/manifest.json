@@ -32,8 +32,8 @@
       "spec": "tools/assets/specs/passenger-lady-1914.json",
       "output": "public/models/passenger-lady-1914.glb",
       "triangles": 10586,
-      "bytes": 455992,
-      "sha256": "235ba4ea5b4f9a226a254077a41629c29ef606771bcc49ae70f51383d09d662e",
+      "bytes": 421660,
+      "sha256": "da930351ba4e53ebd435081fdf90ae90cdecf68ca6af6b3606c56c29f201d8c1",
       "boundsMin": [
         -0.2495,
         0.0,
@@ -179,8 +179,8 @@
       "spec": "tools/assets/specs/horse-draught-1914.json",
       "output": "public/models/horse-draught-1914.glb",
       "triangles": 9108,
-      "bytes": 168908,
-      "sha256": "63dc0a28d65fc93085cc33fce5d8264f7449134c4b3ce76ee427b25eea0156bc",
+      "bytes": 138752,
+      "sha256": "957930fc17af80de7137cb0ba0f5e6497d90cc2c2504484e8fd8eb665b599fa5",
       "boundsMin": [
         -0.3457,
         0.0,
@@ -294,8 +294,8 @@
       "spec": "tools/assets/specs/passenger-schoolboy-1914.json",
       "output": "public/models/passenger-schoolboy-1914.glb",
       "triangles": 8400,
-      "bytes": 413552,
-      "sha256": "1da6ac2d0c5cd9686362331fd545da2bb45dd49a67614ca873a25fc634fcb17f",
+      "bytes": 378396,
+      "sha256": "4b565855b862fe94fe83dd5cb666381c52dbac014c5d0f780a9357ab08721aa4",
       "boundsMin": [
         -0.2168,
         -0.0,
@@ -553,8 +553,8 @@
       "spec": "tools/assets/specs/passenger-sheep-1914.json",
       "output": "public/models/passenger-sheep-1914.glb",
       "triangles": 8000,
-      "bytes": 164204,
-      "sha256": "dbbd5581f85598f2085ef0006ddc2dadf7e524b768e2524a76df6500760ab6a7",
+      "bytes": 134700,
+      "sha256": "c6398b1644de0418dc26fdce9f3adfdfcc5998320000ea70d4626c506cf4c064",
       "boundsMin": [
         -0.1941,
         0.0,
@@ -733,8 +733,8 @@
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
       "triangles": 11066,
-      "bytes": 694952,
-      "sha256": "2edf917f73e8e15f4892831bd1c23acaed6d72eab8a9f304eaffca31e8fdfe8a",
+      "bytes": 590268,
+      "sha256": "b6eba034e7dea8e65ed6226ce13c7672e88b49f5e98448dec935998f49c26541",
       "boundsMin": [
         -0.2744,
         -0.0,
@@ -957,8 +957,8 @@
       "spec": "tools/assets/specs/passenger-amanda-1914.json",
       "output": "public/models/passenger-amanda-1914.glb",
       "triangles": 11652,
-      "bytes": 958416,
-      "sha256": "8888552463c41d73c44aee050259bbed17dbefd6ad38f8bbe52da9cbc43783d1",
+      "bytes": 852880,
+      "sha256": "313127c783b2702b3c5f75cc72b991b001dbd37c3aadd71bab572b7ef658aaea",
       "boundsMin": [
         -0.2977,
         -0.0,
@@ -1185,8 +1185,8 @@
       "spec": "tools/assets/specs/dog-bibi.json",
       "output": "public/models/dog-bibi.glb",
       "triangles": 10104,
-      "bytes": 194608,
-      "sha256": "1279e47519e7d5cbc14ed75bd89c53bfd9bfbc499449020e38933494598c3e30",
+      "bytes": 157264,
+      "sha256": "3487fe2086e5305868b7488849d63c3a2dfbb42c4555e641d369c86aba0a2f15",
       "boundsMin": [
         -0.1237,
         0.0,
@@ -1285,8 +1285,8 @@
       "spec": "tools/assets/specs/dog-teddy.json",
       "output": "public/models/dog-teddy.glb",
       "triangles": 10180,
-      "bytes": 197260,
-      "sha256": "a8af93592d3d4a46c5e49909c0cf9be929099fc5e2a819a2b27a79dc98d20d64",
+      "bytes": 160876,
+      "sha256": "e208d00a68da875c0dee7f0adc9b8015c167f980689acf4c585b6e4912fbf724",
       "boundsMin": [
         -0.1185,
         0.0,
@@ -1385,8 +1385,8 @@
       "spec": "tools/assets/specs/dog-lili.json",
       "output": "public/models/dog-lili.glb",
       "triangles": 8602,
-      "bytes": 189724,
-      "sha256": "dbf6bc7bd3834d812872bb4c7a66cb8d46cd033482cdf7cd3802a5e66ec54319",
+      "bytes": 153116,
+      "sha256": "f00cb89276cc42c35462ef69da7d4de7b6f49811a6b82548d0e77e7b95d11942",
       "boundsMin": [
         -0.1073,
         0.0,
@@ -1485,8 +1485,8 @@
       "spec": "tools/assets/specs/dog-satchi.json",
       "output": "public/models/dog-satchi.glb",
       "triangles": 10174,
-      "bytes": 204840,
-      "sha256": "d86f53fff307659042f9b69388a5d27303da880fd696ad887cdaf5b795b3d150",
+      "bytes": 167500,
+      "sha256": "ac8388cb632d70c69973bdbcbfb3a6855aea8b6ef007cdbd1ee899a973adc9dd",
       "boundsMin": [
         -0.0963,
         0.0,
@@ -1585,8 +1585,8 @@
       "spec": "tools/assets/specs/dog-chloe.json",
       "output": "public/models/dog-chloe.glb",
       "triangles": 9078,
-      "bytes": 196736,
-      "sha256": "f4b78f5a433954ea25f556a32cf189b9288b1fa8c7d580cfdb0a15962c4edc23",
+      "bytes": 158420,
+      "sha256": "bb791be5e83b2e779f924b5a872a32beeec6c915f34bd6f7522b3d9ccd20e561",
       "boundsMin": [
         -0.0911,
         0.0,
@@ -1685,8 +1685,8 @@
       "spec": "tools/assets/specs/passenger-captain-1914.json",
       "output": "public/models/passenger-captain-1914.glb",
       "triangles": 10486,
-      "bytes": 577316,
-      "sha256": "d55dce71911607316c9f58ef02eaf231bc43f084f0d0e7f1d927c63c5fee9ad5",
+      "bytes": 455788,
+      "sha256": "a98959fa16da1d7932acce842f329d6a73357caeef84cb45d32af0137718c1a1",
       "boundsMin": [
         -0.3621,
         -0.0,
@@ -1833,8 +1833,8 @@
       "spec": "tools/assets/specs/driver-archie-1914.json",
       "output": "public/models/driver-archie-1914.glb",
       "triangles": 10972,
-      "bytes": 667424,
-      "sha256": "4fb78f1a0e1f83b458555af744ac323d8b4a5d91abd68cc920dcd266b2ddc0e1",
+      "bytes": 543408,
+      "sha256": "1e2d0eebcbc01075d62120d137d6d6091613e35214d701dc930a1ecc36aea5ca",
       "boundsMin": [
         -0.2758,
         -0.0,
@@ -2114,8 +2114,8 @@
       "spec": "tools/assets/specs/driver-upperlip-1914.json",
       "output": "public/models/driver-upperlip-1914.glb",
       "triangles": 10748,
-      "bytes": 626788,
-      "sha256": "a274d986aac65e0d946767af8bac352987ec2db1ed8d0204a513ac60f179e8b2",
+      "bytes": 505136,
+      "sha256": "b8e99085d36ae7c2a3eac6e87aa02b8282c277a04d03f69ec912023277fb5783",
       "boundsMin": [
         -0.2385,
         0.0,
@@ -2357,8 +2357,8 @@
       "spec": "tools/assets/specs/driver-arthur-1914.json",
       "output": "public/models/driver-arthur-1914.glb",
       "triangles": 9352,
-      "bytes": 616096,
-      "sha256": "1b807a2fb6f169b6d14067c926421015b8e282a5037aa09eaa5f53358e0c523d",
+      "bytes": 482012,
+      "sha256": "21dd2fcf9043bdfd481395af070e9d1a8021199ade0063d73e8d74e10be55a38",
       "boundsMin": [
         -0.2552,
         0.0,
@@ -2571,8 +2571,8 @@
       "spec": "tools/assets/specs/cat-tabby.json",
       "output": "public/models/cat-tabby.glb",
       "triangles": 6723,
-      "bytes": 327228,
-      "sha256": "93efc6e22cdcaffdfa604879f079821c3526e2fcd3c58e8eaf76550f61da92a8",
+      "bytes": 290924,
+      "sha256": "9b9f86ffa0b94889320b27a78a3a9036b6b8411855ab9b5aa289a6a5209d451f",
       "boundsMin": [
         -0.0621,
         0.0,
@@ -2719,8 +2719,8 @@
       "spec": "tools/assets/specs/dog-farm.json",
       "output": "public/models/dog-farm.glb",
       "triangles": 7000,
-      "bytes": 289832,
-      "sha256": "23f99f59700fb720822e4ad6a463851949dab71e8a8b77ced8485d8b30c2bb97",
+      "bytes": 252568,
+      "sha256": "2e8044c88e4670ce371f1ef500a7c8554840fe64a7a8b89027487268eb7491c9",
       "boundsMin": [
         -0.112,
         0.0,
@@ -2819,8 +2819,8 @@
       "spec": "tools/assets/specs/goose-grey.json",
       "output": "public/models/goose-grey.glb",
       "triangles": 4418,
-      "bytes": 250216,
-      "sha256": "73dfc91bca978c5b4a6e7a7fab21463631803f7c98205cb326d42855505d84e1",
+      "bytes": 230340,
+      "sha256": "0aac3e3ed0be7e8743581d94b40163cdfb46a29f48b1246e14314d84c4849e7c",
       "boundsMin": [
         -0.1559,
         0.0,
@@ -3015,8 +3015,8 @@
       "spec": "tools/assets/specs/kiwi-brown.json",
       "output": "public/models/kiwi-brown.glb",
       "triangles": 3634,
-      "bytes": 117848,
-      "sha256": "69c1ef95dd22968f2b68aee9e65f6f29511e1e5e68d3e8b36ab946908ceb6334",
+      "bytes": 102616,
+      "sha256": "2b28134cce5e42131ff21307cb81222f0e2514e711a2caaa36ee80a414c27e60",
       "boundsMin": [
         -0.1473,
         0.0,
@@ -3183,6 +3183,246 @@
             "insideCm2": 0,
             "crumpledCm2": 3,
             "pulledMm": 12
+          }
+        }
+      }
+    },
+    "street-piper-1914": {
+      "id": "street-piper-1914",
+      "spec": "tools/assets/specs/street-piper-1914.json",
+      "output": "public/models/street-piper-1914.glb",
+      "triangles": 7998,
+      "bytes": 545064,
+      "sha256": "b27e3646d1127839e88b0e2fbe6783e3a1b5d76ca8cc5054dc6ffe73933126a0",
+      "boundsMin": [
+        -0.281,
+        -0.0,
+        -0.3079
+      ],
+      "boundsMax": [
+        0.5578,
+        2.0606,
+        0.3673
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 7998
+      },
+      "blender": "5.3.1",
+      "bones": 33,
+      "animations": [
+        "down",
+        "idle",
+        "run",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {
+          "standing": {
+            "plaid3": 6232,
+            "chest": 4317,
+            "plaid2": 2970,
+            "plaid1": 2443,
+            "drones": 2389,
+            "pipes": 1893,
+            "kilt0": 1060,
+            "shin_R": 1016,
+            "shin_L": 1013,
+            "kilt1": 885,
+            "spine": 876,
+            "kilt5": 829,
+            "kilt4": 726,
+            "kilt2": 325,
+            "chanter": 286,
+            "kilt3": 282,
+            "blowpipe": 202,
+            "hips": 19
+          }
+        },
+        "lost": {
+          "shin_R": 310,
+          "shin_L": 245,
+          "kilt0": 111,
+          "kilt2": 78,
+          "kilt5": 63,
+          "kilt4": 57,
+          "kilt3": 39,
+          "kilt1": 25
+        },
+        "poses": {
+          "idle 1/4": {
+            "ok": true,
+            "insideCm2": 5,
+            "crumpledCm2": 24,
+            "pulledMm": 86,
+            "pleatsMm": 0,
+            "buriedMm": 0,
+            "forearmShare": 0.85,
+            "wristAt": 0.468,
+            "armsDiffer": 0
+          },
+          "idle 2/4": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 23,
+            "pulledMm": 85,
+            "pleatsMm": 1,
+            "buriedMm": 0
+          },
+          "idle 3/4": {
+            "ok": true,
+            "insideCm2": 5,
+            "crumpledCm2": 24,
+            "pulledMm": 85,
+            "pleatsMm": 0,
+            "buriedMm": 0
+          },
+          "idle 4/4": {
+            "ok": true,
+            "insideCm2": 5,
+            "crumpledCm2": 24,
+            "pulledMm": 84,
+            "pleatsMm": 2,
+            "buriedMm": 0
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 28,
+            "pulledMm": 85,
+            "pleatsMm": 56,
+            "buriedMm": 0
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 10,
+            "crumpledCm2": 28,
+            "pulledMm": 85,
+            "pleatsMm": 62,
+            "buriedMm": 0
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 6,
+            "crumpledCm2": 24,
+            "pulledMm": 86,
+            "pleatsMm": 28,
+            "buriedMm": 0
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 102,
+            "pulledMm": 86,
+            "pleatsMm": 56,
+            "buriedMm": 0
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 78,
+            "pulledMm": 86,
+            "pleatsMm": 54,
+            "buriedMm": 0
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 146,
+            "pulledMm": 85,
+            "pleatsMm": 67,
+            "buriedMm": 0
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 24,
+            "pulledMm": 85,
+            "pleatsMm": 28,
+            "buriedMm": 0
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 9,
+            "crumpledCm2": 38,
+            "pulledMm": 84,
+            "pleatsMm": 55,
+            "buriedMm": 0
+          },
+          "run 1/8": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 43,
+            "pulledMm": 93,
+            "pleatsMm": 114,
+            "buriedMm": 4
+          },
+          "run 2/8": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 41,
+            "pulledMm": 94,
+            "pleatsMm": 92,
+            "buriedMm": 0
+          },
+          "run 3/8": {
+            "ok": true,
+            "insideCm2": 9,
+            "crumpledCm2": 22,
+            "pulledMm": 93,
+            "pleatsMm": 71,
+            "buriedMm": 0
+          },
+          "run 4/8": {
+            "ok": true,
+            "insideCm2": 9,
+            "crumpledCm2": 92,
+            "pulledMm": 92,
+            "pleatsMm": 85,
+            "buriedMm": 0
+          },
+          "run 5/8": {
+            "ok": true,
+            "insideCm2": 10,
+            "crumpledCm2": 123,
+            "pulledMm": 92,
+            "pleatsMm": 112,
+            "buriedMm": 0
+          },
+          "run 6/8": {
+            "ok": true,
+            "insideCm2": 10,
+            "crumpledCm2": 125,
+            "pulledMm": 93,
+            "pleatsMm": 92,
+            "buriedMm": 0
+          },
+          "run 7/8": {
+            "ok": true,
+            "insideCm2": 9,
+            "crumpledCm2": 39,
+            "pulledMm": 93,
+            "pleatsMm": 72,
+            "buriedMm": 0
+          },
+          "run 8/8": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 63,
+            "pulledMm": 92,
+            "pleatsMm": 87,
+            "buriedMm": 0
+          },
+          "down": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 23,
+            "pulledMm": 86,
+            "pleatsMm": 50,
+            "buriedMm": 0
           }
         }
       }

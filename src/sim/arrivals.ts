@@ -1,5 +1,5 @@
 /**
- * When each model comes over the link (C-195): one row for every file in public/models. Plain numbers, no three.js.
+ * When each model comes over the link (C-197): one row for every file in public/models. Plain numbers, no three.js.
  *
  *   START (driver) -> Arthur (the lesson) -> the tree pictures -> who rides beside the driver -> everybody else, nearest to the car first
  *
@@ -10,6 +10,7 @@ import type { ModelId } from './assetModels';
 import { harbourRailAt, shunterArcLength } from './harbourRail';
 import { PASSENGERS, type PassengerId } from './passengers';
 import { COMPANY, firstFigures, type CompanyId, type DriverId } from './roster';
+import { PIPER_START } from './piperLanding';
 import { CAT_SPOTS } from './streetCats';
 import { DOG_SPOTS } from './streetDogs';
 import { GOOSE_SPOTS } from './streetGeese';
@@ -42,6 +43,7 @@ export const FIRST_SEEN: Record<ModelId, readonly Place[] | 'night'> = {
   'passenger-schoolboy-1914': pickup('schoolboy'),
   'passenger-captain-1914': pickup('captain'),
   'passenger-sheep-1914': pickup('sheep'),
+  'street-piper-1914': [PIPER_START],
   'cat-tabby': spots(CAT_SPOTS, 'cat-tabby'),
   'dog-farm': spots(DOG_SPOTS, 'dog-farm'),
   'dog-bibi': spots(DOG_SPOTS, 'dog-bibi'),

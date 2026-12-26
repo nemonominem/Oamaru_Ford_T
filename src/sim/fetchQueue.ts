@@ -1,5 +1,5 @@
 /**
- * In which order files come over the link (C-195, U-086). Plain code: it runs in a worker of its own (fileFetcher.worker.ts), because the page
+ * In which order files come over the link (C-197, U-086). Plain code: it runs in a worker of its own (fileFetcher.worker.ts), because the page
  * is busy for seconds while the town is built and would ask for the next file only after that.
  *
  * A phone's link brings one file in the time it takes to bring one file; asked for together, both come late. So those in `alone` travel one

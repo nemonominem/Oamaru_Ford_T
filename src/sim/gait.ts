@@ -9,8 +9,8 @@
  */
 export interface Gait {
   walk: { strideM: number; duty: number };
-  /** Birds bring a run of their own (tools/assets/builders/organic_bird.py); `maxHz` is as many strides a second as it can manage. */
-  run?: { strideM: number; duty: number; maxHz: number };
+  /** Birds and the piper bring a run of their own (tools/assets/builders/organic_bird.py, piper.py); `maxHz` is as many strides a second as it can manage. */
+  run?: { strideM: number; duty: number; maxHz?: number };
 }
 
 /** The gait the builder stored on the model (first node carrying `userData.gait`), or null. */

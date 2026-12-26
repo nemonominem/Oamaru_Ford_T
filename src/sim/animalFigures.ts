@@ -127,7 +127,7 @@ export function underTheNose(skin: THREE.SkinnedMesh): THREE.Vector3 {
 function ownRun(model: LoadedModel): Fast | null {
   const clip = model.animations.find((a) => a.name === 'run');
   const run = readGait(model.scene)?.run;
-  return clip && run ? { name: 'run', clip, strideM: run.strideM, maxHz: run.maxHz } : null;
+  return clip && run ? { name: 'run', clip, strideM: run.strideM, maxHz: run.maxHz ?? Infinity } : null;
 }
 
 function gallopFor(model: LoadedModel, id: GallopId): Fast {

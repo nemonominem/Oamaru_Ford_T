@@ -1,4 +1,4 @@
-// C-195: what a player waits for, held at three moments instead of one limit for the folder. The order of the files is src/sim/arrivals.ts.
+// C-197: what a player waits for, held at three moments instead of one limit for the folder. The order of the files is src/sim/arrivals.ts.
 import './setup-node.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

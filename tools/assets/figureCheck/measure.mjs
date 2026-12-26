@@ -37,10 +37,11 @@ function edgesOf(skin) {
   return edges;
 }
 
-/** Skin pulled between two bones that move apart: the edge that grew most, in metres. */
-export function pulledSkin(skin) {
+/** Skin pulled between two bones that move apart: the edge that grew most, in metres. `cloth(bone)` picks the edges to look at. */
+export function pulledSkin(skin, cloth = () => true) {
   let worst = { m: 0, at: null };
   for (const { a, b } of edgesOf(skin).values()) {
+    if (!cloth(skin.bone(a)) || !cloth(skin.bone(b))) continue;
     const grew = len(sub(skin.posed, a, b)) - skin.scale * len(sub(skin.rest, a, b));
     if (grew > worst.m) worst = { m: grew, at: skin.bone(a) };
   }
@@ -249,6 +250,9 @@ export function jointAngles(joints, table) {
   return out;
 }
 
+/** Bones of what a person carries: drones that stand over his head do not make him taller. */
+const CARRIED = /^(pipes|drones|blowpipe|chanter)/;
+
 /**
  * A person's arms against each other and against their height (highest and lowest place of the resting figure, hat and all): `forearm`, its length as a share of the
  * upper arm's, the longer of the two sides; `wristAt`, how high the wrist of an arm hanging straight down is, as a share of the height, the lower side; `sides`, how
@@ -256,7 +260,11 @@ export function jointAngles(joints, table) {
  */
 export function armBuild(skin) {
   let lo = Infinity, hi = -Infinity;
-  for (const i of skin.index) { lo = Math.min(lo, skin.rest[3 * i + 1]); hi = Math.max(hi, skin.rest[3 * i + 1]); }
+  for (const i of skin.index) {
+    if (CARRIED.test(skin.bone(i))) continue;
+    lo = Math.min(lo, skin.rest[3 * i + 1]);
+    hi = Math.max(hi, skin.rest[3 * i + 1]);
+  }
   const [left, right] = ['L', 'R'].map((side) => {
     const [s, e, w] = ['upperarm', 'forearm', 'hand'].map((b) => skin.restJoints[`${b}_${side}`]);
     const upper = len(minus(e, s)), fore = len(minus(w, e));

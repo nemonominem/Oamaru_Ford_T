@@ -15,11 +15,44 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
-| A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
 | A-054 | H-112 | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. They may be shown as part of the 1914 land; never name a pond or give its place as documented |
 | A-055 | H-113 | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up |
 | A-057 | H-117, H-119, H-121 | Normanby, Cross and Macandrew Wharves as plain concrete blocks by the breakwater; the lighthouse, a weatherboard house with a lamp window flashing white every 14 seconds at night; the dredge Progress and small boats at moorings (MOOD.md G-14) |
 | A-058 | H-120, H-122 | The night watchman or a wharf hand tells of the boat that landed two silent men from the Terra Nova; old people recall the surf boats and the storm of 1868 |
+
+## Reference pictures and standards
+
+Source and rights of each are in HISTORY.md under the same heading.
+
+| ID | What it shows | Findings | Where |
+|---|---|---|---|
+| REF-001 | Oamaru harbour in July 1914 beside the game's harbour of 26 Dec 2026, same scale, differences numbered | H-114, H-115, H-116, H-117, H-118, H-119 | `docs/history/harbour/plan-1914-and-game.png` |
+| REF-002 | Two Burton Brothers photographs of the harbour (about 1899; 1884 to 1907) beside the same places in the game of 26 Dec 2026 | H-073, H-117, H-118 | `docs/history/harbour/photographs-and-game.jpg` |
+| REF-003 | Sumpter Wharf about 1899: wagons on its curved approach, rails in the gravel foreshore, rough stone edge | H-073, H-118 | `docs/history/harbour/sumpter-wharf-c1899-waitaki-102695.jpg` |
+| REF-004 | The harbour from the beach, 1884 to 1907: shingle without a wall, the mole, the breakwater | H-073, H-116, H-118 | `docs/history/harbour/harbour-from-beach-1884-1907-waitaki-102941.jpg` |
+| REF-005 | One track on sleepers along the mole to the town, boulders on both sides, after 1907 | H-073, H-116 | `docs/history/harbour/holmes-wharf-track-after-1907-waitaki-102382.jpg` |
+| REF-006 | The harbour from the clock tower, 1910s: rails through Humber Street, the elevator, wharves and breakwater | H-018, H-114 | `docs/history/harbour/harbour-from-clock-tower-c1910s-waitaki-100133.jpg` |
+| REF-007 | The harbour over gardens with cabbage trees, 1910s: Holmes Wharf with a steamer, the dredge, small boats at moorings | H-116, H-121 | `docs/history/harbour/harbour-cabbage-trees-c1910s-waitaki-100301.jpg` |
+| REF-008 | The engineer's plan of the harbour, 28 July 1914: the best single source for its layout | H-114, H-115, H-118 | project files: `harbour-1914/screen-copies/120208.jpg` |
+| REF-009 | Plan of the harbour, 1886, with the lighthouse and the signal station | H-114, H-119 | project files: `harbour-1914/screen-copies/120001.jpg` |
+| REF-010 | Plan with soundings, January 1902 | H-114 | project files: `harbour-1914/screen-copies/120222.jpg` |
+| REF-011 | Captain Neale, retiring harbourmaster of Onehunga: full white beard, plain dark cap | H-099 | `docs/history/harbourmasters/captain-neale-1909.jpg` |
+| REF-012 | Captain R. H. Gibbons, Onehunga: light band and round badge on the cap | H-099 | `docs/history/harbourmasters/captain-gibbons-1909.jpg` |
+| REF-013 | Captain Naylor, Hokitika: wreathed badge, stiff collar, metal buttons | H-099 | `docs/history/harbourmasters/captain-naylor-1910.jpg` |
+| REF-014 | Captain Henry Johnson, harbourmaster of Wellington, about to retire | H-099 | `docs/history/harbourmasters/captain-johnson-1914.jpg` |
+| REF-015 | Oamaru's pipe band at the Auckland Exhibition contest, January 1914: the whole picture and three enlargements (drum major, pipers, legs) | H-100, H-101 | `docs/history/pipe-band/oamaru-pipe-band-1914-whole.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-pipers-1.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-pipers-2.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-legs.jpg` |
+| REF-016 | Mr Searle's bus with a motor cycle beside it, about 1914 | H-092 | `docs/history/motor-bus/searle-bus-c1914-waitaki-105714.jpg` |
+| REF-017 | Sizes of Searle's bus read off that photograph, and how sure each one is | H-092 | `docs/history/motor-bus/searle-bus-sizes.md` |
+| REF-018 | Searle's closed Commer bus in front of his office, about 1916 | H-093, H-094 | project files: `everybody-vehicle/searle-commer-bus-c1916-waitaki-100544.jpg` |
+| REF-019 | The Falconer family's brass-radiator Ford, North Otago, about 1918, wheel on the right | H-024 | project files: `model-t-1914/waitaki-falconer-model-t-c1918.png` |
+| REF-020 | A restored brass-era Ford Touring, United States: the look asked for by the owner. Where a source settles a detail, the source wins | H-024, H-083 | project files: `model-t-1914/gilles-reference-brass-touring.png` |
+| REF-021 | The 1914 Ford Touring in New Zealand: sources, findings and the list of differences from the game's car | H-024, H-072, H-083 | qa: `research/model-t-1914-2026-12-18/findings.md` |
+| REF-022 | Whitestone colour and grime: eight modern photographs of the Harbour and Tyne Street precinct (MOOD.md 2.0) | H-070 | project files: `visual-overhaul/whitestone-reference/` |
+| REF-023 | How a piper holds the pipes: a North Otago band of today. For the hold only, not for the dress | H-100 | project files: `pike-angus/refs/north-otago-band-today.png` |
+| REF-024 | A tank engine of the railways and its men, F 223, about 1908 | H-080 | qa: `research/locomotive-wagons-2026-12-19/ref-nzr-f223-godber-c1908.jpg` |
+| REF-025 | Catalogue of photographs and films of Oamaru (VR- numbers), with what was seen in each and the visual rules drawn from them | H-039, H-040, H-041 | qa: `VISUAL_REF.md` |
+| REF-026 | Harbour and harbour railway: six photographs with links and what each shows | H-018, H-073 | qa: `research/east-quay-harbour-refs-2026-12-19.md` |
+| REF-027 | Twelve research notes of 24 Dec 2026: race-day weather, troop train, time and lamps, shop hours, track plan, town edge, milk cart, pictures, houses, baths, street goods, review | H-014, H-037, H-043, H-084, H-085, H-086 | qa: `extra/2026-12-24/research/index.md` |
 
 ## 1. Town plan and streets
 
@@ -142,8 +175,8 @@ Ideas that rest on a finding and are not built.
 | Street life | H-030 | Traffic mix in 1914 South Island towns | verified (Christchurch, Invercargill) | A-008 Adopt |
 | Street life | H-032 | Night-soil carts and sly grog in 1914 no-licence towns | verified (Invercargill) | A-009 Adopt |
 | Street life | H-036 | Dust, manure and street cleaning | verified | A-011 Adopt |
-| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Available |
-| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Available |
+| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Adopt |
+| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Adopt |
 | Streetscape | H-068 | Plane trees in Thames Street by 1914 | verified; the month of planting verified (June 1914) | A-038 Adapt |
 | Streetscape | H-086 | What goods stood on footpaths and fell in the road in a New Zealand country town in 1914 | verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru | - |
 | Streetscape | H-088 | Trees planted on Cape Wanbrow on Arbor Days, 1892 to 1896 | verified for the planting; unverified for the plots' places and for what stood in 1914 | A-038 Adapt |

@@ -49,9 +49,9 @@ export interface PivotRig {
 /**
  * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only; sitCheer, sitPoint, sitSpyglass, wave: figures whose spec asks for them) and
  * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' and 'chew' are made in code (quadrupedGallop.ts,
- * quadrupedChew.ts); 'run', 'flap' and 'probe' are a bird's (organic_bird.py).
+ * quadrupedChew.ts); 'run', 'flap' and 'probe' are a bird's (organic_bird.py), 'run' and 'down' the piper's (piper.py).
  */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'waitFolded' | 'waitSway' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'chew' | 'run' | 'flap' | 'probe';
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'waitFolded' | 'waitSway' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'chew' | 'run' | 'flap' | 'probe' | 'down';
 
 /** Which primitive pivots drive bones on top of the clip. */
 export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';
@@ -69,9 +69,10 @@ export interface SkinnedFigure {
   gait: Gait | null;
   /**
    * Walk `distanceM` (metres along the ground since the last call): plays 'walk' and advances it by distance, so
-   * planted feet stay put at any speed. Use instead of play('walk'); no-op without a stored gait.
+   * planted feet stay put at any speed. Use instead of play('walk'); no-op without a stored gait. `run`: the same with the clip 'run'.
    */
   walk: (distanceM: number) => void;
+  run: (distanceM: number) => void;
 }
 
 /**
@@ -224,19 +225,20 @@ export function attachSkinnedFigure(
     const next = actions.get(name);
     if (!next || next === current) return;
     next.reset().play();
-    // A walk is advanced by distance (walk()), not by the mixer's clock.
-    next.timeScale = name === 'walk' ? 0 : 1;
+    // Walk and run are advanced by distance (stride()), not by the mixer's clock.
+    next.timeScale = name === 'walk' || name === 'run' ? 0 : 1;
     if (current) current.crossFadeTo(next, fadeSec, false);
     current = next;
   };
   const gait = readGait(gltf.scene);
-  const walkAction = actions.get('walk');
-  const walk = (distanceM: number) => {
-    if (!gait || !walkAction) return;
-    play('walk');
-    const clipSec = walkAction.getClip().duration;
-    const t = walkAction.time + walkClipAdvance(distanceM, gait.walk.strideM, clipSec, placement.scale);
-    walkAction.time = ((t % clipSec) + clipSec) % clipSec;
+  const stride = (name: 'walk' | 'run') => (distanceM: number) => {
+    const action = actions.get(name);
+    const strideM = gait?.[name]?.strideM;
+    if (!action || !strideM) return;
+    play(name);
+    const clipSec = action.getClip().duration;
+    const t = action.time + walkClipAdvance(distanceM, strideM, clipSec, placement.scale);
+    action.time = ((t % clipSec) + clipSec) % clipSec;
   };
 
   const layerSet = new Set<LayeredPivot>(placement.layer ?? ['head', 'armL', 'armR']);
@@ -336,7 +338,7 @@ export function attachSkinnedFigure(
     halvesFollow();
   };
   update(0);
-  return { root, mixer, update, play, place, gait, walk };
+  return { root, mixer, update, play, place, gait, walk: stride('walk'), run: stride('run') };
 }
 
 /**

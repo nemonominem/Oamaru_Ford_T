@@ -497,7 +497,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-015",
@@ -665,7 +668,11 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-006",
+        "REF-026"
+      ]
     },
     {
       "id": "H-019",
@@ -855,7 +862,12 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-019",
+        "REF-020",
+        "REF-021"
+      ]
     },
     {
       "id": "H-025",
@@ -1191,7 +1203,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-038",
@@ -1278,7 +1293,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-025"
+      ]
     },
     {
       "id": "H-040",
@@ -1315,7 +1333,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-025"
+      ]
     },
     {
       "id": "H-041",
@@ -1334,7 +1355,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-025"
+      ]
     },
     {
       "id": "H-042",
@@ -1404,7 +1428,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-044",
@@ -2254,7 +2281,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-022"
+      ]
     },
     {
       "id": "H-071",
@@ -2345,7 +2375,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-021"
+      ]
     },
     {
       "id": "H-073",
@@ -2401,7 +2434,14 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-002",
+        "REF-003",
+        "REF-004",
+        "REF-005",
+        "REF-026"
+      ]
     },
     {
       "id": "H-080",
@@ -2457,7 +2497,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-024"
+      ]
     },
     {
       "id": "H-081",
@@ -2608,7 +2651,11 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-020",
+        "REF-021"
+      ]
     },
     {
       "id": "H-084",
@@ -2681,7 +2728,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-085",
@@ -2714,7 +2764,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-086",
@@ -2826,7 +2879,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-087",
@@ -3055,7 +3111,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-016",
+        "REF-017"
+      ]
     },
     {
       "id": "H-093",
@@ -3103,7 +3163,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-018"
+      ]
     },
     {
       "id": "H-094",
@@ -3160,7 +3223,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-018"
+      ]
     },
     {
       "id": "H-095",
@@ -3437,7 +3503,13 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-011",
+        "REF-012",
+        "REF-013",
+        "REF-014"
+      ]
     },
     {
       "id": "H-100",
@@ -3446,7 +3518,7 @@
       "claim": "What Oamaru's pipe band wore in January 1914",
       "status": "verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose",
       "status_class": "verified",
-      "detail": "The band marching at the Auckland Exhibition contest: dark glengarry-shaped caps with a round badge and a short dark feather, dark doublets, tartan kilts, a long tartan plaid from the left shoulder held by a round brooch, long white sporrans with dark tassels, white spats; the drum major in a tall feather bonnet with a mace. The pipers are clean shaven or moustached. The band came third with 270 points on 17 January 1914, behind Dunedin and Auckland, the only three to compete",
+      "detail": "The band marching at the Auckland Exhibition contest: dark glengarry-shaped caps with a round badge and a short dark feather, dark doublets, tartan kilts, a long tartan plaid from the left shoulder held by a round brooch, on at least one piper with a band of the same cloth across the chest to that brooch, and no leather cross belt to be seen on the pipers, long white sporrans with dark tassels, white spats; the drum major in a tall feather bonnet with a mace. The pipers are clean shaven or moustached. The band came third with 270 points on 17 January 1914, behind Dunedin and Auckland, the only three to compete",
       "sources": [
         {
           "label": "Auckland Libraries Heritage Collections, Auckland Weekly News, 22 Jan 1914, p. 51, photograph W. Beattie, AWNS-19140122-51-03 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045)",
@@ -3467,7 +3539,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-015",
+        "REF-023"
+      ]
     },
     {
       "id": "H-101",
@@ -3506,7 +3582,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-015"
+      ]
     },
     {
       "id": "H-102",
@@ -4035,7 +4114,14 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-006",
+        "REF-008",
+        "REF-009",
+        "REF-010"
+      ]
     },
     {
       "id": "H-115",
@@ -4082,7 +4168,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-008"
+      ]
     },
     {
       "id": "H-116",
@@ -4140,7 +4230,13 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-004",
+        "REF-005",
+        "REF-007"
+      ]
     },
     {
       "id": "H-117",
@@ -4189,7 +4285,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-002"
+      ]
     },
     {
       "id": "H-118",
@@ -4256,7 +4356,14 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-002",
+        "REF-003",
+        "REF-004",
+        "REF-008"
+      ]
     },
     {
       "id": "H-119",
@@ -4331,7 +4438,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-009"
+      ]
     },
     {
       "id": "H-120",
@@ -4393,7 +4504,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-007"
+      ]
     },
     {
       "id": "H-122",
@@ -4425,6 +4539,431 @@
         }
       ],
       "duplicate_id": false
+    }
+  ],
+  "references": [
+    {
+      "id": "REF-001",
+      "kind": "Picture",
+      "what": "Oamaru harbour in July 1914 beside the game's harbour of 26 Dec 2026, same scale, differences numbered",
+      "findings": [
+        "H-114",
+        "H-115",
+        "H-116",
+        "H-117",
+        "H-118",
+        "H-119"
+      ],
+      "where": "`docs/history/harbour/plan-1914-and-game.png`",
+      "files": [
+        "docs/history/harbour/plan-1914-and-game.png"
+      ],
+      "source": "Made for the game: traced from the plan of 28 Jul 1914 (https://collection.culturewaitaki.org.nz/objects/120208), fitted to Overture Maps data (OpenStreetMap contributors, ODbL)",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120208"
+      ]
+    },
+    {
+      "id": "REF-002",
+      "kind": "Picture",
+      "what": "Two Burton Brothers photographs of the harbour (about 1899; 1884 to 1907) beside the same places in the game of 26 Dec 2026",
+      "findings": [
+        "H-073",
+        "H-117",
+        "H-118"
+      ],
+      "where": "`docs/history/harbour/photographs-and-game.jpg`",
+      "files": [
+        "docs/history/harbour/photographs-and-game.jpg"
+      ],
+      "source": "Made for the game from Culture Waitaki 102695 (https://collection.culturewaitaki.org.nz/objects/102695) and 102941 (https://collection.culturewaitaki.org.nz/objects/102941), Collection of the Waitaki Archive, no known copyright restrictions",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102695",
+        "https://collection.culturewaitaki.org.nz/objects/102941"
+      ]
+    },
+    {
+      "id": "REF-003",
+      "kind": "Picture",
+      "what": "Sumpter Wharf about 1899: wagons on its curved approach, rails in the gravel foreshore, rough stone edge",
+      "findings": [
+        "H-073",
+        "H-118"
+      ],
+      "where": "`docs/history/harbour/sumpter-wharf-c1899-waitaki-102695.jpg`",
+      "files": [
+        "docs/history/harbour/sumpter-wharf-c1899-waitaki-102695.jpg"
+      ],
+      "source": "Culture Waitaki 102695, Burton Brothers (https://collection.culturewaitaki.org.nz/objects/102695), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102695"
+      ]
+    },
+    {
+      "id": "REF-004",
+      "kind": "Picture",
+      "what": "The harbour from the beach, 1884 to 1907: shingle without a wall, the mole, the breakwater",
+      "findings": [
+        "H-073",
+        "H-116",
+        "H-118"
+      ],
+      "where": "`docs/history/harbour/harbour-from-beach-1884-1907-waitaki-102941.jpg`",
+      "files": [
+        "docs/history/harbour/harbour-from-beach-1884-1907-waitaki-102941.jpg"
+      ],
+      "source": "Culture Waitaki 102941, Burton Brothers (https://collection.culturewaitaki.org.nz/objects/102941), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102941"
+      ]
+    },
+    {
+      "id": "REF-005",
+      "kind": "Picture",
+      "what": "One track on sleepers along the mole to the town, boulders on both sides, after 1907",
+      "findings": [
+        "H-073",
+        "H-116"
+      ],
+      "where": "`docs/history/harbour/holmes-wharf-track-after-1907-waitaki-102382.jpg`",
+      "files": [
+        "docs/history/harbour/holmes-wharf-track-after-1907-waitaki-102382.jpg"
+      ],
+      "source": "Culture Waitaki 102382 (https://collection.culturewaitaki.org.nz/objects/102382), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102382"
+      ]
+    },
+    {
+      "id": "REF-006",
+      "kind": "Picture",
+      "what": "The harbour from the clock tower, 1910s: rails through Humber Street, the elevator, wharves and breakwater",
+      "findings": [
+        "H-018",
+        "H-114"
+      ],
+      "where": "`docs/history/harbour/harbour-from-clock-tower-c1910s-waitaki-100133.jpg`",
+      "files": [
+        "docs/history/harbour/harbour-from-clock-tower-c1910s-waitaki-100133.jpg"
+      ],
+      "source": "Culture Waitaki 100133, J. M. Brown (https://collection.culturewaitaki.org.nz/objects/100133), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/100133"
+      ]
+    },
+    {
+      "id": "REF-007",
+      "kind": "Picture",
+      "what": "The harbour over gardens with cabbage trees, 1910s: Holmes Wharf with a steamer, the dredge, small boats at moorings",
+      "findings": [
+        "H-116",
+        "H-121"
+      ],
+      "where": "`docs/history/harbour/harbour-cabbage-trees-c1910s-waitaki-100301.jpg`",
+      "files": [
+        "docs/history/harbour/harbour-cabbage-trees-c1910s-waitaki-100301.jpg"
+      ],
+      "source": "Culture Waitaki 100301, J. M. B. (https://collection.culturewaitaki.org.nz/objects/100301), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/100301"
+      ]
+    },
+    {
+      "id": "REF-008",
+      "kind": "Picture",
+      "what": "The engineer's plan of the harbour, 28 July 1914: the best single source for its layout",
+      "findings": [
+        "H-114",
+        "H-115",
+        "H-118"
+      ],
+      "where": "project files: `harbour-1914/screen-copies/120208.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 120208 (https://collection.culturewaitaki.org.nz/objects/120208); DigitalNZ gives its rights as unknown (26 Dec 2026), so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120208"
+      ]
+    },
+    {
+      "id": "REF-009",
+      "kind": "Picture",
+      "what": "Plan of the harbour, 1886, with the lighthouse and the signal station",
+      "findings": [
+        "H-114",
+        "H-119"
+      ],
+      "where": "project files: `harbour-1914/screen-copies/120001.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 120001 (https://collection.culturewaitaki.org.nz/objects/120001); rights not read, so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120001"
+      ]
+    },
+    {
+      "id": "REF-010",
+      "kind": "Picture",
+      "what": "Plan with soundings, January 1902",
+      "findings": [
+        "H-114"
+      ],
+      "where": "project files: `harbour-1914/screen-copies/120222.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 120222 (https://collection.culturewaitaki.org.nz/objects/120222); DigitalNZ gives its rights as unknown (26 Dec 2026), so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120222"
+      ]
+    },
+    {
+      "id": "REF-011",
+      "kind": "Picture",
+      "what": "Captain Neale, retiring harbourmaster of Onehunga: full white beard, plain dark cap",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-neale-1909.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-neale-1909.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 14 Apr 1909 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154677), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154677"
+      ]
+    },
+    {
+      "id": "REF-012",
+      "kind": "Picture",
+      "what": "Captain R. H. Gibbons, Onehunga: light band and round badge on the cap",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-gibbons-1909.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-gibbons-1909.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 7 Apr 1909 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154604), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154604"
+      ]
+    },
+    {
+      "id": "REF-013",
+      "kind": "Picture",
+      "what": "Captain Naylor, Hokitika: wreathed badge, stiff collar, metal buttons",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-naylor-1910.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-naylor-1910.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 19 Oct 1910 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/150970), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/150970"
+      ]
+    },
+    {
+      "id": "REF-014",
+      "kind": "Picture",
+      "what": "Captain Henry Johnson, harbourmaster of Wellington, about to retire",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-johnson-1914.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-johnson-1914.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 2 Jul 1914 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/201727), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/201727"
+      ]
+    },
+    {
+      "id": "REF-015",
+      "kind": "Picture",
+      "what": "Oamaru's pipe band at the Auckland Exhibition contest, January 1914: the whole picture and three enlargements (drum major, pipers, legs)",
+      "findings": [
+        "H-100",
+        "H-101"
+      ],
+      "where": "`docs/history/pipe-band/oamaru-pipe-band-1914-whole.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-pipers-1.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-pipers-2.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-legs.jpg`",
+      "files": [
+        "docs/history/pipe-band/oamaru-pipe-band-1914-whole.jpg",
+        "docs/history/pipe-band/oamaru-pipe-band-1914-pipers-1.jpg",
+        "docs/history/pipe-band/oamaru-pipe-band-1914-pipers-2.jpg",
+        "docs/history/pipe-band/oamaru-pipe-band-1914-legs.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 22 Jan 1914, p. 51, photograph W. Beattie (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045"
+      ]
+    },
+    {
+      "id": "REF-016",
+      "kind": "Picture",
+      "what": "Mr Searle's bus with a motor cycle beside it, about 1914",
+      "findings": [
+        "H-092"
+      ],
+      "where": "`docs/history/motor-bus/searle-bus-c1914-waitaki-105714.jpg`",
+      "files": [
+        "docs/history/motor-bus/searle-bus-c1914-waitaki-105714.jpg"
+      ],
+      "source": "Culture Waitaki 105714, John Martin (https://collection.culturewaitaki.org.nz/objects/105714), Collection of the Waitaki Archive, no known copyright restrictions",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/105714"
+      ]
+    },
+    {
+      "id": "REF-017",
+      "kind": "Standard",
+      "what": "Sizes of Searle's bus read off that photograph, and how sure each one is",
+      "findings": [
+        "H-092"
+      ],
+      "where": "`docs/history/motor-bus/searle-bus-sizes.md`",
+      "files": [
+        "docs/history/motor-bus/searle-bus-sizes.md"
+      ],
+      "source": "Made for the game",
+      "links": []
+    },
+    {
+      "id": "REF-018",
+      "kind": "Picture",
+      "what": "Searle's closed Commer bus in front of his office, about 1916",
+      "findings": [
+        "H-093",
+        "H-094"
+      ],
+      "where": "project files: `everybody-vehicle/searle-commer-bus-c1916-waitaki-100544.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 100544 (https://collection.culturewaitaki.org.nz/objects/100544); rights line not noted, so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/100544"
+      ]
+    },
+    {
+      "id": "REF-019",
+      "kind": "Picture",
+      "what": "The Falconer family's brass-radiator Ford, North Otago, about 1918, wheel on the right",
+      "findings": [
+        "H-024"
+      ],
+      "where": "project files: `model-t-1914/waitaki-falconer-model-t-c1918.png`",
+      "files": [],
+      "source": "Culture Waitaki 2022.10.5.6 (https://collection.culturewaitaki.org.nz/objects/173619); screen copy for study only, rights not stated",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/173619"
+      ]
+    },
+    {
+      "id": "REF-020",
+      "kind": "Picture",
+      "what": "A restored brass-era Ford Touring, United States: the look asked for by the owner. Where a source settles a detail, the source wins",
+      "findings": [
+        "H-024",
+        "H-083"
+      ],
+      "where": "project files: `model-t-1914/gilles-reference-brass-touring.png`",
+      "files": [],
+      "source": "Modern photograph, not ours; not for republishing",
+      "links": []
+    },
+    {
+      "id": "REF-021",
+      "kind": "Standard",
+      "what": "The 1914 Ford Touring in New Zealand: sources, findings and the list of differences from the game's car",
+      "findings": [
+        "H-024",
+        "H-072",
+        "H-083"
+      ],
+      "where": "qa: `research/model-t-1914-2026-12-18/findings.md`",
+      "files": [],
+      "source": "Made for the game",
+      "links": []
+    },
+    {
+      "id": "REF-022",
+      "kind": "Standard",
+      "what": "Whitestone colour and grime: eight modern photographs of the Harbour and Tyne Street precinct (MOOD.md 2.0)",
+      "findings": [
+        "H-070"
+      ],
+      "where": "project files: `visual-overhaul/whitestone-reference/`",
+      "files": [],
+      "source": "Modern photographs, not ours; colour reference only, not for republishing",
+      "links": []
+    },
+    {
+      "id": "REF-023",
+      "kind": "Picture",
+      "what": "How a piper holds the pipes: a North Otago band of today. For the hold only, not for the dress",
+      "findings": [
+        "H-100"
+      ],
+      "where": "project files: `pike-angus/refs/north-otago-band-today.png`",
+      "files": [],
+      "source": "Modern photograph of living people, not ours; not for republishing",
+      "links": []
+    },
+    {
+      "id": "REF-024",
+      "kind": "Picture",
+      "what": "A tank engine of the railways and its men, F 223, about 1908",
+      "findings": [
+        "H-080"
+      ],
+      "where": "qa: `research/locomotive-wagons-2026-12-19/ref-nzr-f223-godber-c1908.jpg`",
+      "files": [],
+      "source": "Photograph A. P. Godber, by its file name; probably National Library 22851950 (http://natlib.govt.nz/records/22851950), whose rights DigitalNZ gives as unknown, so not copied here",
+      "links": [
+        "http://natlib.govt.nz/records/22851950"
+      ]
+    },
+    {
+      "id": "REF-025",
+      "kind": "Standard",
+      "what": "Catalogue of photographs and films of Oamaru (VR- numbers), with what was seen in each and the visual rules drawn from them",
+      "findings": [
+        "H-039",
+        "H-040",
+        "H-041"
+      ],
+      "where": "qa: `VISUAL_REF.md`",
+      "files": [],
+      "source": "Made for the game; links to each record page inside",
+      "links": []
+    },
+    {
+      "id": "REF-026",
+      "kind": "Standard",
+      "what": "Harbour and harbour railway: six photographs with links and what each shows",
+      "findings": [
+        "H-018",
+        "H-073"
+      ],
+      "where": "qa: `research/east-quay-harbour-refs-2026-12-19.md`",
+      "files": [],
+      "source": "Made for the game. Of the picture files it names, five are here as screen copies (REF-003 to REF-007); the wool wagons of 1910 (100857) are behind their link only",
+      "links": []
+    },
+    {
+      "id": "REF-027",
+      "kind": "Standard",
+      "what": "Twelve research notes of 24 Dec 2026: race-day weather, troop train, time and lamps, shop hours, track plan, town edge, milk cart, pictures, houses, baths, street goods, review",
+      "findings": [
+        "H-014",
+        "H-037",
+        "H-043",
+        "H-084",
+        "H-085",
+        "H-086"
+      ],
+      "where": "qa: `extra/2026-12-24/research/index.md`",
+      "files": [],
+      "source": "Made for the game",
+      "links": []
     }
   ]
 }
