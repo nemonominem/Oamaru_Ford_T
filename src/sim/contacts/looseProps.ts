@@ -8,6 +8,7 @@
  * No DOM, no three.js.
  */
 import { GOODS, GOODS_GROUPS, goodsBox, type GoodsGroupId } from '../streetGoods';
+import { ROAD_REPAIR } from '../roadRepair';
 import { ROAD_OBSTRUCTIONS, sampleFootprintGround, type RoadObstruction } from '../terrain';
 
 export type PropShape =
@@ -19,8 +20,12 @@ export interface PropPart {
   /** Children of the prop's drawn group that move with this body, by index; 'all' for the whole group. */
   meshes: readonly number[] | 'all';
   massKg: number;
+  /** How fast it loses its way, per second, over and above the friction under it; a heap of stone digs in. Default 0.15. */
+  drag?: number;
   shapes: readonly PropShape[];
 }
+
+const { trestle } = ROAD_REPAIR;
 
 const churn = (x: number, z: number, first: number): PropPart => ({
   meshes: [first, first + 1],
@@ -53,14 +58,24 @@ export const LOOSE_PROP_PARTS: Readonly<Record<RoadObstruction['kind'], readonly
       { kind: 'box', at: [0, 0.52, -0.65], half: [0.28, 0.04, 0.28] },
     ],
   }],
-  sawhorse: [{
-    meshes: 'all', massKg: 22,
-    shapes: [
-      { kind: 'box', at: [0, 0.78, 0], half: [0.75, 0.08, 0.05] },
-      { kind: 'box', at: [-0.56, 0.4, 0], half: [0.04, 0.4, 0.28] },
-      { kind: 'box', at: [0.56, 0.4, 0], half: [0.04, 0.4, 0.28] },
-    ],
-  }],
+  // C-177: the trestle flies with its lantern; the heap behind it is half a ton of stone and stops a car.
+  'road-repair': [
+    {
+      meshes: [0, 1], massKg: ROAD_REPAIR.trestle.massKg,
+      shapes: [
+        { kind: 'box', at: [0, trestle.rail.middleY, trestle.z], half: [trestle.rail.length / 2, trestle.rail.height / 2, trestle.rail.thick / 2] },
+        ...[-trestle.legs.x, trestle.legs.x].map((x): PropShape => (
+          { kind: 'box', at: [x, 0.4, trestle.z], half: [trestle.legs.section / 2, 0.4, trestle.legs.footSpread] })),
+      ],
+    },
+    {
+      meshes: [2, 3], massKg: ROAD_REPAIR.heap.massKg, drag: ROAD_REPAIR.heap.drag,
+      shapes: [{
+        kind: 'box', at: [ROAD_REPAIR.heap.at[0], ROAD_REPAIR.heap.height * 0.36, ROAD_REPAIR.heap.at[1]],
+        half: [ROAD_REPAIR.heap.halfLength * 0.75, ROAD_REPAIR.heap.height * 0.36, ROAD_REPAIR.heap.halfWidth * 0.72],
+      }],
+    },
+  ],
   'milk-churns': [churn(-0.22, -0.12, 0), churn(0.24, -0.05, 2), churn(0.02, 0.28, 4)],
   'dray-spill': [{
     meshes: 'all', massKg: 70,

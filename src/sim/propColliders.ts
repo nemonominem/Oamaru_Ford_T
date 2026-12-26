@@ -2,7 +2,7 @@
 //
 // Two sources feed one registry:
 // 1. Declared colliders in terrain.ts (STATIC_PROP_COLLIDERS: tree guards, telegraph poles, wharf
-//    bollards; ROAD_OBSTRUCTIONS: crates, sawhorses, churns). These exist without a renderer, so the Node sim tests see them.
+//    bollards; ROAD_OBSTRUCTIONS: crates, road repairs, churns). These exist without a renderer, so the Node sim tests see them.
 // 2. Derived colliders, read once from the built world: every solid, visible mesh (or mesh instance)
 //    that stands on the ground, is at least 0.6 m tall and at most 0.6 m across gets a circle that
 //    covers its footprint. Gas lamps, verandah posts, kiosk legs, notice posts and any post added
