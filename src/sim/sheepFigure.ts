@@ -5,8 +5,8 @@
  *   passenger-sheep-1914.glb -> withoutRosette() -> softenSkin() -> simplifySteps() -> one shared set of shapes, near to far
  *   then per sheep: skeleton, size, mirror, fleece, horns
  *
- * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed here from the
- * table GALLOP (quadrupedGallop.ts) on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
+ * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed from
+ * GALLOPS.sheep (quadrupedGallop.ts) on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
  */
 import * as THREE from 'three';
 import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetModels';
@@ -16,7 +16,7 @@ import { DRAW_RULES, type DrawFollower } from './render/drawBudget';
 import { simplifySteps } from './render/meshSimplify';
 import { finishInSlices, type Steps } from './render/slices';
 import { sheepPose, SHEEP_STILL_BELOW_MPS, type SheepLook, type SheepPose } from './sheepFlock';
-import { GALLOP, makeGallop, type Gallop } from './quadrupedGallop';
+import { GALLOPS, makeGallop, type Gallop } from './quadrupedGallop';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 
 export interface SheepFigure {
@@ -217,7 +217,7 @@ export function* prepareSheepModel(loaded: LoadedModel): Steps<SheepModel> {
     DRAW_RULES.skinnedTiers.map((t) => t.errorM)
   )).map((index) => withIndex(full, index));
   yield;
-  const gallop = makeGallop(loaded.scene);
+  const gallop = makeGallop(loaded.scene, GALLOPS.sheep);
   yield;
   const horns = ramHorns();
   const head = skin.skeleton.bones.findIndex((b) => b.name === 'head');
@@ -371,7 +371,7 @@ export function createSheepFigures(
     if (e.pose === 'gallop' && e.gallop) {
       // Like the walk, the gallop is moved on by distance and not by the clock.
       e.gallop.timeScale = 0;
-      const strides = Math.min(walkClipAdvance(e.movedM, e.gallopStrideM, 1, e.look.scale), GALLOP.maxHz * e.passedSec);
+      const strides = Math.min(walkClipAdvance(e.movedM, e.gallopStrideM, 1, e.look.scale), GALLOPS.sheep.maxHz * e.passedSec);
       e.gallopAt = (e.gallopAt + strides) % 1;
       e.gallop.time = e.gallopAt;
     }

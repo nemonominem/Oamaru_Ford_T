@@ -156,9 +156,7 @@ Budgets are per spec (`budget.maxTriangles`, `budget.maxBytes`) and enforced by 
   Rule for pedestrians: 2 materials, animation updated only within ~40 m and on screen, LOD1 beyond 20 m.
   Render times under SwiftShader (23 ms at 50 figures, 517 ms at 250) are CPU rasterisation and say nothing
   about a real GPU; recheck on Gilles's Mac before the crowd pass.
-- **Quadruped:** `animal-cat-1914` 1,164 triangles, 90 KB, 16 bones, clips idle, walk (lateral sequence), sit;
-  3 materials, fur variation in vertex colours. Reads as a cat in the previews; the neck joint shows a step
-  and the hind paws poke out when sitting, both to fix before it is mounted.
+- **Quadruped:** the first spike, `animal-cat-1914` (1,164 triangles, never mounted), is gone: `cat-tabby` took its place (C-175).
 
 ## 7. Who edits what
 

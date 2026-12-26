@@ -11,7 +11,9 @@ no textures), other steps in between, all lengths as shares of the standing heig
   3. raise the coat's curls: rounded tufts on a jittered grid, a little darker in the creases (COATS);
   4. reduce the coat and the face separately, the face with its own share of the triangles (FACE_TRIS), so the
      eyes, nose and mouth survive.
-A new coat is a row in COATS. Deterministic: same raw file and row, same source.
+With --picture N the colours are baked into one N x N picture instead of one colour a vertex (steps 2 and 4 leave them alone), for a
+patterned coat: stripes are finer than the triangles. PICTURES may even out its light and dark, so that the game can dye it.
+A new coat is a row in COATS, a new kind of head one in FACES. Deterministic: same raw file and row, same source.
 """
 
 from __future__ import annotations
@@ -24,9 +26,9 @@ from pathlib import Path
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
-from organic_prep import FORWARD_TO_ROT, HERE
+from organic_prep import FORWARD_TO_ROT, HERE, bake_texture, clean
 
 # smooth: ridge width removed; tint: the same for the colours; curl: tuft size (0 = straight hair, no tufts);
 # lift: tuft height; crease: darkening between tufts; deepen: how much darker the darkest parts of the face (eyes, nose)
@@ -35,11 +37,23 @@ from organic_prep import FORWARD_TO_ROT, HERE
 COATS = {
     "poodle": {"smooth": 0.0040, "tint": 0.0030, "curl": 0.036, "lift": 0.0080, "crease": 0.14, "deepen": 0.0, "iron": 0},
     "curly": {"smooth": 0.0025, "tint": 0.0025, "curl": 0.036, "lift": 0.0075, "crease": 0.12, "deepen": 0.0, "iron": 0},
+    # Short hair lies flat: only the finest ridges go, the stripes stay.
+    "short": {"smooth": 0.0012, "tint": 0.0008, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 8},
     "long": {"smooth": 0.0020, "tint": 0.0020, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.6, "iron": 8},
 }
-FACE = (0.17, 0.23)  # distance from the nose tip: all face inside the first, all coat beyond the second
-FACE_COLOUR = (0.24, 0.32)  # the same for the colours
-BROW = (0.08, 0.11)  # height above the nose tip where the face gives way to the hair on the skull
+# Lengths from the nose tip, x standing height x --head.
+#   face    all face inside the first distance, all coat beyond the second
+#   colour  the same for the colours
+#   brow    height above the nose tip where the face gives way to the hair on the skull
+#   whiskers  nothing is ironed this near the nose tip (COATS, iron)
+#   texels  with --picture: how much larger the head is drawn in the picture
+FACES = {
+    "dog": {"face": (0.17, 0.23), "colour": (0.24, 0.32), "brow": (0.08, 0.11), "whiskers": 0.0, "texels": 1.6},
+    "cat": {"face": (0.24, 0.30), "colour": (0.24, 0.32), "brow": (0.20, 0.26), "whiskers": 0.40, "texels": 1.6},
+}
+# What a baked picture goes through. "as is", or "to dye": the middle of its light and dark is raised to `middle` (sRGB) and the
+# spread narrowed by the power `spread`, hues kept; the game multiplies it with the colour of the coat.
+PICTURES = {"as is": None, "to dye": {"middle": 0.66, "spread": 0.3}}
 MUZZLE = 0.13  # from the nose tip back to the eyes
 FACE_TRIS = 0.22  # share of the triangles spent on the face
 DARK = (0.10, 0.24)  # brightness of eyes and nose: wholly below the first, not at all above the second
@@ -139,6 +153,18 @@ def _straighten(me) -> float:
     return total
 
 
+def _dye_ready(img, row: dict) -> None:
+    px = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    light = px[:, :3].max(1)
+    middle = float(np.median(light[light > 0.02]))
+    want = row["middle"] * (np.maximum(light, 1e-3) / middle) ** row["spread"]
+    px[:, :3] = np.clip(px[:, :3] * (np.minimum(want, 1.0) / np.maximum(light, 1e-3))[:, None], 0, 1)
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+
+
 def _reduce(obj, face, tris: int) -> None:
     """Reduce coat and face each to its own share of `tris`, so the small dark features keep enough vertices."""
     me = obj.data
@@ -166,10 +192,15 @@ def _reduce(obj, face, tris: int) -> None:
     obj.data.attributes.remove(obj.data.attributes["face"])
 
 
-def _iron(me, rounds: int) -> None:
-    """Moves the corners of triangles that face against their surroundings to the middle of their neighbours."""
+def _iron(me, rounds: int, spare: float) -> None:
+    """Moves the corners of triangles that face against their surroundings to the middle of their neighbours, except within `spare` of
+    the nose tip: whiskers are such triangles."""
     f = _get(me.loops, "vertex_index", 1, np.int32).reshape(-1, 3)
     s = Surface(me)
+    # The nose, not the tip of a whisker ahead of it: the foremost corner whose neighbours are as far forward.
+    nose = s.co[s.neighbours(s.neighbours(s.co))[:, 1].argmin()]
+    free = np.linalg.norm(s.co - nose, axis=1) > spare
+    print(f"nose at {nose.round(3)}, spared {int((~free).sum())} of {s.n} corners")
     for k in range(rounds):
         n = np.cross(s.co[f[:, 1]] - s.co[f[:, 0]], s.co[f[:, 2]] - s.co[f[:, 0]])
         n /= np.maximum(1e-12, np.linalg.norm(n, axis=1))[:, None]
@@ -180,6 +211,7 @@ def _iron(me, rounds: int) -> None:
         if not bad.any():
             break
         at = np.unique(f[bad])
+        at = at[free[at]]
         s.co[at] += 0.6 * (s.neighbours(s.co)[at] - s.co[at])
         print(f"ironed {int(bad.sum())} folded triangles, round {k + 1}")
     me.vertices.foreach_set("co", s.co.ravel())
@@ -202,16 +234,16 @@ def _draw_muzzle(co, nose, reach: float, longer: float, slimmer: float):
     return (co + ahead * (longer * reach * along - slimmer * tip * across)).astype(np.float32)
 
 
-def groom(me, img, coat: dict, head: float, muzzle: list[float]):
+def groom(me, img, coat: dict, kind: dict, head: float, muzzle: list[float]):
     s = Surface(me)
     zmin, h = s.co[:, 2].min(), float(np.ptp(s.co[:, 2]))
     f = h * head
     nose = s.co[s.co[:, 1].argmin()].copy()
-    face = (1 - _ramp(np.linalg.norm(s.co - nose, axis=1), FACE[0] * f, FACE[1] * f)) \
-        * (1 - _ramp(s.co[:, 2] - nose[2], BROW[0] * f, BROW[1] * f))
+    face = (1 - _ramp(np.linalg.norm(s.co - nose, axis=1), kind["face"][0] * f, kind["face"][1] * f)) \
+        * (1 - _ramp(s.co[:, 2] - nose[2], kind["brow"][0] * f, kind["brow"][1] * f))
     keep = (1 - 0.9 * face)[:, None]
     # Colours of the whole front of the head stay as they are: eyes, nose and lips are small and dark.
-    plain = _ramp(np.linalg.norm(s.co - nose, axis=1), FACE_COLOUR[0] * f, FACE_COLOUR[1] * f)[:, None]
+    plain = _ramp(np.linalg.norm(s.co - nose, axis=1), kind["colour"][0] * f, kind["colour"][1] * f)[:, None]
     colour = s.smooth(_vertex_colours(me, img), coat["tint"] * h, plain)
     lum = colour @ np.array([0.3, 0.6, 0.1], np.float32)
     colour = colour * (1 - coat["deepen"] * (1 - plain[:, 0]) * (1 - _ramp(lum, *DARK)))[:, None]
@@ -233,11 +265,26 @@ def groom(me, img, coat: dict, head: float, muzzle: list[float]):
     return face
 
 
+def _colour_material(me) -> None:
+    for layer in list(me.uv_layers):
+        me.uv_layers.remove(layer)
+    me.materials.clear()
+    mat = bpy.data.materials.new("source")
+    mat.use_nodes = True
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Color"
+    mat.node_tree.links.new(attr.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    me.materials.append(mat)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("raw")
     ap.add_argument("id")
     ap.add_argument("--coat", required=True, choices=sorted(COATS))
+    ap.add_argument("--face", default="dog", choices=sorted(FACES))
+    ap.add_argument("--picture", type=int, default=0, help="bake an N x N JPEG instead of vertex colours")
+    ap.add_argument("--levels", default="as is", choices=sorted(PICTURES))
     ap.add_argument("--forward", default="-Y", choices=sorted(FORWARD_TO_ROT))
     ap.add_argument("--head", type=float, default=1.0,
                     help="size of the head against the dog's height, 1 for a poodle; a short-legged dog has a larger one")
@@ -268,37 +315,49 @@ def main():
     bsdf = next(n for n in obj.material_slots[0].material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     img = bsdf.inputs["Base Color"].links[0].from_node.image
 
+    if a.picture:  # loose whiskers and tufts would have a place in the picture, and the builder drops them
+        clean(obj)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.quads_convert_to_tris()
+        bpy.ops.object.mode_set(mode="OBJECT")
     turned = _straighten(obj.data)
-    face = groom(obj.data, img, COATS[a.coat], a.head, a.muzzle)
+    face = groom(obj.data, img, COATS[a.coat], FACES[a.face], a.head, a.muzzle)
+    high = None
+    if a.picture:
+        high = obj.copy()
+        high.data = obj.data.copy()
+        bpy.context.scene.collection.objects.link(high)
+        high.select_set(False)  # or the edit mode below reduces it too
     _reduce(obj, face, a.tris)
-    _iron(obj.data, COATS[a.coat]["iron"])
+    _iron(obj.data, COATS[a.coat]["iron"], FACES[a.face]["whiskers"] * max(v.co.z for v in obj.data.vertices))
+    if a.picture:
+        low = [v.co for v in obj.data.vertices]
+        top, tall, front = max(c.z for c in low), max(c.z for c in low) - min(c.z for c in low), min(c.y for c in low)
+        on_head = lambda co: co.z > top - 0.36 * tall and co.y < front + 0.35 * tall
+        bake_texture(high, obj, img, a.picture, [(on_head, Vector((0, front, top)), FACES[a.face]["texels"])],
+                     lambda _low, image: PICTURES[a.levels] and _dye_ready(image, PICTURES[a.levels]), reach=(0.03, 0.07))
+        bpy.data.objects.remove(high)
     me = obj.data
     if me.has_custom_normals:
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bpy.ops.object.shade_smooth()
-    for layer in list(me.uv_layers):
-        me.uv_layers.remove(layer)
-    me.materials.clear()
-    mat = bpy.data.materials.new("source")
-    mat.use_nodes = True
-    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
-    attr.layer_name = "Color"
-    mat.node_tree.links.new(attr.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
-    me.materials.append(mat)
+    if not a.picture:
+        _colour_material(me)
     obj.name = me.name = a.id
 
     out_dir = HERE / "sources" / a.id
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / "source.glb"
     bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", use_selection=True, export_yup=True,
-                              export_texcoords=False, export_normals=True, export_vertex_color="MATERIAL",
+                              export_texcoords=bool(a.picture), export_normals=True, export_vertex_color="NONE" if a.picture else "MATERIAL",
                               export_materials="EXPORT", export_animations=False, export_extras=False)
     data = out.read_bytes()
     meta = {
         "id": a.id, "generator": a.generator, "licence": a.licence,
         "raw": {"file": raw.name, "bytes": raw.stat().st_size,
                 "sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), "triangles": raw_tris, "texture": list(img.size)},
-        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
+        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], **({"face": a.face} if a.face != "dog" else {}), **({"picture": a.picture, "levels": a.levels} if a.picture else {}), "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
                  "straightenedDegrees": round(turned, 2),
                  "triangles": len(me.polygons), "blender": bpy.app.version_string},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
