@@ -25,14 +25,16 @@ const M = {
   toothed: { everyM: 0.33, long: 0.34, short: 0.17, out: 0.035, gap: 0.018 },
   /** The blind arch over a pair of windows, with a rose in its field. */
   relief: { ring: 0.2, out: 0.15, rise: 1.08, rose: 0.24 },
-  /** Rough brown stone against the dressed. */
-  rubble: [0.36, 0.33, 0.3],
+  /** Rough greystone: its paint, over the picture of a laid wall that repeats every `metres`. */
+  rubble: { paint: [0.31, 0.27, 0.215], metres: 2.9 },
   /** Thirty years of coal smoke and rain on the whitestone; mouldings are washed cleaner. */
   worn: [0.9, 0.86, 0.79],
   wornTrim: [0.95, 0.92, 0.87],
   cornice: { heavy: { h: 0.42, out: 0.46 }, plain: { h: 0.2, out: 0.16 } },
   parapet: { h: 1.05, coping: 0.14, low: 0.42 },
   baluster: { everyM: 0.42, w: 0.16 },
+  /** The tall panel over the middle of Meek's front. */
+  attic: { h: 1.3, pier: 0.5 },
   crown: { share: 0.4, maxW: 5.2, h: 1.05 },
   /** A round pediment is a low arch with a moulded rim, and carries the name. */
   lunette: { share: 0.42, maxW: 7, h: 1.35, rim: 0.26, pier: { w: 0.55, over: 0.4 } },
@@ -52,6 +54,9 @@ const rowWallTop = (b: BuildingSpec): number => b.floors * FLOOR_H + (b.row!.fro
 
 export interface RowMaterials {
   wall: THREE.Material;
+  /** Rough stone in mortar, and the mean light of its picture, to be divided out of the paint. */
+  rubble: THREE.Material;
+  rubbleMean: number;
   base: THREE.Material;
   trim: THREE.Material;
   iron: THREE.Material;
@@ -134,7 +139,49 @@ class Parts {
   }
 }
 
-function crownShape(kind: 'round' | 'triangle' | 'raised', w: number, h: number): THREE.Shape {
+/** Lays a repeating picture on upright faces in metres, so that it runs on from one piece to the next. `up`: how high the piece will stand. */
+function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
+  const [p, n, uv] = [g.attributes.position, g.attributes.normal, g.attributes.uv];
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.7 ? p.getZ(i) : p.getX(i)) / metres, (Math.abs(n.getY(i)) > 0.7 ? p.getZ(i) : p.getY(i) + up) / metres);
+}
+
+/**
+ * A scroll that eases a pier or a raised middle down to the balustrade, as at Meek's: a large volute against it, a small one at its
+ * foot, a hollow line between. It begins at `x0` on height `y0` and runs out `long` to the `side`; `front` is where its face lies.
+ */
+function scroll(x0: number, y0: number, side: 1 | -1, R: number, long: number, thick: number, front: number, stone: Parts, joint: Parts): void {
+  const r = R * 0.36;
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(0, R * 1.2);
+  s.absarc(R, R, R, Math.PI * 0.94, Math.PI * 0.3, true);
+  s.quadraticCurveTo(R * 2.15, r * 1.9, long - r * 1.3, r * 1.75);
+  s.absarc(long - r, r, r, Math.PI * 0.6, -Math.PI / 2, true);
+  s.closePath();
+  const outline = new THREE.Shape(s.getPoints(7).map((q) => new THREE.Vector2(x0 + side * q.x, y0 + q.y)));
+  stone.add(new THREE.ExtrudeGeometry(outline, { depth: thick, bevelEnabled: false }).translate(0, 0, front - thick));
+  // The line cut into the face winds in towards an eye.
+  for (const [cx, cy, big, turns, steps, start] of [[R, R, R * 0.8, 1.8, 20, Math.PI * 0.25], [long - r, r, r * 0.72, 1.1, 8, Math.PI * 0.6]]) {
+    const at = (k: number, edge: 1 | -1): [number, number, number] => {
+      const t = k / steps;
+      const [a, far] = [start + t * turns * Math.PI * 2, big * (1 - 0.78 * t) + edge * R * 0.055 * (1 - 0.5 * t)];
+      return [x0 + side * (cx + Math.cos(a) * far), y0 + cy + Math.sin(a) * far, front + 0.012];
+    };
+    const points: number[] = [];
+    for (let k = 0; k < steps; k++) {
+      const [a, b, c, d] = [at(k, -1), at(k, 1), at(k + 1, 1), at(k + 1, -1)];
+      // Wound to face the street on either side.
+      points.push(...(side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]).flat());
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((points.length / 3) * 2).fill(0), 2));
+    g.computeVertexNormals();
+    joint.add(g);
+  }
+}
+
+function crownShape(kind: 'round' | 'triangle' | 'raised' | 'attic', w: number, h: number): THREE.Shape {
   const s = new THREE.Shape();
   s.moveTo(-w / 2, 0);
   if (kind === 'round') s.absarc(0, 0, w / 2, Math.PI, 0, true);
@@ -152,7 +199,7 @@ function crownShape(kind: 'round' | 'triangle' | 'raised', w: number, h: number)
 
 /** The urn on a parapet, after the photograph of about 1882 (REF-037): foot, stem, cup, a wide rim, a domed cover and its tip. Stands on y 0. */
 export const urnGeometry = (): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.14, 0], [0.14, 0.05], [0.055, 0.13], [0.06, 0.2], [0.18, 0.29], [0.215, 0.4], [0.255, 0.43], [0.25, 0.49], [0.18, 0.65], [0.05, 0.78], [0.06, 0.83], [0, 0.95]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+  new THREE.LatheGeometry([[0.14, 0], [0.055, 0.12], [0.18, 0.29], [0.215, 0.4], [0.255, 0.44], [0.18, 0.65], [0.05, 0.79], [0, 0.95]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
 /** A turned baluster: narrow neck, full belly low down. */
 const baluster = (h: number): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.1, 0], [0.12, 0.32], [0.06, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
@@ -269,7 +316,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   const age = 0.9 + 0.1 * Math.abs(Math.sin(b.x * 3.1 + b.z * 1.7));
   const [damp, dry, sooty] = [0.42, 1.25, top - 0.8];
   const shade = (y: number) => age * (y < dry ? 0.66 + 0.34 * Math.max(0, (y - 0.1) / (dry - 0.1)) : y > sooty && y <= top + 0.01 ? 1 - 0.16 * ((y - sooty) / (top - sooty)) : 1);
-  const tint = front.stone === 'rubble' ? M.rubble : M.worn;
+  const rough = front.stone === 'rubble';
+  const wallMat = rough ? mats.rubble : mats.wall;
+  const tint = rough ? M.rubble.paint.map((c) => c / mats.rubbleMean) : M.worn;
   const stoneD = row.ironFrom ?? d;
   // A gable, on the street or at the back, begins 4 cm above the wall head: the wall goes up to meet it, or daylight shows between the two.
   wall.shell(0, [damp, dry, sooty, top + 0.05], zf - stoneD / 2, w, stoneD);
@@ -313,7 +362,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     relief.stone(x, wallHead, top, zf, B.w, B.out * 0.8);
   }
   // Rough walls have dressed stones at the corners and beside the openings, bonded into them. Between two of them the rough wall shows.
-  if (front.stone === 'rubble') {
+  if (rough) {
     const T = M.toothed;
     // All in the wall's courses: where a corner has its long stone, the opening beside it has its short one.
     const jamb = (x: number, side: 1 | -1, y0: number, y1: number, first: 0 | 1) => {
@@ -404,6 +453,10 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
       trim.box(x, y, y + U.h * size, zf - T / 2, U.w * size, U.w * size);
       relief.add(urnGeometry().scale(size, size, size).translate(x, y + U.h * size, zf - T / 2));
     };
+    /** The two scrolls at `x` from the middle, on the balustrade. */
+    const scrollsBeside = (x: number, R: number, long: number) => {
+      for (const side of [-1, 1] as const) scroll(side * x, y1, side, R, long, T * 0.8, zf - T * 0.1, relief, joint);
+    };
     if (b.roof.parapetRound) {
       wall.box(0, top, y1, -zf + T / 2, w, T);
       for (const side of [-1, 1]) wall.box(side * (w / 2 - T / 2), top, y1, 0, T, d - 2 * T);
@@ -434,6 +487,19 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
         }
         const foot = front.top === 'balustrade' ? y0 : y1;
         [signY, signH, signW, signZ] = [foot + (y1 + h - R - foot) * 0.42, (y1 + h - foot) * 0.42, crownW * 0.78, zf + 0.06];
+        if (front.scrolls) scrollsBeside(crownW / 2 + P.w - 0.04, 0.24, 0.95);
+      } else if (front.crown === 'attic') {
+        // A second, taller parapet over the middle: a panel for the name between two piers, a moulding on top.
+        const A = M.attic;
+        const half = crownW / 2;
+        wall.box(0, y1, y1 + A.h, zf - T / 2, crownW, T);
+        for (const [foot, tall, out] of [[y1 - 0.06, 0.12, 0.2], [y1 + A.h - 0.02, 0.1, 0.16], [y1 + A.h + 0.08, 0.1, 0.24]]) trim.box(0, foot, foot + tall, zf - T / 2 + out / 2, crownW + out, T + out);
+        for (const side of [-1, 1]) {
+          trim.box(side * (half - A.pier / 2), y1 + 0.06, y1 + A.h - 0.02, zf - T / 2 + 0.05, A.pier, T + 0.1);
+          trim.box(side * (half - A.pier / 2), y1 + A.h + 0.18, y1 + A.h + 0.36, zf - T / 2 + 0.05, A.pier, T + 0.14);
+        }
+        [signY, signH, signW, signZ] = [y1 + A.h / 2 + 0.02, A.h * 0.78, crownW - 2 * A.pier - 0.1, zf + 0.03];
+        if (front.scrolls) scrollsBeside(half + 0.02, 0.42, 1.7);
       } else trim.add(solid(crownW, h, T + 0.1, zf - T - 0.05));
       // A raised middle carries the name, as at Meek's.
       if (front.crown === 'raised' && front.top === 'balustrade') [signY, signH, signW, signZ] = [(y0 + y1 + h * 0.5) / 2, y1 - y0 + h * 0.35, (middle ? middle - M.blocks.w : crownW) * 0.94, zf + 0.08];
@@ -496,7 +562,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
 
   // The roof and its lantern (townRoofs.ts).
   const shape = roofShape(b.roof, w, d);
-  for (const [points, material, name] of [[shape.iron, mats.iron, 'roof'], [shape.wall, row.ironFrom ? mats.sheet : mats.wall, 'gables'], [shape.pale, mats.trim, 'lantern'], [shape.glass, mats.glass, 'dormers']] as const) {
+  for (const [points, material, name] of [[shape.iron, mats.iron, 'roof'], [shape.wall, row.ironFrom ? mats.sheet : wallMat, 'gables'], [shape.pale, mats.trim, 'lantern'], [shape.glass, mats.glass, 'dormers']] as const) {
     if (points.length === 0) continue;
     const g = new THREE.BufferGeometry();
     const uv: number[] = [];
@@ -506,7 +572,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     // Gables and lanterns are of the walls' stone and boards, which take their shade from the corners.
-    if (material === mats.wall || material === mats.trim) g.setAttribute('color', new THREE.Float32BufferAttribute(points.flatMap(() => (material === mats.wall ? [age * tint[0], age * 0.99 * tint[1], age * 0.97 * tint[2]] : [age, age * 0.99, age * 0.97])), 3));
+    if (material === mats.rubble) metreUv(g, M.rubble.metres, top);
+    if (material === wallMat || material === mats.trim) g.setAttribute('color', new THREE.Float32BufferAttribute(points.flatMap(() => (material === wallMat ? [age * tint[0], age * 0.99 * tint[1], age * 0.97 * tint[2]] : [age, age * 0.99, age * 0.97])), 3));
     const mesh = new THREE.Mesh(g, material);
     mesh.name = name;
     mesh.position.y = top;
@@ -529,7 +596,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     name.name = 'sign';
     group.add(name);
   }
-  for (const mesh of [wall.mesh(mats.wall, 'walls', shade, tint), base.mesh(mats.base, 'base', shade), trim.mesh(mats.trim, 'trim', shade, M.wornTrim), relief.mesh(mats.trim, 'relief', shade, M.wornTrim), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
+  const walls = wall.mesh(wallMat, 'walls', shade, tint);
+  if (rough && walls) metreUv(walls.geometry, M.rubble.metres);
+  for (const mesh of [walls, base.mesh(mats.base, 'base', shade), trim.mesh(mats.trim, 'trim', shade, M.wornTrim), relief.mesh(mats.trim, 'relief', shade, M.wornTrim), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
   // Painted shade throws none.
   for (const mesh of group.children) if (mesh.name === 'joints' || mesh.name === 'relief') mesh.castShadow = false;
   return { group, flues, wallTop: top };

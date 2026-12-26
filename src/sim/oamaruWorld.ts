@@ -353,6 +353,24 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       Math.max(...lines.map((l) => fewestPieces(mostZ, (t) => y(l, t), within))),
     ];
   };
+  /** Where a road needs its rows of corners, 0 to 1 along it: far apart where the ground is even, `most` rows at the closest. */
+  const rowsAlong = (most: number, height: (t: number, line: number) => number, within = 0.005): number[] => {
+    const lines = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1];
+    const steps = most * 2;
+    const y = lines.map((l) => Array.from({ length: steps + 1 }, (_, i) => height(i / steps, l)));
+    const holds = (a: number, b: number) => y.every((h) => {
+      for (let i = a + 1; i < b; i++) if (Math.abs(THREE.MathUtils.lerp(h[a], h[b], (i - a) / (b - a)) - h[i]) > within) return false;
+      return true;
+    });
+    const rows = [0];
+    while (rows[rows.length - 1] < steps) {
+      const a = rows[rows.length - 1];
+      let b = Math.min(a + 2, steps);
+      while (b < steps && holds(a, b + 1)) b++;
+      rows.push(b);
+    }
+    return rows.map((i) => i / steps);
+  };
   const addRoadRibbon = (
     xMin: number,
     xMax: number,
@@ -376,11 +394,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const cx = (xMin + xMax) * 0.5;
     const cz = (zMin + zMax) * 0.5;
     // A tinted road needs its corners for the colour.
-    const [segsX, segsZ] = tint ? [mostX, mostZ] : fewestSquares(xMin, xMax, zMin, zMax, mostX, mostZ);
-    const geo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
+    const even = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n);
+    const y = (tx: number, tz: number) => getTerrainHeightAndSurface(xMin + w * tx, zMin + d * tz, true, true).height;
+    const tx = tint ? even(mostX) : rowsAlong(mostX, (t, line) => y(t, line));
+    const tz = tint ? even(mostZ) : rowsAlong(mostZ, (t, line) => y(line, t));
+    const geo = track(new THREE.PlaneGeometry(w, d, tx.length - 1, tz.length - 1));
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position;
     const uv = geo.attributes.uv;
+    // Its corners come row by row from the north, each row from the west.
+    for (let i = 0; i < p.count; i++) {
+      const [u, v] = [tx[i % tx.length], tz[Math.floor(i / tx.length)]];
+      p.setX(i, (u - 0.5) * w);
+      p.setZ(i, (v - 0.5) * d);
+      uv.setXY(i, u, 1 - v);
+    }
     for (let i = 0; i < p.count; i++) {
       const wx = cx + p.getX(i);
       const wz = cz + p.getZ(i);
@@ -392,7 +420,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         uv.setXY(i, u, v);
       }
     }
-    if (uvOpts && uv) uv.needsUpdate = true;
+    uv.needsUpdate = true;
     if (tint) {
       const at = Array.from({ length: p.count }, (_, i) => tint(cx + p.getX(i), cz + p.getZ(i)));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(at.flat(), 3));
@@ -3341,7 +3369,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   sheetIronMat.color.setRGB(0.78, 0.7, 0.6);
   // The shade in the channels between the courses of a banded front.
   const rowJointMat = track(new THREE.MeshStandardMaterial({ color: 0x7a705f, roughness: 1, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
+  // Greystone from the town's own quarry, laid as it broke: the two gables of Harbour Street (H-135).
+  const rubble = createStoneMaterial('rubble', 8, track);
   const rowMats = {
+    rubble: rubble.material, rubbleMean: rubble.mean,
     wall: materialLibrary.get('whitestone.weathered', true), base: materialLibrary.get('whitestone.rusticated', true), trim: materialLibrary.get('whitestone.dressed', true), sheet: sheetIronMat,
     // Yard boards are never painted: thirty years of weather turn them grey.
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,

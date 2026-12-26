@@ -13,7 +13,9 @@ export interface RowFront {
   /** What stands on the cornice: 'low' is a plain course a hand high. An open gable has neither cornice nor parapet. */
   top: 'balustrade' | 'parapet' | 'low' | 'gable';
   /** In the middle of the parapet. */
-  crown?: 'round' | 'triangle' | 'raised';
+  crown?: 'round' | 'triangle' | 'raised' | 'attic';
+  /** Carved scrolls from the crown down to the balustrade. */
+  scrolls?: true;
   urns?: true;
   /** How far the cornice stands out: the merchants' fronts are heavy, the sheds plain. */
   cornice: 'heavy' | 'plain';
@@ -76,9 +78,9 @@ const LOOKS: Record<string, Look> = {
   'loan-mercantile-1': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'guess' }, record: { storeys: 3, source: 'List 354' }, front: { ...LOAN, bays: flat('w c w', 'w l w') } },
   'loan-mercantile-2': { use: 'grain store', roof: { kind: 'double store', lantern: true, basis: 'guess' }, record: { storeys: 3, source: 'List 354' }, front: { ...LOAN, bays: flat('w c w|w c w', 'w l w|w l w') }, letters: ['Wool and Grain Warehouses', 'N.Z. Loan & Mercantile Agency Co.'] },
   'farmers-coop': { use: 'wool store', roof: { kind: 'double store', basis: 'guess' }, front: { bays: quoined('s s s|C|s D s'), top: 'parapet', crown: 'round', cornice: 'heavy', basis: 'stands' }, letters: ['Grain & Seed Merchants', 'Store'] },
-  'meek-1': { use: 'grain store', roof: { kind: 'store', basis: 'guess' }, front: { bays: plain('w d w c w d w'), bands: true, top: 'balustrade', crown: 'round', urns: true, cornice: 'heavy', basis: 'seen' }, sideName: true },
+  'meek-1': { use: 'grain store', roof: { kind: 'store', basis: 'guess' }, front: { bays: plain('w d w c w d w'), bands: true, top: 'balustrade', crown: 'round', scrolls: true, urns: true, cornice: 'heavy', basis: 'seen' }, sideName: true },
   'national-mortgage-store': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'seen' }, record: { frontM: 22, depthM: 36.6, heightM: 12.8, source: 'List 2283' }, front: { bays: flat('d|w c w|w', 'w|w w w w|w'), bands: true, top: 'parapet', urns: true, cornice: 'heavy', basis: 'seen' } },
-  'darling-1': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'guess' }, front: { bays: quoined('w d w|c|w w w'), top: 'balustrade', crown: 'raised', cornice: 'heavy', basis: 'stands' }, letters: ['J. & T. Meek', 'Millers & Grain Merchants'] },
+  'darling-1': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'guess' }, front: { bays: quoined('w d w|c|w w w'), top: 'balustrade', crown: 'attic', scrolls: true, cornice: 'heavy', basis: 'stands' }, letters: ['J. & T. Meek', 'Millers & Grain Merchants'] },
   'darling-3': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store' }, front: GABLE },
   'lane-emulsion': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store' }, front: GABLE, chimneys: 1 },
   'harbour-board': { use: 'office', roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, record: { storeys: 2, frontM: 8.4, depthM: 9.8, source: 'List 4381; plan size from the outline of today' }, front: { bays: plain('d w w', 'w w w'), top: 'balustrade', crown: 'round', urns: true, cornice: 'heavy', basis: 'stands' }, chimneys: 2 },
