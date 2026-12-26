@@ -150,13 +150,39 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 | Graphics card (works beside the main thread) | 12.2 to 12.9 | 9.2 to 9.8 |
 | of which twelve lamps that are out | about 7 (C-184 saves 4.4 of it) | not measured |
 
+The published game of the same evening (main fa1fd97, with C-117, C-184 and the openings of U-041), measured the same way, medians of 60 frames:
+
+| ms a frame | Harbour x 95 | Harbour x 65 | Harbour x 5 | Thames z -25 |
+|---|---|---|---|---|
+| Draw calls, shadows in | 2,106 | 1,920 | 1,640 | 794 |
+| Main thread: game logic, crashes, poses | 4.0 | 3.7 | 3.6 | 3.8 |
+| Main thread: preparing the draw | 12.4 | 11.7 | 10.8 | 7.9 |
+| Main thread in all, median (95th percentile) | 16.3 (21) | 15.5 (18) | 14.4 (17) | 11.8 (14) |
+| Graphics card | 8.1 | 8.0 | 7.6 | 5.8 |
+
+So the main thread needs half the time it did at x 65, and one frame at 60 a second has 16.7 ms. The car stood still and nobody has read the rate in play yet. The findings below are those of da57af4.
+
+These frames lacked some carts: a fault in the draw budget (C-201) left carts, loads and a driver out of sight while their horses stayed. Counted in the build with C-199 (PR 187), whose draw calls are the same as in the table: 28 to 30 pieces hidden at each place. With the repair the four places draw 2,136, 1,946, 1,669 and 810 calls, 27, 26, 29 and 16 more, and 15,000 to 23,000 more triangles. At the table's cost per call that is about 0.2 ms, an estimate and not a timing. Look for the carts before any new timing.
+
 - **The main thread is the limit on Harbour Street, and the buildings are the reason.** Taking them out of the scene brought the draw from 25.6 to 8.4 ms. No other kind of object cost more than about 1 ms.
 - **A part costs time even out of view**, because three.js visits every object several times a frame. Hiding the buildings' meshes left 14.4 ms where removing them left 8.4. So fewer objects, not only fewer calls. Freezing the matrices of 9,917 still objects gained nothing measurable.
 - **Joined parts, tried in the running page on that build:** main thread 30.4 -> 20.3 ms at x 65, 32.1 -> 24.3 at x 95, 25.8 -> 21.6 at x 5, Thames Street 17.6 -> 13.2.
 - **Rapier is not the cause.** Game logic with it and with the old rules: 3.8 and 3.7 ms at 60 frames a second, 7.9 and 6.2 at 20. Both rise as frames get longer, because a slow frame has more 1/120 s ticks to run: a faster draw makes the game logic cheaper too.
 - There is no post-processing. The interface takes about 1 ms on the frames that refresh it.
 
-**Not done, in order of size.** Far figures drawn piece by piece; roads and footpaths (243 calls on Harbour Street), the parked and rival motor cars (194), the player's car (167), and the flowers, barrow and bandstand (129 to 257): the last three belong to the traffic or the car, whose parts have distance tiers or move.
+**What is left, in order of gain (fa1fd97, Harbour Street x 65).** Each kind was taken out of the scene and the draw timed again, so the figures are good to about 1 ms and the order below the second row is not firm:
+
+| Kind | ms | Calls |
+|---|---|---|
+| Buildings, joined | 2.1 | 622 |
+| Placing every object of the scene once a frame (12,191 objects, half of them bones, drawn or not) | 1.8 | none |
+| The player's car | 1.2 | 199 |
+| Motor cars, parked and rival | 1.1 | 134 |
+| Street people | 1.0 | 136 |
+| Street blockades, whose horses and people are posed far out of view | about 1 | 60 |
+| Flowers, barrow and bandstand | 0.1 | 133 |
+
+Nothing left costs as much as the buildings did. The next worthwhile step is the second row: the bones of figures that are not drawn need no placing.
 
 ### 4.2 The cart horses (U-062, 24 Dec 2026)
 
