@@ -1,2 +1,0 @@
-2026-12-26 Room for the next models
-Removed `driver-farmer-1914` (model, spec), the player until U-072, which nothing loaded: 107 KB. The limit for all of `public/models` goes from 8.0 to 8.5 MB (`tests/assets.test.mjs`) so that Piper Angus fits. Left: budgets by what a player waits for (start, lesson, one game) replace this limit; the `figure` builder makes no model any more, but `organic.py` uses its joints and clips.

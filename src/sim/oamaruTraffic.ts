@@ -4021,6 +4021,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
       // Nocturnal Kiwi (Pre-Race night only, paused during Arthur's guided tour): spawns ahead & always dodges
       if (currentTrialMode === 'pre-race' && !arthurTourSuppressGrudge && nightFactor > 0.35 && player) {
+        kiwi.bring();
         if (!kiwiState.active) {
           kiwiState.respawnCooldown -= dt;
           if (kiwiState.respawnCooldown <= 0) {
