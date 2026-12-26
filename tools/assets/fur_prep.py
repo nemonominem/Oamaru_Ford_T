@@ -69,10 +69,12 @@ PICTURES = {"as is": None, "to dye": {"middle": 0.66, "spread": 0.3}}
 # --wings: a standing bird's wings are closed, so the picture of the open ones is painted into a strip along the bottom of the baked
 # picture: left half the upper side, right half the under side; u runs from shoulder to tip, v from the trailing edge up to the leading
 # edge. builders/organic_bird.py makes the wings that wear it. `rows`: where each row of feathers ends (share of the chord from the
-# leading edge) and how many feathers it has; colours in sRGB, read off the closed wing.
+# leading edge) and how many feathers it has; then for each side the colour of each row (sRGB, read off the closed wing; the small
+# feathers in front are the pale ones), the width of its rim in texels, how pale the rim is and how dark a row's shade on the next.
 WINGS = {
-    "goose": {"strip": 0.16, "rows": ((0.16, 26), (0.32, 22), (0.50, 18), (1.0, 20)), "edge": (0.64, 0.60, 0.55),
-              "upper": ((0.27, 0.25, 0.235), (0.15, 0.14, 0.135)), "under": ((0.62, 0.61, 0.59), (0.38, 0.37, 0.37))},
+    "goose": {"strip": 0.16, "rows": ((0.13, 24), (0.27, 20), (0.44, 17), (1.0, 21)), "edge": (0.62, 0.58, 0.54),
+              "upper": {"rows": ((0.40, 0.375, 0.35), (0.29, 0.265, 0.25), (0.22, 0.20, 0.19), (0.155, 0.145, 0.14)), "rim": (3.0, 3.0, 2.6, 1.5), "edge": 0.7, "shade": 0.45},
+              "under": {"rows": ((0.60, 0.58, 0.56), (0.52, 0.50, 0.48), (0.42, 0.40, 0.39), (0.29, 0.28, 0.28)), "rim": (3.0, 3.0, 2.6, 1.5), "edge": 0.4, "shade": 0.3}},
 }
 MUZZLE = 0.13  # from the nose tip back to the eyes
 FACE_TRIS = 0.22  # share of the triangles spent on the face
@@ -213,29 +215,40 @@ def _one_skin(obj, face, coat: dict):
 
 
 def _paint_wings(img, row: dict) -> None:
-    """Overlapping rows of feathers, each paler along its rim, the last row long and dark (WINGS)."""
+    """Overlapping rows of feathers as on the closed wing: dark in the middle, paler towards a thin rim, no two quite alike, each row
+    in the shade of the one that lies on it; the last row long and dark (WINGS)."""
     n = img.size[0]
     px = np.empty(n * n * 4, np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(n, n, 4)
     high = int(row["strip"] * n) - 6  # a margin to the charts above
+    rng = np.random.default_rng(1914)
     u, back = np.meshgrid((np.arange(n // 2) + 0.5) / (n // 2), 1 - (np.arange(high) + 0.5) / high)
+    last = len(row["rows"]) - 1
     for side, x in (("upper", 0), ("under", n // 2)):
-        near, far = (np.array(c) for c in row[side])
-        colour = np.tile(near, (high, n // 2, 1))
-        start = 0.0
+        look = row[side]
+        colour = np.tile(np.array(look["rows"][last]), (high, n // 2, 1))
         # From the trailing edge forward, so that each row lies on the one behind it.
-        for k in reversed(range(len(row["rows"]))):
+        for k in reversed(range(last + 1)):
             end, count = row["rows"][k]
-            start = row["rows"][k - 1][0] if k else 0.0
-            across = (u * count + 0.5 * (k % 2)) % 1 * 2 - 1
-            tip = end - (0.0 if k == len(row["rows"]) - 1 else 0.05) * across**2
+            place = u * count + 0.5 * (k % 2) + 0.12 * np.sin(back * 9 + k)
+            which = np.floor(place).astype(int)
+            across = place % 1 * 2 - 1
+            uneven = rng.uniform(-1, 1, (2, count + 2))
+            tip = end + (0.0 if k == last else 0.018 * uneven[0][which] - 0.07 * across**2)
             own = back <= tip
-            rim = np.clip(1 - np.minimum((tip - back) * high / 2.5, (1 - np.abs(across)) * n / 2 / count / 2.2), 0, 1)
-            shade = near + (far - near) * k / (len(row["rows"]) - 1) * (0.75 + 0.25 * np.clip((back - start) / (end - start), 0, 1))[..., None]
-            shade = shade + (np.array(row["edge"]) - shade) * (rim * (0.9 if side == "upper" else 0.45))[..., None]
-            colour[own] = shade[own]
-        px[:high, x : x + n // 2, :3] = colour
+            if k < last:  # its shade on the row behind
+                behind = (back > tip) & (back < tip + 0.10)
+                colour[behind] *= (1 - look["shade"] * (1 - (back - tip)[behind] / 0.10))[..., None]
+            # Barbs run out from the shaft to the rim.
+            barbs = (0.02 if k == last else 0.05) * np.sin((back * high * 0.9 + np.abs(across) * 6) + uneven[1][which] * 9)
+            tone = np.array(look["rows"][k]) * (1 + 0.16 * uneven[1][which] + barbs)[..., None]
+            pale = np.clip(1 - np.minimum((tip - back) * high / look["rim"][k], (1 - np.abs(across)) * n / 2 / count / look["rim"][k]), 0, 1)
+            soft = 0.22 * np.abs(across) ** 3 * (k < last)
+            shaft = 0.25 * (np.abs(across) < 0.09) * (k == last)
+            tone = tone + (np.array(row["edge"]) - tone) * np.maximum(np.maximum(pale * look["edge"], soft), shaft)[..., None]
+            colour[own] = tone[own]
+        px[:high, x : x + n // 2, :3] = np.clip(colour, 0, 1)
         px[:high, x : x + n // 2, 3] = 1
     img.pixels.foreach_set(px.ravel())
     img.update()

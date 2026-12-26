@@ -9,7 +9,8 @@ The legs hang on the root and the body rolls over them: that is a goose's waddle
 `body` sits low between the legs, so the roll also carries the weight over the bearing foot.
 
 Wings: a standing bird's are closed, one surface with its back. The open ones are made here (_add_wings), wear the strip that
-fur_prep.py --wings painted, and lie folded INSIDE the body until a clip opens them. The closed ones on the back stay.
+fur_prep.py --wings painted, and lie folded INSIDE the body until a clip opens them. A bone `closed` draws the closed ones in while the
+open ones are out, or the bird would have four.
 
 Clips: idle, walk, run (neck out, and wings if it has any); with wings also flap (stands and beats them), with `probe` also
 probe (feels about in the ground with its bill, and looks up).
@@ -40,7 +41,10 @@ X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 #   waddle        degrees: roll over the bearing foot, turn with the stride
 #   neck_out      degrees at neck1..3 and head when it runs
 #   probe         None, or: degrees at the body, neck1..3 and head that bring the tip of the bill to the ground
-#   wings         None, or: shoulder (side, height, forward), arm and hand length, width at the shoulder, wrist and tip
+#   wings         None, or: shoulder (side, height, forward), arm and hand length, width at the shoulder, wrist and tip,
+#                 thickness at the shoulder, wrist and tip, and how far the shoulder moves when they open (side, height, forward)
+#   closed        the closed wings on the back: where the bone sits, their lower edge as (forward, height), front to back, the stretch
+#                 over which they take over, and what they are drawn in to (side, height, forward)
 BIRDS = {
     "goose": {
         "body": (0.12, -0.05),
@@ -55,7 +59,9 @@ BIRDS = {
         },
         "neck_out": (30, 28, -20, -32),
         "probe": None,
-        "wings": {"shoulder": (0.115, 0.47, 0.06), "arm": 0.38, "hand": 0.46, "chord": (0.27, 0.25, 0.05), "strip": 0.16, "picture": 768},
+        "wings": {"shoulder": (0.105, 0.44, 0.09), "arm": 0.38, "hand": 0.46, "chord": (0.27, 0.25, 0.05), "strip": 0.16, "picture": 768,
+                  "thick": (0.050, 0.026, 0.004), "rise": (-0.04, 0.10, 0.01)},
+        "closed": {"at": (0.36, -0.05), "edge": ((0.17, 0.60), (0.12, 0.47), (0.0, 0.40), (-0.2, 0.34), (-0.7, 0.30)), "over": 0.05, "to": (0.74, 0.90, 0.95)},
     },
     "kiwi": {
         "body": (0.20, -0.10),
@@ -69,7 +75,7 @@ BIRDS = {
             "run": {"stride": 0.85, "duty": 0.40, "lift": 0.11, "crouch": 0.05, "waddle": (3.0, 5.0), "maxHz": 8.0},
         },
         "neck_out": (12, 4, 0, -14),
-        "probe": (12, 12, 4, 0, 6),
+        "probe": (22, 5, 0, 0, 0),
         "wings": None,
     },
 }
@@ -104,6 +110,9 @@ def _bones(B: dict, h: float) -> list:
                 (f"leg_{s}_foot", f"leg_{s}_lower", tuple(ankle), tuple(toes))]
         if B["wings"]:
             W = B["wings"]
+            if s == "L":
+                at = _place(B["closed"]["at"], h)
+                out.append(("closed", "body", tuple(at), tuple(at + Vector((0, 0, -0.2 * h)))))
             shoulder = Vector((sign * W["shoulder"][0] * h, W["shoulder"][1] * h, W["shoulder"][2] * h))
             wrist = shoulder + Vector((0, 0, -W["arm"] * h))
             out += [(f"wing_{s}_arm", "body", tuple(shoulder), tuple(wrist)),
@@ -142,13 +151,22 @@ def _weights(B: dict, h: float, p: Vector) -> dict:
         run += d.length
         ends.append(run)
     blend = B["neck_blend"] * h
-    past = [_smooth(along, e - blend, e + blend) for e in ends[:4]]
+    # The back lies level with the foot of the neck, and is none of it: a stooping neck would lift it into a hump.
+    before = _smooth(p.z, (B["neck"][0][1] - 0.19) * h, (B["neck"][0][1] - 0.10) * h)
+    past = [before * _smooth(along, e - blend, e + blend) for e in ends[:4]]
     tail = 0.0
     if B["tail"]:
         root, _, over = B["tail"]
         tail = 1 - _smooth(p.z, (root[1] - over) * h, root[1] * h)
     w["body"] = rest * (1 - past[0]) * (1 - tail)
     w["tail"] = rest * (1 - past[0]) * tail
+    if B["wings"]:
+        C = B["closed"]
+        edge = [(z * h, y * h) for z, y in C["edge"]]
+        z = min(edge[0][0], max(edge[-1][0], p.z))
+        low = next(y0 + (y1 - y0) * (z - z0) / (z1 - z0) for (z0, y0), (z1, y1) in zip(edge, edge[1:]) if z1 <= z <= z0)
+        w["closed"] = w["body"] * _smooth(p.y, low, low + C["over"] * h)
+        w["body"] -= w["closed"]
     for k, name in enumerate(("neck1", "neck2", "neck3", "head")):
         w[name] = rest * (past[k] - (past[k + 1] if k < 3 else 0.0)) if k == 0 or past[k] else 0.0
     w = {n: max(0.0, x) for n, x in w.items()}
@@ -172,7 +190,10 @@ def _add_wings(obj, B: dict, h: float) -> None:
     W = B["wings"]
     span, wrist_at = W["arm"] + W["hand"], W["arm"] / (W["arm"] + W["hand"])
     c0, c1, c2 = W["chord"]
-    steps, across = 14, 3
+    t0, t1, t2 = W["thick"]
+    steps = 18
+    chordwise = (0.0, 0.07, 0.28, 0.62, 1.0)  # close together at the round leading edge
+    across = len(chordwise) - 1
     edge = 3.0 / W["picture"]  # stay clear of the strip's rim
     top = W["strip"] - 9.0 / W["picture"]
     verts, faces, uvs, groups = [], [], [], []
@@ -187,12 +208,14 @@ def _add_wings(obj, B: dict, h: float) -> None:
                 s = i / steps
                 lead = 0.05 * math.sin(math.pi * min(1.0, s / wrist_at) * 0.5) - 0.17 * max(0.0, (s - wrist_at) / (1 - wrist_at)) ** 2
                 chord = c0 + (c1 - c0) * s / wrist_at if s < wrist_at else c1 + (c2 - c1) * ((s - wrist_at) / (1 - wrist_at)) ** 1.6
-                if s > wrist_at and i % 2:
-                    chord *= 0.86  # the gaps between the long feathers of the hand
-                for k in range(across + 1):
-                    v = k / across
+                if s > 0.64 and i % 2:
+                    chord *= 0.88 - 0.5 * (s - 0.64)  # the gaps between the long feathers of the hand
+                thick = t0 + (t1 - t0) * s / wrist_at if s < wrist_at else t1 + (t2 - t1) * ((s - wrist_at) / (1 - wrist_at)) ** 0.6
+                for k, v in enumerate(chordwise):
                     arch = 0.030 * math.sin(math.pi * v**0.7) * (1 - 0.6 * s)
-                    p = Vector((sign * s * span, arch - (0.004 if under else 0.0), lead - v * chord)) * h + shoulder
+                    # Flesh and bone in front, feathers thin as a leaf behind.
+                    arch += thick * 2.6 * math.sqrt(v) * (1 - v) * (-0.35 if under else 0.65)
+                    p = Vector((sign * s * span, arch, lead - v * chord)) * h + shoulder
                     if s <= wrist_at + 1e-6:
                         p = shoulder + arm_in @ (p - shoulder)
                     else:
@@ -233,18 +256,20 @@ def _turn(m: Matrix) -> list:
     return [(tuple(axis), angle)]
 
 
-def _wing_pose(B: dict, open_: float, beat: float, drag: float) -> dict:
+def _wing_pose(B: dict, h: float, open_: float, beat: float, drag: float) -> dict:
     """`open_` 0 folded .. 1 spread; `beat` degrees the arm is raised, `drag` the hand against it."""
     out = {}
     if not B["wings"] or open_ <= 0:
         return out
+    out["closed"] = [("scale", tuple(1 + (f - 1) * open_ for f in B["closed"]["to"]))]
+    side, up, forward = (x * h * open_ for x in B["wings"]["rise"])
     for s, sign in (("L", 1), ("R", -1)):
         arm_in, hand_in = _folded(sign)
         turn = lambda degrees, axis: Matrix.Rotation(sign * math.radians(degrees), 3, axis)
         # Half open, the arm points back and out and the hand comes over the top of it. Spread, a running bird still holds them a little back.
         arm = turn(beat * open_, "Z") @ turn(90 + (12 - 90) * open_, "Y")
         hand = turn(180 * (1 - open_) + drag * open_, "Z")
-        out[f"wing_{s}_arm"] = _turn(arm @ arm_in.inverted())
+        out[f"wing_{s}_arm"] = [*_turn(arm @ arm_in.inverted()), ("move", (sign * side, up, forward))]
         out[f"wing_{s}_hand"] = _turn(arm_in @ hand @ hand_in.inverted())
     return out
 
@@ -316,7 +341,7 @@ def _stride(B: dict, h: float, name: str):
             for name_, d in zip(("neck1", "neck2", "neck3", "head"), B["neck_out"]):
                 out[name_] = [(X, math.radians(d - (6 if name_ == "head" else 0)))] + out.get(name_, [])
             beat = math.sin(4 * math.pi * ph)
-            out.update(_wing_pose(B, 1.0, 14 + 30 * beat, -16 * math.cos(4 * math.pi * ph) - 6))
+            out.update(_wing_pose(B, h, 1.0, 14 + 30 * beat, -16 * math.cos(4 * math.pi * ph) - 6))
         return out, (0, -sunk, 0)
 
     return pose
@@ -347,12 +372,12 @@ def _probe(B: dict):
     return pose
 
 
-def _flap(B: dict):
+def _flap(B: dict, h: float):
     """It draws itself up, opens its wings, beats them five times and folds them again."""
     def pose(ph: float):
         up = _smooth(ph, 0.02, 0.12) * (1 - _smooth(ph, 0.74, 0.86))
         a = 2 * math.pi * (ph - 0.10) / 0.128
-        out = _wing_pose(B, up, 18 + 38 * math.sin(a), -20 * math.cos(a))
+        out = _wing_pose(B, h, up, 18 + 38 * math.sin(a), -20 * math.cos(a))
         out["neck1"] = [(X, math.radians(-10 * up))]
         out["head"] = [(X, math.radians(8 * up + 4 * math.sin(a) * up))]
         out["tail"] = [(Y, math.radians(14) * math.sin(8 * math.pi * ph) * _smooth(ph, 0.8, 0.9) * (1 - _smooth(ph, 0.95, 1)))]
@@ -408,7 +433,7 @@ def build_bird(spec: dict):
 
     clips = {"idle": (_idle(B), 24, 144), **{name: (_stride(B, h, name), KEYS, WALK_FRAMES) for name in B["gaits"]}}
     if B["wings"]:
-        clips["flap"] = (_flap(B), FLAP_KEYS, FLAP_FRAMES)
+        clips["flap"] = (_flap(B, h), FLAP_KEYS, FLAP_FRAMES)
     if B["probe"]:
         clips["probe"] = (_probe(B), 48, 144)
     for name, (pose, keys, frames) in clips.items():

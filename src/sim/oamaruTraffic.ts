@@ -89,7 +89,7 @@ import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
-import { KIWI_WAYS, NIGHT_KIWI } from './nightKiwi';
+import { KIWI_WAYS, NIGHT_KIWI, kiwiInLamps } from './nightKiwi';
 import { GOOSE_SPOTS, GOOSE_WAYS, RACE_GOOSE } from './streetGeese';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -4040,6 +4040,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
         } else {
           const distKiwi = Math.hypot(pX - kiwiState.x, pZ - kiwiState.z);
+          kiwi.lighten(kiwiInLamps(distKiwi, ((kiwiState.x - pX) * Math.sin(pYaw) + (kiwiState.z - pZ) * Math.cos(pYaw)) / (distKiwi || 1)));
           if (kiwiState.dodgeTimer > 0) {
             kiwiState.dodgeTimer -= dt;
             kiwiState.x += kiwiState.dodgeVx * dt;

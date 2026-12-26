@@ -27,6 +27,8 @@ export interface AnimalFigure {
   sit: (on: boolean) => void;
   /** On the ground: sits down as soon as it stands still, gets up again when told not to. */
   sitDown: (on: boolean) => void;
+  /** How much more light its picture gives back than a lit thing would, 1 by itself. For a model of which there is one (nightKiwi.ts). */
+  lighten: (times: number) => void;
   /** Where it holds a ball: just under the nose tip, in the world, as last drawn. False until the model is there. */
   mouth: (out: THREE.Vector3) => boolean;
 }
@@ -221,6 +223,9 @@ export function createAnimalFigures(options: {
         },
         sitDown: (on) => {
           animal.sitsDown = on;
+        },
+        lighten: (times) => {
+          (animal.skin?.mesh.material as THREE.MeshStandardMaterial | undefined)?.color.setHex(look.coat ?? 0xffffff).multiplyScalar(times);
         },
         mouth: (out) => {
           if (!animal.jaw) return false;

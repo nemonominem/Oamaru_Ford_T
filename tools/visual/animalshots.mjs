@@ -17,6 +17,9 @@ const BY_CATS = { criterion: { x: -44, z: 3.5 }, 'harbour-street': { x: 34, z: -
 const BY_GEESE = { 0: { x: 24, z: 3 }, 4: { x: 92, z: 56 } };
 const PAST_THE_GEESE = { x: 44, z: 2, yaw: Math.PI / 2, moving: 5 };
 /** On a Pre-Race night the kiwi comes some way ahead of the car, about as it gets dark. */
+/** The Race's goose is the last of birds(): it beats its wings on the start line, then runs. */
+const AT_THE_START = { x: -60, z: 3, yaw: Math.PI / 2, phase: 'countdown' };
+const IN_THE_RACE = { x: -60, z: 3, yaw: Math.PI / 2, phase: 'racing' };
 const AT_NIGHT = { x: -30, z: 1, yaw: Math.PI / 2, hour: 20.75 };
 /**
  * One picture a row. The camera stands (dx, dz) metres from what it looks at, `height` over the ground: dog `id`, or the place `at`, or the
@@ -45,6 +48,11 @@ const VIEWS = [
   ]),
   { name: 'geese-harbour', car: BY_GEESE[0], at: [47, 9.8], dx: -7, dz: -6, height: 1.6, pitch: -0.12, fov: 50 },
   ...[0.5, 0.62, 0.74].map((afterSec, i) => ({ name: `goose-run-${i}`, car: PAST_THE_GEESE, afterSec, goose: 2, turned: i === 1 ? 2.4 : 0.9, off: 2.2, height: 0.7, pitch: -0.12, fov: 46 })),
+  ...[0.6, 0.35, 0.35].map((afterSec, i) => ({ name: `goose-beats-${i}`, car: AT_THE_START, afterSec, goose: 7, turned: [0.6, 1.35, 2.6][i], off: 2.6, height: 1.0, pitch: -0.16, fov: 46 })),
+  ...[2, 0.08, 0.08, 0.08].map((afterSec, i) => ({ name: `goose-races-${i}`, car: IN_THE_RACE, afterSec, goose: 7, turned: [0.6, 1.35, 2.6, 0.9][i], off: 2.6, height: 0.9, pitch: -0.14, fov: 46 })),
+  // As the driver sees it, by the car's lamps, then through a glass.
+  { name: 'kiwi-by-lamp', car: AT_NIGHT, afterSec: 2.2, kiwi: true, fromTheSeat: true, fov: 55 },
+  { name: 'kiwi-by-lamp-near', car: AT_NIGHT, afterSec: 1.2, kiwi: true, fromTheSeat: true, fov: 9 },
   ...[['side', 1.35, 1.1, 3.6], ['probing', 1.0, 1.1, 2.2], ['walking', 1.35, 1.1, 5.4], ['ahead', 0.5, 1.1, 0.4]].map(([name, turned, off, afterSec]) => ({ name: `kiwi-${name}`, car: AT_NIGHT, afterSec, kiwi: true, turned, off, height: 0.42, pitch: -0.2, fov: 42 })),
 ].filter((v) => v.name.includes(process.env.ANIMAL_ONLY ?? ''));
 
@@ -54,7 +62,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 await page.goto(`${process.env.BASE_URL ?? 'http://localhost:4173'}/?qa=1&render=full&clock=held`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 180_000 });
-const place = ({ moving = 0, hour = 13, ...car }) => page.evaluate(async ({ moving, hour, ...car }) => {
+const place = ({ moving = 0, hour = 13, phase = null, ...car }) => page.evaluate(async ({ moving, hour, phase, ...car }) => {
   const q = window.__oamaruQa;
   await q.loadScenario('criterion-wall');
   const st = JSON.parse(JSON.stringify(q.captureState()));
@@ -62,9 +70,9 @@ const place = ({ moving = 0, hour = 13, ...car }) => page.evaluate(async ({ movi
   Object.assign(st.date, { dayOfYear: 45 });
   Object.assign(st.light, { timePreset: hour > 20 ? 'night' : 'day', timeHour: hour });
   Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
-  st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+  st.mode = { ...st.mode, trialMode: phase ? 'race' : 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: phase ?? 'idle', countdownSec: phase === 'countdown' ? 3 : 0 };
   await q.loadScenario(st);
-}, { moving, hour, ...car });
+}, { moving, hour, phase, ...car });
 const step = (sec) => page.evaluate((n) => window.__oamaruQa.stepSim(n, 1 / 60), Math.round(sec * 60));
 let car = null;
 for (const v of VIEWS) {
@@ -86,6 +94,11 @@ for (const v of VIEWS) {
     const round = isCat || isGoose || view.farm !== undefined;
     const one = isCat ? q.cats()[view.cat] : view.kiwi ? q.birds().find((b) => b.id === 'kiwi-brown') : isGoose ? q.birds()[view.goose] : round ? q.dogs().filter((d) => d.id === 'dog-farm')[view.farm] : q.dogs().find((d) => d.id === view.id);
     const [tx, tz] = view.at ?? [one.x, one.z];
+    if (view.fromTheSeat) {
+      const { x, z } = view.car;
+      const away = Math.hypot(one.x - x, one.z - z);
+      return { seen: q.birds(), ball: q.ball(), info: q.renderInfo(), ...q.pictureFrom({ ...view, x: x + 0.4, z: z + 0.4, height: 1.55, yaw: Math.atan2(one.x - x, one.z - z), pitch: -Math.atan2(1.3, away) }) };
+    }
     const [dx, dz] = round ? [view.off * Math.sin(one.yaw + view.turned), view.off * Math.cos(one.yaw + view.turned)] : [view.dx, view.dz];
     return { seen: isCat ? q.cats() : isGoose || view.name.startsWith('geese') ? q.birds() : q.dogs(), ball: q.ball(), info: q.renderInfo(), ...q.pictureFrom({ ...view, x: tx + dx, z: tz + dz, yaw: Math.atan2(-dx, -dz) }) };
   }, v);
