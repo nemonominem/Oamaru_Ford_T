@@ -14,11 +14,11 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 PLAID = {
-    "long": 1.42, "wide": 0.74,
+    "long": 1.52, "wide": 0.89, "mirrorAt": 10,  # of the kept columns: the picture is narrower than the cloth and is used back again from there
     "gathered": 0.085,  # its width under the brooch
     "overShoulder": 0.20,  # length from the brooch to the top of the shoulder
-    "onShoulder": (0.070, 0.195),  # metres to his left: where its two edges cross the shoulder
-    "fan": (-162.0, 75.0),  # which way the two edges hang off the shoulder: degrees from straight ahead, by his left (90) to the back (180)
+    "onShoulder": (0.080, 0.195),  # metres to his left: where its two edges cross the shoulder
+    "fan": (-145.0, 75.0),  # which way the two edges hang off the shoulder: degrees from straight ahead, by his left (90) to the back (180)
     "folds": 7, "foldDeep": 0.034,
     "thick": 0.010,  # how far it keeps off what is under it
     "brooch": 0.036,
@@ -44,7 +44,7 @@ def _ground_plan(tree: BVHTree, pin: Vector, P: dict):
     for j in range(ACROSS):
         s = j / (ACROSS - 1)
         x = x0 + (x1 - x0) * s
-        hit = tree.ray_cast(Vector((x, 2.2, -0.015)), Vector((0, -1, 0)))[0]
+        hit = tree.ray_cast(Vector((x, 1.56, -0.015)), Vector((0, -1, 0)))[0]
         top = (hit or Vector((x, 1.45, -0.015))) + Vector((0, 0.014, 0))
         a0, a1 = P["fan"]
         way = math.radians((a0 % 360) + (a1 - a0 % 360) * s)
@@ -153,7 +153,9 @@ def dress(parts, strip, cloth: np.ndarray, P: dict = PLAID) -> None:
         return {a: 1.0}
 
     grid = [[Vector(cloth[i, j]) for j in cols] for i in rows]
-    parts.grid(grid, lambda i, j: strip.tartan(rows[i] / (ALONG - 1) * P["long"], cols[j] / (ACROSS - 1) * P["wide"]), weigh, both_sides=True)
+    thread = P["wide"] / (len(cols) - 1)
+    back_again = lambda j: min(j, 2 * P["mirrorAt"] - j) * thread
+    parts.grid(grid, lambda i, j: strip.tartan(rows[i] / (ALONG - 1) * P["long"], back_again(j)), weigh, both_sides=True)
 
 
 def pin_on(parts, strip, pin: Vector, face: Vector, P: dict = PLAID, around: int = 12) -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 import bmesh
+import numpy as np
 from mathutils import Vector
 
 from . import rig
@@ -47,6 +48,22 @@ def _loops(edges) -> list[list]:
             left.discard(at)
         out.append(ring)
     return out
+
+
+def _skin(obj, ring, uv, h: float):
+    """The place in the picture of the best lit bare skin just under the open edge `ring` of a leg."""
+    image = next(n.image for n in obj.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image)
+    w, high = image.size
+    picture = np.empty(w * high * 4, np.float32)
+    image.pixels.foreach_get(picture)
+    picture = picture.reshape(high, w, 4)
+    near = {l for v in ring for e in v.link_edges for w_ in e.verts for l in w_.link_loops if (w_.co - v.co).length < 0.04 * h}
+
+    def skin(l):
+        at = l[uv].uv
+        r, g, b, _ = picture[min(high - 1, int(at.y * high)), min(w - 1, int(at.x * w))]
+        return -(abs(r - 0.86) + 2 * abs(r - g - 0.25) + 2 * abs(g - b - 0.02)), l.index
+    return max(near, key=skin)[uv].uv.copy()
 
 
 def open_below(obj, h: float) -> dict:
@@ -117,7 +134,7 @@ def open_below(obj, h: float) -> dict:
     for ring in legs:
         at = [rig.b2g(v.co) for v in ring]
         c = sum(at, Vector()) / len(at)
-        tint = own[max(ring, key=lambda v: rig.b2g(v.co).z)]  # one place on the front of his own knee
+        tint = _skin(obj, ring, uv, h)
         end = sheet(ring, [[Vector((c.x + (p.x - c.x) * 1.04, p.y + THIGH * h, c.z + (p.z - c.z) * 1.04)) for p in at]], lambda l, tint=tint: tint)
         skin += end
     bm.normal_update()
