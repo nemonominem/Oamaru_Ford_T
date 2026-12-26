@@ -1,26 +1,28 @@
 /**
  * The other motor cars' driving place (C-167): where the seat, the wheel and the pedals are, for the car that is drawn
- * (createVintageCar in oamaruTraffic.ts) and for the man in it (people/riding.ts). Right-hand drive: +x is the car's left.
+ * (vehicles/buick25.ts, a Buick Model 25 of 1914) and for the man in it (people/riding.ts). Right-hand drive: +x is the car's left.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ControlsNow, RiderControls } from './people/riding';
 import type { V3 } from './people/limbs';
-import { RIM_RADIUS, STEERING_WHEEL } from './steeringWheel';
+import { STEERING_WHEEL } from './steeringWheel';
+import { BUICK, BUICK_STEERING } from './vehicles/buickTable';
 import { clamp } from './people/shape';
 
 export const RIVAL_CAR = {
   /** Middle of the driver's place on the front seat, whose top is at this height. */
-  seat: [-0.24, 0.93, -0.19] as V3,
-  /** Middle of the steering wheel, and how far its column leans back from upright, radians. */
-  wheel: [-0.24, 1.27, 0.17] as V3,
-  tilt: 0.77,
+  seat: [-0.26, BUICK.seats.front.top, -0.23] as V3,
+  /** Middle of the steering wheel, how far its column leans back from upright (radians), and to the middle of its rim. */
+  wheel: BUICK_STEERING.at as unknown as V3,
+  tilt: BUICK_STEERING.tilt,
+  rimRadius: BUICK_STEERING.radius - STEERING_WHEEL.rimTube,
   /** The balls of his feet on the pedals, and how far apart. */
-  pedals: { up: 0.63, ahead: 0.27, apart: 0.16, slope: 0.55 },
+  pedals: { up: 0.79, ahead: 0.27, apart: 0.16, slope: 0.55 },
   /** The dashboard's middle; the bonnet begins ahead of it. */
-  dashZ: 0.42,
-  floorY: 0.55,
-  wheelbaseM: 2.3,
+  dashZ: BUICK.shroud.z,
+  floorY: BUICK.floor,
+  wheelbaseM: BUICK.wheelbase,
   /** Turns of the steering wheel for one of the front wheels. */
   steeringRatio: 4,
 } as const;
@@ -35,8 +37,8 @@ export const wheelTurn = (yawPerM: number) => clamp(Math.atan(yawPerM * RIVAL_CA
 /** A place on the rim; `angle` from the left, over the top. */
 function onRim(angle: number): V3 {
   const [x, y, z] = RIVAL_CAR.wheel;
-  const over = RIM_RADIUS * Math.sin(angle);
-  return [x + RIM_RADIUS * Math.cos(angle), y + over * Math.sin(RIVAL_CAR.tilt), z + over * Math.cos(RIVAL_CAR.tilt)];
+  const over = RIVAL_CAR.rimRadius * Math.sin(angle);
+  return [x + RIVAL_CAR.rimRadius * Math.cos(angle), y + over * Math.sin(RIVAL_CAR.tilt), z + over * Math.cos(RIVAL_CAR.tilt)];
 }
 
 export const CAR_CONTROLS: RiderControls = {
@@ -53,19 +55,19 @@ export const CAR_CONTROLS: RiderControls = {
 
 /** Wheel and column in two meshes; `turn` takes the wheel's angle, plus = to the left. */
 export function buildRivalWheel(track: <T extends { dispose: () => void }>(item: T) => T, wood: THREE.Material, iron: THREE.Material) {
-  const { wheel, tilt, dashZ } = RIVAL_CAR;
+  const { wheel, tilt, dashZ, rimRadius } = RIVAL_CAR;
   const s = STEERING_WHEEL;
   const group = new THREE.Group();
   group.name = 'rival-steering';
   group.position.set(...wheel);
   group.rotation.x = -tilt;
   const turning = new THREE.Group();
-  const rim = new THREE.TorusGeometry(RIM_RADIUS, s.rimTube, 6, 24);
+  const rim = new THREE.TorusGeometry(rimRadius, s.rimTube, 6, 24);
   rim.rotateX(Math.PI / 2);
   // Spokes run from the hub, set a little below the rim, straight out to it.
   const spokes = s.spokeAngles.map((a) => {
     const from = new THREE.Vector3(0, -s.dish, 0);
-    const to = new THREE.Vector3(Math.sin(a) * RIM_RADIUS, 0, Math.cos(a) * RIM_RADIUS);
+    const to = new THREE.Vector3(Math.sin(a) * rimRadius, 0, Math.cos(a) * rimRadius);
     const g = new THREE.CylinderGeometry(0.006, 0.0085, from.distanceTo(to), 5);
     g.translate(0, from.distanceTo(to) / 2, 0);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()));
