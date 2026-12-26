@@ -30,7 +30,7 @@ export interface StreetPerson extends ArticulatedHumanRig {
   hands: [THREE.Object3D, THREE.Object3D];
   /**
    * One step of what the person is doing. `watcherM`: distance to the player, which sets how often a far figure is posed.
-   * `own` puts a part somewhere of its own. Whoever is on foot takes the pose only for a picture that shows them (C-203), so never turn a
+   * `own` puts a part somewhere of its own. Whoever is on foot takes the pose only for a picture that shows them (C-204), so never turn a
    * joint from outside: it would be turned back.
    */
   act: (input: MotionInput, watcherM?: number, own?: OwnPose) => void;
