@@ -1,3 +1,20 @@
+## Re-dating 26 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: the 09:16 Duet pass did C-092's Sat 26 slice (#132), C-162, U-055, P-42, P-43 (#129 to #131); Duet threads then did U-078, U-079, C-163 (#133 to #138) and opened C-172 (#139) and U-074 (#140). Not done today though dated Sat 26: C-126 POV 1 (texture sites unreachable from the cloud), U-019 cats, the passenger outfits, P-9, P-38, P-39, P-41 (no PyPI, so no `bpy`, in the cloud; none on the Mac either: no Blender in /Applications, `import bpy` fails, checked 15:25 NZ). The 09:16 Duet proposals above are confirmed except where this table says otherwise.
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Sun 27 to Thu 31 Dec, Duet, one slice a day | C-092 rest of part 1: vehicles' state and separation; walkers, spectators, beat constable; dogs, sheep, cats, geese; piper and kiwi; race grid (was Sat 26 to Wed 30) | confirms the 26 Dec Duet proposal; each proved with `tools/trafficTrace/run.mjs` and its control run |
+| Sun 27 Dec, Duet | C-171 trigger: knock scolding only with somebody in sight, passenger's line not preempted (new) | `OamaruViewport.tsx`; words go in tonight (Gemini passes 1 and 2) |
+| Fri 1 Jan, Duet | C-093 part 1 (L) (was Thu 31) | behind the last C-092 slice |
+| Sat 2 Jan, Duet | C-093 part 2 (L) (was Fri 1) | |
+| Sun 27 Dec, 15:16 Work (Mac) | C-126 POV 1, first half: fetch the scanned textures (Poly Haven / ambientCG) on the Mac, stage on qa under `research/` with their licence lines (was Sat 26, Duet) | site access through the built-in browser; nothing reaches main from this pass |
+| Mon 28 Dec, Duet | C-126 POV 1, second half: the comparison build from the staged files (was Sat 26) | needs the Sun 27 fetch; else Tue 29 |
+| Tue 29 Dec, Duet, last cloud try | Blender fits P-9 hand, P-38 cat, P-39 elbows and neck, P-41 lion, passenger outfits, U-019 cats (were Sat 26; P-9 note said Sun 27) | Sun 27 and Mon 28 Duet try `pip install bpy` first and log the result; **if it still fails, the only route is Blender on the Mac, which needs Gilles's yes to install** (question sent 26 Dec 15:16) |
+| after a clean Mac check 0 (C-098 b to d) | C-137 delete the old crash rules (undated) | unchanged; check 0 not run since 24 Dec (pane hidden each night) |
+
+Rows of the 21 Dec block from Fri 1 Jan on (U-027; U-030, C-042, C-047; C-057 part 1; C-058, C-061, C-062; U-036a; U-036b to d, C-065; C-056, C-066 part 1a; C-059, C-063, C-054) each move one day later, because C-093 now holds Fri 1 and Sat 2. The Fri 8 row (C-059, C-063, C-054) then falls on Sat 9 Jan, past the end of the 09:16 Duet routine (8 Jan 2027): it needs a Duet thread or a longer routine (Gilles's call). C-065 is already done (PRs #79, #98, #99) and leaves its row. Everything else in the 25, 23, 22 and 21 Dec blocks stands (C-043 Mon 28, C-033 + U-021 + C-107 clock Tue 29, C-044 + U-020 Wed 30, C-136 + C-034 + U-024/U-032 + P-14/C-127 Thu 31). Gemini-safe rows: tonight's ride and street pools and TOUCHES.md only.
+
 ## 09:16 Duet notes for the 15:16 pass, Sat 26 Dec (proposals; the 15:16 pass confirms or re-dates, SKILL §2h.3)
 | Item | State | For the 15:16 pass |
 |---|---|---|
