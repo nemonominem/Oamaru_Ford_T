@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { pierLines } from '../frontPattern';
 import { FLOOR_H, type BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
-import { isDoorway, type Opening } from '../openings';
+import { KINDS, TRIMS, isDoorway, type Opening, type OpeningKind } from '../openings';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
 import { ROOF, ironUv, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
 
@@ -19,8 +19,10 @@ const M = {
   /** A banded front (H-128): a skin of dressed stone with the openings cut through it, joints every `everyM`, heavy blocks at both ends. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, top: 3.9, joint: 0.045, course: 0.2 },
   quoin: { w: 0.9, gap: 0.06, out: 0.12, splits: [0.36, 0.58] },
-  /** A pier of cut blocks: courses parted by deep channels. */
-  blocks: { w: 0.62, out: 0.15, everyM: 0.56, gap: 0.07 },
+  /** A pier of cut blocks, as at Meek's: a foot, courses parted by channels cut into the pier, a cap; cornice and parapet break forward over it. */
+  blocks: { w: 0.62, out: 0.16, everyM: 0.5, gap: 0.045, deep: 0.05, foot: { h: 0.62, over: 0.05 }, cap: { h: 0.3, over: 0.06 }, forward: 0.12 },
+  /** Dressed stones at the corners and openings of a rough wall: a long one, then a short one, bonded into it. */
+  toothed: { everyM: 0.33, long: 0.34, short: 0.17, out: 0.035, gap: 0.018 },
   /** The blind arch over a pair of windows, with a rose in its field. */
   relief: { ring: 0.2, out: 0.15, rise: 1.08, rose: 0.24 },
   /** Rough brown stone against the dressed. */
@@ -34,14 +36,18 @@ const M = {
   crown: { share: 0.4, maxW: 5.2, h: 1.05 },
   /** A round pediment is a low arch with a moulded rim, and carries the name. */
   lunette: { share: 0.42, maxW: 7, h: 1.35, rim: 0.26, pier: { w: 0.55, over: 0.4 } },
-  urn: { everyM: 5, h: 0.72 },
+  urn: { everyM: 5, block: { w: 0.46, h: 0.26 } },
+  /** The dressed slabs on an open gable, and the stone that carries their foot. */
+  coping: { thick: 0.16, out: 0.1, back: 0.34, lift: 0.14, kneeler: { w: 0.42, h: 0.34 } },
   step: { tread: 0.32, rise: 0.19 },
-  fence: { h: 1.7, everyM: 2.4, boards: 8 },
+  /** Boards on the street side, nailed to two rails that run from post to post behind them. */
+  fence: { h: 1.7, everyM: 2.4, boards: 8, post: 0.12, rail: { h: 0.1, thick: 0.05, at: [0.38, 1.36] } },
 } as const;
 
 /** Shares of the iron's picture a metre takes, across the corrugations and along them. */
 const IRON_UV = [1 / 30.7, 1 / 24] as const;
 
+const isArched = (kind: OpeningKind): boolean => 'round' in KINDS[kind];
 const rowWallTop = (b: BuildingSpec): number => b.floors * FLOOR_H + (b.row!.front.top === 'gable' ? 0.1 : M.nameBand);
 
 export interface RowMaterials {
@@ -63,6 +69,12 @@ class Parts {
   readonly list: THREE.BufferGeometry[] = [];
   box(x: number, y0: number, y1: number, z: number, sx: number, sz: number): void {
     this.list.push(new THREE.BoxGeometry(sx, y1 - y0, sz).translate(x, (y0 + y1) / 2, z));
+  }
+  /** The front and both sides of a stone that stands proud of a wall: with only a narrow joint to the next one, nobody sees its bed. */
+  stone(x: number, y0: number, y1: number, z: number, w: number, out: number): void {
+    const h = y1 - y0;
+    this.add(new THREE.PlaneGeometry(w, h).translate(x, (y0 + y1) / 2, z + out));
+    for (const side of [-1, 1]) this.add(new THREE.PlaneGeometry(out, h).rotateY((side * Math.PI) / 2).translate(x + (side * w) / 2, (y0 + y1) / 2, z + out / 2));
   }
   /** Four walls in lifts from height to height, closed on top. Between two lifts there is no floor: its edge would show as a bright line. */
   shell(x: number, ys: readonly number[], z: number, sx: number, sz: number): void {
@@ -138,8 +150,9 @@ function crownShape(kind: 'round' | 'triangle' | 'raised', w: number, h: number)
   return s;
 }
 
-const urn = (): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.14, 0], [0.1, 0.12], [0.26, 0.4], [0.2, 0.56], [0.05, M.urn.h]].map(([r, y]) => new THREE.Vector2(r, y)), 6);
+/** The urn on a parapet, after the photograph of about 1882 (REF-037): foot, stem, cup, a wide rim, a domed cover and its tip. Stands on y 0. */
+export const urnGeometry = (): THREE.BufferGeometry =>
+  new THREE.LatheGeometry([[0.14, 0], [0.14, 0.05], [0.055, 0.13], [0.06, 0.2], [0.18, 0.29], [0.215, 0.4], [0.255, 0.43], [0.25, 0.49], [0.18, 0.65], [0.05, 0.78], [0.06, 0.83], [0, 0.95]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 /** A turned baluster: narrow neck, full belly low down. */
 const baluster = (h: number): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.1, 0], [0.12, 0.32], [0.06, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
@@ -258,7 +271,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   const shade = (y: number) => age * (y < dry ? 0.66 + 0.34 * Math.max(0, (y - 0.1) / (dry - 0.1)) : y > sooty && y <= top + 0.01 ? 1 - 0.16 * ((y - sooty) / (top - sooty)) : 1);
   const tint = front.stone === 'rubble' ? M.rubble : M.worn;
   const stoneD = row.ironFrom ?? d;
-  wall.shell(0, [damp, dry, sooty, top], zf - stoneD / 2, w, stoneD);
+  // A gable, on the street or at the back, begins 4 cm above the wall head: the wall goes up to meet it, or daylight shows between the two.
+  wall.shell(0, [damp, dry, sooty, top + 0.05], zf - stoneD / 2, w, stoneD);
   const sheet = new Parts();
   if (stoneD < d) {
     // A little into the gable, or daylight shows between the two.
@@ -284,13 +298,38 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
       relief.box(cx, wallHead - P.capH * 0.45, wallHead, zf + P.out / 2 + 0.07, P.w + 0.18, P.out + 0.14);
     }
   }
-  // Piers of cut blocks; on rough stone and on a plain front they are the corners alone.
-  const blockPiers = front.bays.piers === 'quoined' ? lines : front.stone === 'rubble' ? [lines[0], lines[lines.length - 1]] : [];
+  // Piers of cut blocks.
+  const blockPiers = front.bays.piers === 'quoined' ? lines.map((x) => Math.max(-w / 2 + M.blocks.w / 2 + 0.07, Math.min(w / 2 - M.blocks.w / 2 - 0.07, x))) : [];
   for (const x of blockPiers) {
     const B = M.blocks;
-    const cx = Math.max(-w / 2 + B.w / 2, Math.min(w / 2 - B.w / 2, x));
-    const n = Math.round((wallHead - 0.42) / B.everyM);
-    for (let i = 0; i < n; i++) relief.box(cx, 0.42 + ((wallHead - 0.42) * i) / n + (i ? B.gap : 0), 0.42 + ((wallHead - 0.42) * (i + 1)) / n, zf + B.out / 2, B.w, B.out);
+    const [y0, y1] = [B.foot.h, wallHead - B.cap.h];
+    relief.box(x, 0, y0, zf + (B.out + B.foot.over) / 2, B.w + 2 * B.foot.over, B.out + B.foot.over);
+    joint.stone(x, y0, y1, zf, B.w - 2 * B.deep, B.out - B.deep);
+    const n = Math.round((y1 - y0) / B.everyM);
+    for (let i = 0; i < n; i++) relief.stone(x, y0 + ((y1 - y0) * i) / n + (i ? B.gap : 0), y0 + ((y1 - y0) * (i + 1)) / n, zf, B.w, B.out);
+    relief.box(x, y1 + B.gap, y1 + B.cap.h * 0.5, zf + B.out / 2, B.w, B.out);
+    relief.box(x, y1 + B.cap.h * 0.5, wallHead, zf + (B.out + B.cap.over) / 2, B.w + 2 * B.cap.over, B.out + B.cap.over);
+    // The name band breaks forward with it.
+    relief.stone(x, wallHead, top, zf, B.w, B.out * 0.8);
+  }
+  // Rough walls have dressed stones at the corners and beside the openings, bonded into them. Between two of them the rough wall shows.
+  if (front.stone === 'rubble') {
+    const T = M.toothed;
+    // All in the wall's courses: where a corner has its long stone, the opening beside it has its short one.
+    const jamb = (x: number, side: 1 | -1, y0: number, y1: number, first: 0 | 1) => {
+      for (let k = Math.round((y0 - 0.42) / T.everyM); 0.42 + (k + 0.5) * T.everyM < y1; k++) {
+        const [from, long] = [0.42 + k * T.everyM, (k + first) % 2 === 0 ? T.long : T.short];
+        relief.stone(x + (side * long) / 2, Math.max(from, y0) + T.gap, Math.min(from + T.everyM, y1), zf, long, T.out);
+      }
+    };
+    jamb(-w / 2, 1, 0.42, wallHead, 0);
+    jamb(w / 2, -1, 0.42, wallHead, 0);
+    for (const o of openings) {
+      if (o.wall !== 'front') continue;
+      const foot = isDoorway(o.kind) ? 0.42 : o.y0;
+      const head = isArched(o.kind) ? o.y1 - o.w / 2 : o.y1;
+      for (const side of [-1, 1] as const) jamb(o.u + side * (o.w / 2 + TRIMS.stone.jambM - 0.03), side, foot, head, 1);
+    }
   }
   // One blind arch over each pair of windows.
   const pairs = openings.filter((o) => o.wall === 'front' && o.kind === 'paired arch');
@@ -313,11 +352,12 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   let signZ = zf + 0.03;
   if (front.top === 'gable') {
     const rise = ridgeHeight(b.roof, w, d);
-    // Raked copings and the name in the gable (H-128: Maude's two gables stand open to the street).
+    // Raked copings close to the wall, each on a stone at its foot, and the name in the gable (H-128: Maude's two gables stand open to the street).
+    const K = M.coping;
+    const depth = K.back + K.out;
     for (const side of [-1, 1]) {
-      const len = Math.hypot(w / 2, rise);
-      const g = new THREE.BoxGeometry(len, 0.18, 0.3).rotateZ(-side * Math.atan2(rise, w / 2)).translate((side * w) / 4, top + rise / 2, zf + 0.06);
-      trim.add(g);
+      trim.add(new THREE.BoxGeometry(Math.hypot(w / 2, rise), K.thick, depth).rotateZ(-side * Math.atan2(rise, w / 2)).translate((side * w) / 4, top + rise / 2 + K.lift, zf + K.out - depth / 2));
+      trim.box(side * (w / 2 - K.kneeler.w / 2), top - K.kneeler.h, top + K.lift, zf + K.out - depth / 2, K.kneeler.w, depth);
     }
     [signY, signH, signW] = [top + rise * 0.3, 0.7, w * 0.5];
   } else {
@@ -326,12 +366,22 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     trim.box(0, top + C.h * 0.45, top + C.h, zf + C.out * 0.5 - 0.2, w, C.out + 0.4);
     if (front.cornice === 'heavy' && !(front.bands && b.floors === 1)) {
       const n = Math.floor(w / 1.05);
-      for (let i = 0; i < n; i++) relief.box(-w / 2 + ((i + 0.5) * w) / n, top - 0.24, top, zf + 0.13, 0.22, 0.26);
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + ((i + 0.5) * w) / n;
+        if (blockPiers.every((p) => Math.abs(p - x) > M.blocks.w / 2 + 0.11)) relief.box(x, top - 0.24, top, zf + 0.13, 0.22, 0.26);
+      }
     }
     const [y0, y1] = [top + C.h, top + C.h + (front.top === 'low' ? M.parapet.low : M.parapet.h)];
     const T = ROOF.parapetThick;
+    for (const x of blockPiers) {
+      const B = M.blocks;
+      trim.box(x, top, top + C.h, zf + (C.out + B.forward) / 2, B.w + 0.16, C.out + B.forward);
+      trim.box(x, y0, y1 + 0.1, zf - T / 2 + 0.06, B.w, T + 0.12);
+    }
     const C2 = front.crown === 'round' ? M.lunette : M.crown;
-    const crownW = front.crown ? Math.min(C2.maxW, w * C2.share) : 0;
+    // Over cut piers the crown stands on the two in the middle.
+    const middle = blockPiers.length % 2 === 0 && blockPiers.length > 2 ? blockPiers[blockPiers.length / 2] - blockPiers[blockPiers.length / 2 - 1] : 0;
+    const crownW = !front.crown ? 0 : middle ? middle + (front.crown === 'round' ? 0.08 - M.lunette.pier.w : M.blocks.w) : Math.min(C2.maxW, w * C2.share);
     if (front.top === 'balustrade') {
       const B = M.baluster;
       trim.box(0, y0, y0 + 0.16, zf - T / 2, w, T);
@@ -348,6 +398,12 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
       wall.box(0, y0, y1 - M.parapet.coping, zf - T / 2, w, T);
       trim.box(0, y1 - M.parapet.coping, y1, zf - T / 2, w, T + 0.14);
     }
+    /** An urn on its square block. */
+    const standUrn = (x: number, y: number, size: number) => {
+      const U = M.urn.block;
+      trim.box(x, y, y + U.h * size, zf - T / 2, U.w * size, U.w * size);
+      relief.add(urnGeometry().scale(size, size, size).translate(x, y + U.h * size, zf - T / 2));
+    };
     if (b.roof.parapetRound) {
       wall.box(0, top, y1, -zf + T / 2, w, T);
       for (const side of [-1, 1]) wall.box(side * (w / 2 - T / 2), top, y1, 0, T, d - 2 * T);
@@ -374,18 +430,20 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
           const x = side * (crownW / 2 + P.w / 2 - 0.04);
           trim.box(x, y0, y1 + P.over, zf - T / 2 + 0.05, P.w, T + 0.2);
           trim.box(x, y1 + P.over, y1 + P.over + 0.14, zf - T / 2 + 0.05, P.w + 0.16, T + 0.36);
-          trim.add(urn().scale(1.25, 1.25, 1.25).translate(x, y1 + P.over + 0.14, zf - T / 2));
+          standUrn(x, y1 + P.over + 0.14, 1.2);
         }
         const foot = front.top === 'balustrade' ? y0 : y1;
         [signY, signH, signW, signZ] = [foot + (y1 + h - R - foot) * 0.42, (y1 + h - foot) * 0.42, crownW * 0.78, zf + 0.06];
       } else trim.add(solid(crownW, h, T + 0.1, zf - T - 0.05));
+      // A raised middle carries the name, as at Meek's.
+      if (front.crown === 'raised' && front.top === 'balustrade') [signY, signH, signW, signZ] = [(y0 + y1 + h * 0.5) / 2, y1 - y0 + h * 0.35, (middle ? middle - M.blocks.w : crownW) * 0.94, zf + 0.08];
     }
     if (front.urns) {
       const n = Math.max(1, Math.round(w / M.urn.everyM));
       for (let i = 0; i <= n; i++) {
         const x = -w / 2 + 0.3 + (i * (w - 0.6)) / n;
         if (Math.abs(x) < crownW / 2 + 1) continue;
-        trim.add(urn().translate(x, y1, zf - T / 2));
+        standUrn(x, y1, 1);
       }
     }
   }
@@ -528,12 +586,15 @@ export function buildYardFences(groundAt: (x: number, z: number) => number, mate
   const inset = 0.1;
   return HARBOUR_YARDS.flatMap((yard) => {
     const [boards, shade] = [new Parts(), new Parts()];
-    const run = (x0: number, z0: number, x1: number, z1: number) => {
+    /** `out`: which way the outside lies, across the fence. */
+    const run = (x0: number, z0: number, x1: number, z1: number, out: 1 | -1) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
       const n = Math.max(1, Math.round(len / F.everyM));
       const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
       const long = len / n;
       const pitch = long / F.boards;
+      const face = out * (F.post / 2 + F.rail.thick + 0.01);
+      const rail = out * (F.post / 2 + F.rail.thick / 2);
       for (let i = 0; i < n; i++) {
         const [x, z] = [x0 + ((x1 - x0) * (i + 0.5)) / n, z0 + ((z1 - z0) * (i + 0.5)) / n];
         const y = groundAt(x, z);
@@ -542,19 +603,20 @@ export function buildYardFences(groundAt: (x: number, z: number) => number, mate
           const off = (k + 0.5) * pitch - long / 2;
           const tall = F.h + 0.05 * Math.sin((i * F.boards + k) * 12.9);
           for (const turn of alongX ? [0, Math.PI] : [Math.PI / 2, -Math.PI / 2]) {
-            boards.add(new THREE.PlaneGeometry(pitch - 0.025, tall + 0.25).rotateY(turn).translate(alongX ? x + off : x, y + (tall - 0.25) / 2, alongX ? z : z + off));
+            boards.add(new THREE.PlaneGeometry(pitch - 0.025, tall + 0.25).rotateY(turn).translate(alongX ? x + off : x + face, y + (tall - 0.25) / 2, alongX ? z + face : z + off));
           }
         }
-        boards.box(x0 + ((x1 - x0) * i) / n, y - 0.3, y + F.h + 0.14, z0 + ((z1 - z0) * i) / n, 0.14, 0.14);
+        for (const at of F.rail.at) boards.box(alongX ? x : x + rail, y + at - F.rail.h / 2, y + at + F.rail.h / 2, alongX ? z + rail : z, alongX ? long : F.rail.thick, alongX ? F.rail.thick : long);
+        boards.box(x0 + ((x1 - x0) * i) / n, y - 0.3, y + F.h - 0.06, z0 + ((z1 - z0) * i) / n, F.post, F.post);
         shade.box(x, y - 0.25, y + F.h, z, alongX ? long : 0.03, alongX ? 0.03 : long);
       }
     };
     const r: Yard = yard;
     const [a, b, c, d] = [r.minX + inset, r.maxX - inset, r.minZ + inset, r.maxZ - inset];
-    if (!r.open.includes('north')) run(a, c, b, c);
-    if (!r.open.includes('south')) run(a, d, b, d);
-    if (!r.open.includes('west')) run(a, c, a, d);
-    if (!r.open.includes('east')) run(b, c, b, d);
+    if (!r.open.includes('north')) run(a, c, b, c, -1);
+    if (!r.open.includes('south')) run(a, d, b, d, 1);
+    if (!r.open.includes('west')) run(a, c, a, d, -1);
+    if (!r.open.includes('east')) run(b, c, b, d, 1);
     const seen = boards.corners();
     boards.list.push(...shade.list);
     const fence = boards.mesh(material, `yard-fence ${yard.id}`);

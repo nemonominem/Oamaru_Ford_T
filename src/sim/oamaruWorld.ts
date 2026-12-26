@@ -79,7 +79,7 @@ import { createStoneMaterial } from './render/stoneMaterial';
 import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
-import { buildRowStore, buildYardFences, rowSignAtlas } from './render/rowStores';
+import { buildRowStore, buildYardFences, rowSignAtlas, urnGeometry } from './render/rowStores';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
 import { VERANDA, layoutShopfronts } from './shopfrontPlan';
@@ -2678,7 +2678,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const pierY = facadeTopY + 0.62 + parapetH * 0.5;
       const balProudZ = frontZ + 0.07; // +0.07 m proud of wall (> 2 * DEPTH_STEP_250M)
       const pierGeo = track(new THREE.BoxGeometry(pierW, parapetH + 0.16, 0.56));
-      const urnGeo = track(new THREE.CylinderGeometry(0.22, 0.13, 0.68, 10));
+      const urnGeo = track(urnGeometry().translate(0, -0.34, 0));
 
       for (let b = 0; b < pierXs.length - 1; b++) {
         const bayX0 = pierXs[b] + pierW * 0.5 + 0.01;
@@ -2942,7 +2942,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ped.position.set(0, pedBaseY, frontZ - 0.36);
       bGroup.add(ped);
 
-      const urnGeo = track(new THREE.CylinderGeometry(0.25, 0.14, 0.78, 12));
+      const urnGeo = track(urnGeometry().translate(0, -0.39, 0));
       [-spec.w * 0.44, -spec.w * 0.22, 0, spec.w * 0.22, spec.w * 0.44].forEach((ux, idx) => {
         const urn = new THREE.Mesh(urnGeo, trimStoneMat);
         urn.position.set(ux, pedBaseY + (idx === 2 ? 2.7 : 0.46), frontZ - 0.08);
