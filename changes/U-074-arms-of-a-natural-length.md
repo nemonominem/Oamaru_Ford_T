@@ -1,0 +1,4 @@
+2026-12-26 Arms of a natural length (found by Gilles)
+His figure's forearms were 16 % too long and the wrists hung 5 to 6 cm too low; Amanda, Captain Pike and Arthur had the same: the build stretched the arm and put the elbow halfway. The elbow now lies at `ELBOW_SHARE` (`tools/assets/builders/organic_arms.py`) and `armLength` in their specs is smaller; at the far end of the lock the shoulder comes along (`SHOULDER_REACH`, `driverRig.ts`). Pike's hand at the telescope (`glassHand`) lies a little more aslant, or his wrist bent too far.
+
+The figure check measures the arms of every person it poses (`ARMS`, `armBuild()`). `easeArmpits` now also works on figures with their own arms: the jagged edges under Gilles's arms are gone, and the cloth no longer tears when Arthur waves. Held by `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`. Known and left: a small crease under Gilles's right arm.
