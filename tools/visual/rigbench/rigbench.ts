@@ -52,6 +52,7 @@ if (studio) {
 }
 
 const car = buildFordModelT(false);
+if (scene.environment) car.setSky(scene.environment);
 // The whole car when it stands on the ground (wheels hang off the root); the chassis alone for the hand views.
 scene.add(studio ? car.root : car.chassisGroup);
 if (night) car.setLamps({ lit: true, night: 1 });

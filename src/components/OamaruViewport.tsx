@@ -829,6 +829,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     distanceTiers.follow(traffic.presentSheep);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
+    modelT.setSky(envTex);
     simplifyShadows(modelT.root, DRAW_RULES.carShadowErrorM);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
     modelT.root.userData.kind = "player's car";
@@ -5366,6 +5367,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         envKey = nextEnvKey;
         const nextEnv = pmremGenerator.fromScene(sky.captureScene, 0.04).texture;
         scene.environment = nextEnv;
+        modelT.setSky(nextEnv);
         envTex.dispose();
         envTex = nextEnv;
       }

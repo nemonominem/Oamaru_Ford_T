@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { PANELS, PANEL_PAINT, bonnetClosing, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
+const { PANELS, ENAMEL, bonnetClosing, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
 const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
 const { FORD } = await import('../src/sim/vehicles/fordTable.ts');
 const fp = VEHICLE_SPECS['model-t'].footprint;
@@ -213,9 +213,14 @@ test('C-154: the car carries the panels, and its enamel is calmer than a mirror'
     const guards = modelT.chassisGroup.getObjectByName('mudguards');
     assert.ok(bonnet && guards, 'bonnet and mudguards are on the chassis');
     assert.equal(guards.material, modelT.fenderPaint, 'mudguards keep the mud-tinted paint');
-    assert.equal(bonnet.material.envMapIntensity, PANEL_PAINT.bonnet.envMapIntensity);
-    assert.equal(guards.material.envMapIntensity, PANEL_PAINT.mudguards.envMapIntensity);
-    assert.ok(bonnet.material.envMapIntensity < 0.5 && guards.material.envMapIntensity < 0.6, 'less sky than the body sides throw back');
+    // One enamel, and the sky picture on the material itself: without it three.js passes over envMapIntensity (C-205).
+    const sky = {};
+    modelT.setSky(sky);
+    for (const { material } of [bonnet, guards]) {
+      for (const key of ['roughness', 'metalness', 'clearcoatRoughness', 'envMapIntensity']) assert.equal(material[key], ENAMEL[key], key);
+      assert.equal(material.envMap, sky);
+    }
+    assert.ok(ENAMEL.envMapIntensity < 0.5, 'reads black under the sky');
     assert.ok(bonnet.material.color.r < 0.1, 'black');
     assert.deepEqual(Object.keys(modelT.panelBounds).sort(),
       ['bonnet', 'mudguard-front-left', 'mudguard-front-right', 'mudguard-rear-left', 'mudguard-rear-right']);

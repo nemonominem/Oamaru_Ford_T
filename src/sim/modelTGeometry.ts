@@ -12,7 +12,7 @@ import { createRiderTiers, type RiderTiers } from './render/riderTiers';
 import { buildTouringFittings, type LampState } from './modelTFittings';
 import { FORD } from './vehicles/fordTable';
 import { buildFordBody } from './vehicles/fordBody';
-import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
+import { PANELS, ENAMEL, buildTouringPanels, radiatorShellShape } from './modelTPanels';
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -47,6 +47,8 @@ export interface ModelTRig {
   ammeterNeedle: THREE.Group;
   wiperPivot: THREE.Group;
   fenderPaint: THREE.MeshPhysicalMaterial;
+  /** The picture of the sky that the enamel shows, as strongly as ENAMEL says. Give it each new `scene.environment`. */
+  setSky: (sky: THREE.Texture) => void;
   fenderMud: { value: number };
   driverRig: KiwiDriverRig;
   arthurDriverRig: KiwiDriverRig;
@@ -133,29 +135,10 @@ export function buildFordModelT(
   chassisGroup.add(bodyGroup, cab);
 
   // Materials — 1914 Henry Ford black enamel, polished brass, hickory wood, leather, rubber
-  const blackPaint = track(
-    new THREE.MeshPhysicalMaterial({
-      color: 0x121315,
-      roughness: 0.24,
-      metalness: 0.15,
-      clearcoat: isSoftwareGl ? 0 : 0.85,
-      clearcoatRoughness: 0.16,
-    })
-  );
-
-  // C-131 G20 (P-19 driver's view over the bonnet): the bonnet should read black in sun; the sky reflection made it
-  // mid blue-grey. Same enamel, weaker environment reflection.
-  blackPaint.envMapIntensity = 0.55;
-
-  const fenderPaint = track(
-    new THREE.MeshPhysicalMaterial({
-      color: 0x121315,
-      roughness: 0.28,
-      metalness: 0.14,
-      clearcoat: isSoftwareGl ? 0 : 0.72,
-      clearcoatRoughness: 0.2,
-    })
-  );
+  const enamel = () => track(new THREE.MeshPhysicalMaterial({ ...ENAMEL, clearcoat: isSoftwareGl ? 0 : ENAMEL.clearcoat }));
+  const blackPaint = enamel();
+  /** The same enamel, on the parts that take the mud of the road. */
+  const fenderPaint = enamel();
   const fenderMud = { value: 0 };
   const fenderMudColor = new THREE.Color(0x4b3b27);
   fenderPaint.onBeforeCompile = (shader) => {
@@ -407,10 +390,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
 
   // Bonnet and mudguards (C-154): src/sim/modelTPanels.ts. The bonnet runs from the radiator shell back to the wooden
   // dash (C-131 G2: no metal cowl on a 1914 Touring; the scuttle came with the 1915 body). Plain, no louvres (F-7).
-  const bonnetPaint = track(blackPaint.clone());
-  Object.assign(bonnetPaint, PANEL_PAINT.bonnet);
-  Object.assign(fenderPaint, PANEL_PAINT.mudguards);
-  const panels = buildTouringPanels({ bonnet: bonnetPaint, mudguards: fenderPaint }, track);
+  const panels = buildTouringPanels({ bonnet: blackPaint, mudguards: fenderPaint }, track);
   bodyGroup.add(panels.bonnet, panels.mudguards);
 
   // On the dash board: ignition coil box and speedometer, seen from the driver's place.
@@ -932,6 +912,9 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     ammeterNeedle,
     wiperPivot,
     fenderPaint,
+    setSky: (sky) => {
+      for (const paint of [blackPaint, fenderPaint]) paint.envMap = sky;
+    },
     fenderMud,
     driverRig,
     arthurDriverRig,

@@ -5,7 +5,7 @@
 // Both used to be extruded outlines with one flat face per step, so the enamel showed the sky in stripes: blue bands
 // across the bonnet from the driver's seat and white slabs on the mudguards from behind. Here each panel is a set of
 // cross-sections joined into one skin whose normals turn with the curve and break only where the metal really folds
-// (PANELS.creaseDegrees). To change a shape, change PANELS; to change how the enamel shines, change PANEL_PAINT.
+// (PANELS.creaseDegrees). To change a shape, change PANELS; to change how the enamel shines, change ENAMEL.
 // Everything is in the chassis frame (+X the car's left, +Y up, +Z forward) and metres. The mudguards keep their
 // height in the geometry itself, because the mud tint in modelTGeometry.ts reads it.
 import * as THREE from 'three';
@@ -70,14 +70,12 @@ export const PANELS = {
 } as const;
 
 /**
- * How the black enamel shows its surroundings. The body's own paint is in modelTGeometry.ts; these two only say how
- * much sky the big upward-facing panels throw back. Brushed 1914 enamel, not a mirror: the bonnet reads black from
- * the driver's seat (C-131 G20) and the mudguards read black from behind.
+ * The Ford's one black enamel: body, bonnet, mudguards, boards and wheels. `envMapIntensity` is how much of the sky it
+ * throws back: old brushed enamel, not a mirror, so that the panels that look up read black like the sides (C-131 G20,
+ * C-205). Three.js reads that number only when the material holds the sky picture itself, not through
+ * `scene.environment`; hence `setSky` in modelTGeometry.ts.
  */
-export const PANEL_PAINT = {
-  bonnet: { envMapIntensity: 0.34, roughness: 0.32 },
-  mudguards: { envMapIntensity: 0.45, roughness: 0.34 },
-} as const;
+export const ENAMEL = { color: 0x121315, roughness: 0.3, metalness: 0.14, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 0.3 } as const;
 
 export interface PanelMaterials {
   bonnet: THREE.Material;
@@ -391,7 +389,7 @@ function buildMudguard(end: MudguardEnd, side: 1 | -1): THREE.BufferGeometry {
   return loft(skin, PANELS.creaseDegrees);
 }
 
-/** Builds the bonnet and the mudguards. The materials are the caller's; PANEL_PAINT is applied by the caller too. */
+/** Builds the bonnet and the mudguards. The materials are the caller's, made from ENAMEL. */
 export function buildTouringPanels(materials: PanelMaterials, track: Track): TouringPanels {
   const partBounds: Record<string, THREE.Box3> = {};
   const bounded = (name: string, g: THREE.BufferGeometry) => {
