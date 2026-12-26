@@ -47,10 +47,10 @@ export const DOG_SPOTS: readonly DogSpot[] = [
   collie('quay', 86.5, 46, -Math.PI / 2, false), // Quay Esplanade barker
   collie('wanbrow-ridge', 10, 108.5, 0, true),
   // Paces: about two walking strides a second at most, and a run its gallop can follow (quadrupedGallop.ts), by the strides in the model.
-  ambler('bibi', 'ball', [-57, 206], [-62, -53, 205.5, 208.6], 0.36, 0.76, 5.2),
+  ambler('bibi', 'ball', [-57, 206], [-62, -53, 205.5, 208.6], 0.36, 0.76, 5.6),
   ambler('chloe', 'old', [-50, 205.8], [-51.8, -47.6, 205.5, 207], 0.24, 0.33, 0.33),
-  ambler('lili', 'ball', [-45, 206], [-46.6, -41, 205.5, 208.6], 0.24, 0.36, 2.8),
-  ambler('teddy', 'ball', [-38.8, 206], [-40, -31, 205.5, 208.6], 0.36, 0.73, 4.9),
+  ambler('lili', 'sly', [-45, 206], [-46.6, -41, 205.5, 208.6], 0.24, 0.36, 2.8),
+  ambler('teddy', 'ball', [-38.8, 206], [-40, -31, 205.5, 208.6], 0.36, 0.73, 6.2),
   ambler('satchi', 'own', [-49, 210], [-60, -36, 209.6, 217], 0.24, 0.45, 2.9),
 ];
 
