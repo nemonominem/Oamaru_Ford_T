@@ -116,12 +116,12 @@ for (const spec of walkers) {
     for (let i = 1; i <= STEPS; i++)
       for (const side of ['L', 'R']) {
         const [a, b] = [seen[i - 1][side], seen[i][side]];
-        if (Math.max(a.y, b.y) > flat + 0.003) continue;
+        if (Math.max(a.y, b.y) > flat + 0.001) continue; // higher, it rolls over heel or ball
         flatSteps++;
         slide = Math.max(slide, Math.abs(b.z - a.z));
       }
     assert.ok(flatSteps > STEPS * 0.4, `a foot lies flat in ${flatSteps} of ${2 * STEPS} steps`);
-    assert.ok(slide < 0.15 * step, `a foot on the ground slides ${((100 * slide) / step).toFixed(0)}% of the way`);
+    assert.ok(slide < 0.05 * step, `a foot on the ground slides ${((100 * slide) / step).toFixed(0)}% of the way`);
     const travel = Math.max(...seen.map((s, i) => Math.abs(s.L.z - i * step))); // before and behind the body
     assert.ok(travel > 0.2 * spec.organic.strideM, 'the legs stand still');
   });
