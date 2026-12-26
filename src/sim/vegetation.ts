@@ -237,7 +237,12 @@ export const PLANTED_PLOTS: readonly PlantedPlot[] = [
   {
     id: 'cape-plot', label: 'Arbor Day plantation', minX: -138, maxX: -92, minZ: 136, maxZ: 184,
     fence: 'post-and-wire', spacingM: 5.6, mix: ARBOR_DAY_MIX, edge: ARBOR_DAY_EDGE, sourced: ARBOR_DAY,
-    assumed: 'Which part of the Cape; that the kinds named in 1895 were planted there; how many trees were left by 1914 (thinned to one in about 30 square metres). The other two plots have no room beside the villas (hillStreet.ts), the sheep and the signal station.',
+    assumed: 'Which part of the Cape; that the kinds named in 1895 were planted there; how many trees were left by 1914 (thinned to one in about 30 square metres).',
+  },
+  {
+    id: 'cape-plot-east', label: 'Arbor Day plantation', minX: -90, maxX: -65, minZ: 134.5, maxZ: 150,
+    fence: 'post-and-wire', spacingM: 4.2, mix: { cypress: 8, macrocarpa: 3 }, edge: { cypress: 5, macrocarpa: 3 }, sourced: ARBOR_DAY,
+    assumed: 'The second of the three plots, a quarter of its size: no more room is left below the gardens (hillStreet.ts). It stands between Thames Street and the villas, which are not to be seen from there. No pines: in winter their shade would climb the bank under the villas. The third plot has no room beside the sheep and the signal station.',
   },
   {
     id: 'itchen-bank', label: 'Native shrubbery, Itchen Street', minX: -140, maxX: behindKerb('west', 6.5), minZ: -98, maxZ: -80,

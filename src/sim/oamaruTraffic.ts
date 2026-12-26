@@ -1526,14 +1526,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   // The Race course roped off through Thames Street (raceCourse.ts), with the town's people moved up from the kerb to the rope.
   const course = buildRaceCourse(getRenderedGroundHeight, goods.material);
-  course.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+  course.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
   COURSE_BALES.forEach(({ x, z, yaw }, i) => {
     const bale = goods.single('wool-bale', 70 + i);
     bale.position.set(x, getRenderedGroundHeight(x, z), z);
     bale.rotation.y = yaw;
-    course.group.add(bale);
+    course.add(bale);
   });
-  group.add(course.group);
+  group.add(course);
   const ropeCrowd: { sp: IdleSpectator; openX: number; raceX: number }[] = [];
   const moveCrowdToRope = (race: boolean) => {
     for (const { sp, openX, raceX } of ropeCrowd) {
@@ -1547,7 +1547,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const applyTrialModeToBlockades = (mode: TrialMode) => {
     currentTrialMode = mode;
     const isPre = mode === 'pre-race';
-    course.group.visible = !isPre;
+    course.visible = !isPre;
     moveCrowdToRope(!isPre);
     for (let i = 0; i < blockadeControls.length; i++) {
       const bc = blockadeControls[i];
@@ -3908,8 +3908,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     ) => {
       const per60 = updatesAt60Hz(dt);
       const crossings = player?.crossings ?? [];
-      const ropeUp = !crossings.some((c) => c.id === 'thames' && c.trainHere);
-      for (const rope of course.rails) rope.visible = ropeUp;
       const anyCrossingClosed = crossings.some((c) => c.closed);
       keeper.update(
         dt,

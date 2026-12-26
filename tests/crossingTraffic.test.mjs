@@ -4,7 +4,7 @@ import './setup-node.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { createRailway, MAIN_LINE_Z } = await import('../src/sim/railway.ts');
+const { createRailway, KEEPER_POST, KEEPER_REST, MAIN_LINE_Z } = await import('../src/sim/railway.ts');
 const { planTourTraffic, TOUR_BASE_LANE_OFFSET } = await import('../src/sim/arthurTour.ts');
 const { projectToCircuitLoop } = await import('../src/sim/circuitPath.ts');
 const { simRng } = await import('../src/sim/seededRng.ts');
@@ -77,8 +77,8 @@ async function runTraffic(mode, sec, tellTraffic) {
         }
       }
       const keeper = traffic.getObstacles().find((o) => o.kind === 'pedestrian' && Math.abs(o.z + 107.4) < 0.01);
-      if (keeper && railway.crossings[0].closed && keeper.x < -96.8) out.keeperOut++;
-      if (keeper && !railway.crossings[0].closed && keeper.x > -95) out.keeperIn++;
+      if (keeper && railway.crossings[0].closed && keeper.x < KEEPER_POST.x + 0.1) out.keeperOut++;
+      if (keeper && !railway.crossings[0].closed && keeper.x > KEEPER_REST.x - 0.1) out.keeperIn++;
     }
     for (const [id, w] of waitingSince) {
       if (sec - w.t > 12) out.stuck.add(`${id} at ${w.x.toFixed(1)}, ${w.z.toFixed(1)}, ${w.speed.toFixed(2)} m/s, ${w.crossing.id}, since ${w.t.toFixed(0)} s`);

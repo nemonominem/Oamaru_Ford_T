@@ -109,7 +109,7 @@ What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass include
 
 | Rule | Applies to | What is left out | Why it does not show |
 |---|---|---|---|
-| Ground tiles, 40 m | The heightfield ground (`tileGround()`) | Tiles outside the camera's view, by three.js's own culling | Every tile uses the vertices of the one whole piece, so seams and shading are identical. A tile that is level and alike in colour, wear and normals (the harbour bed) is two triangles: the same surface |
+| Ground tiles, 40 m | The heightfield ground (`tileGround()`) | Tiles outside the camera's view, by three.js's own culling | Every tile uses the vertices of the one whole piece, so its seams stay closed. A block of cells that lies within 8 mm of two triangles, and close to them in colour, wear and normals (`LEVEL_WITHIN`), is drawn as those, with every corner on its rim that a neighbour uses (C-201). At Harbour Street that is 20,000 triangles of 56,000, and no pixel changes by more than 24 of 255 |
 | The sea, 65 x 70 m tiles; mooring ropes | `waterSurface.ts`, `tileGround(…, false)` | Tiles outside the view; every triangle is kept, because the swell moves them | Same surface |
 | Fence wires | `wirePieces()` in `boundaryFence.ts`, both kinds of fence | One straight piece past as many posts as lie within 2 cm of it, up to 40 m | A wire is 2 cm thick |
 | Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |

@@ -9,6 +9,9 @@ const { FOLIAGE_ATLAS, FOLIAGE_CELLS } = await import('../src/sim/foliageCells.t
 const t = await import('../src/sim/terrain.ts');
 const { KEEPER_HUT, isNearAnyTrack } = await import('../src/sim/railway.ts');
 const { TROOPERS_MEMORIAL } = await import('../src/sim/troopersMemorial.ts');
+const { THAMES_CENTRE_X, THAMES_KERB_HALF } = await import('../src/sim/thamesStreet.ts');
+const { COURSE } = await import('../src/sim/raceCourse.ts');
+const { STANDING_CARTS, standingCartPlace } = await import('../src/sim/standingCarts.ts');
 const { layoutShopfronts } = await import('../src/sim/shopfrontPlan.ts');
 const { sunWorldDirection, solarPosition } = await import('../src/sim/render/lightingTable.ts');
 
@@ -54,14 +57,19 @@ test('a plot lies on open grass, and all its plants inside its fence', () => {
   }
 });
 
-test('street trees: young planes in Thames Street only, on the footpath, clear of posts, hut and memorial (H-068)', () => {
+test('street trees: young planes in Thames Street only, in the roadway beside the kerb, clear of the wheel tracks, posts, hut and memorial (H-068)', () => {
   const planes = plants.filter((p) => p.kind === 'young-plane');
   assert.equal(planes.length, v.STREET_TREES.length);
   assert.deepEqual(t.TREE_GUARD_COORDS, v.STREET_TREES.map((s) => [s.x, s.z]));
   for (const p of planes) {
-    assert.ok(Math.abs(p.x + 104) < 9 && p.z > -141 && p.z < 105, `${name(p)}: in Thames Street`);
-    assert.ok(t.isOnFootpath(p.x, p.z), `${name(p)}: on the footpath`);
-    assert.ok(Math.abs(p.x + 104) - v.TREE_GUARD.baseHalf >= 7.5, `${name(p)}: guard clear of the road`);
+    const fromMiddle = Math.abs(p.x - THAMES_CENTRE_X);
+    assert.ok(p.z > -141 && p.z < 105, `${name(p)}: in Thames Street`);
+    assert.ok(fromMiddle + v.TREE_GUARD.radius < THAMES_KERB_HALF && !t.isOnFootpath(p.x, p.z), `${name(p)}: in the roadway`);
+    assert.ok(fromMiddle - v.TREE_GUARD.radius > COURSE.half + 1, `${name(p)}: clear of the traffic and of the ropes of the Race`);
+    for (const c of STANDING_CARTS) {
+      const cart = standingCartPlace(c);
+      assert.ok(Math.abs(p.x - cart.x) > v.TREE_GUARD.radius + 1.3 || Math.abs(p.z - cart.z) > 6, `${name(p)}: room for the cart ${c.id}`);
+    }
     assert.ok(!isNearAnyTrack(p.x, p.z, 4), `${name(p)}: clear of the crossing`);
     for (const o of t.STATIC_PROP_COLLIDERS) {
       const d = Math.hypot(o.x - p.x, o.z - p.z);

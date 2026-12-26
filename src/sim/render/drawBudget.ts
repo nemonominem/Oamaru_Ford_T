@@ -48,7 +48,7 @@ export const DRAW_RULES = {
   skinTiers: [
     { fromM: 12, outlineErrorM: 0.002 },
     { fromM: 24, outlineErrorM: 0.003 },
-    { fromM: 45, outlineErrorM: 0.0035 },
+    { fromM: 45, outlineErrorM: 0.005 },
     { fromM: 125, outlineErrorM: 0.014 },
     { fromM: 200, outlineErrorM: 0.022 },
   ],
@@ -60,7 +60,7 @@ export const DRAW_RULES = {
    * Measured on the finished figures in a picture 600 pixels high: at most 5 pixels of a person 49 m away change by more than 24 of 255.
    * Against the light grass (C-174) 0.016 put two ladies 50 m off on the limit: 20 changed in one block of 16 x 16 (allowed: 20). The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
    */
-  generatedPeople: { errorM: [0.012, 0.013, 0.013, 0.05, 0.12], shadow: 5 },
+  generatedPeople: { errorM: [0.012, 0.013, 0.013, 0.035, 0.12], shadow: 5 },
   /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them. The chase camera is 6 m away: at 2, a dog on the back seat stood on the very line at 12 m and was drawn whole. */
   ridingCountsAs: 2.3,
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */

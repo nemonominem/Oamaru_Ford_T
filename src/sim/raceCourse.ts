@@ -34,19 +34,16 @@ export interface CourseRope {
   /** Straight along x or along z. */
   from: readonly [x: number, z: number];
   to: readonly [x: number, z: number];
-  /** Lies across the railway: taken down while a train passes, which then bars the way itself. */
-  overRails?: true;
 }
 
+/** Open where the railway crosses, four metres: trains run during the Race too. Nobody gains by it, since the rope goes on beyond. */
 export const COURSE_ROPES: readonly CourseRope[] = [
   // West side: from the north loop's inner corner to the barricade south of the wharf road.
   { id: 'west-north-corner', from: [WEST_WALL, -140], to: [W, -140] },
   { id: 'west-mill', from: [W, -140], to: [W, -106] },
-  { id: 'west-rails', from: [W, -106], to: [W, -102], overRails: true },
   { id: 'west-town', from: [W, -102], to: [W, 9] },
   // East side: from the barricade in the north to the corner of the wharf road.
   { id: 'east-mill', from: [E, -156], to: [E, -106] },
-  { id: 'east-rails', from: [E, -106], to: [E, -102], overRails: true },
   { id: 'east-town', from: [E, -102], to: [E, -7.6] },
   { id: 'east-wharf-corner', from: [E, -7.6], to: [EAST_WALL, -7.6] },
   { id: 'east-wharf-end', from: [EAST_WALL, -7.6], to: [EAST_WALL, -11] },

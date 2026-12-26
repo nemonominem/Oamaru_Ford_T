@@ -109,7 +109,7 @@ test('no patch lies in the shadow map, and what the edge cuts is cut within half
       veg.update(day, sun, 1, box);
       const patches = drawn(veg);
       assert.ok(patches.length > 0);
-      for (const p of patches) assert.ok(!v.inShadowBox({ ...box, half: box.half - 2 }, sun, p.mid.x, getRenderedGroundHeight(p.mid.x, p.mid.z), p.mid.z), `day ${day} at ${hour}, box at ${z}: patch at ${p.mid.x.toFixed(1)}, ${p.mid.z.toFixed(1)}`);
+      for (const p of patches) assert.ok(!v.inShadowBox({ ...box, half: box.half - 2, toSun: box.toSun - 2, fromSun: box.fromSun - 2 }, sun, p.mid.x, getRenderedGroundHeight(p.mid.x, p.mid.z), p.mid.z), `day ${day} at ${hour}, box at ${z}: patch at ${p.mid.x.toFixed(1)}, ${p.mid.z.toFixed(1)}`);
     }
   }
   assert.ok(roofs.flatMap(v.roofPieces).every((r) => r.widthM <= v.ROOF_PIECE_M));

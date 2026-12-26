@@ -39,19 +39,17 @@ function stretch(rope: CourseRope, ground: (x: number, z: number) => number, pie
   }
 }
 
-/** The ropes of the course: one mesh for each, so that those out of view are not drawn. `rails` are those across the railway. */
-export function buildRaceCourse(ground: (x: number, z: number) => number, material: THREE.Material): { group: THREE.Group; rails: THREE.Mesh[] } {
+/** The ropes of the course: one mesh for each, so that those out of view are not drawn. */
+export function buildRaceCourse(ground: (x: number, z: number) => number, material: THREE.Material): THREE.Group {
   const group = new THREE.Group();
   group.name = 'race-course';
-  const rails: THREE.Mesh[] = [];
   for (const rope of COURSE_ROPES) {
     const pieces = new Pieces();
     stretch(rope, ground, pieces);
     const mesh = new THREE.Mesh(pieces.done(), material);
     mesh.name = `course-rope-${rope.id}`;
     mesh.receiveShadow = true;
-    if (rope.overRails) rails.push(mesh);
     group.add(mesh);
   }
-  return { group, rails };
+  return group;
 }

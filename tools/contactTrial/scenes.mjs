@@ -273,7 +273,7 @@ add('train-10mph', 'U-059', { at: { x: -72, z: 1, yaw: E, mph: 10 }, obstacles: 
 add('horse-10mph', 'C-123', { at: { x: -72, z: 1, yaw: E, mph: 10 }, obstacles: () => [vehicle(-60, 1.3, 0, 0, { halfWidth: 0.35, front: 1.2, rear: 1.1 }, { shove: undefined, kind: 'animal', actorType: 'horse', actorIdx: 0 })], secs: 3 }, outside);
 add('race-barrier-23mph', 'C-102', { at: { x: -104, z: -140, yaw: S, mph: 23 }, secs: 4, mode: 'race' }, (r) => outside(r) && r.unexplainedDropMph <= LIMITS.maxUnexplainedDropMph);
 // U-055: three people round the car on the grass at a walking pace.
-add('grass-three-people', 'U-055', { at: { x: -118, z: -160, yaw: E, mph: 3 }, obstacles: () => [person(-114, -161.6, 0, 1.2), person(-113, -158.4, 0, -1.2), person(-112.5, -160, -1.2, 0)], secs: 3 },
+add('grass-three-people', 'U-055', { at: { x: -127, z: -160, yaw: E, mph: 3 }, obstacles: () => [person(-123, -161.6, 0, 1.2), person(-122, -158.4, 0, -1.2), person(-121.5, -160, -1.2, 0)], secs: 3 },
   (r) => r.maxSideways <= LIMITS.maxSidewaysMps);
 
 add('town-edge-20mph', 'U-056', { at: { x: -104, z: -165, yaw: S + 0.4, mph: 20 }, secs: 3 }, (r) => outside(r) && r.end.z >= WORLD_EDGE.minZ - LIMITS.maxInsideM);

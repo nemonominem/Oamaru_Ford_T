@@ -23,8 +23,8 @@ export const HILL_STREET = {
   /** The wire fence at the foot of the gardens. */
   backFenceZ: 156,
   /**
-   * The gardens' two ends. The row stands behind the block between Thames Street and Tyne Street (x -94 to -36, to z 106), so that it
-   * is not at the end of Thames Street's view (Gilles, 25 Dec 2026) and leaves the middle of Tyne Street's open. Held by a test.
+   * The gardens' two ends. The row stands behind the block between Thames Street and Tyne Street and behind the trees of 'cape-plot-east'
+   * (vegetation.ts), so that it is not at the end of Thames Street's view (Gilles, 25 Dec 2026), and leaves the middle of Tyne Street's open. Held by a test.
    */
   minX: -82,
   maxX: -30,

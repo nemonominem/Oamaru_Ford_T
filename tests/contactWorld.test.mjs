@@ -121,8 +121,8 @@ test('C-178: the crossing keeper does not press a car that steers at him, beside
       const world = createRapierWorld();
       const car = createInitialVehicleState({ bestLapSec: null });
       // As it came about in a race (rammer, seed 1914): running along between the second wagon and the keeper at his post.
-      Object.assign(car, { x: -97.84, z: -106.16, yaw: -4.624, vx: 5.01, vz, yawRate: 1.17, speedMps: 5.01, engineRunning: true });
-      const wagon = { x: -97.66, z: MAIN_LINE_Z, yaw: Math.PI / 2, vx: 6, vz: 0, radius: 3, kind: 'vehicle', restitution: 0.2, box };
+      Object.assign(car, { x: KEEPER_POST.x - 0.94, z: -106.16, yaw: -4.624, vx: 5.01, vz, yawRate: 1.17, speedMps: 5.01, engineRunning: true });
+      const wagon = { x: KEEPER_POST.x - 0.76, z: MAIN_LINE_Z, yaw: Math.PI / 2, vx: 6, vz: 0, radius: 3, kind: 'vehicle', restitution: 0.2, box };
       const keeper = { ...KEEPER_POST, radius: 0.44, kind: 'pedestrian', restitution: 0.92 };
       const met = new Set();
       let inWagon = 0;

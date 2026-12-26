@@ -8,6 +8,7 @@ const S = await import('../src/sim/hillStreet.ts');
 const V = await import('../src/sim/hillVillas.ts');
 const G = await import('../src/sim/hillGardens.ts');
 const M = await import('../src/sim/hillStreetModel.ts');
+const { PLANTED_PLOTS } = await import('../src/sim/vegetation.ts');
 const T = await import('../src/sim/terrain.ts');
 const { derivePostColliders } = await import('../src/sim/propColliders.ts');
 
@@ -26,8 +27,16 @@ test('U-071: nobody driving down Thames Street sees the row before the last hous
   const block = T.WORLD_COLLIDERS.find((c) => c.label === 'Criterion & South-West Block');
   // The line of sight past the block's corner, at the depth of each house's garden front.
   const reach = (eyeX, eyeZ, cornerX, z) => cornerX + ((cornerX - eyeX) / (block.maxZ - eyeZ)) * (z - block.maxZ);
+  const screen = PLANTED_PLOTS.find((p) => p.id === 'cape-plot-east');
   const houses = S.hillStreetColliders().filter((c) => c.label === 'Hill villa');
-  for (const c of houses) for (let z = -150; z <= 45; z += 5) for (const x of [-104, -100]) assert.ok(c.minX > reach(x, z, block.minX, c.maxZ), `a villa in Thames Street's view from ${x}, ${z}`);
+  for (const c of houses) for (let z = -150; z <= 45; z += 5) for (const x of [-104, -100]) {
+    if (c.minX > reach(x, z, block.minX, c.maxZ)) continue;
+    // Past the corner, the line must run through the trees of the Arbor Day plot in the paddock, not beside them.
+    for (const corner of [c.minX, Math.min(c.maxX, reach(x, z, block.minX, c.maxZ))]) {
+      const across = (atZ) => x + ((corner - x) / (c.maxZ - z)) * (atZ - z);
+      assert.ok([across(screen.minZ), across(screen.maxZ)].every((at) => at > screen.minX - 1.5 && at < screen.maxX), `a villa in Thames Street's view from ${x}, ${z}`);
+    }
+  }
   assert.ok(houses.every((c) => c.maxX < -30), 'a villa across the end of Tyne Street');
 });
 

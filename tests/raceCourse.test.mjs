@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { COURSE, COURSE_ROPES, COURSE_BALES, COURSE_ROPE_LABEL, courseCrowdX, raceCourseSolids } = await import('../src/sim/raceCourse.ts');
+const { MAIN_LINE_Z } = await import('../src/sim/railway.ts');
 const { THAMES_CENTRE_X, THAMES_KERB, behindKerb } = await import('../src/sim/thamesStreet.ts');
 const { getActiveWorldColliders, SIDE_STREET_BLOCKADES, blockadeLocalToWorld, blockadeOpenDrayPose } = await import('../src/sim/terrain.ts');
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
@@ -19,11 +20,12 @@ test('A-031: the fronts of Thames Street stand two chains apart', () => {
   assert.ok(Math.abs(wide - 40.23) < 0.3, `${wide} m`);
 });
 
-test('A-031: both ropes run without a gap, in the Race only', () => {
+test('A-031: both ropes run without a gap but at the railway, in the Race only', () => {
   const race = getActiveWorldColliders('race');
   const [w, e] = [THAMES_CENTRE_X - COURSE.half, THAMES_CENTRE_X + COURSE.half];
-  for (let z = -139.9; z <= 9; z += 0.1) assert.ok(solidAt(race, w, z), `west rope open at z ${z.toFixed(1)}`);
-  for (let z = -155.9; z <= -7.6; z += 0.1) assert.ok(solidAt(race, e, z), `east rope open at z ${z.toFixed(1)}`);
+  const atRails = (z) => Math.abs(z - MAIN_LINE_Z) < 2;
+  for (let z = -139.9; z <= 9; z += 0.1) assert.equal(solidAt(race, w, z), !atRails(z), `west rope at z ${z.toFixed(1)}`);
+  for (let z = -155.9; z <= -7.6; z += 0.1) assert.equal(solidAt(race, e, z), !atRails(z), `east rope at z ${z.toFixed(1)}`);
   for (let x = w; x <= e; x += 0.1) assert.ok(solidAt(race, x, 12), `the south barricade is open at x ${x.toFixed(1)}`);
   assert.equal(getActiveWorldColliders('pre-race').filter((c) => c.label?.startsWith('Race course')).length, 0);
   assert.equal(raceCourseSolids().length, COURSE_ROPES.length + COURSE_BALES.length);
@@ -47,7 +49,7 @@ test('A-031: outside the Race the carts of the opened barricades stand by the ke
 for (const [name, make] of [['built-in', () => null], ['Rapier', createRapierWorld]])
   test(`A-031: no car gets through the rope, ${name} rules`, () => {
     for (const [side, yaw] of [[-1, -Math.PI / 2], [1, Math.PI / 2], [-1, -0.6], [1, 0.6]]) {
-      for (const z of [-90, -104, -30]) {
+      for (const z of [-80, -120, -30]) {
         const world = make();
         const car = createInitialVehicleState({ bestLapSec: null });
         Object.assign(car, { x: THAMES_CENTRE_X, z, yaw, vx: Math.sin(yaw) * 18, vz: Math.cos(yaw) * 18, speedMps: 18, engineRunning: true });
