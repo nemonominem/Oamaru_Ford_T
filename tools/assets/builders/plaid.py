@@ -21,6 +21,7 @@ PLAID = {
     "over": (((0.120, 1.56, -0.014), (0.196, 1.56, 0.016), 0.004), ((0.124, 1.56, -0.050), (0.235, 1.56, -0.012), 0.005)),
     # Below it: (height, inner edge, middle, outer edge as (x, z), fold depth).
     "down": (
+        (1.455, (0.070, -0.098), (0.205, -0.118), (0.272, 0.012), 0.010),
         (1.38, (0.040, -0.130), (0.210, -0.175), (0.315, 0.035), 0.022),
         (1.20, (0.028, -0.150), (0.265, -0.205), (0.395, 0.015), 0.044),
         (1.00, (0.020, -0.165), (0.280, -0.225), (0.415, -0.010), 0.056),
@@ -33,6 +34,7 @@ PLAID = {
 }
 COLLAR = 1.475  # what stands higher than this is his neck
 CLEAR = 0.013  # metres between the cloth and what is under it
+ON_THE_CHEST = {"chest": 0.99, "plaid1": 0.01}  # all of it hangs on a plaid bone, if only by a hundredth: so the game knows what to leave off on a warm day
 BONES = (("plaid1", "chest", 1.36), ("plaid2", "plaid1", 1.06), ("plaid3", "plaid2", 0.78))
 
 
@@ -148,7 +150,7 @@ def dress(parts, strip, rows: list[list[Vector]], P: dict = PLAID) -> None:
             if t < 1:
                 t = max(0.0, t)
                 t = t * t * (3 - 2 * t)
-                return {a: 1 - t, b: t} if t else {a: 1.0}
+                return {a: 1 - t, b: t} if t > 0.01 or a != "chest" else ON_THE_CHEST
         return {levels[-1][0]: 1.0}
 
     down = [0.0]
@@ -176,4 +178,4 @@ def pin_on(parts, strip, pin: Vector, face: Vector, P: dict = PLAID, around: int
     for r, out in shape:
         rows.append([pin + face * out + (side * math.cos(t) + up * math.sin(t)) * r * P["brooch"] for t in (2 * math.pi * k / around for k in range(around))])
     uv = lambda i, k: strip.patch("brooch", shape[i][0] * math.cos(2 * math.pi * k / around), shape[i][0] * math.sin(2 * math.pi * k / around))
-    parts.grid(rows[::-1], uv, lambda p, i, j: {"chest": 1.0}, closed=True)
+    parts.grid(rows[::-1], uv, lambda p, i, j: ON_THE_CHEST, closed=True)

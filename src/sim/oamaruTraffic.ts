@@ -78,7 +78,7 @@ import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
-import { createPiperFigure, type PiperFigure, type PiperState } from './piperFigure';
+import { createPiperFigure, type PiperAir, type PiperFigure, type PiperState } from './piperFigure';
 import { createDogFigures, type DogFigure, type DogReport } from './dogFigures';
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
@@ -606,8 +606,8 @@ export interface OamaruTrafficHandle {
   group: THREE.Group;
   /** Skinned figures with a shape for each distance; more join as their models load (render/drawBudget.ts). */
   tieredSkins: readonly TieredSkin[];
-  /** Once before each picture: poses the cart horses near this camera (harnessedHorse.ts). */
-  drawFrame: (camera: THREE.Camera) => void;
+  /** Once before each picture: poses the cart horses near this camera (harnessedHorse.ts); `air` is what the piper dresses for. */
+  drawFrame: (camera: THREE.Camera, air: PiperAir) => void;
   /** QA: every cart horse, its gait and how far a planted hoof was drawn from where it landed. */
   getCartHorseReport: () => HorseReport[];
   /**
@@ -3727,10 +3727,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   return {
     group,
     tieredSkins,
-    drawFrame: (camera) => {
+    drawFrame: (camera, air) => {
       cartHorses.drawFrame(camera);
       dogFigures.drawFrame(camera);
-      piperFigure.drawFrame(camera);
+      piperFigure.drawFrame(camera, air);
       drawBall();
     },
     getDogReport: dogFigures.report,

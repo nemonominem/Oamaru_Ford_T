@@ -114,3 +114,34 @@ test('knocked over he lies on the ground, no more than a tassel of the plaid in 
   assert.ok(low > -0.06 && low < 0.02, `lowest place at ${low.toFixed(3)} m`);
   assert.ok(high < 1.1, `highest place at ${high.toFixed(2)} m`);
 });
+
+test('he has his plaid on in the cold and in bad weather, and takes it off on a warm day when nobody looks', async () => {
+  const { group, figure, skins } = await make();
+  const { mesh, shapes } = skins[0];
+  const seen = () => shapes.map((g) => g.drawRange.count / 3);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500);
+  const look = (weather, temperatureC, { autoWeather = false, away = false } = {}) => {
+    camera.position.set(0, 1.5, 4);
+    camera.rotation.y = away ? Math.PI : 0;
+    figure.drawFrame(camera, { weather, temperatureC, autoWeather });
+    return figure.report().plaid;
+  };
+  assert.equal(look('sunny', 8), true);
+  const dressed = seen();
+  assert.equal(look('sunny', 20), false);
+  const bare = seen();
+  dressed.forEach((n, i) => assert.ok(bare[i] < n, `shape ${i} loses nothing without the plaid`));
+  const names = mesh.skeleton.bones.map((b) => b.name);
+  for (const { index, drawRange, attributes } of shapes) {
+    for (let i = 0; i < drawRange.count; i++) {
+      const n = index.getX(i);
+      for (let k = 0; k < 4; k++) assert.ok(!(attributes.skinWeight.getComponent(n, k) > 0.5 && names[attributes.skinIndex.getComponent(n, k)].startsWith('plaid')), 'a piece of the plaid is left');
+    }
+  }
+  assert.equal(look('sunny', 15), false, 'between the two temperatures nothing changes');
+  assert.equal(look('rainy', 18), true);
+  assert.equal(look('cloudy', 15), true);
+  assert.equal(look('sunny', 20, { autoWeather: true }), true, 'he is being looked at');
+  assert.equal(look('sunny', 20, { autoWeather: true, away: true }), false);
+  assert.ok(group);
+});

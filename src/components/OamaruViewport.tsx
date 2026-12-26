@@ -5772,7 +5772,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       });
 
       if (renderFrame) {
-        traffic.drawFrame(camera);
+        traffic.drawFrame(camera, env);
         distanceTiers.update(camera);
         // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
         if (isRecordingActive && recCtx) {
@@ -6510,7 +6510,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (vignetteRef.current) {
             vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
           }
-          traffic.drawFrame(camera);
+          traffic.drawFrame(camera, envRef.current);
           distanceTiers.update(camera);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);

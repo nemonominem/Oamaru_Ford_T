@@ -74,7 +74,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 
 ### Angus MacLeod (The Highland Bagpiper) (`oamaruTraffic.ts`, `audio.ts`)
 - **Role**: Self-appointed musical herald patrolling Harbour Street (`x: -34..34`).
-- **Look** (`C-182`): Stout, ginger-bearded, in the dress of Oamaru's pipe band of January 1914 (H-100): dark glengarry with badge and feather, dark green doublet, red tartan kilt, long white sporran, diced hose, white spats, and a long plaid from a round brooch at the left shoulder. He is no member of the band.
+- **Look** (`C-182`): Stout, ginger-bearded, in the dress of Oamaru's pipe band of January 1914 (H-100): dark glengarry with badge and feather, dark green doublet, red tartan kilt, long white sporran, diced hose, white spats, and, when it is cold or the weather is bad, a long plaid from a round brooch at the left shoulder. He is no member of the band.
 - **Personality**: Stubbornly proud of his Great Highland Bagpipes, loudly convinced Oamaru's Whitestone precinct needs perpetual drone accompaniment—until two tons of Detroit steel bears down on him.
 - **Behaviour**: Marches serenely until approached fast or honked at, then bolts in an exaggerated panic sprint while his chanter squawks wildly off-key. Getting bowled over drops him for `6.5s` and cuts his pipes dead instantly.
 
