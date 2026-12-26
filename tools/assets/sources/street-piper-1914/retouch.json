@@ -1,0 +1,91 @@
+{
+  "finish": [
+    {
+      "name": "doublet from grey black to the bottle green of the accepted picture",
+      "where": {
+        "z": [
+          0.44,
+          0.835
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          -20,
+          27
+        ],
+        "chroma": [
+          -10,
+          9
+        ]
+      },
+      "soft": {
+        "L": 6,
+        "chroma": 4
+      },
+      "add": {
+        "L": 0,
+        "a": -4.5,
+        "b": 1
+      }
+    },
+    {
+      "name": "belt stays black",
+      "where": {
+        "z": [
+          0.545,
+          0.578
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          -20,
+          30
+        ],
+        "chroma": [
+          -10,
+          14
+        ]
+      },
+      "soft": {
+        "L": 6,
+        "chroma": 4
+      },
+      "add": {
+        "L": -2,
+        "a": 4.5,
+        "b": -1
+      }
+    },
+    {
+      "name": "glengarry navy, as in the accepted picture",
+      "where": {
+        "z": [
+          0.89,
+          1.0
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          -20,
+          24
+        ],
+        "chroma": [
+          -10,
+          9
+        ]
+      },
+      "soft": {
+        "L": 5,
+        "chroma": 4
+      },
+      "add": {
+        "L": -2,
+        "a": 0.5,
+        "b": -5
+      }
+    }
+  ]
+}

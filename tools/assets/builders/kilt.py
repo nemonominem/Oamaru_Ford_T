@@ -1,0 +1,199 @@
+"""A generated kilt that hangs open and moves as cloth (C-173).
+
+The generator closes a kilt underneath with a flat disc grown on to the thighs, so with a walk it would bend with the legs as two tubes.
+open_below() takes the disc away, folds the cloth in at the hem and ends it in a dark lining well up inside, and carries the bare legs
+on through it, so that each is a part of its own. The cloth then hangs on PANELS bones round the hips (weigh()), each of which
+tips outwards by what the thigh behind it does (pose()), a little late and never inwards: a thigh pushes a kilt, it does not pull it.
+"""
+
+from __future__ import annotations
+
+import math
+
+import bmesh
+from mathutils import Vector
+
+from . import rig
+from .organic_arms import _smooth
+
+# All lengths in shares of the height of the man, from the ground.
+DISC = (0.24, 0.325)  # between these heights a surface that faces the ground is the disc, not the sporran or a cuff
+INSIDE = 0.075  # how far above the hem the lining lies
+NARROWER = 0.93  # the fold inside the hem, share of the hem's width
+THIGH = 0.13  # how far a leg goes on above the disc
+WAIST, HANGS = 0.595, 0.47  # the cloth is held by the hips down to the first height and free from the second on
+PANELS = 6
+PUSH, REST_PUSH = 0.78, 0.22  # how much of a thigh's swing goes into the panel in front of (or behind) it, and into its neighbour
+
+
+def _loops(edges) -> list[list]:
+    """The closed rounds that these edges form, as lists of vertices in order."""
+    beside = {}
+    for e in edges:
+        for v in e.verts:
+            beside.setdefault(v, []).append(e.other_vert(v))
+    out, left = [], set(beside)
+    while left:
+        start = min(left, key=lambda v: v.index)
+        ring, at, before = [start], start, None
+        left.discard(start)
+        while True:
+            onward = [v for v in beside[at] if v is not before and v in left]
+            if not onward:
+                break
+            before, at = at, onward[0]
+            ring.append(at)
+            left.discard(at)
+        out.append(ring)
+    return out
+
+
+def open_below(obj, h: float) -> dict:
+    """On the prepared mesh, before the weights. Gives back what the other steps ask about: {"hem": height, "legs": vertex numbers}."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    uv = bm.loops.layers.uv.active
+    y = lambda v: rig.b2g(v.co).y
+    disc = [f for f in bm.faces if rig.b2g(f.normal).y < -0.5 and DISC[0] * h < rig.b2g(f.calc_center_median()).y < DISC[1] * h
+            and all(abs(v.co.x) < 0.14 * h for v in f.verts)]
+    # Only the piece that hangs together round the legs; the underside of the sporran is another.
+    pieces, left = [], set(disc)
+    while left:
+        piece, stack = [], [left.pop()]
+        while stack:
+            f = stack.pop()
+            piece.append(f)
+            for g in {g for e in f.edges for g in e.link_faces} & left:
+                left.discard(g)
+                stack.append(g)
+        pieces.append(piece)
+    disc = max(pieces, key=lambda p: sum(f.calc_area() for f in p))
+    dark = min((l for f in disc for l in f.loops), key=lambda l: (l.vert.co - Vector((0, l.vert.co.y, l.vert.co.z))).length)[uv].uv.copy()
+    bmesh.ops.delete(bm, geom=disc, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.verts.index_update()
+    rounds = sorted(_loops([e for e in bm.edges if e.is_boundary]), key=lambda r: -max((a.co - r[0].co).length for a in r))
+    hem, legs = rounds[0], [r for r in rounds[1:] if max((a.co - r[0].co).length for a in r) > 0.04 * h]
+    assert len(legs) == 2, f"a kilt over two legs has two rounds of skin at its underside, not {len(legs)}"
+
+    def sheet(ring, rows, colour):
+        """Strips from the open edge `ring` through each row of new places; the faces look as the open edge asks."""
+        last = ring
+        for places in rows:
+            row = [bm.verts.new(rig.g2b(p)) for p in places]
+            for i, v in enumerate(ring):
+                j = (i + 1) % len(ring)
+                a, b, c, d = last[i], last[j], row[j], row[i]
+                edge = bm.edges.get((ring[i], ring[j]))
+                if edge is None:
+                    continue
+                with_edge = next((f for f in edge.link_faces), None)
+                loops = [l.vert for l in with_edge.loops] if with_edge else [ring[j], ring[i]]
+                forwards = loops[(loops.index(ring[i]) + 1) % len(loops)] is ring[j]
+                f = bm.faces.new((b, a, d, c) if forwards else (a, b, c, d))
+                f.smooth, f.material_index = True, 0
+                for l in f.loops:
+                    l[uv].uv = colour(l)
+            last = row
+        return last
+
+    own = {v: next(l[uv].uv.copy() for l in v.link_loops) for ring in rounds for v in ring}
+    places = [rig.b2g(v.co) for v in hem]
+    middle = sum(places, Vector()) / len(places)
+    level = sum(p.y for p in places) / len(places)
+    drawn_in = lambda p, s, up: Vector((middle.x + (p.x - middle.x) * s, p.y + up, middle.z + (p.z - middle.z) * s))
+    top = sheet(hem, [[drawn_in(p, NARROWER, 0.006 * h) for p in places], [drawn_in(p, NARROWER, INSIDE * h) for p in places]],
+                lambda l: dark)
+    centre = bm.verts.new(rig.g2b(Vector((middle.x, level + INSIDE * h, middle.z))))
+    for i, v in enumerate(top):
+        f = bm.faces.new((v, top[(i + 1) % len(top)], centre))
+        if rig.b2g(f.normal).y > 0 or (f.normal_update() or rig.b2g(f.normal).y > 0):
+            f.normal_flip()
+        f.smooth = True
+        for l in f.loops:
+            l[uv].uv = dark
+    skin = []
+    for ring in legs:
+        at = [rig.b2g(v.co) for v in ring]
+        c = sum(at, Vector()) / len(at)
+        shade = {v: own[v] for v in ring}
+        end = sheet(ring, [[Vector((c.x + (p.x - c.x) * s, p.y + THIGH * h, c.z + (p.z - c.z) * s)) for p in at] for s in (1.04,)],
+                    lambda l, shade=shade, ring=ring: shade.get(l.vert) or shade[min(ring, key=lambda v: ((v.co - l.vert.co).xy).length)])
+        skin += end
+    bm.normal_update()
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.verts.index_update()
+    seen, stack = set(skin), list(skin)
+    while stack:
+        for e in stack.pop().link_edges:
+            for v in e.verts:
+                if v not in seen:
+                    seen.add(v)
+                    stack.append(v)
+    numbers = {v.index for v in seen}
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    assert len(numbers) < 0.5 * len(obj.data.vertices), "the legs still hang on the kilt"
+    return {"hem": level, "legs": numbers, "middle": middle}
+
+
+def _way(k: int) -> Vector:
+    """Outwards from the middle of the hips, for panel k: the first is in front of his left leg, then round by his left side to the back."""
+    a = math.radians(30 + 60 * k)
+    return Vector((math.sin(a), 0, math.cos(a)))
+
+
+def bones(J, h: float, kilt: dict) -> list[tuple]:
+    out = []
+    for k in range(PANELS):
+        w = _way(k)
+        top = Vector((kilt["middle"].x, HANGS * h, kilt["middle"].z)) + Vector((w.x * 0.10, 0, w.z * 0.075)) * h
+        out.append((f"kilt{k}", "hips", tuple(top), (top.x + w.x * 0.02 * h, kilt["hem"], top.z + w.z * 0.02 * h)))
+    return out
+
+
+def weigh(obj, J, h: float, kilt: dict) -> None:
+    """The legs on thigh, shin and foot by height; the cloth below the belt on hips and panels. Arms and what is above stay as they are."""
+    knee, ankle = J["knee_L"][1], J["ankle_L"][1]
+    names = [g.name for g in obj.vertex_groups]
+
+    def put(v, shares):
+        for g in [g.group for g in v.groups]:
+            obj.vertex_groups[g].remove([v.index])
+        for name, w in shares.items():
+            if w > 1e-3:
+                (obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)).add([v.index], w, "REPLACE")
+
+    for v in obj.data.vertices:
+        p = rig.b2g(v.co)
+        if v.index in kilt["legs"]:
+            side = "L" if p.x > 0 else "R"
+            shin = _smooth(0.5 + (knee - p.y) / (0.075 * h))
+            foot = _smooth(0.5 + (ankle + 0.012 * h - p.y) / (0.035 * h))
+            put(v, {f"thigh_{side}": 1 - shin, f"shin_{side}": shin * (1 - foot), f"foot_{side}": shin * foot})
+            continue
+        arm = sum(g.weight for g in v.groups if names[g.group].startswith(("upperarm", "forearm", "hand")))
+        if p.y > WAIST * h or arm > 0.5:
+            continue
+        free = _smooth((WAIST * h - p.y) / ((WAIST - HANGS) * h))
+        about = math.degrees(math.atan2(p.x - kilt["middle"].x, p.z - kilt["middle"].z))
+        t = ((about - 30) / 60) % PANELS
+        k = int(t)
+        share = _smooth(t - k)
+        put(v, {"hips": 1 - free, f"kilt{k}": free * (1 - share), f"kilt{(k + 1) % PANELS}": free * share})
+
+
+def pose(thigh: dict[str, float], sway=(0.0, 0.0), lift: float = 0.0) -> dict:
+    """The panels for thighs swung forward by `thigh` (radians, by side). `sway`: the whole kilt swinging to his left and forwards, as a bell does;
+    `lift`: every panel outwards, from speed."""
+    out = {}
+    for k in range(PANELS):
+        w = _way(k)
+        swing = {s: thigh[s] * w.z for s in ("L", "R")}
+        near, far = ("L", "R") if w.x > 0 else ("R", "L")
+        push = PUSH * max(0.0, swing[near]) + REST_PUSH * max(0.0, swing[far])
+        tip = push + max(-0.4 * push - 0.05, sway[0] * w.x + sway[1] * w.z) + lift
+        axis = Vector((0, 1, 0)).cross(w)  # turning about this takes the hem, which hangs down, inwards
+        out[f"kilt{k}"] = [(tuple(axis), -tip)]
+    return out

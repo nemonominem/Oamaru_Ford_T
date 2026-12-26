@@ -33,7 +33,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import figure_stamp, organic_arms, organic_coat, organic_skirt, rig
+from . import figure_stamp, kilt, organic_arms, organic_coat, organic_skirt, piper, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -447,7 +447,9 @@ def build(spec: dict):
     sleeve_radius = o.get("driver", {}).get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
     sleeve_from = o.get("driver", {}).get("sleeveFrom", organic_arms.SHOULDER)
     seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting
-    obj = prepare(spec, h, rig_tris, marks)
+    fists = organic_arms.landmarks(spec) if o.get("piper") else None
+    obj = prepare(spec, o.get("withHat", h), rig_tris, marks or fists)  # a feather stands up over his height
+    cloth = kilt.open_below(obj, h) if o.get("piper") else None
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
     J = _measure_shoulders(obj, joints(h), h)
@@ -459,6 +461,10 @@ def build(spec: dict):
             A[f"shoulder_{s}"], wr = tuple(sh), marks[s]["wrist"]
         else:
             wr, el = _measure_arm(obj, J, s, h)
+            if fists:
+                sh = Vector(J[f"shoulder_{s}"])
+                wr = fists[s]["wrist"]
+                el = sh.lerp(wr, 0.53) + Vector((0, 0, -0.012 * h))
         A[f"wrist_{s}"], A[f"elbow_{s}"] = tuple(wr), tuple(el)
     if rig_tris:
         fine = _vertex_colours(obj)
@@ -491,13 +497,19 @@ def build(spec: dict):
             (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
             (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
         ]
+    if cloth:
+        bones += piper.bones(J, h, cloth)
     arm = rig.build_armature(spec["id"] + "-rig", bones)
     for bone in arm.data.bones:
-        bone.use_deform = not organic_arms.is_own_bone(bone.name)
+        bone.use_deform = not (organic_arms.is_own_bone(bone.name) or piper.own_bone(bone.name))
 
     bone_heat(obj, arm, h, spec["id"])
     _rigid_head_weights(obj, J, h)
-    if o.get("skirt", True) and not marks:
+    if cloth:
+        kilt.weigh(obj, J, h, cloth)
+        for bone in arm.data.bones:
+            bone.use_deform = not bone.name.startswith("grip")
+    elif o.get("skirt", True) and not marks:
         _skirt_weights(obj, arm, J, h)
     if o.get("easeArmpits"):
         _ease_armpits(obj, J, h, o["easeArmpits"])
@@ -538,6 +550,10 @@ def build(spec: dict):
     if seated:
         {"coat": organic_coat, "skirt": organic_skirt}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
     finish(obj, spec)
+    if cloth:
+        hands = {s: {k: lowered[s] @ fists[s][k] for k in "dn"} for s in ("L", "R")}
+        piper.add_clips(arm, sy, piper.dress(obj, arm, J, h, o, hands), o["piper"])
+        return [arm, obj]
     glass, holding = o.get("glassHand"), None
     if marks:
         d = o["driver"]

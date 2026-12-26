@@ -129,6 +129,7 @@ export const FIGURES = {
   'street-worker-1914': STANDS_AND_WALKS,
   'street-townswoman-1914': STANDS_AND_WALKS,
   'street-gentleman-1914': STANDS_AND_WALKS,
+  'street-piper-1914': { kind: 'person', poses: [clip('idle', 4), clip('walk', 8), clip('run', 8), clip('down')] },
   'dog-bibi': DOG,
   'dog-teddy': DOG,
   'horse-draught-1914': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('graze')] },

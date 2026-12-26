@@ -74,7 +74,7 @@ def landmarks(spec: dict) -> dict:
     for side in ("L", "R"):
         m = data[side]
         out[side] = {"wrist": Vector(m["wrist"]), **{k: Vector(m[k]) for k in "dgn"},
-                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m["fingers"].items()}}
+                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m.get("fingers", {}).items()}}  # closed fists have none
     return out
 
 
