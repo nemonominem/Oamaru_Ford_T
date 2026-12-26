@@ -104,7 +104,7 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and
   measures the finger joints on the raw mesh (`organic_hands.py` -> `sources/<id>/hands.json`); the build stretches the arms to
-  `armLength` (share of the height: generators draw them short), gives them finger bones and helper bones at the elbow and along the
+  `armLength` (shoulder to wrist as a share of the height: generators draw them short; right is what brings the hanging wrist near 0.485 of the height, and the figure check looks; the elbow lies at `ELBOW_SHARE`), gives them finger bones and helper bones at the elbow and along the
   forearm, and works out the hand closed round a bar of `gripBarRadius` lying `gripLean` degrees aslant in the palm (clip `grip`; the
   log prints how far each finger's skin is from the bar). `inCarScale` is the size the game seats him at. The input picture needs the
   hands open or half open with the fingers apart, arms away from the coat. `pressBack` presses the coat's back flat between two
@@ -201,6 +201,7 @@ when somebody sits down, stops the build instead of reaching the game (C-163).
 |---|---|---|
 | Provenance | Which surface is still the source model's? | `builders/figure_stamp.py` marks the prepared source, `figure_check.py` reads the marks |
 | Poses | Is anything torn, crumpled, inside out, buried or bent wrong, as the game shows it? | `figureCheck/poses.mjs` (one row per figure, posed by the game's own code), `measure.mjs`, limits in `check.mjs` |
+| Arms | Are a person's arms too long, unequal, or the forearm too long for the upper arm? | `armBuild()` in `measure.mjs`, limits `ARMS` in `check.mjs`; reported with the pose `idle` |
 | Picture | Does it look like the source? | `previews/check/<id>.jpg`: source above, poses below, hands, joints and face close up. **Never committed: some are portraits** |
 
 - A part replaced on purpose is named in the spec, `"figureCheck": {"replaced": [{"part", "bones", "why"}]}` (`"lost"` likewise).

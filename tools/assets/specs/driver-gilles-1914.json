@@ -29,12 +29,13 @@
     "targetTriangles": 9400,
     "skirt": true,
     "seated": "coat",
+    "easeArmpits": 8,
     "strideM": 1.05,
     "driver": {
       "gripBarRadius": 0.0155,
       "inCarScale": 0.9,
       "gripLean": 25,
-      "armLength": 0.335,
+      "armLength": 0.31,
       "eyes": [
         0.9198,
         0.045
