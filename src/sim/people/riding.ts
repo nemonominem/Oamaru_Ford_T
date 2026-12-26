@@ -7,6 +7,7 @@
  * Hands are held on the wheel, the bars or the reins and soles on the pedals or in the irons by seatedLimbs.ts, whatever the body between them does. A new
  * rider is a new row; a new vehicle brings its own RiderControls. Plain data and numbers, no three.js.
  */
+import { setArm, type ArmId } from './arms';
 import type { Build, Joints } from './builds';
 import { plus, turned, type V3 } from './limbs';
 import type { MannerId } from './motion';
@@ -43,6 +44,8 @@ export const POSTURES = {
   hurried: { lean: 17, fast: 15, fastMps: [4, 10], slump: 6, joltsPerM: 0.35, jolt: 1.4, brake: 3, push: 2.8 },
   /** Up in the irons at a gallop, his weight over the withers: a farmer, not a jockey. */
   horseback: { lean: 4, fast: 42, fastMps: [3, 7], slump: 4, joltsPerM: 0.3, jolt: 1.2, brake: 4, push: 0, rise: 0.05, steady: 0.75 },
+  /** Sitting back on a machine that stands on its stand, waiting for somebody. */
+  waiting: { lean: 4, fast: 0, fastMps: [1, 2], slump: 11, joltsPerM: 0, jolt: 0, brake: 0, push: 0 },
 } satisfies Record<string, PostureRow>;
 export type PostureId = keyof typeof POSTURES;
 
@@ -51,10 +54,11 @@ export interface RiderRow {
   manner: MannerId;
   /** His own number: sets his pace of looking, breathing and riding the road. All different. */
   seed: number;
-  /** Without what he holds: his hands are always closed on something. */
+  /** He is not under way: empty hands, arms kept like this. Without it his hands are closed on the controls. */
+  arms?: readonly [right: ArmId, left: ArmId];
   dress: Omit<Dress, 'prop'>;
 }
-export const riderDress = ({ dress }: RiderRow): Dress => ({ ...dress, prop: 'reins' });
+export const riderDress = ({ dress, arms }: RiderRow): Dress => ({ ...dress, prop: arms ? 'none' : 'reins' });
 
 /** Keyed by the traffic's own names for them (oamaruTraffic.ts). No motorist or cyclist here stands for a real person. */
 export const RIDERS = {
@@ -101,6 +105,14 @@ export const RIDERS = {
     dress: {
       style: 'farmer', build: 'man', top: 'waistcoat', cloth: 'moleskin', lower: 'umber', legs: 'trousers', hat: 'slouch', hatCloth: 'felt',
       trim: 'shirtCream', face: 'walrus', apron: null, skin: 0xc48d69, hair: 0x563a26,
+    },
+  },
+  /** The man on the Triumph beside Searle's bus (H-123, H-124): hat, collar, tie and moustache from the photograph, colours guessed. Nobody knows who he was, so he has no name. */
+  'triumph': {
+    posture: 'waiting', manner: 'gentleman', seed: 789, arms: ['foldedOver', 'folded'],
+    dress: {
+      style: 'gentleman', build: 'man', top: 'sackCoat', cloth: 'soot', lower: 'soot', legs: 'trousers', hat: 'softFelt', hatCloth: 'heather',
+      trim: 'soot', bow: true, face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b,
     },
   },
 } satisfies Record<string, RiderRow>;
@@ -218,6 +230,11 @@ export class Rider implements SeatedWork {
   }
 
   grasp(out: Pose): void {
+    const { arms } = this.who;
+    if (arms) {
+      for (const side of [0, 1] as const) setArm(out, side, arms[side]);
+      return;
+    }
     const { j, k, controls, now, seat } = this;
     const chest = chestOf(out, j);
     for (const side of [0, 1] as const) {
