@@ -135,6 +135,7 @@ export const FIGURES = {
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), seated('rear', ['sitLap', 'sitHoldHat']), seated('left1', ['sitLap', 'sitHoldHat'], 'searle-bus'), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), seated('rear', ['sitLap', 'sitCheer']), seated('left1', ['sitLap', 'sitCheer'], 'searle-bus'), clip('idle')] },
   'passenger-captain-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitSpyglass']), seated('rear', ['sitLap', 'sitSpyglass']), seated('left1', ['sitLap', 'sitSpyglass'], 'searle-bus'), clip('idle')] },
+  'street-piper-1914': { kind: 'person', poses: [clip('idle', 4), clip('walk', 8), clip('run', 8), clip('down')] },
   'dog-bibi': DOG,
   'dog-teddy': DOG,
   'cat-tabby': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), gallop('cat'), clip('sitUp')] },

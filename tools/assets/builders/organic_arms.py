@@ -75,8 +75,8 @@ def landmarks(spec: dict) -> dict:
     for side in ("L", "R"):
         m = data[side]
         out[side] = {"wrist": Vector(m["wrist"]), **{k: Vector(m[k]) for k in "dgn"},
-                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m["fingers"].items()},
-                     "ease": spec["organic"]["driver"].get("sleeveEase")}
+                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m.get("fingers", {}).items()},  # closed fists have none
+                     "ease": spec["organic"].get("driver", {}).get("sleeveEase")}
     return out
 
 
@@ -371,7 +371,8 @@ def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve
         a, b = e.vertices
         near[a].append(b)
         near[b].append(a)
-    start = min(range(len(verts)), key=lambda i: (verts[i] - hand["fingers"]["middle"][-1]).length)
+    tip = hand["fingers"]["middle"][-1] if hand.get("fingers") else hand["wrist"] + hand["d"] * 0.08  # a fist is known by its wrist alone
+    start = min(range(len(verts)), key=lambda i: (verts[i] - tip).length)
     arm, stack = {start}, [start]
     while stack:
         for j in near[stack.pop()]:
@@ -423,7 +424,7 @@ def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length:
         if w > 0:
             v.co = rig.g2b(verts[v.index] + shift((verts[v.index] - shoulder).dot(d)) * w)
     hand["wrist"] = hand["wrist"] + d * more
-    hand["fingers"] = {f: [p + d * more for p in chain] for f, chain in hand["fingers"].items()}
+    hand["fingers"] = {f: [p + d * more for p in chain] for f, chain in hand.get("fingers", {}).items()}
     return elbow + shift((elbow - shoulder).dot(d))
 
 

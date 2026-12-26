@@ -2629,6 +2629,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       },
       // The dogs and cats drawn from models (streetDogs.ts, streetCats.ts) and the ball, for tools/visual/animalshots.mjs.
       dogs: () => traffic.getDogReport(),
+      piper: () => traffic.getPiperReport(),
       cats: () => traffic.getCatReport(),
       birds: () => traffic.getBirdReport(),
       ball: () => traffic.getBallReport(),
@@ -5821,7 +5822,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       });
 
       if (renderFrame) {
-        traffic.drawFrame(camera);
+        traffic.drawFrame(camera, env);
         distanceTiers.update(camera);
         // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
         if (isRecordingActive && recCtx) {
@@ -6559,7 +6560,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (vignetteRef.current) {
             vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
           }
-          traffic.drawFrame(camera);
+          traffic.drawFrame(camera, envRef.current);
           distanceTiers.update(camera);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
