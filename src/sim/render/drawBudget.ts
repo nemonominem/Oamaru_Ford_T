@@ -60,9 +60,9 @@ export const DRAW_RULES = {
   /**
    * Gilles and Amanda in the player's car (riderTiers.ts): beyond `fromM` their surface may move by `errorM`, least on the head, because
    * these two have faces people know. A corner whose surface faces one unit another way counts as `normalMetres` of error, or round sleeves
-   * lose their shading. `fittingErrorM`: the steering wheel, 3,900 triangles near. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
+   * lose their shading. `onFootErrorM`: walking, legs and coat tails are not hidden by the car, and coarser ones let daylight through. `fittingErrorM`: the steering wheel, 3,900 triangles near. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
    */
-  riders: { fromM: 4.5, errorM: { head: 0.003, body: 0.005, hands: 0.007, legs: 0.05 }, normalMetres: 0.01, fittingErrorM: 0.001 },
+  riders: { fromM: 4.5, errorM: { head: 0.003, body: 0.005, hands: 0.007, legs: 0.05 }, onFootErrorM: { body: 0.002, legs: 0.004 }, normalMetres: 0.01, fittingErrorM: 0.001 },
   /**
    * From `fromM` on, an actor behind a building is not drawn. Nearer than that its shadow could still fall into view round the corner: the
    * shadow map follows the car and ends about 60 m from it. `marginM` is added to the actor on every side for arms, tails and a stagger.

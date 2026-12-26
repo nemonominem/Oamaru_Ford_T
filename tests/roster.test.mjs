@@ -22,6 +22,8 @@ import {
 import { LESSON_SEAT, VEHICLE_SEATS, seatIn, seatPerson } from '../src/sim/carSeats.ts';
 import { assignSeats } from '../src/sim/seating.ts';
 import { spotIsFree } from '../src/sim/propColliders.ts';
+import { SEAT_SWAP_SEC, partnerInSwap, playerOnFoot } from '../src/sim/seatSwap.ts';
+import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
 import { walkAt } from '../src/sim/pairWalk.ts';
 import { cloneFigure } from '../src/sim/figureClone.ts';
 import { attachSkinnedFigure } from '../src/sim/skinnedFigure.ts';
@@ -149,6 +151,29 @@ test('U-079 on foot the two walk abreast with the dogs, turn at the ends and nev
   }
 });
 
+test('U-079 after the lesson both walk to their seats at a walking pace, clear of the car and of each other', () => {
+  const { halfWidth, front } = VEHICLE_SPECS['model-t'].footprint;
+  const seen = [];
+  let before = null;
+  for (let sec = 0; sec <= SEAT_SWAP_SEC; sec += 1 / 60) {
+    const t = sec / SEAT_SWAP_SEC;
+    const player = playerOnFoot(t);
+    const partner = partnerInSwap(t);
+    if (partner.at !== seen.at(-1)) seen.push(partner.at);
+    for (const p of partner.at === 'foot' ? [player, partner.place] : [player])
+      assert.ok(Math.abs(p.x) > halfWidth + 0.1 || p.z > front + 0.1, `in the car at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
+    if (partner.at === 'foot') assert.ok(Math.hypot(player.x - partner.place.x, player.z - partner.place.z) > 0.8);
+    if (before) {
+      const pace = Math.hypot(player.x - before.x, player.z - before.z) * 60;
+      assert.ok(pace > 1.2 && pace < 1.6, `${pace.toFixed(2)} m/s`);
+      const turn = player.yaw - before.yaw;
+      assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.12, 'turns on the spot');
+    }
+    before = player;
+  }
+  assert.deepEqual(seen, ['back', 'foot', 'front']);
+});
+
 test('U-075 one key: an arrived fare out, then whoever waits in, then the fare out early, then the last friend out', () => {
   const now = { fare: null, fareArrived: false, waiting: null, aboard: [] };
   assert.equal(rideAction(now), null);
@@ -229,6 +254,13 @@ test('U-072 from the chase camera about 60% of the triangles; near and in photo 
     assert.ok(far < 0.65 * full, `${file}: ${far} of ${full}`);
     assert.ok(shadow() < 0.12 * full, `${file}: shadow ${shadow()}`);
     assert.equal(look(DRAW_RULES.riders.fromM + 2, true), full);
+    // On foot the legs are in sight: more of them stays, and it is still lighter than the full figure.
+    const walker = cloneFigure((await loadGlb(file)).scene);
+    const onFoot = createRiderTiers();
+    onFoot.add(walker, true);
+    onFoot.follow(camera, 1, false);
+    const walking = skins(walker).reduce((n, m) => n + m.geometry.userData.seenIndices / 3, 0);
+    assert.ok(walking > far && walking < 0.9 * full, `${file}: on foot ${walking} of ${full}, seated ${far}`);
     // The shadow pass drops the picture, or it needs a shader program of its own.
     const depth = { map: {} };
     meshes[0].onBeforeShadow(null, meshes[0], null, null, meshes[0].geometry, depth, null);

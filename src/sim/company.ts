@@ -34,6 +34,7 @@ import {
   type RideEvent,
   type Whereabouts,
 } from './roster';
+import { partnerInSwap, type OnFoot } from './seatSwap';
 import { assignSeats, type Rider } from './seating';
 import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -76,8 +77,8 @@ export interface Company {
   /** What stands in the street; the caller adds it to the scene. */
   group: THREE.Group;
   setDriver: (id: DriverId) => void;
-  /** Once a frame. `lesson`: Arthur has the wheel. `pickUp`: whether the driver may stop for company. */
-  update: (now: { dt: number; elapsed: number; car: VehicleState; camera: THREE.Vector3; trialMode: TrialMode; fare: Rider | null; lesson: boolean; dogInFront: boolean; pickUp: boolean }) => void;
+  /** Once a frame. `lesson`: Arthur has the wheel; `seatSwap`: 0 to 1 while the player walks round to it after that (seatSwap.ts). `pickUp`: whether the driver may stop for company. */
+  update: (now: { dt: number; elapsed: number; car: VehicleState; camera: THREE.Vector3; trialMode: TrialMode; fare: Rider | null; lesson: boolean; seatSwap: number | null; dogInFront: boolean; pickUp: boolean }) => void;
   /** The nearest friend or dog the driver can call over, with a seat free for them. */
   waiting: () => Waiting | null;
   /** Everybody who waits in the street, for the map. */
@@ -205,7 +206,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
         settleShape(p.street.figure.root, false);
         p.car.figure = attachSkinnedFigure(p.car, gltf, 'sitLap', seatPerson(p.figure, p.car.seat ?? seatIn(vehicle, 'front'), p.car.group.position));
         settleShape(p.car.figure.root, true);
-        riders.add(p.street.figure.root);
+        riders.add(p.street.figure.root, true);
         riders.add(p.car.figure.root);
       },
       () => undefined
@@ -335,6 +336,22 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     });
   };
 
+  /** From the back seat to the front one, on foot beside the car. */
+  let changedM = 0;
+  const changeSeats = (p: Person, place: OnFoot, dt: number, car: VehicleState) => {
+    const rig = p.street.group;
+    const [cos, sin] = [Math.cos(car.yaw), Math.sin(car.yaw)];
+    const x = car.x + cos * place.x + sin * place.z;
+    const z = car.z - sin * place.x + cos * place.z;
+    rig.visible = true;
+    rig.position.set(x, getRenderedGroundHeight(x, z), z);
+    rig.rotation.y = car.yaw + place.yaw;
+    p.street.headPivot.rotation.y = 0;
+    p.street.figure?.walk(Math.max(0, place.walkedM - changedM));
+    changedM = place.walkedM;
+    p.street.figure?.update(dt);
+  };
+
   const mark = (pickUp: boolean) => {
     const shown = !pickUp ? null : inStreet().reduce<Waiting | null>((best, w) => (w.distM < (best?.distM ?? NAMED_WITHIN_M) ? w : best), null);
     marker.visible = shown !== null;
@@ -352,7 +369,8 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     mode = f.trialMode;
     vehicle = f.car.vehicle;
     fare = f.fare;
-    lesson = f.lesson;
+    const swap = f.seatSwap === null ? null : partnerInSwap(f.seatSwap);
+    lesson = f.lesson || (swap !== null && swap.at !== 'front');
     dogInFront = f.dogInFront;
     carAt.x = f.car.x;
     carAt.z = f.car.z;
@@ -365,7 +383,8 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
       if (at !== 'wheel') bring(p);
       p.street.group.visible = false;
       p.car.group.visible = false;
-      if (at === 'aboard') ride(p, f.dt, f.car);
+      if (at === 'aboard' && swap?.at === 'foot') changeSeats(p, swap.place, f.dt, f.car);
+      else if (at === 'aboard') ride(p, f.dt, f.car);
       else if (at === 'street') stand(p, f.dt, f.car, f.camera);
     }
     const pickUp = f.pickUp && mode !== 'race';

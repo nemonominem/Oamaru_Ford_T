@@ -49,6 +49,7 @@ import {
   pickHarbourSurfacingLine,
 } from '../sim/harbourPlunge';
 import { createAirborne } from '../sim/render/airborne';
+import { playerOnFoot } from '../sim/seatSwap';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { simplifyShadows } from '../sim/render/shadowShape';
 import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
@@ -1725,42 +1726,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (modeToUse === 'cockpit') {
         if (occupantMode === 'handover') {
-          // Smoothly step down from the back seat, on its left, walk around brass nose, and settle into right driver seat (-0.23)
-          const from = LESSON_EYE;
-          let ex = from.x;
-          let ey = from.y;
-          let ez = from.z;
-          let lx = 0;
-          let ly = 1.18;
-          let lz = 12.0;
-          if (handoverT < 0.32) {
-            const p = handoverT / 0.32;
-            ex = THREE.MathUtils.lerp(from.x, 1.38, p);
-            ey = THREE.MathUtils.lerp(from.y, 1.56, p);
-            ez = THREE.MathUtils.lerp(from.z, 0.25, p);
-            lx = THREE.MathUtils.lerp(0.0, -0.25, p);
-            ly = 1.12;
-            lz = THREE.MathUtils.lerp(12.0, 0.4, p);
-          } else if (handoverT < 0.72) {
-            const p = (handoverT - 0.32) / 0.4;
-            const ang = THREE.MathUtils.lerp(0.2, Math.PI - 0.2, p);
-            ex = Math.cos(ang) * 1.45;
-            ey = 1.56 + Math.sin(p * Math.PI) * 0.08;
-            ez = 0.25 + Math.sin(ang) * 1.95;
-            lx = 0;
-            ly = 1.05;
-            lz = -0.2;
-          } else {
-            const p = (handoverT - 0.72) / 0.28;
-            // Ends on the driver's own eye (DRIVER_POSTURE), so the cut to the seated view does not jump.
-            const seatEye = modelT.driverRig.skinned?.eyeInChassis; // the lesson is in the Ford, where the cab stands at the origin
-            ex = THREE.MathUtils.lerp(-1.38, seatEye?.x ?? -0.23, p);
-            ey = THREE.MathUtils.lerp(1.56, seatEye?.y ?? 1.44, p);
-            ez = THREE.MathUtils.lerp(0.25, seatEye?.z ?? -0.32, p);
-            lx = THREE.MathUtils.lerp(-0.23, -0.18, p);
-            ly = THREE.MathUtils.lerp(1.08, 1.20, p);
-            lz = THREE.MathUtils.lerp(0.6, 14.0, p);
-          }
+          // The player's own way round the car (seatSwap.ts), at eye height: out of the back seat first, onto the driver's eye
+          // (DRIVER_POSTURE) last, so neither cut jumps. Looks at the car while walking, down the road once seated.
+          const walker = playerOnFoot(handoverT);
+          const seatEye = modelT.driverRig.skinned?.eyeInChassis; // the lesson is in the Ford, where the cab stands at the origin
+          const seated = handoverT < 0.5 ? LESSON_EYE : seatEye ?? { x: -0.23, y: 1.44, z: -0.32 };
+          const up = THREE.MathUtils.smoothstep(Math.min(handoverT, 1 - handoverT), 0, 0.18); // 0 seated, 1 on foot
+          const ex = THREE.MathUtils.lerp(seated.x, walker.x, up);
+          const ey = THREE.MathUtils.lerp(seated.y, 1.6, up);
+          const ez = THREE.MathUtils.lerp(seated.z, walker.z, up);
+          const lx = THREE.MathUtils.lerp(handoverT < 0.5 ? 0 : -0.18, 0, up);
+          const ly = THREE.MathUtils.lerp(1.2, 1.05, up);
+          const lz = THREE.MathUtils.lerp(14, 0.2, up);
           _offsetVec.set(ex, ey, ez).applyQuaternion(_carQuat);
           _lookOffsetVec.set(lx, ly, lz).applyQuaternion(_carQuat);
         } else {
@@ -5015,8 +4992,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       company.update({
         dt: frameDt, elapsed, car: state, camera: camera.position, trialMode: activeTrialMode, pickUp: !tourRes.active,
         fare: curOnboardId ? asRider(curOnboardId) : null,
-        // Arthur has the wheel until the player has walked round to it.
-        lesson: tourRes.occupantMode !== 'player-driver',
+        lesson: tourRes.occupantMode === 'arthur-driver',
+        seatSwap: tourRes.occupantMode === 'handover' ? tourRes.handoverT : null,
         dogInFront: dogInFrontRef.current,
       });
       const fareSeat = curOnboardId && company.seats()[curOnboardId];
