@@ -826,6 +826,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     distanceTiers.follow(traffic.presentSheep);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
+    modelT.joinParts();
     simplifyShadows(modelT.root, DRAW_RULES.carShadowErrorM);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
     modelT.root.userData.kind = "player's car";
