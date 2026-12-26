@@ -137,7 +137,26 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 
-**Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings took 860 calls; since U-041 (§4.6: one mesh for a building's openings, one for its sills, one for dentils and quoins) they take 332 for about 15,000 triangles and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
+**Still parts, joined (C-117, 26 Dec 2026).** `joinStillParts(root)` (`render/joinStill.ts`) turns the parts of a building that never move into one mesh per material, shadow setting and set of attributes. The builders go on adding part by part. `world.joinBuildingParts()` runs once, after the post colliders have been read from the parts. A part stays by itself when it or a group above it has `userData.moves` (the post office clock's hands), when it has a `surfaceLabel` (it is walked on), when it is see-through, or when it is not plain triangles. Anything in a building that will move, or be shown and hidden, needs `userData.moves`. An audit that measures parts asks `partsOf(mesh)`. The same call works for any other still thing of many pieces.
+
+**What the frame time goes on (C-146, 26 Dec 2026).** Measured on Gilles's Mac (Apple M1, 1280 x 800, build da57af4, 14:00, chase view, car standing), each frame driven and timed one by one with a fixed 1/60 s of game time; medians of 20 to 40 frames.
+
+| ms a frame | Harbour St west, x 65 | Thames St north, z -25 |
+|---|---|---|
+| Draw calls, shadows in | 7,692 | 1,527 |
+| Main thread: game logic, crashes, poses | 3.0 to 4.4 | 3.4 to 4.3 |
+| Main thread: preparing the draw | 26 to 28 | 12 to 14 |
+| of which the shadow pass | 4.8 | 3.0 |
+| Graphics card (works beside the main thread) | 12.2 to 12.9 | 9.2 to 9.8 |
+| of which twelve lamps that are out | about 7 (C-184 saves 4.4 of it) | not measured |
+
+- **The main thread is the limit on Harbour Street, and the buildings are the reason.** Taking them out of the scene brought the draw from 25.6 to 8.4 ms. No other kind of object cost more than about 1 ms.
+- **A part costs time even out of view**, because three.js visits every object several times a frame. Hiding the buildings' meshes left 14.4 ms where removing them left 8.4. So fewer objects, not only fewer calls. Freezing the matrices of 9,917 still objects gained nothing measurable.
+- **Joined parts, tried in the running page on that build:** main thread 30.4 -> 20.3 ms at x 65, 32.1 -> 24.3 at x 95, 25.8 -> 21.6 at x 5, Thames Street 17.6 -> 13.2.
+- **Rapier is not the cause.** Game logic with it and with the old rules: 3.8 and 3.7 ms at 60 frames a second, 7.9 and 6.2 at 20. Both rise as frames get longer, because a slow frame has more 1/120 s ticks to run: a faster draw makes the game logic cheaper too.
+- There is no post-processing. The interface takes about 1 ms on the frames that refresh it.
+
+**Not done, in order of size.** Far figures drawn piece by piece; roads and footpaths (243 calls on Harbour Street), the parked and rival motor cars (194), the player's car (167), and the flowers, barrow and bandstand (129 to 257): the last three belong to the traffic or the car, whose parts have distance tiers or move.
 
 ### 4.2 The cart horses (U-062, 24 Dec 2026)
 
@@ -155,7 +174,7 @@ Three modules with one job each; the first two are plain numbers and run in Node
 
 **Measured by** `tests/harnessedHorse.test.mjs` on the shipped model (planted hooves within 4 mm at cart speeds, in turns, through changes of pace, at 8 frames a second and when shoved; the drop of the body in a shove; joint ranges; chain ends on the shafts; harness close to the skin and not buried in it; triangle counts) and in the running game by `__oamaruQa.cartHorses()`, which the smoke test reads. Pictures: `tools/visual/horseshots.mjs`. Fitting the harness and making the distance shapes takes about 0.3 s in Node, once, when the model arrives.
 
-**The Race's horse (C-168)** is a row of the same stable: `add(coat, seed, loose)` leaves the harness off and lets the mover gallop; he wears nothing (C-172). A cart horse never does, whatever its cart's speed. At a gallop the body rocks and leaps in a group inside the one the traffic moves, so crashes and places do not see it. A hoof in the air swings from where it left the body, not from where it left the street, which by then lies metres behind; that is what keeps the legs from snapping. `gallopWeights()` evens out the skin weights at the top of the legs for this horse alone.
+**The Race's horse (C-168)** is a row of the same stable: `add(coat, seed, ridden)` puts the riding tack on him instead of the harness and lets the mover gallop. The tack (C-172) is a second table for the same fitter: `RIDING_TACK` in `ridingTack.ts`, laid on the skin by `fitHarness(body, parts)`, a number painted on the cloth it follows (`kind: 'figure'`). The farmer hangs on `horse.back`, the group that rocks and leaps, sits, stands and holds on where `HORSEBACK` says, and is told the rocking (`horse.rock()`) so that his trunk takes most of it out; the reins end on the same numbers as his fists. A cart horse never does, whatever its cart's speed. At a gallop the body rocks and leaps in a group inside the one the traffic moves, so crashes and places do not see it. A hoof in the air swings from where it left the body, not from where it left the street, which by then lies metres behind; that is what keeps the legs from snapping. `gallopWeights()` evens out the skin weights at the top of the legs for this horse alone.
 
 **Model debt.** The generated mesh lets chest and hips hold up to a fifth of the hooves' weight, which stretched the hooves at a trot. `legWeights()` corrects it when the model loads; the proper place is `tools/assets/builders/organic_quadruped.py`, at the next Blender build. The loose horses and the race horse are not changed.
 

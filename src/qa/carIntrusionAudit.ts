@@ -7,6 +7,7 @@
 // the scene, so it is not called per frame.
 
 import * as THREE from 'three';
+import { partsOf } from '../sim/render/joinStill';
 
 export interface CarIntrusion {
   /** Name chain from the scene root down to the mesh, for finding the source. */
@@ -227,7 +228,11 @@ export function auditCarIntrusions(
           test(mesh, new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, _inst), r.name, r.object);
         }
       } else {
-        test(mesh, mesh.matrixWorld, r.name, r.object);
+        for (const part of partsOf(mesh)) {
+          if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+          if (!part.geometry.boundingSphere) part.geometry.computeBoundingSphere();
+          test(part, part.matrixWorld, r.name, r.object);
+        }
       }
     });
   }

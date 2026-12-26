@@ -1,0 +1,116 @@
+{
+  "paint": [
+    {
+      "name": "the bow on the hat is black, the generator lit it white",
+      "where": {
+        "z": [
+          0.945,
+          1.0
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          30,
+          100
+        ]
+      },
+      "soft": {
+        "L": 6
+      },
+      "to": {
+        "L": 14,
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "name": "white scratches on the black gloves",
+      "where": {
+        "absX": [
+          0.17,
+          0.4
+        ],
+        "z": [
+          0.4,
+          0.53
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          24,
+          100
+        ]
+      },
+      "soft": {
+        "L": 5
+      },
+      "to": {
+        "L": 14,
+        "a": 0,
+        "b": 0
+      }
+    }
+  ],
+  "finish": [
+    {
+      "name": "wool from near black to the charcoal of the accepted picture",
+      "where": {
+        "z": [
+          0.08,
+          0.86
+        ],
+        "fade": 0.01
+      },
+      "match": {
+        "L": [
+          -20,
+          22
+        ],
+        "chroma": [
+          -10,
+          14
+        ]
+      },
+      "soft": {
+        "L": 10,
+        "chroma": 6
+      },
+      "add": {
+        "L": 10
+      }
+    },
+    {
+      "name": "the gloves stay black",
+      "where": {
+        "absX": [
+          0.19,
+          0.45
+        ],
+        "z": [
+          0.38,
+          0.515
+        ],
+        "fade": 0.006
+      },
+      "match": {
+        "L": [
+          -20,
+          40
+        ],
+        "chroma": [
+          -10,
+          14
+        ]
+      },
+      "soft": {
+        "L": 10,
+        "chroma": 6
+      },
+      "add": {
+        "L": -9
+      }
+    }
+  ]
+}

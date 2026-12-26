@@ -15,7 +15,8 @@ export type ModelId =
   | 'driver-arthur-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
-  | 'animal-cat-1914'
+  | 'driver-archie-1914'
+  | 'driver-upperlip-1914'
   | 'passenger-captain-1914'
   | 'passenger-lady-1914'
   | 'passenger-schoolboy-1914'
@@ -30,6 +31,8 @@ export type ModelId =
   | 'street-gentleman-1914'
   | 'dog-bibi'
   | 'dog-teddy'
+  | 'cat-tabby'
+  | 'dog-farm'
   | 'dog-lili'
   | 'dog-satchi'
   | 'dog-chloe';
@@ -40,9 +43,9 @@ const MODEL_FILES: Record<ModelId, string> = {
   'driver-arthur-1914': 'models/driver-arthur-1914.glb',
   // Drivers and company of the roster (roster.ts): organic route with a baked picture (driverRig.ts, company.ts).
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
+  'driver-archie-1914': 'models/driver-archie-1914.glb',
+  'driver-upperlip-1914': 'models/driver-upperlip-1914.glb',
   'passenger-amanda-1914': 'models/passenger-amanda-1914.glb',
-  // Spike (tools/assets/PLAN.md): built and tested, not yet mounted; the street cats still use buildCat.
-  'animal-cat-1914': 'models/animal-cat-1914.glb',
   // Organic route pilot (P-12): generated base mesh, rigged by tools/assets/builders/organic.py; src/sim/skinnedFigure.ts.
   'passenger-captain-1914': 'models/passenger-captain-1914.glb',
   'passenger-lady-1914': 'models/passenger-lady-1914.glb',
@@ -61,12 +64,15 @@ const MODEL_FILES: Record<ModelId, string> = {
   'street-worker-1914': 'models/street-worker-1914.glb',
   'street-townswoman-1914': 'models/street-townswoman-1914.glb',
   'street-gentleman-1914': 'models/street-gentleman-1914.glb',
-  // The dogs on the Cape Wanbrow road (streetDogs.ts, dogFigures.ts).
+  // The dogs on the Cape Wanbrow road (streetDogs.ts, animalFigures.ts).
   'dog-bibi': 'models/dog-bibi.glb',
   'dog-teddy': 'models/dog-teddy.glb',
+  'dog-farm': 'models/dog-farm.glb',
   'dog-lili': 'models/dog-lili.glb',
   'dog-satchi': 'models/dog-satchi.glb',
   'dog-chloe': 'models/dog-chloe.glb',
+  // The street cats and the Race's (streetCats.ts, animalFigures.ts).
+  'cat-tabby': 'models/cat-tabby.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */

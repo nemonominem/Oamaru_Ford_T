@@ -906,6 +906,20 @@ export class ModelTAudioEngine {
         rate: clampRate(0.93 + jitter() * 0.4),
       };
     }
+    if (norm === 'archie') {
+      return {
+        voice: cast.archie,
+        pitch: clampPitch(0.9 + jitter()),
+        rate: clampRate(0.88 + jitter() * 0.4),
+      };
+    }
+    if (norm === 'upperlip') {
+      return {
+        voice: cast.upperlip,
+        pitch: clampPitch(0.92 + jitter()),
+        rate: clampRate(0.9 + jitter() * 0.4),
+      };
+    }
     if (norm === 'schoolboy') {
       return {
         voice: schoolboyVoice,

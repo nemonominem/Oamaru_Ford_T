@@ -23,6 +23,7 @@ from mathutils.geometry import barycentric_transform
 
 from . import rig
 from .organic_arms import _smooth
+from .organic_lap import beside_the_door
 from .organic_swap import SeatedPart, arm_vertices, leg_shares, set_weights
 
 # All in shares of the figure's height unless it says otherwise.
@@ -306,9 +307,10 @@ def _press_ornament(obj, skirt: Skirt, stays: list[int]) -> None:
             seated.data[i].co = rig.g2b(moved[i])
 
 
-def dress(obj, J, h: float, cover: float = 0.0) -> None:
+def dress(obj, J, h: float, cover: float = 0.0, swing: float = WALKS["follow"], room: float | None = None) -> None:
     """The seated skirt, once, in the rest pose, after the weights. `cover`: how far above the cut it begins, share of the height: the
-    lower edge of her belt, so that the seam lies there."""
+    lower edge of her belt, so that the seam lies there. `swing`: how much of the shin's turn the hem takes when she walks.
+    `room`: from her middle to the car's side, metres (organic_lap.beside_the_door())."""
     arms = arm_vertices(obj)
     skirt = Skirt(obj, J, h, arms, cover)
     textured = _picture(obj) is not None
@@ -341,8 +343,9 @@ def dress(obj, J, h: float, cover: float = 0.0) -> None:
     part = SeatedPart(obj, arms, skirt.top, skirt.hem - 0.004, lambda f: skirt.hidden([rig.b2g(v.co) for v in f.verts]),
                       (skirt.top + skirt.cover - UNDER,) if skirt.cover else ())
     shares = leg_shares(J, h, skirt.top, HIP_BEND * h, SEAM)
-    hangs = leg_shares(J, h, skirt.top, HIP_BEND * h, **WALKS)
+    hangs = leg_shares(J, h, skirt.top, HIP_BEND * h, **{**WALKS, "follow": swing})
     grid = skirt.grid()
+    beside_the_door(grid, room)
     part.sheet(grid, uv, True, False, (), colour if colours else None, _along_the_cloth(skirt, grid, shares))
     for (grid, _), (at, tint) in zip(stockings, boots):
         part.sheet(grid, lambda a, d, at=at: at, True, False, ("L" if grid[0][0].x > 0 else "R",), (lambda p, tint=tint: tint) if tint else None, both=True)
