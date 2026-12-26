@@ -23,7 +23,7 @@ This playbook defines the standard **low-token, high-signal QA workflow** for te
 2. **Capture Contact Sheet**: Run a 4-panel (targeted fix check) or 6-panel (full regression pass) headless Playwright script with SwiftShader WebGL flags.
 3. **Inspect Once**: Read the single stitched `contact_sheet.png` and verify `Console errors: 0` and `Page errors: 0`.
 4. **Fix & Re-Verify**: If any visual glitch, clipping, or HUD overlap appears, fix it, rebuild + restart, and re-run a tight 2–4 panel contact sheet focused on the affected views.
-5. **Cleanup & Final Gate**: Delete temporary scripts/PNGs, update [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) if fixes were made, and run **`npm run lint`** (`tsc --noEmit`) + **`npm run build`** together.
+5. **Cleanup & Final Gate**: Delete temporary scripts/PNGs, add a file to [`changes/`](./changes/README.md) if fixes were made, and run **`npm run lint`** (`tsc --noEmit`) + **`npm run build`** together.
 
 ---
 
