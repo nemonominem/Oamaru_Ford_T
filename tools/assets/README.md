@@ -8,7 +8,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
 | `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | Arthur, posed by `src/sim/driverRig.ts` (U-035); the farmer was the player until U-072 and is no longer mounted |
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
-| `cat-tabby` | `organic`, anatomy `cat` (source by `fur_prep.py --picture --levels "to dye"`) | the street cats and the Race's, dyed per cat, `src/sim/streetCats.ts` (C-173) |
+| `cat-tabby` | `organic`, anatomy `cat` (source by `fur_prep.py --picture --levels "to dye"`) | the street cats and the Race's, dyed per cat, `src/sim/streetCats.ts` (C-175) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
@@ -104,6 +104,11 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - How the picture is cut (C-169): every edge of a chart can show in the game as a speck of its neighbour's colour. `merge_slivers()` joins
   the hundreds of tiny charts of the automatic unwrap to their neighbours (Mrs. Kensington: 963 to 140), gaps are 4 texels, and
   `--face X:Z0:Z1` makes the front of the face one chart (half its width, chin and hairline as height fractions).
+- `--patch X:Z0:Z1:K:S` gives the front of the trunk one chart of its own with more triangles and more texture (buttons stay round), `--band
+  Z0:Z1:K` more triangles to a level all round (a white collar's edge in a dark coat).
+- A stout man's sleeve joins his coat low down, near the elbow: `driver.sleeveFrom` (metres from the shoulder) says from where on it hangs
+  free, and above it the share of the arm fades evenly along the inner side. A short coat worn closed: `seatedFit.hem`, the height of its hem.
+  `glassHand` places the hand of the clip `sitSpyglass`; that hand stays closed in every clip (Captain Pike, C-173).
 - `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and

@@ -824,7 +824,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const vehicleRig = createVehicleRig(modelT, isSoftwareGl);
 
-    const passengers = buildPassengerSystem(modelT.chassisGroup);
+    const passengers = buildPassengerSystem(modelT.chassisGroup, modelT.riders);
     passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
     let shownDriver = driverRef.current;

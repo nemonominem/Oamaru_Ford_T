@@ -19,6 +19,9 @@ Options for a figure seen close up:
   --detail Z:K:S   above Z (a fraction of the height) favour triangles by K and texture size by S, for a face.
   --hands K:S:A    the same for the hands, and triangles by A for the sleeves; also measures the joints of the fingers on the
                    raw mesh (tools/assets/organic_hands.py) and writes them beside the source as hands.json.
+  --patch X:Z0:Z1:K:S   one chart, seen from ahead, for the front of the trunk (half its width, two heights): buttons, a sporran; triangles
+                   favoured by K and texture size by S.
+  --band Z0:Z1:K   favour triangles by K between two heights, all round: a thin edge, such as a shirt collar in a coat collar.
 The builder then scales, grounds, decimates to the asset budget, rigs and exports deterministically from it.
 """
 
@@ -36,6 +39,7 @@ import bpy  # first: it provides bmesh and mathutils
 import bmesh
 import numpy as np
 from bpy_extras.mesh_utils import mesh_linked_uv_islands
+from mathutils.bvhtree import BVHTree
 from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
@@ -153,10 +157,10 @@ def retouch(obj, img, table):
     return z0, h
 
 
-def merge_slivers(low, front=(), few: int = 40) -> tuple[int, int]:
+def merge_slivers(low, fronts=(), few: int = 40) -> tuple[int, int]:
     """Smart UV project leaves hundreds of charts of one to five faces along folds, and every chart edge can show as a speck of its
     neighbour's colour in the game. Charts under `few` faces join the chart they share the most edge with, if it faces roughly the same
-    way; then everything is unwrapped again with seams between the charts left. `front` is one chart from the start.
+    way; then everything is unwrapped again with seams between the charts left. Each of `fronts` is one chart from the start.
     Returns how many charts there were and are."""
     mesh = low.data
     chart = [0] * len(mesh.polygons)
@@ -164,8 +168,9 @@ def merge_slivers(low, front=(), few: int = 40) -> tuple[int, int]:
     for k, island in enumerate(islands):
         for i in island:
             chart[i] = k
-    for i in front:
-        chart[i] = len(islands)
+    for k, front in enumerate(fronts):
+        for i in front:
+            chart[i] = len(islands) + k
     faces, facing = {}, {}
     for p in mesh.polygons:
         faces.setdefault(chart[p.index], []).append(p.index)
@@ -177,7 +182,8 @@ def merge_slivers(low, front=(), few: int = 40) -> tuple[int, int]:
             beside.setdefault(key, []).append(p.index)
     edges_of = [p.edge_keys for p in mesh.polygons]
     length = {e.key: (mesh.vertices[e.key[0]].co - mesh.vertices[e.key[1]].co).length for e in mesh.edges}
-    kept = {len(islands)} if front else set()
+    own = {len(islands) + k for k, front in enumerate(fronts) if front}
+    kept = set(own)
     while True:
         small = [c for c in faces if c not in kept and len(faces[c]) < few]
         if not small:
@@ -187,7 +193,7 @@ def merge_slivers(low, front=(), few: int = 40) -> tuple[int, int]:
         for i in faces[c]:
             for key in edges_of[i]:
                 for j in beside[key]:
-                    if chart[j] != c and not (front and chart[j] == len(islands)):
+                    if chart[j] != c and chart[j] not in own:
                         shared[chart[j]] = shared.get(chart[j], 0) + length[key]
         # More than about 70 degrees apart, a chart would fold over itself.
         fits = {k: v for k, v in shared.items() if facing[k].normalized().dot(facing[c].normalized()) > 0.35}
@@ -208,12 +214,12 @@ def merge_slivers(low, front=(), few: int = 40) -> tuple[int, int]:
     return before, len(faces)
 
 
-def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, face=None, reach=(0.008, 0.02)):
+def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=(), reach=(0.008, 0.02)):
     """Unwrap `low` and bake the image of `high` onto it (Cycles, emission only). Returns the JPEG image.
     `enlarge` = [(inside(co) -> bool, origin, scale), ...]: the unwrap sees those parts enlarged, so a face or a hand gets that
     much more texture.
-    `face(polygon)` says which faces make the front of the face: they get one chart, seen from straight ahead, because a seam down the
-    nose shows as a thin line in the game, where a picture is read at a coarser size.
+    `ahead`: tests of a polygon, one for each part that gets one chart, seen from straight ahead: the front of the face, because a seam down
+    the nose shows as a thin line in the game, where a picture is read at a coarser size, or a coat's row of buttons.
     `reach`: how far outside the low mesh the search for the high one starts, and how far it goes, x height.
     `finish(low, image)` may paint on the baked image before it is compressed."""
     scene = bpy.context.scene
@@ -230,7 +236,10 @@ def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: in
         low.data.uv_layers.remove(layer)
     low.data.uv_layers.new(name="UVMap")
     rest = [v.co.copy() for v in low.data.vertices]
-    front = [p.index for p in low.data.polygons if face and face(p)]  # before parts are enlarged
+    skin = BVHTree.FromPolygons(rest, [tuple(p.vertices) for p in low.data.polygons])
+    away = Vector((0, -1, 0))
+    seen = lambda p: skin.ray_cast(p.center + away * 1e-4, away)[0] is None  # two layers of cloth in one chart would share texels
+    fronts = [[p.index for p in low.data.polygons if test(p) and seen(p)] for test in ahead]  # before parts are enlarged
     for inside, origin, scale in enlarge:
         for v, co in zip(low.data.vertices, rest):
             if inside(co):
@@ -243,9 +252,9 @@ def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: in
     # Above about 55 degrees a fold (a collar over a shirt) lies on itself in one chart, and both sides share texels.
     bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.008)
     bpy.ops.object.mode_set(mode="OBJECT")
-    print("charts before and after joining slivers:", *merge_slivers(low, front))
+    print("charts before and after joining slivers:", *merge_slivers(low, fronts))
     uv = low.data.uv_layers.active.data
-    for p in (low.data.polygons[i] for i in front):
+    for p in (low.data.polygons[i] for front in fronts for i in front):
         for loop, v in zip(p.loop_indices, p.vertices):
             uv[loop].uv = (low.data.vertices[v].co.x, low.data.vertices[v].co.z)
     bpy.ops.object.mode_set(mode="EDIT")
@@ -299,6 +308,8 @@ def main():
     ap.add_argument("--texture", type=int, default=0, help="bake an N x N JPEG instead of corner colours")
     ap.add_argument("--detail", default="", help="Z:K:S = favour triangles by K and texture by S above height fraction Z")
     ap.add_argument("--face", default="", help="X:Z0:Z1 = one chart for the front of the face: half its width, chin and hairline as height fractions")
+    ap.add_argument("--patch", default="", help="X:Z0:Z1:K:S = the front of the trunk within X of the middle and between two heights gets one chart, triangles by K, texture by S")
+    ap.add_argument("--band", default="", help="Z0:Z1:K = favour the triangles between two heights by K")
     ap.add_argument("--hands", default="", help="K:S:A = favour the hands' triangles by K and texture by S, the sleeves' triangles by A")
     a = ap.parse_args()
 
@@ -350,7 +361,18 @@ def main():
         clean(obj)
 
     mod = obj.modifiers.new("dec", "DECIMATE")
-    regions, enlarge, hands = [], [], None  # regions: (inside(co), how much to favour its triangles)
+    regions, enlarge, ahead, hands = [], [], [], None  # regions: (inside(co), how much to favour its triangles); the first that holds counts
+    ground = min(v.co.z for v in obj.data.vertices)
+    tall = max(v.co.z for v in obj.data.vertices) - ground
+    if a.band:
+        low, high_z, factor = (float(t) for t in a.band.split(":"))
+        regions.append((lambda co: low < (co.z - ground) / tall < high_z, factor))
+    if a.patch:
+        half_x, low_z, top_z, k, s = (float(t) for t in a.patch.split(":"))
+        patch = lambda co: abs(co.x) < half_x * tall and low_z < (co.z - ground) / tall < top_z and co.y < 0
+        regions.append((patch, k))
+        enlarge.append((patch, Vector((0, 0, ground + low_z * tall)), s))
+        ahead.append(lambda p: patch(p.center) and p.normal.y < -0.02)
     if a.detail:
         z_from, factor, scale = (float(t) for t in (a.detail + ":1").split(":")[:3])
         zs = [v.co.z for v in obj.data.vertices]
@@ -385,17 +407,17 @@ def main():
 
     obj.vertex_groups.clear()
 
-    face = None
     if a.face:
         half, chin, brow = (float(t) for t in a.face.split(":"))
         frame_z, frame_h = min(v.co.z for v in obj.data.vertices), max(v.co.z for v in obj.data.vertices) - min(v.co.z for v in obj.data.vertices)
 
-        def face(p):  # it looks to -y here
+        def front_of_face(p):  # it looks to -y here
             c = p.center
             return abs(c.x) < half * frame_h and chin < (c.z - frame_z) / frame_h < brow and p.normal.y < -0.08
+        ahead.insert(0, front_of_face)
     if a.texture:
         bake_texture(high, obj, img, a.texture, enlarge,
-                     (lambda low, image: paint_image(low, image, table["finish"], *frame)) if table and table.get("finish") else None, face=face)
+                     (lambda low, image: paint_image(low, image, table["finish"], *frame)) if table and table.get("finish") else None, ahead=ahead)
     else:
         corner_colours(obj, px, w, h)
     obj.name = obj.data.name = a.id
@@ -421,6 +443,7 @@ def main():
         "prep": {"forward": a.forward, "triangles": sum(len(p.vertices) - 2 for p in obj.data.polygons),
                  "blender": bpy.app.version_string,
                  **({"texture": a.texture} if a.texture else {}), **({"detail": a.detail} if a.detail else {}), **({"face": a.face} if a.face else {}), **({"hands": a.hands} if a.hands else {}),
+                 **({"patch": a.patch} if a.patch else {}), **({"band": a.band} if a.band else {}),
                  **({"retouch": "retouch.json"} if table else {})},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
         "note": a.note,

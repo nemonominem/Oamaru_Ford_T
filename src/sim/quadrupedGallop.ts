@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * The gallop, made in code from a row of GALLOPS, of every four-legged model of tools/assets/builders/organic_quadruped.py: their skeletons
- * have the same bones. The sheep (sheepFigure.ts, C-145), dogs and cats (animalFigures.ts, U-083, C-173).
+ * have the same bones. The sheep (sheepFigure.ts, C-145), dogs and cats (animalFigures.ts, U-083, C-175).
  * The race horse's is another thing: hooves planted one by one (horseGait.ts).
  */
 const TAU = Math.PI * 2;

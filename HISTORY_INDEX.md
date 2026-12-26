@@ -15,7 +15,6 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
-| A-045 | H-099 | Captain Pike's dress when he is rebuilt: soft peaked cap with a badge, double-breasted jacket with metal buttons, white collar and tie, no belt. He is invented and keeps his white beard |
 | A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
 | A-047 | H-102, H-087 | Arthur's dress when he is rebuilt (look accepted by Gilles, 25 Dec 2026): plain dark bib-and-brace overalls over a collarless shirt, flat cap, laced boots; no brass, pale stitching or tool pocket. The navy colour is an assumption. For other garage men: rolled sleeves, or a dark buttoned work jacket and trousers |
 | A-049 | H-105, H-106, H-010 | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru |
@@ -35,7 +34,7 @@ Ideas that rest on a finding and are not built.
 
 | Topic | ID | Finding | Status | In the game |
 |---|---|---|---|---|
-| Harbour | H-099 | How New Zealand harbourmasters dressed, 1909 to 1914 | verified for the men photographed; unverified for Oamaru's own harbourmaster and for colours (the photographs are black and white) | A-045 Available |
+| Harbour | H-099 | How New Zealand harbourmasters dressed, 1909 to 1914 | verified for the men photographed; unverified for Oamaru's own harbourmaster and for colours (the photographs are black and white) | A-045 Adapt |
 | Harbour events | H-061 | Oamaru regatta, Easter Saturday 11 Apr 1914 | verified | - |
 | Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900); unverified (lookout, shelter, lighthouse) | A-028 Adapt |
 | Railway | H-005 | Industrial breakwater tramway completed by June 1872 | verified | A-016 Adopt |

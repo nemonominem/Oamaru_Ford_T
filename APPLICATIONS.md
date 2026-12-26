@@ -24,7 +24,7 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 |---|---|---|---|---|
 | A-028 | H-045 | Adapt (proposed by Claude 9 Dec 2026; goes ahead unless Gilles objects) | The Cape Wanbrow summit destination becomes the harbour signal station: a small timber signal hut, a flag shed and a tall flagstaff with signal flags; no stone pavilion, shelter or lighthouse. Player-visible names (plaque, minimap, errand, milestone, passenger drop-off) become Cape Wanbrow Signal Station; the view and the climb stay | C-081 (with U-034) |
 | A-029 | H-046 | Reject (unverified name) | No ship named Oamaru: the wharf steamer and the Royal Mail errand use unnamed wording (the Union Company steamer, the coastal steamer) and no name on the hull, until a named 1914 steamer calling at Oamaru is verified | C-080 |
-| A-045 | H-099 | Available | Captain Pike's dress when he is rebuilt: soft peaked cap with a badge, double-breasted jacket with metal buttons, white collar and tie, no belt. He is invented and keeps his white beard | none yet |
+| A-045 | H-099 | Adapt (picture accepted by Gilles, 26 Dec 2026) | Captain Pike's dress: soft peaked cap with a badge, double-breasted jacket with metal buttons, white collar and tie, no belt. He is invented and keeps his white beard | C-173 |
 
 ## 3. Railway and tramways
 
