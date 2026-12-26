@@ -3794,8 +3794,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const legYaw = sp.errand?.goes ? alongErrand(sp.errand.goes, sp.errand.goes.lengthM).yaw : 0;
           sp.x = sp.baseX + (out ? out.x - Math.cos(legYaw) * aside : 0) + sp.knockX;
           sp.z = sp.baseZ + (out ? out.z + Math.sin(legYaw) * aside : 0) + sp.knockZ;
-          const sy = getRenderedGroundHeight(sp.x, sp.z);
-          sp.group.position.set(sp.x, sy, sp.z);
+          // Most of them stand still, and the ground does too.
+          const at = sp.group.position;
+          if (at.x !== sp.x || at.z !== sp.z) at.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
           sp.group.rotation.z = THREE.MathUtils.damp(
             sp.group.rotation.z,
             sp.stumbleTimer > 0 ? Math.sin(elapsed * 16 + sp.phase) * 0.25 : 0,
@@ -3862,10 +3863,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       if (marshalGroup.visible) {
         flagDropSmooth = THREE.MathUtils.damp(flagDropSmooth, flagDropTarget, 9.5, dt);
         const wave = raceHeldOnGrid ? Math.sin(elapsed * 9.5) * 0.14 : Math.sin(elapsed * 4.2) * 0.06;
-        raceMarshalRig.act({ action: 'attend', dt, elapsed }, 0, [
-          THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave,
-          THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth),
-        ]);
+        raceMarshalRig.act({ action: 'attend', dt, elapsed }, 0, {
+          rightArm: [THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave, THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth)],
+        });
         marshalFlagPivot.rotation.z = wave * 1.4;
       }
 

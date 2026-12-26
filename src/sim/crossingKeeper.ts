@@ -76,9 +76,11 @@ export function createCrossingKeeper(
       const ease = (from: number, to: number) => THREE.MathUtils.damp(from, to, 9, dt);
       swing = ease(swing, held ? -1.5 + Math.sin(elapsed * 2.1) * 0.05 : -0.12);
       elbow = ease(elbow, held ? -0.06 : -0.2);
-      rig.act({ action: walking ? 'walk' : 'attend', dt, elapsed, movedM: step, speedMps: WALK_MPS }, 0, [swing, elbow]);
-      // He looks up the line for the train while he holds the road.
-      if (held) rig.headPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.7;
+      rig.act({ action: walking ? 'walk' : 'attend', dt, elapsed, movedM: step, speedMps: WALK_MPS }, 0, {
+        rightArm: [swing, elbow],
+        // He looks up the line for the train while he holds the road.
+        headYaw: held ? Math.sin(elapsed * 0.9) * 0.7 : undefined,
+      });
 
       const night = nightFactor > 0.35;
       lamp.visible = night;
