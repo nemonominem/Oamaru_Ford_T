@@ -515,6 +515,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Gentleman',
       text: 'Not so fast, sir! The town still remembers the fellow who harried our nocturnal kiwi!',
     },
+    {
+      role: 'Dockworker',
+      text: 'Aye, I know that engine note—you’re the driver who chased our nocturnal kiwi!',
+    },
+    {
+      role: 'Constable',
+      text: 'Back again, motorist? My memory for a kiwi-chaser is sharper than my notebook.',
+    },
   ],
   grudgeShout: [
     {
@@ -545,6 +553,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Dockworker',
       text: 'Hey, stop that motorcar! Own up to the constable for chasing our poor night kiwi!',
     },
+    {
+      role: 'Gentleman',
+      text: 'Scoundrel! Leave our nocturnal kiwi well alone!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Oi, kiwi-chaser! You can’t outrun a town’s memory!',
+    },
   ],
   kiwiCleared: [
     {
@@ -574,6 +590,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Constable',
       text: 'All noted in my pocket-book, sir, and the fuss is done. Give every night kiwi plenty of room hereafter!',
+    },
+    {
+      role: 'Constable',
+      text: 'Very good, sir—I’ve closed that entry in my notebook. Pray give every kiwi wide clearance.',
+    },
+    {
+      role: 'Constable',
+      text: 'Case shut and ink dry in my notebook, motorist. Keep your wheels wide of our kiwis.',
     },
   ],
   beerBarrel: [
