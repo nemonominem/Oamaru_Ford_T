@@ -4,6 +4,7 @@ import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
 import { HARBOUR_BLOCK, HARBOUR_STREET_ROAD, HARBOUR_STREET_WALK, STREET_NAMES, TYNE_EAST_ROW, harbourBlockSolids, streetZ } from './harbourStreet';
 import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
+import { raceCourseSolids } from './raceCourse';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { PLANTED_PLOTS, STREET_TREES, TREE_GUARD } from './vegetation';
@@ -63,6 +64,8 @@ export interface SideStreetBlockade {
    * Left out: the ends alternate down the list. Set where the usual end is on a railway (C-156).
    */
   draySide?: -1 | 1;
+  /** From the middle of its street to the kerb, where the opened blockade stands; left out, a street 15 m wide. */
+  kerbHalf?: number;
 }
 
 export const SIDE_STREET_BLOCKADES: SideStreetBlockade[] = [
@@ -72,14 +75,14 @@ export const SIDE_STREET_BLOCKADES: SideStreetBlockade[] = [
   { id: 'tyne-north', x: -24, z: -11.5, yaw: 0, width: 12, hasCart: true, spectatorCount: 4 },
   { id: 'tyne-south', x: -24, z: 11.5, yaw: Math.PI, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'tyne-wansbeck', x: -24, z: 107, yaw: 0, width: 12, hasCart: true, spectatorCount: 2 },
-  { id: 'thames-wansbeck', x: -104, z: 107, yaw: 0, width: 13, hasCart: true, spectatorCount: 3 },
-  { id: 'thames-south', x: -104, z: 11.5, yaw: Math.PI, width: 13, hasCart: true, spectatorCount: 4 },
+  { id: 'thames-wansbeck', x: -104, z: 107, yaw: 0, width: 13, hasCart: true, spectatorCount: 3, kerbHalf: THAMES_KERB_HALF },
+  { id: 'thames-south', x: -104, z: 11.5, yaw: Math.PI, width: 13, hasCart: true, spectatorCount: 4, kerbHalf: THAMES_KERB_HALF },
   { id: 'itchen-east', x: behindKerb('east', 5), z: -68, yaw: Math.PI / 2, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'harbour-west', x: behindKerb('west', 2.5), z: 0, yaw: -Math.PI / 2, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'wansbeck-west', x: -162, z: 118, yaw: -Math.PI / 2, width: 12, hasCart: true, spectatorCount: 2 },
   { id: 'quay-summit-end', x: 95, z: 206, yaw: Math.PI, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'severn-summit-end', x: -152, z: 206, yaw: Math.PI, width: 13, hasCart: true, spectatorCount: 3 },
-  { id: 'thames-north-end', x: -104, z: -158, yaw: 0, width: 13, hasCart: true, spectatorCount: 3 },
+  { id: 'thames-north-end', x: -104, z: -158, yaw: 0, width: 13, hasCart: true, spectatorCount: 3, kerbHalf: THAMES_KERB_HALF },
   { id: 'severn-north-end', x: -152, z: -158, yaw: 0, width: 13, hasCart: true, spectatorCount: 3 },
 ];
 
@@ -414,6 +417,7 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -161, maxX: -143, minZ: 204, maxZ: 213, label: 'Severn Summit End Barrier', isBlockade: true },
   { minX: -112, maxX: -96, minZ: -166, maxZ: -156, label: 'Thames North End Barrier', isBlockade: true },
   { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier', isBlockade: true },
+  ...raceCourseSolids(),
   // C-026: the crossing keeper's hut beside the line in Thames Street.
   {
     minX: KEEPER_HUT.x - KEEPER_HUT.half,
@@ -447,6 +451,9 @@ export function blockadeLocalToWorld(
   return { x: blk.x + lx * cosY + lz * sinY, z: blk.z - lx * sinY + lz * cosY };
 }
 
+/** How much further out than in a street 15 m wide the kerb lies where an opened blockade stands. */
+const kerbShift = (blk: SideStreetBlockade): number => (blk.kerbHalf ?? 7.5) - 7.5;
+
 /**
  * Pre-Race pose of a blockade's parked dray, in the blockade's local frame (C-102).
  * oamaruTraffic.ts places the visible dray from this and the Pre-Race collider is built from it,
@@ -458,7 +465,7 @@ export function blockadeOpenDrayPose(
 ): { localX: number; localZ: number; localYaw: number } {
   const side = blk.draySide ?? (idx % 2 === 0 ? -1 : 1);
   return {
-    localX: side * Math.min(4.55, blk.width * 0.5 - 1.45),
+    localX: side * (Math.min(4.55, blk.width * 0.5 - 1.45) + kerbShift(blk)),
     localZ: -2.2,
     localYaw: side < 0 ? 0.12 : -0.12,
   };
@@ -476,7 +483,7 @@ export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -2.15, zMax: 0.6 } 
  * kerb of the quay) goes to the other side, onto the footpath behind those already at that kerb.
  */
 export function blockadeOpenSpectatorPlace(blk: SideStreetBlockade, s: number, closedX: number): { localX: number; localZ: number } {
-  const localX = (closedX < 0 ? -1 : 1) * (5.25 + (s % 3) * 0.65);
+  const localX = (closedX < 0 ? -1 : 1) * (5.25 + kerbShift(blk) + (s % 3) * 0.65);
   const localZ = s % 2 === 0 ? -0.4 : 0.85;
   const w = blockadeLocalToWorld(blk, localX, localZ);
   return isNearAnyTrack(w.x, w.z) ? { localX: -localX - Math.sign(localX) * 2.2, localZ } : { localX, localZ };

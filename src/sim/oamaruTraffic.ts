@@ -5,6 +5,8 @@ import { PIVOT_GAITS, pivotGaitPhase } from './gait';
 import type { StreetEmitter } from './streetSounds';
 import { tagKind } from '../qa/renderBreakdown';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
+import { buildRaceCourse } from './render/raceCourseMesh';
+import { COURSE_BALES, courseCrowdX } from './raceCourse';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -1521,11 +1523,31 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(bGroup);
   });
 
+  // The Race course roped off through Thames Street (raceCourse.ts), with the town's people moved up from the kerb to the rope.
+  const course = buildRaceCourse(getRenderedGroundHeight, goods.material);
+  course.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+  COURSE_BALES.forEach(({ x, z, yaw }, i) => {
+    const bale = goods.single('wool-bale', 70 + i);
+    bale.position.set(x, getRenderedGroundHeight(x, z), z);
+    bale.rotation.y = yaw;
+    course.group.add(bale);
+  });
+  group.add(course.group);
+  const ropeCrowd: { sp: IdleSpectator; openX: number; raceX: number }[] = [];
+  const moveCrowdToRope = (race: boolean) => {
+    for (const { sp, openX, raceX } of ropeCrowd) {
+      sp.x = sp.baseX = race ? raceX : openX;
+      sp.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
+    }
+  };
+
   let currentTrialMode: TrialMode = 'pre-race';
   let syncRaceActorVisibility: ((mode: TrialMode) => void) | null = null;
   const applyTrialModeToBlockades = (mode: TrialMode) => {
     currentTrialMode = mode;
     const isPre = mode === 'pre-race';
+    course.group.visible = !isPre;
+    moveCrowdToRope(!isPre);
     for (let i = 0; i < blockadeControls.length; i++) {
       const bc = blockadeControls[i];
       // Race blockade wings (sawhorse, barrel, crate) only appear when streets are closed for Race (U-044)
@@ -1566,6 +1588,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   const conversationClusters: {
     cx: number;
+    /** On this side of Thames Street, along the course: stands at the rope in the Race. */
+    rope?: 'west' | 'east';
     cz: number;
     label: string;
     members: { dx: number; dz: number; yaw: number; style: CitizenStyle; mode: IdleSpectator['mode'] }[];
@@ -1682,6 +1706,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // Bank of New South Wales & Chief Post Office Corner (Thames & Itchen)
     {
       cx: behindKerb('east', 1.3),
+      rope: 'east',
       cz: -36,
       label: 'Bank of NSW Steps',
       members: [
@@ -1696,6 +1721,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // Oamaru Town Hall & Opera House Steps (Thames St)
     {
       cx: behindKerb('west', 1.3),
+      rope: 'west',
       cz: -14,
       label: 'Oamaru Town Hall & Opera House',
       members: [
@@ -1751,6 +1777,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // Chief Post Office & Star & Garter Corner Crowd (Thames & Itchen)
     {
       cx: behindKerb('west', 1.3),
+      rope: 'west',
       cz: -38,
       label: 'Post Office Arcade',
       members: [
@@ -1832,6 +1859,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // Steam Flour Mill Spectators
     {
       cx: behindKerb('east', 1.3),
+      rope: 'east',
       cz: -124,
       label: 'Steam Flour Mill',
       members: [
@@ -1852,7 +1880,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       ped.group.rotation.y = m.yaw;
       addFootDisc(ped.group);
       group.add(ped.group);
-      spectators.push({
+      const sp: IdleSpectator = {
         group: ped.group,
         person: ped,
         phase: ci * 1.4 + mi * 0.75,
@@ -1867,7 +1895,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         knockVz: 0,
         stumbleTimer: 0,
         collidable: true,
-      });
+      };
+      spectators.push(sp);
+      if (cl.rope) ropeCrowd.push({ sp, openX: wx, raceX: courseCrowdX(cl.rope) + m.dx });
     });
     crowdClusters.push({ x: cl.cx, z: cl.cz, density: cl.members.length, label: cl.label });
   });
@@ -3854,6 +3884,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     ) => {
       const per60 = updatesAt60Hz(dt);
       const crossings = player?.crossings ?? [];
+      const ropeUp = !crossings.some((c) => c.id === 'thames' && c.trainHere);
+      for (const rope of course.rails) rope.visible = ropeUp;
       const anyCrossingClosed = crossings.some((c) => c.closed);
       keeper.update(
         dt,
