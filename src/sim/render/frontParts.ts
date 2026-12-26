@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Placed } from '../frontLayout';
+import type { Motif } from '../frontMeasures';
 import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
 
@@ -20,6 +21,8 @@ const M = {
 } as const;
 /** Of the arcs: pieces to a half round. */
 const ARC = 12;
+/** Pediments stand against the sky, where corners show. */
+const ARC_SKY = 28;
 
 export type Point = [x: number, y: number];
 /** Circle through both ends of an arch and its crown. */
@@ -146,10 +149,10 @@ function scroll(x0: number, y0: number, side: 1 | -1, R: number, long: number, t
   }
 }
 
-/** The urn on a parapet, 1 m high on y 0: outline read off Meek's right-hand urn in the photograph of about 1882 (REF-037): stem, bowl, rim, stepped lid, knob. */
+/** The urn on a parapet, 1 m high on y 0: outline read off Meek's right-hand urn in the photograph of about 1882 (REF-037): foot, stem, bowl, rim, stepped lid, knob. */
 export const urnGeometry = (): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.13, 0], [0.09, 0.1], [0.28, 0.21], [0.29, 0.35], [0.33, 0.38], [0.33, 0.45], [0.19, 0.61], [0.09, 0.76], [0.075, 0.88], [0.04, 0.92], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
-const URN = { h: 1, w: 0.66 };
+  new THREE.LatheGeometry([[0.2, 0], [0.2, 0.08], [0.085, 0.13], [0.08, 0.24], [0.26, 0.32], [0.27, 0.42], [0.31, 0.44], [0.31, 0.5], [0.17, 0.65], [0.08, 0.78], [0.07, 0.89], [0.035, 0.93], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+const URN = { h: 1, w: 0.62 };
 /** A turned baluster: full belly low down, narrow neck, a cap (REF-037). */
 const baluster = (h: number): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.06, 0], [0.12, 0.36], [0.05, 0.8], [0.09, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
@@ -235,6 +238,31 @@ export interface FrontStone {
   joint: Parts;
 }
 
+const LEAF_THICK = 0.24;
+/** Middle, size and turn of each rough stone round an opening: jambs on both sides, then three round the arch. */
+function roughStones(p: Extract<Placed['part'], { is: 'rough stones' }>, x0: number, x1: number, y1: number, at: Placed['at']): [x: number, y: number, w: number, h: number, turn: number][] {
+  const [i0, , i1, top] = [...at(p.inner[0], p.inner[1]), ...at(p.inner[2], p.inner[3])];
+  const list: ReturnType<typeof roughStones> = p.jambs.flatMap(([a, b]) => {
+    const [ya, yb] = [at(0, a)[1], at(0, b)[1]];
+    return [[(x0 + i0) / 2, (ya + yb) / 2, i0 - x0, yb - ya, 0], [(i1 + x1) / 2, (ya + yb) / 2, x1 - i1, yb - ya, 0]] as ReturnType<typeof roughStones>;
+  });
+  const [mid, r, deep] = [(i0 + i1) / 2, (i1 - i0) / 2, y1 - top];
+  for (const a of [Math.PI / 4, 0, -Math.PI / 4]) list.push([mid - Math.sin(a) * (r + deep / 2), top - r + Math.cos(a) * (r + deep / 2), r * 0.46, deep, a]);
+  return list;
+}
+
+/** Everything of a front that is carved in low relief, as pictures: middle, size, how far out, turn. */
+export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: number; y: number; w: number; h: number; out: number; turn: number }[] {
+  return parts.flatMap(({ part: p, box: [x0, y0, x1, y1], unit, at }): ReturnType<typeof frontCarvings> => {
+    const [x, y, w, h] = [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
+    if (p.is === 'carving') return [{ motif: p.motif, x, y, w, h, out: p.out ?? 0.03, turn: 0 }];
+    if (p.is === 'leaf') return [{ motif: 'leaf', x, y, w, h, out: LEAF_THICK / 2 - ROOF.parapetThick / 2 + 0.01, turn: 0 }];
+    if (p.is === 'pier' && p.capital) return [{ motif: 'capital', x, y: y1 - p.capital * unit * 0.57, w: w + 0.12, h: p.capital * unit * 0.86, out: p.out + 0.07, turn: 0 }];
+    if (p.is === 'rough stones') return roughStones(p, x0, x1, y1, at).map(([sx, sy, sw, sh, turn]) => ({ motif: 'pits', x: sx, y: sy, w: sw, h: sh, out: p.out + 0.01, turn }));
+    return [];
+  });
+}
+
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
 export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, zf: number, top: number, to: FrontStone): void {
   const { wall, trim, relief, joint } = to;
@@ -261,12 +289,15 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       break;
     case 'pier': {
       if (p.style === 'flat') {
-        const { cap, foot } = M.pilaster;
+        const foot = M.pilaster.foot;
+        const cap = p.capital ? p.capital * unit : M.pilaster.cap;
         const low = y0 < 0.1 ? foot + 0.42 : y0 + 0.24;
         relief.stone(mid, low, y1 - cap, zf, w, p.out);
         relief.box(mid, y0, low, zf + (p.out + 0.06) / 2, w + 0.1, p.out + 0.06);
-        relief.box(mid, y1 - cap, y1 - cap * 0.45, zf + (p.out + 0.05) / 2, w + 0.06, p.out + 0.05);
-        relief.box(mid, y1 - cap * 0.45, y1, zf + (p.out + 0.12) / 2, w + 0.16, p.out + 0.12);
+        // A carved capital is a bell of stone under a thin slab, its leaves a picture on it (frontCarvings()).
+        const slabH = p.capital ? cap * 0.14 : cap * 0.45;
+        relief.box(mid, y1 - cap, y1 - slabH, zf + (p.out + 0.05) / 2, w + 0.06, p.out + 0.05);
+        relief.box(mid, y1 - slabH, y1, zf + (p.out + 0.12) / 2, w + 0.16, p.out + 0.12);
         break;
       }
       const B = M.blocks;
@@ -304,28 +335,38 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     }
     case 'round': {
       const [spring, rim] = [at(0, p.spring)[1], p.rim * unit];
-      extrude(wall, [[x0, y0], [x1, y0], ...archPoints(x0, x1, spring, y1).reverse()], 0);
-      extrude(relief, [...archPoints(x0, x1, spring, y1), ...archPoints(x0, x1, spring, y1, rim).reverse()], p.out ?? 0.14);
+      const small = w < 2;
+      const arc = (inset: number) => archPoints(x0, x1, spring, y1, inset, small ? 9 : ARC_SKY * 0.6);
+      extrude(wall, [[x0, y0], [x1, y0], ...arc(0).reverse()], 0);
+      const out = p.out ?? 0.24;
+      extrude(relief, [...arc(0), ...arc(rim).reverse()], small ? out : out * 0.5);
+      if (!small) extrude(relief, [...arc(0), ...arc(rim * 0.5).reverse()], out);
       break;
     }
     case 'hood': {
       const [S, H] = [at(0, p.shoulder)[1], p.half * unit];
       /** The moulding from its underside at `s`, `r` high; `legs` of its own width down to the foot. */
       const band = (s: number, r: number, legs: boolean): Point[] => {
-        const inner = archPoints(mid - H, mid + H, s, y1 - r);
+        const inner = archPoints(mid - H, mid + H, s, y1 - r, 0, ARC_SKY);
         const c = archCircle(H, y1 - r - s);
         const o = Math.sqrt((c.r + r) ** 2 - (r + c.drop) ** 2);
         const foot: [Point[], Point[]] = legs ? [[[x1, y0], [x1 - r, y0], [x1 - r, s]], [[x0 + r, s], [x0 + r, y0], [x0, y0]]] : [[[x1, s]], [[x0, s]]];
-        return [[x0, s + r], ...archPoints(mid - o, mid + o, s + r, y1), [x1, s + r], ...foot[0], ...inner.reverse(), ...foot[1]];
+        return [[x0, s + r], ...archPoints(mid - o, mid + o, s + r, y1, 0, ARC_SKY), [x1, s + r], ...foot[0], ...inner.reverse(), ...foot[1]];
       };
       const R = p.rim * unit;
       if (!p.body) {
         relief.add(new THREE.ExtrudeGeometry(shapeOf(band(S, R, true)), { depth: p.out, bevelEnabled: false }).translate(0, 0, zf));
         break;
       }
-      extrude(wall, [[x0, y0], [x1, y0], [x1, S], ...archPoints(mid - H, mid + H, S, y1 - R).reverse(), [x0, S]], 0);
+      extrude(wall, [[x0, y0], [x1, y0], [x1, S], ...archPoints(mid - H, mid + H, S, y1 - R, 0, ARC_SKY).reverse(), [x0, S]], 0);
       extrude(relief, band(S, R, false), p.out * 0.5);
       extrude(trim, band(S + R * 0.45, R * 0.55, false), p.out);
+      break;
+    }
+    case 'rough stones': {
+      for (const [x, y, sx, sy, turn] of roughStones(p, x0, x1, y1, at)) {
+        relief.add(new THREE.BoxGeometry(sx, sy, p.out).rotateZ(turn).translate(x, y, zf + p.out / 2));
+      }
       break;
     }
     case 'triangle': {
@@ -341,7 +382,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       break;
     }
     case 'urn':
-      relief.add(urnGeometry().scale(w / URN.w, h / URN.h, w / URN.w).translate(mid, y0, zf + 0.06 - w / 2));
+      relief.add(urnGeometry().scale(w / URN.w, h / URN.h, w / URN.w).translate(mid, y0, zf + 0.06 - (w * 0.2) / URN.w));
       break;
     case 'globe':
       relief.add(new THREE.CylinderGeometry(w * 0.2, w * 0.28, h * 0.2, 6, 1, true).translate(mid, y0 + h * 0.1, zf - ROOF.parapetThick / 2));
@@ -351,9 +392,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       relief.add(new THREE.SphereGeometry(w / 2, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / (w / 2), 1).translate(mid, y0, zf - ROOF.parapetThick / 2));
       break;
     case 'leaf': {
-      // A carved palmette: five leaves from one foot.
-      const leaf: Point[] = [[-0.3, 0], [-0.36, 0.2], [-0.5, 0.42], [-0.26, 0.5], [-0.3, 0.74], [-0.12, 0.72], [0, 1], [0.12, 0.72], [0.3, 0.74], [0.26, 0.5], [0.5, 0.42], [0.36, 0.2], [0.3, 0]];
-      relief.add(new THREE.ExtrudeGeometry(shapeOf(leaf.map(([u, v]): Point => [mid + u * w, y0 + v * h])), { depth: 0.16, bevelEnabled: false }).translate(0, 0, zf - ROOF.parapetThick / 2 - 0.08));
+      // An acanthus leaf cut free; its ribs are a picture on it (frontCarvings()).
+      const half: Point[] = [[0.2, 0], [0.47, 0.18], [0.4, 0.3], [0.5, 0.44], [0.36, 0.52], [0.44, 0.76], [0.2, 0.7], [0.14, 0.84]];
+      const leaf: Point[] = [...half.map(([u, v]): Point => [-u, v]), [0, 1], ...[...half].reverse()];
+      relief.add(new THREE.ExtrudeGeometry(shapeOf(leaf.map(([u, v]): Point => [mid + u * w, y0 + v * h])), { depth: LEAF_THICK, bevelEnabled: false }).translate(0, 0, zf - ROOF.parapetThick / 2 - LEAF_THICK / 2));
       break;
     }
     case 'scroll': {
@@ -363,6 +405,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     }
     case 'opening':
     case 'letters':
+    case 'carving':
       break;
   }
 }

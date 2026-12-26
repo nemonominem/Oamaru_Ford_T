@@ -17,11 +17,17 @@ export interface OpeningPart {
   rise?: number;
   storey?: number;
 }
+/** What is carved, drawn in render/storeLetters.ts. */
+export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits';
 export type StonePart =
   /** A moulding along the front, or from u0 to u1; `cornice` steps out in two lifts and may rest on `blocks`. */
   | { is: 'course' | 'cornice'; box: Box; out: number; blocks?: number }
   /** `flat` with foot and cap, `blocks` cut by channels, `rough` with a picked face. */
-  | { is: 'pier'; box: Box; style: 'flat' | 'blocks'; out: number }
+  | { is: 'pier'; box: Box; style: 'flat' | 'blocks'; out: number; /** Height of a carved leaf capital; without it the cap is plain. */ capital?: number }
+  /** Rough-faced stones round an opening: `box` is their outer edge, `inner` the opening's; `jambs` a side, and three over the arch. */
+  | { is: 'rough stones'; box: Box; inner: Box; jambs: readonly (readonly [v0: number, v1: number])[]; out: number }
+  /** Carving in low relief: a picture on the stone, like the raised letters. */
+  | { is: 'carving'; box: Box; motif: Motif; out?: number }
   /** A plain block or slab: below the wall's top it stands on the wall's face, above it on the wall. */
   | { is: 'block'; box: Box; out?: number }
   /** Foot, turned balusters and coping, both as high as M.baluster says unless they are measured. */
@@ -62,8 +68,10 @@ const opening = (kind: OpeningKind, storey: number, u0: number, v0: number, u1: 
 function openings(name: string, kind: OpeningKind, storey: number, middles: readonly number[], width: number, v0: number, v1: number, round = false): Record<string, OpeningPart> {
   return Object.fromEntries(middles.map((m, i) => [`${name} ${i + 1}`, opening(kind, storey, m - width / 2, v0, m + width / 2, v1, round ? width / 2 : undefined)]));
 }
-const piers = (style: 'flat' | 'blocks', out: number, v0: number, v1: number, from: readonly (readonly [number, number])[], name = 'pier'): Record<string, StonePart> =>
-  Object.fromEntries(from.map(([u0, u1], i) => [`${name} ${i + 1}`, { is: 'pier', style, out, box: [u0, v0, u1, v1] }]));
+const piers = (style: 'flat' | 'blocks', out: number, v0: number, v1: number, from: readonly (readonly [number, number])[], name = 'pier', capital?: number): Record<string, StonePart> =>
+  Object.fromEntries(from.map(([u0, u1], i) => [`${name} ${i + 1}`, { is: 'pier', style, out, box: [u0, v0, u1, v1], capital }]));
+const carvings = (name: string, motif: Motif, middles: readonly number[], width: number, v0: number, v1: number, out: number): Record<string, StonePart> =>
+  Object.fromEntries(middles.map((m, i) => [`${name} ${i + 1}`, { is: 'carving', motif, box: [m - width / 2, v0, m + width / 2, v1], out }]));
 const balustrades = (from: readonly (readonly [u0: number, u1: number, n: number])[], v0: number, v1: number, foot?: number, coping?: number): Record<string, StonePart> =>
   Object.fromEntries(from.map(([u0, u1, n], i) => [`balustrade ${i + 1}`, { is: 'balustrade', box: [u0, v0, u1, v1], n, foot, coping }]));
 const course = (v0: number, v1: number, out: number, u0 = 0, u1 = 1): StonePart => ({ is: 'course', box: [u0, v0, u1, v1], out });
@@ -87,6 +95,12 @@ const gable = (record: string, w1: Box, w2: Box, door: Box, doorRise: number, st
   },
 });
 
+/** The carved top of one end of the National Mortgage store, gone today, read off the photograph of about 1882 (REF-037): three blocks and a leaf. */
+const tablet = (side: string, u: number): Record<string, StonePart> => ({
+  [`${side} top`]: block(u, 0.554, u + 0.2, 0.575, 0.04), [`${side} outer block`]: block(u, 0.575, u + 0.035, 0.605, 0.06), [`${side} inner block`]: block(u + 0.165, 0.575, u + 0.2, 0.605, 0.06),
+  [`${side} tablet`]: block(u + 0.045, 0.575, u + 0.155, 0.62, 0.1), [`${side} tablet cap`]: block(u + 0.035, 0.62, u + 0.165, 0.632, 0.2), [`${side} tablet head`]: block(u + 0.06, 0.632, u + 0.14, 0.645, 0.1),
+  [`${side} leaf`]: { is: 'leaf', box: [u + 0.065, 0.645, u + 0.135, 0.702] },
+});
 const LOAN = (text: string): MeasuredFront => ({
   record: 'loan-mercantile', levels: [0, 0.32, 0.69, 0.907], bay: true, bands: { to: 0.335 },
   assumed: "the painted names: of the old lettering only 'WOOL' can still be read on the wall",
@@ -99,7 +113,11 @@ const LOAN = (text: string): MeasuredFront => ({
     'loading door second floor': opening('arched loading door', 2, 0.442, 0.695, 0.56, 0.855, 0.059),
     'cornice 1 left': course(0.382, 0.397, 0.2, 0, 0.415), 'cornice 1 right': course(0.382, 0.397, 0.2, 0.585, 1), 'cornice 2': cornice(0.628, 0.664, 0.3), cornice: cornice(0.907, 0.924, 0.55, 14), 'blocking course': block(0, 0.924, 1, 0.987, 0.45),
     ...piers('flat', 0.14, 0, 0.907, [[0, 0.025], [0.975, 1]]),
-    letters: letters('painted', text, [0.08, 0.585, 0.92, 0.628]),
+    ...arches('hood first floor', [0.215, 0.785], 0.12, 0.498, 0.562, 0.018, 0.16, { key: true }), ...arches('hood second floor', [0.215, 0.785], 0.12, 0.787, 0.85, 0.018, 0.16, { key: true }),
+    'rough stones first floor': { is: 'rough stones', box: [0.41, 0.405, 0.597, 0.58], inner: [0.442, 0.335, 0.56, 0.548], jambs: [[0.41, 0.432], [0.45, 0.47], [0.492, 0.52]], out: 0.12 },
+    'rough stones second floor': { is: 'rough stones', box: [0.41, 0.7, 0.597, 0.887], inner: [0.442, 0.695, 0.56, 0.855], jambs: [[0.71, 0.732], [0.752, 0.775], [0.798, 0.823]], out: 0.12 },
+    'console 1': block(0.408, 0.345, 0.432, 0.4, 0.22), 'console 2': block(0.57, 0.345, 0.594, 0.4, 0.22),
+    letters: letters('painted', text, [0.08, 0.588, 0.92, 0.628]),
   },
 });
 
@@ -131,23 +149,24 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       'middle block 1': block(0.148, 0.315, 0.171, 0.382, 0.02), 'middle block 2': block(0.815, 0.315, 0.838, 0.382, 0.02), 'end block 1': block(0, 0.315, 0.03, 0.385, 0.06), 'end block 2': block(0.97, 0.315, 1, 0.385, 0.06),
       pediment: { is: 'hood', box: [0.292, 0.315, 0.694, 0.456], shoulder: 0.393, half: 0.13, rim: 0.018, out: 0.3, body: true },
       'pediment pier 1': block(0.2995, 0.315, 0.3375, 0.393, 0.1), 'pediment pier 2': block(0.6495, 0.315, 0.6875, 0.393, 0.1),
+      ...carvings('drops', 'drops', [0.3185, 0.6685], 0.028, 0.335, 0.385, 0.115),
       panel: { is: 'hood', box: [0.345, 0.341, 0.641, 0.42], shoulder: 0.367, half: 0.123, rim: 0.008, out: 0.07 },
-      'urn foot 1': block(0.302, 0.411, 0.333, 0.434, 0.06), 'urn foot 2': block(0.653, 0.411, 0.684, 0.434, 0.06), ...each('urn', 'urn', [0.3175, 0.6685], 0.022, 0.434, 0.467),
-      ...each('end urn', 'urn', [0.0125, 0.9875], 0.022, 0.384, 0.417), scroll: { is: 'scroll', box: [0.6875, 0.382, 0.735, 0.404], side: 1 }, 'scroll 2': { is: 'scroll', box: [0.251, 0.382, 0.2995, 0.404], side: -1 },
+      'urn foot 1': block(0.302, 0.411, 0.333, 0.43, 0.06), 'urn foot 2': block(0.653, 0.411, 0.684, 0.43, 0.06), ...each('urn', 'urn', [0.3175, 0.6685], 0.0225, 0.43, 0.467),
+      ...each('end urn', 'urn', [0.0125, 0.9875], 0.0225, 0.384, 0.421), scroll: { is: 'scroll', box: [0.6875, 0.382, 0.735, 0.404], side: 1 }, 'scroll 2': { is: 'scroll', box: [0.251, 0.382, 0.2995, 0.404], side: -1 },
       'letters 1': letters('raised', 'J. & T. MEEK', [0.407, 0.374, 0.579, 0.41], { bow: 0.4, out: 0.05 }), 'letters 2': letters('raised', 'GRAIN MERCHANTS', [0.36, 0.346, 0.626, 0.366], { out: 0.05 }),
     },
   },
   'national-mortgage-store': {
     record: 'national-mortgage-store', levels: [0, 0.291, 0.542], bands: { to: 0.285 },
-    assumed: 'the balustrade and the carved tops at both ends, read roughly off the photograph of about 1882; the painted name',
+    assumed: 'the painted name; the wall is bare on every picture',
     parts: {
       door: opening('arched doorway', 0, 0.064, 0, 0.136, 0.215, 0.036), 'cart door': opening('arched cart door', 0, 0.383, 0, 0.585, 0.228, 0.043),
       'window 1': opening('arched window', 0, 0.226, 0.06, 0.298, 0.215, 0.036), 'window 2': opening('arched window', 0, 0.6865, 0.06, 0.7585, 0.215, 0.036), 'window 3': opening('arched window', 0, 0.8615, 0.06, 0.9335, 0.215, 0.036),
       ...openings('upper window', 'round sash', 1, [0.1, 0.255, 0.3705, 0.486, 0.6015, 0.717, 0.898], 0.062, 0.333, 0.495, true),
       ...arches('upper arch', [0.1, 0.255, 0.3705, 0.486, 0.6015, 0.717, 0.898], 0.098, 0.46, 0.512, 0.016, 0.12, { key: true }),
-      ...piers('flat', 0.12, 0.3, 0.535, [[0.005, 0.035], [0.165, 0.195], [0.805, 0.835], [0.965, 0.995]]),
-      'string course': course(0.283, 0.295, 0.22), cornice: cornice(0.542, 0.554, 0.5, 26), balustrade: { is: 'balustrade', box: [0.2, 0.554, 0.8, 0.625], n: 14 },
-      'end top 1': block(0, 0.554, 0.2, 0.632, 0.06), 'end top 2': block(0.8, 0.554, 1, 0.632, 0.06), ...each('leaf', 'leaf', [0.1, 0.9], 0.07, 0.632, 0.69),
+      ...piers('flat', 0.12, 0.3, 0.535, [[0.005, 0.035], [0.165, 0.195], [0.805, 0.835], [0.965, 0.995]], 'pier', 0.04),
+      'string course': course(0.283, 0.295, 0.22), cornice: cornice(0.542, 0.554, 0.5, 26), parapet: block(0.2, 0.554, 0.8, 0.575, 0.04),
+      ...tablet('left', 0), ...tablet('right', 0.8),
       letters: letters('painted', 'NATIONAL MORTGAGE & AGENCY CO.', [0.215, 0.297, 0.785, 0.32]),
     },
   },
@@ -174,11 +193,12 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       ...openings('upper window', 'round sash', 1, [0.222, 0.5, 0.778], 0.125, 0.73, 1.075, true),
       ...arches('arch', [0.222, 0.5, 0.778], 0.26, 0.465, 0.64, 0.045, 0.12, { key: true }), ...arches('upper arch', [0.222, 0.5, 0.778], 0.21, 1.01, 1.12, 0.028, 0.1, { key: true }),
       ...piers('blocks', 0.12, 0, 0.44, [[0, 0.1], [0.345, 0.405], [0.595, 0.655], [0.9, 1]]), ...piers('blocks', 0.1, 0.465, 0.64, [[0, 0.09], [0.91, 1]], 'end blocks'),
-      ...piers('flat', 0.12, 0.73, 1.16, [[0, 0.1], [0.345, 0.4], [0.6, 0.655], [0.9, 1]], 'upper pier'),
+      ...piers('flat', 0.12, 0.73, 1.16, [[0, 0.1], [0.345, 0.4], [0.6, 0.655], [0.9, 1]], 'upper pier', 0.08),
       'impost course': course(0.44, 0.464, 0.16), 'string course': cornice(0.683, 0.71, 0.3), cornice: cornice(1.221, 1.276, 0.5, 12),
       'balustrade 1': { is: 'balustrade', box: [0.09, 1.276, 0.325, 1.425], n: 6 }, 'balustrade 2': { is: 'balustrade', box: [0.675, 1.276, 0.91, 1.425], n: 6 },
-      'end pedestal 1': block(0, 1.276, 0.09, 1.46, 0.08), 'end pedestal 2': block(0.91, 1.276, 1, 1.46, 0.08), ...each('leaf', 'leaf', [0.045, 0.955], 0.08, 1.46, 1.55),
-      pediment: { is: 'round', box: [0.325, 1.276, 0.675, 1.57], spring: 1.435, rim: 0.03 }, finial: { is: 'leaf', box: [0.455, 1.565, 0.545, 1.65] },
+      'end pedestal 1': block(0, 1.276, 0.09, 1.42, 0.08), 'end pedestal 2': block(0.91, 1.276, 1, 1.42, 0.08),
+      'pedestal head 1': { is: 'round', box: [-0.005, 1.42, 0.095, 1.47], spring: 1.425, rim: 0.014 }, 'pedestal head 2': { is: 'round', box: [0.905, 1.42, 1.005, 1.47], spring: 1.425, rim: 0.014 }, ...each('leaf', 'leaf', [0.045, 0.955], 0.07, 1.466, 1.55),
+      pediment: { is: 'round', box: [0.325, 1.276, 0.675, 1.57], spring: 1.435, rim: 0.03 }, finial: { is: 'leaf', box: [0.455, 1.565, 0.545, 1.65] }, cartouche: { is: 'carving', motif: 'cartouche', box: [0.375, 1.435, 0.625, 1.53], out: 0.03 },
       letters: letters('painted', 'HARBOUR BOARD', [0.385, 1.345, 0.615, 1.395], { out: 0.05 }),
     },
   },
@@ -246,9 +266,10 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
     parts: {
       ...openings('window', 'paired arch', 0, [0.145, 0.225, 0.775, 0.855], 0.044, 0.105, 0.315, true), door: opening('arched cart door', 0, 0.385, 0, 0.615, 0.372, 0.1),
       ...openings('upper window', 'paired arch', 1, [0.145, 0.225, 0.46, 0.54, 0.775, 0.855], 0.044, 0.59, 0.75, true),
-      ...arches('arch', [0.185, 0.815], 0.214, 0.3, 0.41, 0.026, 0.16, { rose: true, key: true }), 'cart arch': { is: 'arch', box: [0.36, 0.272, 0.64, 0.4], ring: 0.025, out: 0.18, key: true },
-      ...arches('upper arch', [0.185, 0.5, 0.815], 0.214, 0.755, 0.86, 0.026, 0.14, { rose: true, key: true }),
-      ...piers('blocks', 0.18, 0, 0.455, [[0.012, 0.08], [0.298, 0.365], [0.635, 0.702], [0.92, 0.988]]), ...piers('flat', 0.14, 0.6, 0.92, [[0.012, 0.07], [0.3, 0.36], [0.64, 0.7], [0.93, 0.988]], 'upper pier'),
+      ...arches('arch', [0.185, 0.815], 0.214, 0.3, 0.41, 0.026, 0.16, { key: true }), 'cart arch': { is: 'arch', box: [0.36, 0.272, 0.64, 0.4], ring: 0.025, out: 0.18, key: true },
+      ...arches('upper arch', [0.185, 0.5, 0.815], 0.214, 0.755, 0.86, 0.026, 0.14, { key: true }),
+      ...piers('blocks', 0.18, 0, 0.455, [[0.012, 0.08], [0.298, 0.365], [0.635, 0.702], [0.92, 0.988]]), ...piers('flat', 0.14, 0.6, 0.92, [[0.012, 0.07], [0.3, 0.36], [0.64, 0.7], [0.93, 0.988]], 'upper pier', 0.09),
+      ...carvings('upper fan', 'fan', [0.185, 0.5, 0.815], 0.15, 0.757, 0.83, 0.03), ...carvings('fan', 'fan', [0.185, 0.815], 0.15, 0.304, 0.38, 0.03),
       'string course': cornice(0.499, 0.534, 0.36), 'sill course': course(0.578, 0.59, 0.12), cornice: cornice(0.929, 0.972, 0.55, 20),
       'balustrade 1': { is: 'balustrade', box: [0, 0.972, 0.3, 1.075], n: 9 }, 'balustrade 2': { is: 'balustrade', box: [0.7, 0.972, 1, 1.075], n: 9 },
       pediment: { is: 'round', box: [0.355, 0.972, 0.645, 1.18], spring: 1.06, rim: 0.028 }, 'pediment pier 1': block(0.3, 0.972, 0.355, 1.13, 0.1), 'pediment pier 2': block(0.645, 0.972, 0.7, 1.13, 0.1),
@@ -262,7 +283,7 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       'window 1': opening('round sash', 0, 0.113, 0.13, 0.235, 0.415, 0.061), door: opening('arched doorway', 0, 0.76, 0, 0.882, 0.415, 0.061),
       'light 1': opening('tall sash', 0, 0.341, 0.13, 0.396, 0.417), 'light 2': opening('tall sash', 0, 0.43, 0.13, 0.555, 0.417), 'light 3': opening('tall sash', 0, 0.593, 0.13, 0.648, 0.417),
       'upper window 1': opening('tall sash', 1, 0.11, 0.685, 0.237, 0.97), 'upper light 1': opening('tall sash', 1, 0.343, 0.685, 0.396, 0.97), 'upper light 2': opening('round sash', 1, 0.43, 0.685, 0.557, 0.98, 0.0635), 'upper light 3': opening('tall sash', 1, 0.593, 0.685, 0.647, 0.97), 'upper window 2': opening('tall sash', 1, 0.757, 0.685, 0.884, 0.97),
-      ...piers('flat', 0.16, 0, 0.455, [[0.015, 0.075], [0.255, 0.315], [0.68, 0.74], [0.92, 0.98]]), ...piers('flat', 0.16, 0.575, 1.05, [[0.015, 0.075], [0.255, 0.315], [0.68, 0.74], [0.92, 0.98]], 'upper pier'),
+      ...piers('flat', 0.16, 0, 0.455, [[0.015, 0.075], [0.255, 0.315], [0.68, 0.74], [0.92, 0.98]]), ...piers('flat', 0.16, 0.575, 1.05, [[0.015, 0.075], [0.255, 0.315], [0.68, 0.74], [0.92, 0.98]], 'upper pier', 0.08),
       'string course': cornice(0.528, 0.567, 0.3), 'sill course': course(0.672, 0.685, 0.12), 'sill course 0': course(0.115, 0.13, 0.12, 0.08, 0.7), cornice: cornice(1.095, 1.144, 0.42, 20),
       attic: block(0.25, 1.144, 0.745, 1.29), 'attic pier 1': block(0.25, 1.144, 0.32, 1.318, 0.08), 'attic pier 2': block(0.675, 1.144, 0.745, 1.318, 0.08), 'end block 1': block(0.005, 1.144, 0.08, 1.24, 0.04), 'end block 2': block(0.915, 1.144, 0.99, 1.205, 0.04),
       'slope 1': { is: 'outline', foot: 1.144, points: [[0.17, 1.19], [0.25, 1.232]] }, 'slope 2': { is: 'outline', foot: 1.144, points: [[0.745, 1.232], [0.825, 1.19]] },

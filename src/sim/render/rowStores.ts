@@ -2,11 +2,12 @@
 // front lies, frontParts.ts how it is made; walls, roof, side walls, steps and chimneys are here. Everything of one building is a handful of meshes; the town joins the whole row afterwards.
 // Party walls: nothing but the front reaches past the building's own width, so two neighbours never overlap.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { frontLayout } from '../frontLayout';
 import type { BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { TRIMS, isDoorway, type Opening } from '../openings';
-import { Parts, bandedWall, breakForward, drawPart } from './frontParts';
+import { Parts, bandedWall, breakForward, drawPart, frontCarvings } from './frontParts';
 import type { LetterCell, Lettering } from './storeLetters';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
 import { ROOF, ironUv, openFront, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
@@ -55,10 +56,11 @@ function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
 }
 
 /** All lettering of a store: its front's, and the name painted large on the wall along the wharf road. */
-export function storeLetters(b: BuildingSpec): { place: 'front' | 'side'; lettering: Lettering; x: number; y: number; out: number }[] {
+export function storeLetters(b: BuildingSpec): { place: 'front' | 'side'; lettering: Lettering; x: number; y: number; out: number; turn?: number }[] {
   const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, box: [x0, y0, x1, y1] }) => part.is === 'letters'
     ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 }]
     : []);
+  for (const { motif, w, h, ...at } of frontCarvings(frontLayout(b).parts)) list.push({ place: 'front', lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
   if (b.row!.sideName && b.row!.side) {
     const w = Math.min(11, b.d * 0.4);
     list.push({ place: 'side', lettering: { text: b.title.toUpperCase(), style: 'painted', bow: 0, w, h: Math.min(0.9, w / (b.title.length * 0.62)) }, x: Math.max(w / 2 + 1.2, b.d * 0.28), y: -1.05, out: 0.2 });
@@ -216,8 +218,10 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     group.add(mesh);
   }
 
-  for (const { place, lettering, x, y, out } of storeLetters(b)) {
+  const boards: THREE.BufferGeometry[] = [];
+  for (const { place, lettering, x, y, out, turn } of storeLetters(b)) {
     const board = new THREE.PlaneGeometry(lettering.w, lettering.h);
+    if (turn) board.rotateZ(turn);
     if (place === 'front') board.translate(x, y, zf + out);
     else {
       const side = row.side!.wall === 'left' ? -1 : 1;
@@ -226,9 +230,13 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     const c = cellOf(lettering);
     const uv = board.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, c.u0 + uv.getX(i) * (c.u1 - c.u0), c.v0 + uv.getY(i) * (c.v1 - c.v0));
-    const name = new THREE.Mesh(board, mats.sign);
-    name.name = 'sign';
-    group.add(name);
+    boards.push(board);
+  }
+  if (boards.length) {
+    const signs = new THREE.Mesh(mergeGeometries(boards), mats.sign);
+    boards.forEach((g) => g.dispose());
+    signs.name = 'sign';
+    group.add(signs);
   }
   const walls = wall.mesh(wallMat, 'walls', shade, tint);
   if (rough && walls) metreUv(walls.geometry, M.rubble.metres);

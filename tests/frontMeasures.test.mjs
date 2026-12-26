@@ -74,7 +74,7 @@ test('C-196: the stone is drawn where the pictures show it', () => {
         const placed = layout.parts.find((p) => p.name === name && p.bay === 0);
         assert.ok(placed, `${id}: measured, but neither built nor named under notBuilt`);
         if (placed.part.is === 'opening') continue;
-        if (placed.part.is === 'letters') {
+        if (placed.part.is === 'letters' || placed.part.is === 'carving') {
           placed.box.forEach((v, k) => near((k % 2 ? v : v - left) / unit, m[k], id));
           continue;
         }
