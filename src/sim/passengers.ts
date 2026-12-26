@@ -9,6 +9,7 @@ import { spotIsFree } from './propColliders';
 import { adoptSkinnedFigure, type FigurePlacement, type SkinnedFigure } from './skinnedFigure';
 import { MODEL_T_SEATS, seatFigure, type VehicleSeat } from './carSeats';
 import { buildTelescope, type Telescope } from './telescope';
+import { RIM, buildTobaccoPipe } from './tobaccoPipe';
 import type { RiderTiers } from './render/riderTiers';
 import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
@@ -855,22 +856,27 @@ interface BuiltCharacterRig {
   /** P-12 organic route: the skinned GLB that replaces the primitive once loaded (pivots still drive it). */
   skinned?: { figure: SkinnedFigure | null };
   telescope?: Telescope;
+  tobaccoPipe?: THREE.Mesh;
 }
 
 /**
  * Passengers drawn from a generated, skinned GLB (P-12 organic route), with the spec's `organic.height` (metres), which
  * seats them (carSeats.ts). Seated arms are the GLB's clips, chosen in update(); the primitive rig's arm pivots only
- * drive the fallback when the GLB is missing. `waves`: hailing the car is a clip of the model too ('wave'). `telescope`: lies in
- * the right hand, which the model keeps closed round it.
+ * drive the fallback when the GLB is missing. `waves`: hailing the car is a clip of the model too ('wave'). `telescope` lies in
+ * the right hand and `pipe`, a tobacco pipe, in the left; the model keeps the hands closed round them.
  */
-const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number; waves?: true; telescope?: true }>> = {
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number; waves?: true; telescope?: true; pipe?: true }>> = {
   mechanic: { id: 'driver-arthur-1914', heightM: 1.74, waves: true },
   lady: { id: 'passenger-lady-1914', heightM: 1.65 },
   schoolboy: { id: 'passenger-schoolboy-1914', heightM: 1.48 },
-  captain: { id: 'passenger-captain-1914', heightM: 1.76, telescope: true },
+  captain: { id: 'passenger-captain-1914', heightM: 1.76, telescope: true, pipe: true },
 };
-/** Captain Pike looks along the horizon for `lookSec` of every `everySec`; above `restMph` the car shakes too much for a telescope. */
-const HORIZON_WATCH = { everySec: 19, lookSec: 9, restMph: 22 } as const;
+/**
+ * What Captain Pike does with his hands, second by second of every `everySec`: along the horizon with the telescope, then a draw on his pipe, one after
+ * the other and never both. Above `restMph` the car shakes too much for either. For `greetsSec` after he has boarded he talks, and nothing is at his lips.
+ */
+const WATCH = { everySec: 25, look: [0, 9], smoke: [13, 18.5], restMph: 22, greetsSec: 12 } as const;
+const within = ([from, to]: readonly [number, number], sec: number) => sec >= from && sec < to;
 /** Baa-bara rides standing, her hooves at the rig's origin; size and place are the seat's (VehicleSeat.sheep). Checked with __oamaruQa.seatBoundsAudit(). */
 const sheepOn = (seat: VehicleSeat): FigurePlacement => ({ offset: new THREE.Vector3(), scale: seat.sheep?.scale ?? 1, layer: ['head'] });
 
@@ -892,6 +898,8 @@ export interface PassengerSystemHandle {
     nearbyDist: number;
     atPreferredDropoff: boolean;
   };
+  /** Where smoke rises from the tobacco pipe of somebody waiting or riding, written into `out`; null when there is none. */
+  pipeSmoke: (out: THREE.Vector3) => THREE.Vector3 | null;
   getOnboardId: () => PassengerId | null;
   getWaitingMapPoints: (trialMode?: TrialMode) => WaitingMapPoint[];
   boardPassenger: (spec: PassengerSpec, trialMode?: TrialMode) => boolean;
@@ -970,6 +978,7 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
     const skinnedSpec = SKINNED_PASSENGERS[id];
     if (skinnedSpec) {
       if (skinnedSpec.telescope) built.telescope = track(buildTelescope());
+      if (skinnedSpec.pipe) built.tobaccoPipe = track(buildTobaccoPipe()).mesh;
       built.skinned = adoptSkinnedFigure(
         built,
         skinnedSpec.id,
@@ -979,6 +988,7 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
         ({ root }) => {
           riders?.add(root, !seated); // their colours are pictures: a lighter shape for the chase view (render/riderTiers.ts)
           if (built.telescope) root.getObjectByName('grip_R')?.add(built.telescope.mesh);
+          if (built.tobaccoPipe) root.getObjectByName('grip_L')?.add(built.tobaccoPipe);
         }
       );
     }
@@ -1105,6 +1115,7 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
   group.add(dropoffGroup);
 
   let onboardId: PassengerId | null = null;
+  let boardedAt = -Infinity;
   let arthurTourDriving = false;
   let lastElapsed = 0;
   let seat: VehicleSeat = MODEL_T_SEATS[0];
@@ -1258,13 +1269,16 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
             // The skinned lady's arms are clips, not pivots: hands in her lap, right hand on the hat at speed.
             rt.seatedRig.skinned?.figure?.play(state.speedMph > 12 ? 'sitHoldHat' : 'sitLap');
           } else {
-            // Captain scans the horizon with his telescope, then rests it in his lap. While he looks the head keeps still
+            // Captain scans the horizon with his telescope, rests it in his lap, and draws on his pipe. While he looks the head keeps still
             // on the eyepiece and the clip turns the whole trunk (figure.py sit_spyglass).
-            const looks = elapsed % HORIZON_WATCH.everySec < HORIZON_WATCH.lookSec && state.speedMph < HORIZON_WATCH.restMph;
+            const sec = elapsed % WATCH.everySec;
+            const steady = state.speedMph < WATCH.restMph;
+            const looks = steady && within(WATCH.look, sec);
+            const smokes = steady && within(WATCH.smoke, sec) && elapsed - boardedAt > WATCH.greetsSec;
             const figure = rt.seatedRig.skinned?.figure;
-            figure?.play(looks ? 'sitSpyglass' : 'sitLap', 0.6);
+            figure?.play(looks ? 'sitSpyglass' : smokes ? 'sitPipe' : 'sitLap', 0.6);
             rt.seatedRig.telescope?.open(looks);
-            const turn = figure && looks ? 0 : Math.sin(elapsed * 1.2) * 0.22;
+            const turn = figure && (looks || smokes) ? 0 : Math.sin(elapsed * 1.2) * 0.22;
             rt.seatedRig.headPivot.rotation.y = THREE.MathUtils.damp(rt.seatedRig.headPivot.rotation.y, turn, 6, _dt);
             if (rt.seatedRig.armPivots[0]) {
               rt.seatedRig.armPivots[0].rotation.z = 0.12;
@@ -1304,6 +1318,14 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
       };
     },
     getOnboardId: () => onboardId,
+    pipeSmoke: (out) => {
+      for (const rt of runtimes) {
+        const riding = onboardId === rt.spec.id && rt.seatedRig.group.visible;
+        const pipe = riding ? rt.seatedRig.tobaccoPipe : rt.waitingAnchor.visible ? rt.waitingRig.tobaccoPipe : undefined;
+        if (pipe?.parent) return pipe.localToWorld(out.copy(RIM));
+      }
+      return null;
+    },
     getWaitingMapPoints: (trialMode: TrialMode = 'pre-race') =>
       runtimes
         .filter(
@@ -1328,6 +1350,7 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
         return false;
       }
       onboardId = spec.id;
+      boardedAt = lastElapsed;
       return true;
     },
     unloadPassenger: (currentX: number, currentZ: number, atDropoff: boolean) => {

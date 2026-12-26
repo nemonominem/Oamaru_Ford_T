@@ -71,7 +71,7 @@ test('one mesh on the shared skeleton, lighter with distance, his shadow without
   assert.equal(mesh.skeleton, shared.skeleton);
   const tris = shapes.map((g) => (Number.isFinite(g.drawRange.count) ? g.drawRange.count : g.index.count) / 3);
   assert.equal(tris.length, DRAW_RULES.skinTiers.length + 1);
-  const most = [8000, 5000, 2600, 1300, 800, 500];
+  const most = [8400, 5000, 2600, 1300, 800, 500]; // the first is `maxTriangles` of his spec, with the rounder elbows (C-195)
   tris.forEach((n, i) => assert.ok(n <= most[i], `shape ${i} has ${n} triangles, at most ${most[i]}`));
   assert.ok(!mesh.customDepthMaterial?.map);
 });

@@ -1,0 +1,2 @@
+2026-12-26 Captain Pike smokes a pipe; Angus's elbows are round
+`tobaccoPipe.ts`, `render/pipeSmoke.ts` and `WATCH` in `passengers.ts`; clip `sitPipe` (`figure.py`, `pipeHand` in his spec). Puffs may be seen from nearer when they are small (`near` in `puffPool.ts`). `finerElbow` (`organic_arms.py`) gives an arm that stays bent more rings round the elbow: Angus has 330 triangles more. Held by `tests/passengerProps.test.mjs` and `tests/airborne.test.mjs`; pictures: `tools/visual/fareshots.mjs`.

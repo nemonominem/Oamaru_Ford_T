@@ -234,3 +234,24 @@ test('C-120: in the real traffic every moving motor car and dray gets its row, a
     for (const o of traffic.getObstacles()) if (roadUserOf(o)) assert.equal(typeof o.yaw, 'number', 'wheels need a heading');
   });
 });
+
+test('C-195: the smoke of a tobacco pipe is thin, small, seen from close by, and stays behind in a moving car', async () => {
+  const { PIPE_SMOKE, createPipeSmoke } = await import('../src/sim/render/pipeSmoke.ts');
+  const at = { x: 0, y: 1.4, z: 0 }, eye = { x: 0, y: 1.5, z: 1.6 };
+  const smoke = (speed, from = eye) => {
+    const pool = createPuffPool(PUFF_BUDGET.softwareGl);
+    const pipe = createPipeSmoke(pool);
+    let most = 0;
+    for (let i = 0; i < 300; i++) {
+      pipe.update(at, speed, from, 1 / 60);
+      pool.step(1 / 60, 1.8);
+      most = Math.max(most, pool.alive());
+    }
+    return { pool, most };
+  };
+  const { pool, most } = smoke(0);
+  assert.ok(most > 6 && most <= PIPE_SMOKE.share, `${most} puffs`);
+  for (let i = 0; i < pool.alive(); i++) assert.ok(pool.place[i * 4 + 3] < 0.3 && pool.near[i] < 0.5, 'a big puff, or one that nobody beside him sees');
+  assert.equal(smoke(PIPE_SMOKE.stillMps + 1).most, 0);
+  assert.equal(smoke(0, { x: 0, y: 1.5, z: PIPE_SMOKE.rangeM + 1 }).most, 0);
+});
