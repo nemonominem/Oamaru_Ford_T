@@ -15,7 +15,7 @@ const M = {
   /** A pier of cut blocks: a foot, courses parted by channels cut into the pier, a cap; the cornice breaks forward over it. */
   blocks: { everyM: 0.5, gap: 0.045, deep: 0.05, foot: 0.5, cap: 0.26, over: 0.05, forward: 0.1 },
   baluster: { foot: 0.14, coping: 0.15 },
-  bracket: { w: 0.2, h: 0.08, share: 0.62 },
+  bracket: { w: 0.2, share: 0.62 },
   rose: 0.17,
 } as const;
 /** Of the arcs: pieces to a half round. */
@@ -252,7 +252,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       slab(relief, x0, x1, y0, y0 + h * 0.45, p.out * 0.5, 0.2);
       slab(trim, x0, x1, y0 + h * 0.45, y1, p.out, 0.2);
       const B = M.bracket;
-      for (let i = 0; i < (p.blocks ?? 0); i++) relief.box(x0 + ((i + 0.5) * w) / p.blocks!, y0 - B.h, y0 + h * 0.45, zf + (p.out * B.share) / 2, B.w, p.out * B.share);
+      for (let i = 0; i < (p.blocks ?? 0); i++) relief.box(x0 + ((i + 0.5) * w) / p.blocks!, y0, y0 + h * 0.45, zf + (p.out * B.share) / 2, B.w, p.out * B.share);
       break;
     }
     case 'block':
