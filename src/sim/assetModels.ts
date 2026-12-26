@@ -153,14 +153,25 @@ const OUT_OF_SIGHT = 31;
  * until it comes. They show only if it cannot be had, or when the caller calls what this returns. `visible` stays the caller's.
  */
 export function standInFor(id: ModelId, ...standIns: THREE.Object3D[]): () => void {
-  const model = loadModel(id);
+  const show = outOfSightDuring(id, standIns);
+  loadModel(id).catch(show);
+  return show;
+}
+
+/** For what makes no sense without a model that is still on its way, such as a cart without its horse: it comes into sight with it, or with its stand-in. */
+export function showWith(id: ModelId, ...others: THREE.Object3D[]): void {
+  const show = outOfSightDuring(id, others);
+  loadModel(id).then(show, show);
+}
+
+/** Hides everything under `objects` if the model is still to come. Returns what shows it again. */
+function outOfSightDuring(id: ModelId, objects: THREE.Object3D[]): () => void {
+  loadModel(id).catch(() => undefined);
   if (status[id] !== 'pending') return () => undefined;
   const parts: THREE.Object3D[] = [];
-  for (const s of standIns) s.traverse((o) => parts.push(o));
+  for (const top of objects) top.traverse((o) => parts.push(o));
   for (const o of parts) o.layers.set(OUT_OF_SIGHT);
-  const show = () => parts.forEach((o) => o.layers.set(0));
-  model.catch(show);
-  return show;
+  return () => parts.forEach((o) => o.layers.set(0));
 }
 
 function modelUrl(id: ModelId): string {

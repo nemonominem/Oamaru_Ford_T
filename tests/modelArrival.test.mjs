@@ -1,6 +1,7 @@
 // U-086: the people in the car are fetched first, and nobody sees a code-built stand-in while its model is on its way.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 
 const asked = [];
@@ -10,7 +11,7 @@ globalThis.fetch = (url) => {
   asked.push(url.replace(/^.*models\/|\.glb$/g, ''));
   return new Promise((resolve) => answers.set(asked.at(-1), resolve));
 };
-const { bringForward, firstModelsSettled, loadModel, standInFor, modelsPending } = await import('../src/sim/assetModels.ts');
+const { bringForward, firstModelsSettled, loadModel, showWith, standInFor, modelsPending } = await import('../src/sim/assetModels.ts');
 const { firstFigures } = await import('../src/sim/roster.ts');
 const settle = () => new Promise((r) => setTimeout(r, 5));
 const seen = (o) => o.layers.test(new THREE.PerspectiveCamera().layers);
@@ -40,6 +41,14 @@ test('drivers first, two at a time, then the horse; a stand-in shows only when i
   assert.equal(modelsPending(), 0);
   assert.equal(seen(mesh), true, 'no model to be had: the stand-in after all');
   assert.equal(typeof show, 'function');
+
+  globalThis.fetch = async (url) => new Response(readFileSync(new URL(`../public/${url.replace(/^\//, '')}`, import.meta.url)));
+  const cart = new THREE.Mesh();
+  showWith('animal-cat-1914', cart);
+  assert.equal(seen(cart), false);
+  await loadModel('animal-cat-1914').catch(() => undefined);
+  await settle();
+  assert.equal(seen(cart), true, 'the cart comes into sight with its horse');
 
   const late = new THREE.Mesh();
   standInFor('dog-bibi', late);
