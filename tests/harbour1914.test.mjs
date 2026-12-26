@@ -36,7 +36,7 @@ test('the breakwater meets the cape, and the light stands 7.9 m over its top', (
 });
 
 test('no gap shows under the skins, and every wall faces outwards', () => {
-  for (const name of ['breakwater', 'cape-foot', 'north-mole']) assert.ok(box(name).min.y < HARBOUR_WATER_SURFACE_Y - 0.9, name);
+  for (const name of ['breakwater', 'cape-foot', 'north-mole-stones']) assert.ok(box(name).min.y < HARBOUR_WATER_SURFACE_Y - 0.9, name);
   const ray = new THREE.Raycaster();
   // Seen from the town, from the sea and from above, the first thing met is a front face: a face turned inside is not met.
   for (const [from, dir] of [[[200, 0, 0], [1, 0, 0]], [[280, 0, 0], [-1, 0, 0]], [[243, 30, 0], [0, -1, 0]], [[239.3, 0, -160], [0, 0, 1]], [[200, 50, 95], [0, -1, 0]], [[200, 0.2, 40], [0, 0, 1]], [[150, 0, -140], [0, 0, 1]], [[159, 3, -80], [0, 0, -1]], [[120, 20, -116.7], [0, -1, 0]]]) {
@@ -111,11 +111,11 @@ test('C-192: the stone picture is the same in every run, repeats without a seam,
   assert.ok(a.mean > 0.3 && a.mean < 0.7, `${a.mean}`);
 });
 
-test('one mesh a work and a stretch, three materials, within 15,500 triangles near by', () => {
+test('one mesh a work and a stretch, one more for the stone of the mole, three materials, within 16,500 triangles near by', () => {
   const meshes = [];
   built.group.traverse((o) => o.isMesh && meshes.push(o));
-  assert.equal(meshes.length, 4 + HARBOUR_SHORE.stretches.length);
+  assert.equal(meshes.length, 5 + HARBOUR_SHORE.stretches.length);
   assert.equal(new Set(meshes.map((m) => m.material)).size, 3);
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index ?? m.geometry.attributes.position).count / 3, 0);
-  assert.ok(triangles < 15500, `${triangles}`);
+  assert.ok(triangles < 16500, `${triangles}`);
 });

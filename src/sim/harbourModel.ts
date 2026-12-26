@@ -18,11 +18,10 @@ const FOOT_Y = SEA - 1.1;
  * out into the streaks the sea leaves: down the walls, and lengthwise on the top. On stone and grass they stay fine. */
 const GRAIN_CONCRETE_M = [2.5, 20] as const;
 const GRAIN_GROUND_M = [2, 2] as const;
-const GRAIN_STONE_M = [0.3, 0.3] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
 /** The same for the picture of loose stones (render/stonePicture.ts), whose stones are 1 to 6 hundredths of a repeat, half-length: shingle
- * of a few centimetres, broken stone up to 35. On a single block it is only its weathering. */
-const STONES_M: Partial<Record<string, readonly [number, number]>> = { gravel: [0.7, 0.7], shingle: [0.8, 0.8], brokenStone: [3.2, 3.2], block: [9, 9] };
+ * of a few centimetres, broken stone up to 35. On a single block it is only its rough skin. */
+const STONES_M: Partial<Record<string, readonly [number, number]>> = { gravel: [0.7, 0.7], shingle: [0.8, 0.8], brokenStone: [3.2, 3.2], block: [0.5, 0.5] };
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
 /** The mean colour of the grain picture (textures.ts, wornEarth). Paints are divided by it, so each comes out as written here. */
@@ -41,7 +40,6 @@ const PAINT = {
   boulder: 0x7d776b,
   rock: 0x746c5d,
   scrub: 0x57523a,
-  moleStone: 0x676056,
   sleeper: 0x6b6252,
   plank: 0x7d7263,
   timber: 0x3c342b,
@@ -95,7 +93,7 @@ class Skin {
     if (n.lengthSq() < 1e-10) return;
     n.normalize();
     const col = this.paints[paint];
-    const [acrossM, alongM] = STONES_M[paint] ?? (paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : paint === 'moleStone' ? GRAIN_STONE_M : GRAIN_GROUND_M);
+    const [acrossM, alongM] = STONES_M[paint] ?? (paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : GRAIN_GROUND_M);
     [a, b, c].forEach((p, i) => {
       const at = round?.[i] ?? n;
       this.position.push(p.x, p.y, p.z);
@@ -127,15 +125,17 @@ class Skin {
 
   /** A weathered block about `sizeM` across, without the underside: rings of corners, each knocked off its place, on a stone
    * that leans. Its edges are blunted by the light: the corners' normals lie between the face's and straight outwards.
-   * `rings` 3 has a belly and is for those seen close by. */
+   * `rings` 3 has a belly and is for those seen close by; large ones have six
+   * sides. */
   stone(at: THREE.Vector3, sizeM: number, key: number, paint: Paint, shade: Shade, rings: 2 | 3): void {
     const turn = chance(key, 41) * Math.PI;
+    const sides = sizeM > 0.5 ? 6 : 4;
     const [leanX, leanZ] = [(chance(key, 39) - 0.5) * 0.7, (chance(key, 40) - 0.5) * 0.7];
     /** Height and reach of each ring, as shares of the size. */
     const shape = rings === 3 ? [[-0.42, 0.5], [0.04, 0.58], [0.34, 0.38]] : [[-0.42, 0.58], [0.26, 0.46]];
-    const corners = shape.map(([h, reach], ring) => [0, 1, 2, 3].map((i) => {
+    const corners = shape.map(([h, reach], ring) => Array.from({ length: sides }, (_, i) => {
       const k = 42 + ring * 9 + i;
-      const a = turn + ring * 0.35 + (i * Math.PI) / 2 + (chance(key, k) - 0.5) * 0.6;
+      const a = turn + ring * 0.35 + (i * Math.PI * 2) / sides + ((chance(key, k) - 0.5) * 2.4) / sides;
       const out = sizeM * reach * (0.84 + 0.32 * chance(key, k + 30));
       const [dx, dz] = [Math.cos(a) * out, -Math.sin(a) * out];
       return new THREE.Vector3(at.x + dx, at.y + sizeM * (h + 0.16 * (chance(key, k + 60) - 0.5)) + (ring > 0 ? dx * leanX + dz * leanZ : 0), at.z + dz);
@@ -143,17 +143,17 @@ class Skin {
     const middle = at.clone().setY(at.y - sizeM * 0.12);
     const blunt = (...face: THREE.Vector3[]) => {
       const flat = new THREE.Vector3().subVectors(face[1], face[0]).cross(new THREE.Vector3().subVectors(face[2], face[0])).normalize();
-      return face.map((p) => new THREE.Vector3().subVectors(p, middle).normalize().multiplyScalar(1.3).add(flat).normalize());
+      return face.map((p) => new THREE.Vector3().subVectors(p, middle).normalize().multiplyScalar(sides === 6 ? 2 : 1.3).add(flat).normalize());
     };
     for (let ring = 1; ring < rings; ring++) {
       const [low, high] = [corners[ring - 1], corners[ring]];
-      for (let i = 0; i < 4; i++) {
-        const j = (i + 1) % 4;
+      for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
         this.quad(low[i], low[j], high[j], high[i], paint, shade, blunt(low[i], low[j], high[j], high[i]));
       }
     }
-    const [a, b, c, d] = corners[rings - 1];
-    this.quad(a, b, c, d, paint, shade, blunt(a, b, c, d));
+    const top = corners[rings - 1];
+    for (let i = 2; i < sides; i++) this.tri(top[0], top[i - 1], top[i], paint, shade, blunt(top[0], top[i - 1], top[i]));
   }
 
   /** What is added from here on is too small to see from far off (DETAIL_WITHIN_M). */
@@ -196,18 +196,20 @@ function alongWork(work: HarbourWork): Along {
   return { length: root.distanceTo(end), right, at: (m, r, y) => root.clone().addScaledVector(dir, m).addScaledVector(right, r).setY(y) };
 }
 
-/** The mole: a bank of boulders with one track on sleepers along its top, and Holmes Wharf beside it. */
-function northMole(skin: Skin): void {
-  railGate(skin);
+/** What the mole's two drawings share: its line, half its flat top, its foot and the height of the top. */
+function moleShape() {
   const work = harbourWork('north-mole');
-  const { length, at, right } = alongWork(work);
   const half = work.topWidthM / 2;
-  const foot = half + (work.topY - FOOT_Y) * work.batter;
-  const Y = work.topY;
-  /** Weather and water: pale and dry on top, dark towards the sea. */
-  const tide = (p: THREE.Vector3) => 0.3 + 0.95 * THREE.MathUtils.smoothstep(p.y, SEA - 0.1, Y + 0.7);
+  return { ...alongWork(work), half, foot: half + (work.topY - FOOT_Y) * work.batter, Y: work.topY };
+}
 
-  // The bank: rubble too small to draw stone by stone, heaped a little above the track, with earth beside the rails.
+/** The stone of the mole: a bank of rubble with boulders on it, in the shore's stone picture. */
+function moleStones(skin: Skin): void {
+  const { length, at, half, foot, Y } = moleShape();
+  /** Weather and water: pale and dry on top, dark towards the sea. */
+  const tide = (p: THREE.Vector3) => 0.3 + 0.62 * THREE.MathUtils.smoothstep(p.y, SEA - 0.1, Y + 0.7);
+
+  // The bank: rubble too small to draw stone by stone, heaped a little above the track.
   const RUBBLE_M = 2.6;
   const cols = Math.round(length / RUBBLE_M);
   const ring = (c: number, side: number): THREE.Vector3[] => {
@@ -220,22 +222,61 @@ function northMole(skin: Skin): void {
       at(m, side * foot, FOOT_Y),
     ];
   };
+  /** Outwards from the bank at a corner, so that its light runs over it without edges. */
+  const up = (c: number, side: number, k: number) => {
+    const [before, here, after] = [ring(Math.max(c - 1, 0), side), ring(c, side), ring(Math.min(c + 1, cols), side)];
+    const down = new THREE.Vector3().subVectors(here[Math.min(k + 1, 3)], here[Math.max(k - 1, 0)]);
+    return down.cross(new THREE.Vector3().subVectors(after[k], before[k])).multiplyScalar(side).normalize();
+  };
   for (let c = 1; c <= cols; c++) {
-    const [m0, m1] = [((c - 1) * length) / cols, (c * length) / cols];
-    if (c % 3 === 0) skin.quad(at(m1 - 3 * (m1 - m0), -half * 0.8, Y), at(m1 - 3 * (m1 - m0), half * 0.8, Y), at(m1, half * 0.8, Y), at(m1, -half * 0.8, Y), 'gravel', 0.2 + 0.05 * chance(c, 3));
     for (const side of [-1, 1]) {
       const [w, e] = [ring(c - 1, side), ring(c, side)];
       for (let k = 0; k < 3; k++) {
         // Every corner its own shade: from the quay the heap looks mottled, not laid in sheets.
-        const lit = (p: THREE.Vector3) => (0.4 + 0.65 * chance(p.x + k, p.z)) * tide(p);
-        if (side > 0) skin.quad(w[k], w[k + 1], e[k + 1], e[k], 'moleStone', lit);
-        else skin.quad(e[k], e[k + 1], w[k + 1], w[k], 'moleStone', lit);
+        const lit = (p: THREE.Vector3) => (0.5 + 0.4 * chance(p.x, p.z)) * tide(p);
+        const round = [up(c - 1, side, k), up(c - 1, side, k + 1), up(c, side, k + 1), up(c, side, k)];
+        if (side > 0) skin.quad(w[k], w[k + 1], e[k + 1], e[k], 'brokenStone', lit, round);
+        else skin.quad(e[k], e[k + 1], w[k + 1], w[k], 'brokenStone', lit, [round[3], round[2], round[1], round[0]]);
       }
     }
   }
-  const rest = cols - (cols % 3);
-  if (rest < cols) skin.quad(at((rest * length) / cols, -half * 0.8, Y), at((rest * length) / cols, half * 0.8, Y), at(length, half * 0.8, Y), at(length, -half * 0.8, Y), 'gravel', 0.22);
-  skin.quad(at(length, half, Y + 0.2), at(length + 3, foot, FOOT_Y), at(length + 3, -foot, FOOT_Y), at(length, -half, Y + 0.2), 'moleStone', (p) => 0.6 * tide(p));
+  skin.quad(at(length, half, Y + 0.2), at(length + 3, foot, FOOT_Y), at(length + 3, -foot, FOOT_Y), at(length, -half, Y + 0.2), 'brokenStone', (p) => 0.6 * tide(p));
+
+  skin.startDetail();
+  // The blocks on it, knee to waist high, in three rows a side: on the shoulder, on the slope, at the water. Close together
+  // by the shore, where people stand beside them; fewer and larger towards the sea. None where the wharf stands.
+  const { smallM, largeM, everyM } = MOLE_STONE;
+  const wharf = (m: number) => m > HOLMES_WHARF.fromM + 2 && m < HOLMES_WHARF.toM + 0.6;
+  const block = (m: number, r: number, y: number, key: number, far: number) => {
+    const size = (1 + far) * (smallM + (largeM - smallM) * chance(key, 7) ** 1.5);
+    const shade = 0.55 + 0.4 * chance(key, 8);
+    skin.stone(at(m, r, y), size, key, 'block', (p) => shade * (0.75 + 0.5 * chance(p.x, p.y + p.z)) * tide(p), far < 0.14 ? 3 : 2);
+  };
+  for (const side of [-1, 1]) {
+    [[half + 0.6, Y + 0.32], [half + 1.55, Y - 0.6], [half + 2.55, SEA + 0.25]].forEach(([r, y], row) => {
+      let along = 1.4 + (row % 2) * 0.5 * everyM;
+      for (let i = 0; along < length + 1; i++) {
+        const key = i * 6 + row * 2 + (side > 0 ? 1 : 0);
+        const far = along / length;
+        const m = along + 0.6 * (chance(key, 1) - 0.5) * everyM;
+        along += everyM * (1.08 + (row === 2 ? 14 : 9.5) * far * far);
+        if (side > 0 && wharf(m)) continue;
+        block(m, side * (r + 0.7 * (chance(key, 2) - 0.5)), y + 0.35 * (chance(key, 3) - 0.5), key, far);
+      }
+    });
+  }
+  for (let i = 0; i < 6; i++) block(length + 0.6 + 1.6 * chance(i, 31), ((i % 3) - 1) * 1.7, Y - Math.floor(i / 3) * 1.05, 5000 + i, 0.8);
+}
+
+/** What lies on the mole: earth, one track on sleepers, the gate at its shore end, and Holmes Wharf beside it. */
+function northMole(skin: Skin): void {
+  const { length, at, right, half, Y } = moleShape();
+  railGate(skin);
+  const EARTH_M = 8;
+  for (let m = 0; m < length; m += EARTH_M) {
+    const to = Math.min(length, m + EARTH_M);
+    skin.quad(at(m, -half * 0.8, Y), at(m, half * 0.8, Y), at(to, half * 0.8, Y), at(to, -half * 0.8, Y), 'gravel', 0.22);
+  }
 
   // One track, its sleepers on the stone.
   const last = length - 3;
@@ -254,32 +295,6 @@ function northMole(skin: Skin): void {
   rails(skin, (m) => at(m, 0, Y + 0.13), right, 1.2, last);
 
   holmesWharf(skin);
-
-  skin.startDetail();
-  // The blocks on it, knee to waist high, in three rows a side: on the shoulder, on the slope, at the water. Close together
-  // by the shore, where people stand beside them; fewer and larger towards the sea. None where the wharf stands.
-  const { smallM, largeM, everyM } = MOLE_STONE;
-  const wharf = (m: number) => m > HOLMES_WHARF.fromM + 2 && m < HOLMES_WHARF.toM + 0.6;
-  const block = (m: number, r: number, y: number, key: number, far: number) => {
-    const size = (1 + far) * (smallM + (largeM - smallM) * chance(key, 7) ** 1.5);
-    const shade = 0.7 + 0.5 * chance(key, 8);
-    skin.stone(at(m, r, y), size, key, 'moleStone', (p) => shade * tide(p), far < 0.14 ? 3 : 2);
-  };
-  for (const side of [-1, 1]) {
-    [[half + 0.6, Y + 0.32], [half + 1.55, Y - 0.6], [half + 2.55, SEA + 0.25]].forEach(([r, y], row) => {
-      let along = 1.4 + (row % 2) * 0.5 * everyM;
-      for (let i = 0; along < length + 1; i++) {
-        const key = i * 6 + row * 2 + (side > 0 ? 1 : 0);
-        const far = along / length;
-        const m = along + 0.6 * (chance(key, 1) - 0.5) * everyM;
-        along += everyM * (1.08 + (row === 2 ? 14 : 9.5) * far * far);
-        if (side > 0 && wharf(m)) continue;
-        block(m, side * (r + 0.7 * (chance(key, 2) - 0.5)), y + 0.35 * (chance(key, 3) - 0.5), key, far);
-      }
-    });
-  }
-  for (let i = 0; i < 6; i++) block(length + 0.6 + 1.6 * chance(i, 31), ((i % 3) - 1) * 1.7, Y - Math.floor(i / 3) * 1.05, 5000 + i, 0.8);
-
 }
 
 /** Holmes Wharf: a timber deck on piles along the inner side of the mole, with its shed and flagstaff. */
@@ -626,13 +641,14 @@ export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { disp
   // The same kind of material with another picture: no new shader program.
   const shoreMaterial = track(new THREE.MeshStandardMaterial({ map: stonePicture, vertexColors: true, roughness: 0.95 }));
   shoreMaterial.name = 'harbour-shore';
+  const stoneMean = new THREE.Color(stones.mean, stones.mean, stones.mean);
   const add = (name: string, draw: (skin: Skin) => void, material: THREE.Material = worksMaterial, mean = GRAIN_MEAN) => {
     const skin = new Skin(mean);
     draw(skin);
     const mesh = new THREE.Mesh(track(skin.build()), material);
     mesh.name = name;
     mesh.receiveShadow = true;
-    if (skin.detailFrom !== null) leaveOutDetail(mesh, skin.detailFrom, name === 'north-mole' ? DETAIL_WITHIN_M.mole : DETAIL_WITHIN_M.shore);
+    if (skin.detailFrom !== null) leaveOutDetail(mesh, skin.detailFrom, name === 'north-mole-stones' ? DETAIL_WITHIN_M.mole : DETAIL_WITHIN_M.shore);
     group.add(mesh);
     return mesh;
   };
@@ -643,7 +659,8 @@ export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { disp
   });
   add('cape-foot', capeFoot);
   add('north-mole', northMole);
-  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i), shoreMaterial, new THREE.Color(stones.mean, stones.mean, stones.mean)));
+  add('north-mole-stones', moleStones, shoreMaterial, stoneMean);
+  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i), shoreMaterial, stoneMean));
 
   const lightMaterial = track(new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 }));
   const light = new THREE.Mesh(track(new THREE.SphereGeometry(0.3, 10, 8)), lightMaterial);
