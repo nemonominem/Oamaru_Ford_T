@@ -10,12 +10,13 @@
 // REFSHOTS_OUT (default refshots-output/). REFSHOTS_LOG=1 also prints the contact sheet as base64 JPEG
 // between SHOT-BEGIN/SHOT-END lines (as tests/smoke.mjs does), for reviewers without the artifact.
 // REFSHOTS_SIZE=1920x1080 and REFSHOTS_ONLY=thames-n-0900,harbour-1700 change the picture size and the views.
-// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits` (triangles, draw calls) or +5% (programs, textures).
+// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits`, its `shares` for each kind of thing (budgetCheck.mjs), or +5% where neither is given.
 // REFSHOTS_VEHICLE=searle-bus and REFSHOTS_RIDERS=amanda,bibi,teddy put another vehicle and company in it, to compare what they cost.
 // The street's clock is held (`clock=held`, C-162): it moves only by the SETTLE_TICKS of each view, so two runs give the same numbers.
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { overBudget } from './budgetCheck.mjs';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.REFSHOTS_OUT ?? 'refshots-output';
@@ -214,16 +215,9 @@ if (errors.length) console.log(`errors: ${errors.join(' | ')}`);
 const baselinePath = process.env.REFSHOTS_BASELINE;
 if (baselinePath && existsSync(baselinePath)) {
   const base = JSON.parse(readFileSync(baselinePath, 'utf8'));
-  for (const [name, cur] of Object.entries(budget.views)) {
-    const was = base.views?.[name];
-    if (!was) continue;
-    for (const key of ['drawCalls', 'triangles', 'programs', 'textures']) {
-      const limit = base.limits?.[name]?.[key] ?? was[key] * 1.05;
-      if (typeof cur[key] === 'number' && cur[key] > limit) {
-        console.log(`BUDGET ${name} ${key}: ${cur[key]} > limit ${Math.round(limit)} (measured before: ${was[key]})`);
-        failed = true;
-      }
-    }
+  for (const line of overBudget(base, budget.views, breakdown)) {
+    console.log(`BUDGET ${line}`);
+    failed = true;
   }
 } else if (baselinePath) {
   console.log(`no baseline at ${baselinePath}: budgets reported only`);

@@ -1,0 +1,3 @@
+2026-12-27 Room for carved detail: a ceiling from frame time, a share for each kind of thing
+`tools/visual/budgetCheck.mjs` (new, used by `refshots.mjs`), `tools/visual/budget-baseline.json`, `src/bench/benchPlan.ts` (Harbour Street with 500,000 more triangles), `docs/TECHNICAL.md` §4.1. Harbour Street may draw 1,000,000 triangles (was 530,000), Thames Street 500,000 (was 235,000), timed on the Mac; draw-call limits come down to 1,750 and 750. People, animals, carts and the rest keep limits of their own, so a lost saving still fails. Held by `tests/visualBudget.test.mjs`. Left: phones are not measured; the ceilings are provisional until then.
+Measured: nothing visible

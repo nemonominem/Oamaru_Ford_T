@@ -45,6 +45,8 @@ export const BENCH_STEPS: BenchStep[] = [
   { place: 'harbour', label: 'as it is' },
   { place: 'harbour', label: 'half the pixels', pixels: 0.5 },
   { place: 'harbour', label: '+200,000 triangles', triangles: 200_000 },
+  // As far as the ceiling of Harbour Street goes (C-210, budget-baseline.json).
+  { place: 'harbour', label: '+500,000 triangles', triangles: 500_000 },
   { place: 'harbour', label: 'as it is, again' },
 ];
 
