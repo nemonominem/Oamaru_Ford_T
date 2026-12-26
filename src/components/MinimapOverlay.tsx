@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Map as MapIcon, Maximize2, X } from 'lucide-react';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { WaitingMapPoint } from '../sim/passengers';
-import { CIRCUIT_CHECKPOINTS, CIRCUIT_LOOP_POINTS, SIDE_STREET_BLOCKADES } from '../sim/terrain';
+import { CIRCUIT_CHECKPOINTS, CIRCUIT_LOOP_POINTS, ROAD_RIBBON_SPECS, SIDE_STREET_BLOCKADES } from '../sim/terrain';
 import { RaceEntrantCategory, TrialMode, VehicleState } from '../sim/types';
 
 export interface MinimapSharedData {
@@ -155,13 +155,16 @@ export const CircuitMapSvg: React.FC<
         height={14.4 * scalePx}
         fill="#7b705e"
       />
-      <rect
-        x={toMapX(12)}
-        y={toMapY(-61.5)}
-        width={74 * scalePx}
-        height={16.5 * scalePx}
-        fill="#4d3d2d"
-      />
+      {ROAD_RIBBON_SPECS.filter((r) => r.id.startsWith('harbour-street') || r.id === 'rail-mud-siding').map((r) => (
+        <rect
+          key={r.id}
+          x={toMapX(r.xMin)}
+          y={toMapY(r.zMin)}
+          width={(r.xMax - r.xMin) * scalePx}
+          height={(r.zMax - r.zMin) * scalePx}
+          fill={r.materialKind === 'mud' ? '#4d3d2d' : '#7b705e'}
+        />
+      ))}
 
       {/* 6-Leg Race Circuit Route Outline */}
       <polygon

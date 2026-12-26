@@ -64,7 +64,7 @@ export const TYNE_EAST_ROW: readonly RowBuilding[] = build([
   ['exchange', 'Exchange Buildings', 'Offices & grain store', 563, 618, 237, 363, 363, 1, 'plan'],
   ['dalgety', 'Dalgety & Co.', 'Grain store', 618, 674, 237, 363, 363, 1, 'plan', { skylights: true }],
   ['oamaru-mail', 'Oamaru Mail', 'Daily newspaper', 674, 730, 237, 363, 363, 2, 'written', { skylights: true }],
-  ['union-company', 'Union Company', 'Offices', 730, 760, 237, 279, 279, 1, 'plan', { readingUnsure: true }],
+  ['union-company', 'Union Company', 'Offices', 730, 760, 237, 279, 279, 2, 'written', { readingUnsure: true }],
   ['criterion-store', 'B. Cristelag', 'Grain store behind the hotel', 760, 811, 279, 363, 363, 1, 'plan', { skylights: true, readingUnsure: true }],
 ]);
 
@@ -79,3 +79,95 @@ export const LANE = { from: along(556), to: along(572) } as const;
 export const CARRIAGEWAY = { from: across(363), to: across(404) } as const;
 /** From the first store to the Harbour Board's office, m. */
 export const HARBOUR_STREET_LENGTH = along(843);
+
+/**
+ * Names of the streets for signs, plaques and spoken lines. What the game called Harbour Street until December 2026 runs from Thames
+ * Street to the wharf, across the true one: no name for it is known from 1914, so people call it what it is.
+ */
+export const STREET_NAMES = { harbour: 'Harbour Street', wharfRoad: 'the wharf road', wharfRoadTitle: 'Wharf Road' } as const;
+
+/** The name over a store's door, for lines that speak of it. */
+export function occupantOf(id: string): string {
+  const row = [...HARBOUR_SEA_ROW, ...TYNE_EAST_ROW].find((b) => b.id === id);
+  if (!row) throw new Error(`no store ${id}`);
+  return row.occupant;
+}
+
+// ---- Where the plan lies in the game -------------------------------------------------------------------------------
+// World axes: north is -z, the sea +x. South of the wharf road the rows stand at their true length, z 98 to 11. North of it the
+// block is short of the 67 m on the plan as far as the yard siding, so every front there is narrowed alike (`NORTH_SCALE`), all but
+// the Harbour Board's, whose size is on record. Depths are true. A slanting back wall is squared off at its shorter side.
+
+/** The block between Tyne Street and the quay that the two rows stand in. */
+export const HARBOUR_BLOCK = { minX: -12.5, maxX: 84, minZ: -61, maxZ: 106 } as const;
+/** The wharf road runs through the lane of the plan: its building lines, z. */
+const WHARF_ROAD_Z = 11;
+const BOARD = HARBOUR_SEA_ROW[HARBOUR_SEA_ROW.length - 1];
+const BOARD_M = BOARD.to - BOARD.from;
+export const NORTH_SCALE = (-WHARF_ROAD_Z - HARBOUR_BLOCK.minZ - BOARD_M) / (BOARD.from - LANE.to);
+
+/** z of a place along the street. */
+export function streetZ(alongM: number): number {
+  if (alongM <= LANE.from) return WHARF_ROAD_Z + LANE.from - alongM;
+  const north = Math.max(0, alongM - LANE.to);
+  const toBoard = BOARD.from - LANE.to;
+  return -WHARF_ROAD_Z - Math.min(north, toBoard) * NORTH_SCALE - Math.max(0, north - toBoard);
+}
+export const streetX = (acrossM: number): number => HARBOUR_BLOCK.minX + acrossM;
+
+export interface Rect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+/** The ground a building stands on. */
+export const footprint = (b: RowBuilding): Rect => ({
+  minX: streetX(b.front), maxX: streetX(Math.min(...b.back)), minZ: streetZ(b.to), maxZ: streetZ(b.from),
+});
+
+/** The street between the rows: road of earth and broken stone from the Tyne Street stores to a kerb and footpath on the sea side (H-128). */
+const FOOTPATH_M = 2.2;
+export const HARBOUR_STREET_ROAD = { minX: streetX(CARRIAGEWAY.from), maxX: streetX(CARRIAGEWAY.to) - FOOTPATH_M } as const;
+export const HARBOUR_STREET_WALK = { minX: HARBOUR_STREET_ROAD.maxX, maxX: streetX(CARRIAGEWAY.to) } as const;
+
+const seaBack = (b: RowBuilding): number => footprint(b).maxX;
+const TYNE_BACK = streetX(CARRIAGEWAY.from);
+const tyne = (id: string): Rect => footprint(TYNE_EAST_ROW.find((b) => b.id === id)!);
+
+/**
+ * Yards of the stores, fenced and solid. `open` names the sides a building closes, where no fence is drawn. The yards behind the sea
+ * side stand for the railway ground of the plan; where the Criterion stood on it (the game has it across Tyne Street) there is a yard.
+ */
+export interface Yard extends Rect {
+  id: string;
+  open: readonly ('north' | 'south' | 'east' | 'west')[];
+}
+export const HARBOUR_YARDS: readonly Yard[] = [
+  // One yard runs on behind the next: only the wharf road parts them.
+  ...HARBOUR_SEA_ROW.slice(0, -1).map((b): Yard => ({
+    id: `behind-${b.id}`, ...footprint(b), minX: seaBack(b), maxX: HARBOUR_BLOCK.maxX,
+    open: ['west', ...(b.to === LANE.from ? [] : ['north' as const]), ...(b.from === LANE.to ? [] : ['south' as const])],
+  })),
+  { id: 'railway-yard', minX: seaBack(BOARD), maxX: HARBOUR_BLOCK.maxX, minZ: HARBOUR_BLOCK.minZ, maxZ: footprint(BOARD).maxZ, open: ['west', 'south', 'east'] },
+  { id: 'south-paddock', minX: HARBOUR_BLOCK.minX, maxX: TYNE_BACK, minZ: tyne('loan-mercantile-shed').maxZ, maxZ: HARBOUR_BLOCK.maxZ, open: ['north'] },
+  { id: 'south-sea-yard', minX: streetX(CARRIAGEWAY.to), maxX: HARBOUR_BLOCK.maxX, minZ: footprint(HARBOUR_SEA_ROW[0]).maxZ, maxZ: HARBOUR_BLOCK.maxZ, open: ['north'] },
+  { id: 'behind-union-company', minX: tyne('union-company').maxX, maxX: TYNE_BACK, minZ: tyne('union-company').minZ, maxZ: tyne('union-company').maxZ, open: ['west', 'north', 'south'] },
+  { id: 'before-criterion-store', minX: HARBOUR_BLOCK.minX, maxX: tyne('criterion-store').minX, minZ: tyne('criterion-store').minZ, maxZ: tyne('criterion-store').maxZ, open: ['north', 'south', 'east'] },
+  { id: 'criterion-corner', minX: HARBOUR_BLOCK.minX, maxX: TYNE_BACK, minZ: HARBOUR_BLOCK.minZ, maxZ: tyne('criterion-store').minZ, open: ['south'] },
+];
+
+/** Everything in the block the car cannot enter. */
+export const harbourBlockSolids = (): (Rect & { label: string })[] => [
+  ...[...HARBOUR_SEA_ROW, ...TYNE_EAST_ROW].map((b) => ({ ...footprint(b), label: `${b.occupant}, ${b.trade.toLowerCase()}` })),
+  ...HARBOUR_YARDS.map(({ minX, maxX, minZ, maxZ, id }) => ({ minX, maxX, minZ, maxZ, label: `Yard: ${id}` })),
+];
+
+/** Middle of a store, for plaques, and the place in the road before its front door. */
+export function storePlace(id: string): { x: number; z: number; approachX: number; approachZ: number; approachYaw: number } {
+  const sea = HARBOUR_SEA_ROW.find((b) => b.id === id);
+  const f = footprint(sea ?? TYNE_EAST_ROW.find((b) => b.id === id)!);
+  const z = (f.minZ + f.maxZ) / 2;
+  // Harbour Street towards the wharf road's north, Tyne Street on the side of the stores.
+  return { x: (f.minX + f.maxX) / 2, z, approachX: sea ? (HARBOUR_STREET_ROAD.minX + HARBOUR_STREET_ROAD.maxX) / 2 : -20.5, approachZ: z, approachYaw: Math.PI };
+}

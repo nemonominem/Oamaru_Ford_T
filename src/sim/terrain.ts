@@ -1,5 +1,6 @@
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { harbourRailBumpAt } from './harbourRail';
+import { HARBOUR_BLOCK, HARBOUR_STREET_ROAD, HARBOUR_STREET_WALK, STREET_NAMES, TYNE_EAST_ROW, harbourBlockSolids, streetZ } from './harbourStreet';
 import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -23,7 +24,7 @@ export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
 ];
 
 export const CIRCUIT_CHECKPOINTS: CircuitCheckpoint[] = [
-  { index: 0, label: 'Start / Finish (Harbour St)', x: -56, z: 0, radius: 11 },
+  { index: 0, label: 'Start / Finish (Wharf Road)', x: -56, z: 0, radius: 11 },
   { index: 1, label: 'Sector 1 (Cape Wanbrow Climb)', x: 95, z: 152, radius: 14 },
   { index: 2, label: 'Sector 2 (Cape Wanbrow Summit Ridge)', x: -28, z: 196, radius: 14 },
   { index: 3, label: 'Sector 3 (Thames North Speed Trap)', x: -128, z: -148, radius: 14 },
@@ -83,8 +84,8 @@ export const SIDE_STREET_BLOCKADES: SideStreetBlockade[] = [
 export const OAMARU_LANDMARKS: Landmark[] = [
   {
     id: 'harbour-st',
-    name: 'Harbour Street',
-    subtitle: 'Start / Finish · Whitestone Mercantile Row',
+    name: STREET_NAMES.wharfRoadTitle,
+    subtitle: 'Start / Finish · from Thames Street to the Wharf',
     x: 24,
     z: 0,
     radius: 26,
@@ -92,18 +93,18 @@ export const OAMARU_LANDMARKS: Landmark[] = [
   {
     id: 'criterion',
     name: 'Criterion Hotel',
-    subtitle: 'Tyne & Harbour Corner · Temperance Hotel',
+    subtitle: 'Tyne Street Corner · Temperance Hotel',
     x: -48,
     z: 14,
     radius: 20,
   },
   {
-    id: 'connell-clowes',
-    name: 'Connell & Clowes',
-    subtitle: 'Harbour Street',
-    x: 22,
-    z: -8,
-    radius: 18,
+    id: 'harbour-street',
+    name: STREET_NAMES.harbour,
+    subtitle: 'The Stone Grain Stores',
+    x: 22.8,
+    z: 45,
+    radius: 32,
   },
   {
     id: 'harbour-board',
@@ -359,12 +360,11 @@ export const FLOUR_MILL = { x: -77, z: -124, width: 26, depth: 22 } as const;
 /** Marks the box of a fenced plot of trees or shrubs: solid to the car, open to the eye and the camera. */
 export const PLANTED_PLOT_LABEL = 'Planted plot';
 
-export const WORLD_COLLIDERS: ColliderBox[] = [
+/** The town's building lots: solid, and level ground under them. */
+const TOWN_LOTS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
   { minX: -94, maxX: -36, minZ: -58, maxZ: -11, label: 'North-West Whitestone Block' },
-  { minX: -12, maxX: 84, minZ: -58, maxZ: -11, label: 'Harbour St North Arcade' },
   { minX: -94, maxX: -36, minZ: 11, maxZ: 106, label: 'Criterion & South-West Block' },
-  { minX: -12, maxX: 84, minZ: 11, maxZ: 106, label: 'Harbour St South Block' },
   { minX: -142, maxX: -114, minZ: -58, maxZ: 106, label: 'Thames–Severn Civic Block' },
 
   // Outer perimeter Victorian building terraces & Extended Circuit Compounds
@@ -379,11 +379,21 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
     label: 'Steam Flour Mill',
   },
   { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Signal Station Compound' },
-
-  // Harbour Seawall Edge Colliders (keep the Sumpter Wharf mouth |z| <= 7.2 open, guard cliff drop-offs)
-  // U-058: they end at the wharf edges (|z| 7.2), so the seawall ends either side of the wharf mouth are solid.
+];
+// Harbour Seawall Edge Colliders (keep the Sumpter Wharf mouth |z| <= 7.2 open, guard cliff drop-offs)
+// U-058: they end at the wharf edges (|z| 7.2), so the seawall ends either side of the wharf mouth are solid.
+const SEAWALLS: ColliderBox[] = [
   { minX: 102.5, maxX: 111, minZ: -170, maxZ: -7.2, label: 'North Harbour Seawall' },
   { minX: 102.5, maxX: 111, minZ: 7.2, maxZ: 220, label: 'South Harbour Seawall' },
+];
+/** Built ground, level with the streets: the lots, the seawall, and the whole block of Harbour Street with the road between its rows. */
+const LEVEL_LOTS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [HARBOUR_BLOCK, ...TOWN_LOTS, ...SEAWALLS];
+
+export const WORLD_COLLIDERS: ColliderBox[] = [
+  ...TOWN_LOTS,
+  // C-196: Harbour Street and the stores on both sides of it, by the plan of 1911 (harbourStreet.ts).
+  ...harbourBlockSolids(),
+  ...SEAWALLS,
   // U-031: the moored steamer's hull is solid; every other wharf edge is open water.
   MOORED_STEAMER_COLLIDER,
 
@@ -623,6 +633,16 @@ export interface RoadRibbonSpec {
 /** Drawn height of the Harbour St cobble ribbon above the sampled ground (U-058 eases the setts to the wharf with it). */
 export const HARBOUR_COBBLES_YLIFT = 0.036;
 
+/** C-196: the yard ground the old siding lies in, along the north edge of the Harbour Street block. */
+const RAIL_YARD = { xMin: 39, xMax: 86, zMin: -61.2, zMax: -55.5 } as const;
+const HARBOUR_STREET_GROUND: readonly RoadRibbonSpec[] = (
+  [
+    ['harbour-street-north', HARBOUR_STREET_ROAD, -61.2, -7.2, 28],
+    ['harbour-street-south', HARBOUR_STREET_ROAD, 7.2, 110.8, 52],
+    ['harbour-street-corner', { minX: -17.2, maxX: HARBOUR_STREET_ROAD.minX }, 12.2, streetZ(TYNE_EAST_ROW[5].to), 3],
+  ] as const
+).map(([id, { minX, maxX }, zMin, zMax, segsZ]) => ({ id, xMin: minX, xMax: maxX, zMin, zMax, segsX: 4, segsZ, materialKind: 'macadam', yLift: 0.026 }));
+
 export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
   { id: 'harbour-west', xMin: -112, xMax: 12, zMin: -7.2, zMax: 7.2, segsX: 32, segsZ: 6, materialKind: 'macadam', yLift: 0.03 },
   // U-058: ends at the wharf deck (x 103); it ran under the seawall to x 104 and would poke through the deck.
@@ -636,7 +656,9 @@ export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
   { id: 'north-civic', xMin: -160, xMax: -96.5, zMin: -155.2, zMax: -140.8, segsX: 18, segsZ: 6, materialKind: 'macadam', yLift: 0.028 },
   { id: 'quay-main', xMin: 88.2, xMax: 101.8, zMin: -95, zMax: 204, segsX: 6, segsZ: 120, materialKind: 'macadam', yLift: 0.028 },
   { id: 'quay-cobbles', xMin: 88.2, xMax: 101.8, zMin: -22, zMax: 22, segsX: 6, segsZ: 14, materialKind: 'cobbles', yLift: 0.038 },
-  { id: 'rail-mud-siding', xMin: 12, xMax: 86, zMin: -61.5, zMax: -45, segsX: 22, segsZ: 8, materialKind: 'mud', yLift: 0.025 },
+  // C-196: Harbour Street in its true direction, either side of the wharf road, and the open corner by Familton's.
+  ...HARBOUR_STREET_GROUND,
+  { id: 'rail-mud-siding', ...RAIL_YARD, segsX: 16, segsZ: 6, materialKind: 'mud', yLift: 0.025 },
 ];
 
 /** z spans of the kerbed walks on Thames Street north of Itchen Street, either side of the railway (z -104). */
@@ -648,9 +670,14 @@ export const THAMES_NORTH_WALK_SPANS: readonly [number, number][] = [
 export const FOOTPATH_RECTS: FootpathRect[] = [
   // Harbour St North & South Flagstone Pavements (spanning kerb to building plinth line)
   { xMin: -94, xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
-  { xMin: -16.5, xMax: 86, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+  { xMin: -16.5, xMax: HARBOUR_STREET_ROAD.minX, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+  { xMin: HARBOUR_STREET_ROAD.maxX, xMax: 86, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
   { xMin: -94, xMax: -31.5, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
-  { xMin: -16.5, xMax: 86, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
+  { xMin: -16.5, xMax: HARBOUR_STREET_ROAD.minX, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
+  { xMin: HARBOUR_STREET_ROAD.maxX, xMax: 86, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
+  // C-196: Harbour Street has its kerb and footpath on the sea side only (H-128).
+  { xMin: HARBOUR_STREET_WALK.minX, xMax: HARBOUR_STREET_WALK.maxX, zMin: -61, zMax: -12.2, kerbEdge: 'west' },
+  { xMin: HARBOUR_STREET_WALK.minX, xMax: HARBOUR_STREET_WALK.maxX, zMin: 12.2, zMax: 106, kerbEdge: 'west' },
   // Thames St East & West Flagstone Pavements (South of Harbour & Harbour-to-Itchen split cleanly below)
   { xMin: -115.2, xMax: -111.5, zMin: 10.8, zMax: 105, kerbEdge: 'east' },
   { xMin: -96.5, xMax: -93.6, zMin: 10.8, zMax: 105, kerbEdge: 'west' },
@@ -758,9 +785,8 @@ function computeBaseDatumHeight(x: number, z: number): number {
 }
 
 function isInUrbanBuildingLot(x: number, z: number): boolean {
-  // First 12 entries in WORLD_COLLIDERS are the urban building compounds
-  for (let i = 0; i < 12; i++) {
-    const b = WORLD_COLLIDERS[i];
+  for (let i = 0; i < LEVEL_LOTS.length; i++) {
+    const b = LEVEL_LOTS[i];
     if (x >= b.minX - 1 && x <= b.maxX + 1 && z >= b.minZ - 1 && z <= b.maxZ + 1) return true;
   }
   return false;
@@ -784,8 +810,8 @@ function urbanVergeBlend(x: number, z: number): number {
     const bd = minBoxDist(x, z, f.xMin, f.xMax, f.zMin, f.zMax);
     if (bd < d) d = bd;
   }
-  for (let i = 0; i < 12; i++) {
-    const b = WORLD_COLLIDERS[i];
+  for (let i = 0; i < LEVEL_LOTS.length; i++) {
+    const b = LEVEL_LOTS[i];
     const bd = minBoxDist(x, z, b.minX - 1, b.maxX + 1, b.minZ - 1, b.maxZ + 1);
     if (bd < d) d = bd;
   }
@@ -852,14 +878,15 @@ export function getTerrainHeightAndSurface(
   const onWansbeckRidge = Math.abs(z - 118) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
   const onWanbrowSummit = Math.abs(z - 196) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
   const onNorthCivicLoop = Math.abs(z - -148) <= 7.2 + EPS && x >= -160 - EPS && x <= -96.5 + EPS;
-  const onRailMudSiding = z >= -61.5 - EPS && z <= -45 + EPS && x >= 12 - EPS && x <= 86 + EPS;
+  const onRailMudSiding = z >= RAIL_YARD.zMin - EPS && z <= RAIL_YARD.zMax + EPS && x >= RAIL_YARD.xMin - EPS && x <= RAIL_YARD.xMax + EPS;
+  const onHarbourStreet = HARBOUR_STREET_GROUND.some((r) => x >= r.xMin - EPS && x <= r.xMax + EPS && z >= r.zMin - EPS && z <= r.zMax + EPS);
 
   if (onRailMudSiding) {
     const edgeT =
-      smoothstep(12, 15.5, x) *
-      smoothstep(86, 82.5, x) *
-      smoothstep(-61.5, -58.5, z) *
-      smoothstep(-45, -48, z);
+      smoothstep(RAIL_YARD.xMin, RAIL_YARD.xMin + 3, x) *
+      smoothstep(RAIL_YARD.xMax, RAIL_YARD.xMax - 3.5, x) *
+      smoothstep(RAIL_YARD.zMin, RAIL_YARD.zMin + 1.4, z) *
+      smoothstep(RAIL_YARD.zMax, RAIL_YARD.zMax - 1.4, z);
     const mudBase = 0.035 * (1 - edgeT) + -0.06 * edgeT;
     const rutWave = skipPotholes ? 0 : (Math.sin(x * 0.65) * 0.045 + Math.cos(z * 2.4) * 0.055) * edgeT;
     const rutPull = Math.sin(x * 0.35 + z * 0.8) * 0.28 * edgeT;
@@ -918,7 +945,8 @@ export function getTerrainHeightAndSurface(
     onSevernSt ||
     onWansbeckRidge ||
     onWanbrowSummit ||
-    onNorthCivicLoop
+    onNorthCivicLoop ||
+    onHarbourStreet
   ) {
     const gravelMicro = skipPotholes ? 0 : Math.sin(x * 2.1 + z * 1.7) * 0.008;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);

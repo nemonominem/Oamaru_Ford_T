@@ -224,15 +224,18 @@ export interface WallBill {
   w: number;
   h: number;
 }
+const MURAL_M = { w: 6.8, h: 4.1 };
+const BILL_M = { w: 3.4, h: 2.15 };
 export function wallBills(b: BuildingSpec, index: number): WallBill[] {
   const out: WallBill[] = [];
+  if (b.row) return (b.row.bills ?? []).map((q) => (q.kind === 'mural' ? { ...q, y: FLOOR_H + 1.85, ...MURAL_M } : { ...q, y: 2.2, ...BILL_M }));
   if (cornerReturn(b)) return out;
-  if (b.floors >= 2) out.push({ wall: index % 2 === 0 ? 'right' : 'left', kind: 'mural', u: 0, y: FLOOR_H + 1.85, w: 6.8, h: 4.1 });
+  if (b.floors >= 2) out.push({ wall: index % 2 === 0 ? 'right' : 'left', kind: 'mural', u: 0, y: FLOOR_H + 1.85, ...MURAL_M });
   if (isWorkingGrade(b, index)) {
     for (const [i, side] of (['left', 'right'] as const).entries()) {
       // z along the building; u runs with z on the left wall and against it on the right.
       const z = (i === 0 ? 1 : -1) * Math.min(b.d * 0.24, 3.2);
-      out.push({ wall: side, kind: 'bill', u: side === 'left' ? z : -z, y: 2.05 + ((index + i) % 2) * 0.35, w: 3.4, h: 2.15 });
+      out.push({ wall: side, kind: 'bill', u: side === 'left' ? z : -z, y: 2.05 + ((index + i) % 2) * 0.35, ...BILL_M });
     }
   }
   return out;
@@ -272,7 +275,8 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
       }
       for (let bay = 0; bay < bays; bay++) {
         const mid = -(bays * bayM) / 2 + (bay + 0.5) * bayM;
-        const middleBay = name === 'front' && bay === Math.floor(bays / 2);
+        // A store that runs through to the next street has its cart door there too.
+        const middleBay = (name === 'front' || (name === 'back' && b.row?.through === true)) && bay === Math.floor(bays / 2);
         const kindName: OpeningKind = middleBay && storey === 0 ? 'doorway' : middleBay && use.loading ? 'loading door' : kindHere;
         if (kindName === 'doorway' && !use.open) continue;
         const k = KINDS[kindName];

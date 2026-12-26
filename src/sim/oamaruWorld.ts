@@ -70,6 +70,7 @@ import { applyLibraryMaterials, createMaterialLibrary } from './render/materialL
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
+import { HARBOUR_STREET_ROAD } from './harbourStreet';
 import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
@@ -77,6 +78,7 @@ import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
+import { buildRowStore, buildYardFences, rowSignAtlas } from './render/rowStores';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
 import { VERANDA, layoutShopfronts } from './shopfrontPlan';
@@ -455,6 +457,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           zOrigin: spec.zMin,
           zSpan: THAMES_TYNE_TILE_LEN_Z,
         });
+      });
+      return;
+    }
+    if (spec.id.startsWith('harbour-street')) {
+      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, spec.segsX, spec.segsZ, thamesTyneMat, spec.yLift, spec.materialKind, {
+        xOrigin: spec.xMin, xSpan: spanX, zOrigin: spec.zMin, zSpan: THAMES_TYNE_TILE_LEN_Z,
       });
       return;
     }
@@ -2370,7 +2378,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ['Saturday Market', 'Otago Fruit & Eggs', '#1f2c22', '#f3ecda', '#d9b563'],
       ['Opera Tonight', '8 PM · Dress Circle 2/-', '#331b1f', '#f6efe2', '#e0b768'],
       ['Wool & Grain', 'Auction Tuesday 10 AM', '#26231c', '#f2e8d3', '#d5a44f'],
-      ['Motor Trials', 'Harbour St Circuit 1914', '#1b2633', '#f4eee2', '#e2ba6a'],
+      ['Motor Trials', 'Wharf Road Circuit 1914', '#1b2633', '#f4eee2', '#e2ba6a'],
       ['Best Flour', 'Stone-Ground Otago Wheat', '#2c2219', '#f4ebd8', '#d7a450'],
     ] as const
   ).map(([h, s, bg, fg, acc]) =>
@@ -2435,6 +2443,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (VERANDA.roofAtWallM + VERANDA.roofAtEdgeM) / 2,
   }));
   const buildingBodies: Block[] = [];
+  /** Painted murals and pasted bills on the side walls (openings.ts). */
+  const hangBills = (spec: BuildingSpec, index: number, onto: THREE.Object3D) => {
+    for (const bill of wallBills(spec, index)) {
+      const sign = bill.wall === 'right' ? 1 : -1;
+      const isMural = bill.kind === 'mural';
+      const mat = isMural
+        ? muralAdMats[index % muralAdMats.length]
+        : peelingBillboardMats[(index * 2 + (sign > 0 ? 1 : 0)) % peelingBillboardMats.length];
+      const mesh = new THREE.Mesh(isMural ? muralGeo : peelingPosterGeo, mat);
+      mesh.position.set(sign * (spec.w * 0.5 + (isMural ? 0.06 : 0.08)), bill.y, -sign * bill.u);
+      mesh.rotation.y = sign * (Math.PI / 2);
+      if (!isMural) mesh.rotation.z = sign > 0 ? -0.018 : 0.018;
+      onto.add(mesh);
+    }
+  };
   const buildHistoricalFacade = (spec: BuildingSpec) => {
     const bGroup = new THREE.Group();
     const bYaw =
@@ -2714,18 +2737,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bGroup.add(stoneMesh);
 
     // Painted murals and pasted bills on the side walls; openings.ts keeps the windows clear of them.
-    for (const bill of wallBills(spec, buildingSeedIdx)) {
-      const sign = bill.wall === 'right' ? 1 : -1;
-      const isMural = bill.kind === 'mural';
-      const mat = isMural
-        ? muralAdMats[buildingSeedIdx % muralAdMats.length]
-        : peelingBillboardMats[(buildingSeedIdx * 2 + (sign > 0 ? 1 : 0)) % peelingBillboardMats.length];
-      const mesh = new THREE.Mesh(isMural ? muralGeo : peelingPosterGeo, mat);
-      mesh.position.set(sign * (spec.w * 0.5 + (isMural ? 0.06 : 0.08)), bill.y, -sign * bill.u);
-      mesh.rotation.y = sign * (Math.PI / 2);
-      if (!isMural) mesh.rotation.z = sign > 0 ? -0.018 : 0.018;
-      bGroup.add(mesh);
-    }
+    hangBills(spec, buildingSeedIdx, bGroup);
 
     // Corrugated iron roof (bare zinc or red-oxide painted iron, H-031) by the row of the building, and its chimneys.
     const shape = roofShape(roof, spec.w, spec.d);
@@ -3321,7 +3333,60 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const pocBuildings: string[] = [];
   let pocSwappedMeshMaterials = 0;
 
-  TOWN_BUILDINGS.forEach(buildHistoricalFacade);
+  // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a side of the wharf road, joined later on.
+  const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
+  const rowSigns = rowSignAtlas(rowSpecs);
+  const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
+  if (rowSigns.map) disposables.push(rowSigns.map);
+  const rowMats = {
+    wall: materialLibrary.get('whitestone.weathered'), base: materialLibrary.get('whitestone.rusticated'), trim: materialLibrary.get('whitestone.dressed'),
+    iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: crateWoodMat,
+  };
+  const rowGroups = new Map<string, THREE.Group>();
+  const buildRow = (spec: BuildingSpec, index: number) => {
+    const yaw = -Math.PI / 2;
+    const place = sampleFootprintGround(spec.x, spec.z, spec.w, spec.d, yaw, 0.55);
+    const at = new THREE.Group();
+    // On the slope at the south end a floor lies near its doors, not level with the highest corner: the store stands into the hill.
+    const doorGround = Math.max(...(spec.row!.through ? [-1, 1] : [-1]).map((side) => getRenderedGroundHeight(spec.x + side * (spec.d / 2 + 0.6), spec.z)));
+    const floorY = Math.min(place.floorY, doorGround + 0.35);
+    at.position.set(spec.x, floorY, spec.z);
+    at.rotation.y = yaw;
+    // The front looks along -x: local z runs to world -x, local x to world z.
+    const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x - lz, spec.z + lx) - floorY;
+    const footY = place.minGroundY - place.margin - floorY;
+    const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt);
+    at.add(store.group);
+    hangBills(spec, index, at);
+    const doors = buildOpenings(layoutOpenings(spec, index), openings.table, { openings: openings.material, stone: rowMats.trim, joinery: joineryDarkGreenMat }, false, spec.title);
+    doors.geometries.forEach(track);
+    doors.meshes.forEach((m) => at.add(m));
+    store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+    at.updateMatrixWorld(true);
+    store.flues.forEach((f, flue) => {
+      const top = at.localToWorld(f.clone());
+      chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
+    });
+    buildingBodies.push({ minX: spec.x - spec.d / 2, maxX: spec.x + spec.d / 2, minY: floorY + footY, maxY: floorY + store.wallTop, minZ: spec.z - spec.w / 2, maxZ: spec.z + spec.w / 2 });
+    worldFootprintEntries.push({ id: `building-${index}-${spec.row!.id}`, title: spec.title, kind: 'building', x: spec.x, z: spec.z, width: spec.w, depth: spec.d, yaw, group: at });
+    at.userData.subject = spec.title;
+    const side = `${spec.x > HARBOUR_STREET_ROAD.maxX ? 'sea side' : 'Tyne Street side'}, ${spec.z > 0 ? 'south' : 'north'}`;
+    let rowGroup = rowGroups.get(side);
+    if (!rowGroup) {
+      rowGroups.set(side, (rowGroup = new THREE.Group()));
+      rowGroup.userData.subject = `Harbour Street stores, ${side}`;
+      group.add(rowGroup);
+    }
+    rowGroup.add(at);
+  };
+  TOWN_BUILDINGS.forEach((spec) => {
+    if (!spec.row) return buildHistoricalFacade(spec);
+    buildRow(spec, buildingSeedIdx);
+    buildingSeedIdx += 1;
+  });
+  const yardFences = buildYardFences(getRenderedGroundHeight, rowMats.fence);
+  track(yardFences.geometry);
+  group.add(yardFences);
 
   // C-122: single-storey veranda shopfronts in the collider-safe gaps on Thames St (shopfrontPlan.ts).
   {

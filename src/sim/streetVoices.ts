@@ -1,3 +1,4 @@
+import { STREET_NAMES, occupantOf } from './harbourStreet';
 import { variedLine } from './linePools';
 import { TrialMode } from './types';
 
@@ -61,7 +62,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Dockworker',
-    text: 'Connell & Clowes have forty wagonloads of wheat waiting by Harbour Street.',
+    text: `The ${occupantOf('national-mortgage-store')} have forty wagonloads of wheat waiting in ${STREET_NAMES.harbour}.`,
   },
   {
     role: 'Lady',

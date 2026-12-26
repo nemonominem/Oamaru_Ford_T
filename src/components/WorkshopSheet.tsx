@@ -642,7 +642,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       1914 Oamaru Harbour & Whitestone Circuit
                     </h3>
                     <p className="leading-relaxed text-[#CFC5B4]">
-                      Follow Harbour Street, Tyne Street, Wansbeck, Humber, Severn, and Thames Street
+                      Follow the wharf road, Tyne Street, Wansbeck, Humber, Severn, and Thames Street
                       around the Victorian precinct. Side streets to Sumpter Wharf and Cape Wanbrow
                       open freely in Pre-Race and seal for the 11-entrant Oamaru Motor Carnival, 1914 in Race.
                     </p>
@@ -1697,7 +1697,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               data-testid="confirm-reset-car"
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#241e15] px-3.5 py-2 text-xs text-[#F6F1E7]"
             >
-              <span>{trialMode === 'race' ? 'Restart the Oamaru Motor Carnival grid?' : 'Return Model T to Harbour St start?'}</span>
+              <span>{trialMode === 'race' ? 'Restart the Oamaru Motor Carnival grid?' : 'Return Model T to the start on the wharf road?'}</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
