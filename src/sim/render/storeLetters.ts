@@ -203,7 +203,9 @@ export function letterAtlas(list: readonly Lettering[]): { map: THREE.CanvasText
     ctx.rect(c.x, c.y, c.w, c.h);
     ctx.clip();
     if (c.l.motif === 'worm') {
-      ctx.putImageData(new ImageData(wormPicture(), WORM.w, WORM.h), c.x, c.y);
+      const picture = ctx.createImageData(WORM.w, WORM.h);
+      picture.data.set(wormPicture());
+      ctx.putImageData(picture, c.x, c.y);
       ctx.restore();
       continue;
     }
