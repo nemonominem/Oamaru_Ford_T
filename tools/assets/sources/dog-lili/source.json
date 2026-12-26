@@ -1,0 +1,37 @@
+{
+  "id": "dog-lili",
+  "generator": "Meshy 7.5 (image to 3D)",
+  "licence": "Meshy paid plan, private: owned by the project's author",
+  "raw": {
+    "file": "Meshy_AI_Shaggy_Little_Sentinel_20261225_texture.glb",
+    "bytes": 169797196,
+    "sha256": "952bc5c88639b7a5ed8ac4394b3040582fe6f2860c804e5fb13124a33b87605f",
+    "triangles": 5248830,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "long",
+    "smooth": 0.002,
+    "tint": 0.002,
+    "curl": 0.0,
+    "lift": 0.0,
+    "crease": 0.0,
+    "deepen": 0.6,
+    "iron": 8,
+    "head": 2.0,
+    "forward": "-Y",
+    "straightenedDegrees": 13.33,
+    "triangles": 8602,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 207604,
+    "sha256": "57e01319dcafb16de13b53b7058c3862d665eac6571654a7f254ffc788515f00"
+  },
+  "note": ""
+}
