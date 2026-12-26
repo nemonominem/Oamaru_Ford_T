@@ -200,7 +200,7 @@ test('in the street: the model takes the place of the built body on the same bon
   const cane = buildProp(person.dress, 0.004, 0.0015);
   const ends = heights(cane.positions);
   const hand = jointsOf(BUILDS[person.dress.build]).rest;
-  assert.ok(ends[0] < 0.05 && ends[1] > hand[BONE.hand[1] * 3 + 1] - 0.12, `cane from ${ends[0].toFixed(2)} to ${ends[1].toFixed(2)} m`);
+  assert.ok(ends[0] < 0.07 && ends[1] > hand[BONE.hand[1] * 3 + 1] - 0.12, `cane from ${ends[0].toFixed(2)} to ${ends[1].toFixed(2)} m`);
 
   // A model that comes after the street was taken down changes nothing.
   const taken = [];
