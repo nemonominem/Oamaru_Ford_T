@@ -87,6 +87,7 @@ import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
+import { GOOSE_SPOTS, GOOSE_WAYS, RACE_GOOSE } from './streetGeese';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -455,9 +456,6 @@ interface RaceAnimalRacer {
   rider?: MountedRider;
   /** Drawn from a model by animalFigures.ts; its own gallop holds its leap and its legs. */
   animal?: AnimalFigure;
-  leftWing?: THREE.Object3D;
-  rightWing?: THREE.Object3D;
-  neck?: THREE.Object3D;
   progress: number;
   totalDist: number;
   speedMps: number;
@@ -516,9 +514,7 @@ interface StreetCat {
 
 interface StreetGoose {
   group: THREE.Group;
-  leftWing: THREE.Object3D;
-  rightWing: THREE.Object3D;
-  neck: THREE.Object3D;
+  figure: AnimalFigure;
   x: number;
   z: number;
   yaw: number;
@@ -676,6 +672,7 @@ export interface OamaruTrafficHandle {
   getDogReport: () => AnimalReport[];
   /** QA: the street cats, then the Race's. */
   getCatReport: () => AnimalReport[];
+  getGooseReport: () => AnimalReport[];
   /**
    * Puts a dog of DOG_SPOTS on a seat of the car: its group becomes a child of `seat`, at the seat's origin (the cushion, under the
    * middle of the sitting dog) and facing its +Z. The same dog, so it is never in two places. Null puts it back at its spot in the
@@ -2420,7 +2417,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
-  const buildGoose = (): { group: THREE.Group; leftWing: THREE.Object3D; rightWing: THREE.Object3D; neck: THREE.Object3D } => {
+  /** The code-built goose, should the model not load (streetGeese.ts). */
+  const buildGoose = (): ArticulatedAnimalRig => {
     const goose = new THREE.Group();
     const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.16, 16, 12)), gooseBodyMat);
     body.scale.set(1, 0.72, 1.45);
@@ -2451,28 +2449,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       goose.add(leg, foot);
     });
     goose.add(body, neck, leftWing, rightWing);
-    return { group: goose, leftWing, rightWing, neck };
+    return { group: goose, headPivot: new THREE.Group(), tailPivot: new THREE.Group(), legPivots: [], kneePivots: [] };
   };
 
-  // Geese keep to the south kerb of Harbour Street and a short stretch of the quay.
-  const gooseSpots: { x: number; z: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [
-    { x: 42, z: 9.7, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 46, z: 10.05, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 50, z: 9.55, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 54, z: 10.15, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 86.5, z: 28, minX: 85.9, maxX: 87.2, minZ: 20, maxZ: 40 },
-    { x: 86.2, z: 32, minX: 85.9, maxX: 87.2, minZ: 20, maxZ: 40 },
-  ];
-  gooseSpots.forEach((spot, idx) => {
-    const goose = buildGoose();
-    const y = getRenderedGroundHeight(spot.x, spot.z);
-    goose.group.position.set(spot.x, y, spot.z);
+  GOOSE_SPOTS.forEach((spot, idx) => {
+    const goose = animalFigures.add(spot.look, buildGoose());
+    goose.group.position.set(spot.x, getRenderedGroundHeight(spot.x, spot.z), spot.z);
     group.add(goose.group);
     streetGeese.push({
       group: goose.group,
-      leftWing: goose.leftWing,
-      rightWing: goose.rightWing,
-      neck: goose.neck,
+      figure: goose,
       x: spot.x,
       z: spot.z,
       yaw: 0.4,
@@ -3375,9 +3361,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let horse: HarnessedHorse | undefined;
     let rider: MountedRider | undefined;
     let animal: AnimalFigure | undefined;
-    let leftWing: THREE.Object3D | undefined;
-    let rightWing: THREE.Object3D | undefined;
-    let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
       horse = cartHorses.add(0x6d3b22, 11, true);
@@ -3392,12 +3375,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       headPivot = animal.rig.headPivot;
       tailPivot = animal.rig.tailPivot;
     } else if (spec.species === 'goose') {
-      const rig = buildGoose();
-      aGroup = rig.group;
-      leftWing = rig.leftWing;
-      rightWing = rig.rightWing;
-      neck = rig.neck;
-      aGroup.scale.setScalar(1.25);
+      animal = animalFigures.add(RACE_GOOSE, buildGoose());
+      aGroup = animal.group;
     } else {
       animal = animalFigures.add(RACE_CAT, buildCat(catMats[0]));
       aGroup = animal.group;
@@ -3437,9 +3416,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       horse,
       rider,
       animal,
-      leftWing,
-      rightWing,
-      neck,
       progress: spec.gridProgress,
       totalDist: spec.gridProgress,
       speedMps: spec.speedMps,
@@ -3812,8 +3788,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       animalFigures.drawFrame(camera);
       drawBall();
     },
-    getDogReport: () => animalFigures.report().filter((a) => a.id !== 'cat-tabby'),
+    getDogReport: () => animalFigures.report().filter((a) => a.id.startsWith('dog-')),
     getCatReport: () => animalFigures.report().filter((a) => a.id === 'cat-tabby'),
+    getGooseReport: () => animalFigures.report().filter((a) => a.id === 'goose-grey'),
     rideDog: (id, seat) => {
       const i = dogs.findIndex((d) => d.spot.id === id);
       const dg = dogs[i];
@@ -5046,19 +5023,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               ra.stalledFrames += per60;
               if (ra.stalledFrames > ra.maxStalledFrames) ra.maxStalledFrames = ra.stalledFrames;
               const ry = getRenderedGroundHeight(ra.x, ra.z);
-              const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
-              ra.group.position.set(ra.x, ry + idleBob, ra.z);
+              ra.group.position.set(ra.x, ry, ra.z);
               ra.figure?.move(0, dt);
               gallopOn(ra, 0, dt, elapsed, playerCar);
               ra.animal?.move(dt, 0);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
               if (ra.tailPivot) ra.tailPivot.rotation.z = ra.animal ? 0.12 * Math.sin(elapsed * 1.6 + ra.phase) : Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
-              if (ra.leftWing && ra.rightWing) {
-                const flap = Math.sin(elapsed * 8.5 + ra.phase) * 0.35;
-                ra.leftWing.rotation.z = 0.25 + flap;
-                ra.rightWing.rotation.z = -0.25 - flap;
-              }
               obstacles[ra.obsIndex].x = ra.x;
               obstacles[ra.obsIndex].z = ra.z;
               obstacles[ra.obsIndex].vx = 0;
@@ -5140,8 +5111,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.yaw = aStep.yaw;
             const ay = getRenderedGroundHeight(ra.x, ra.z);
 
-            const freq = ra.species === 'goose' ? 14.5 : 13.5;
-            const stridePhase = elapsed * freq + ra.phase;
+            const stridePhase = elapsed * 13.5 + ra.phase;
             const hop =
               ra.figure || ra.horse || ra.animal
                 ? 0 // Their leap is part of their gallop.
@@ -5157,9 +5127,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.group.rotation.z =
               ra.hitTimer > 0
                 ? Math.sin(elapsed * 20 + ra.phase) * 0.34
-                : ra.species === 'goose'
-                  ? Math.sin(stridePhase) * 0.14
-                  : 0;
+                : 0;
             ra.group.rotation.x =
               ra.species === 'dog' && !ra.animal
                 ? Math.sin(stridePhase) * 0.08
@@ -5185,14 +5153,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             }
             if (ra.tailPivot) {
               ra.tailPivot.rotation.z = Math.sin(stridePhase * 1.1) * (ra.animal ? 0.06 : 0.32);
-            }
-            if (ra.leftWing && ra.rightWing) {
-              const flap = Math.sin(elapsed * 18 + ra.phase) * 0.72;
-              ra.leftWing.rotation.z = 0.55 + flap;
-              ra.rightWing.rotation.z = -0.55 - flap;
-            }
-            if (ra.neck) {
-              ra.neck.rotation.x = 0.32 + Math.sin(elapsed * 12 + ra.phase) * 0.08;
             }
 
             obstacles[ra.obsIndex].x = ra.x;
@@ -5424,7 +5384,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       for (let i = 0; i < streetGeese.length; i++) {
         const goose = streetGeese[i];
         const distCar = Math.hypot(pX - goose.x, pZ - goose.z);
-        if (distCar < 13 && (pSpeed > 1.4 || badDrive > 0.2 || hornFired)) goose.flee = Math.max(goose.flee, 2.2);
+        if (distCar < GOOSE_WAYS.startledM && (pSpeed > 1.4 || badDrive > 0.2 || hornFired)) goose.flee = Math.max(goose.flee, GOOSE_WAYS.runsForSec);
         else goose.flee = Math.max(0, goose.flee - dt);
         if (Math.abs(goose.vx) > 0.02 || Math.abs(goose.vz) > 0.02) {
           goose.x = Math.min(goose.maxX, Math.max(goose.minX, goose.x + goose.vx * dt));
@@ -5440,26 +5400,22 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         if (goose.flee > 0) {
           dirX = goose.x - pX + (goose.x - midX) * 0.35;
           dirZ = midZ - goose.z;
-          spd = 2.6;
+          spd = GOOSE_WAYS.runMps;
         } else {
           dirX = midX + Math.sin(elapsed * 0.33 + goose.phase) * (goose.maxX - goose.minX) * 0.38 - goose.x;
           dirZ = midZ + Math.cos(elapsed * 0.27 + goose.phase) * (goose.maxZ - goose.minZ) * 0.38 - goose.z;
-          spd = 0.42;
+          const round = (elapsed / GOOSE_WAYS.roundSec + goose.phase * 0.37) % 1;
+          spd = round < GOOSE_WAYS.standsFor ? 0 : GOOSE_WAYS.walkMps;
         }
         const len = Math.hypot(dirX, dirZ) || 1;
+        const fromX = goose.x;
+        const fromZ = goose.z;
         goose.x = Math.min(goose.maxX, Math.max(goose.minX, goose.x + (dirX / len) * spd * dt));
         goose.z = Math.min(goose.maxZ, Math.max(goose.minZ, goose.z + (dirZ / len) * spd * dt));
-        const face = Math.atan2(dirX, dirZ);
-        goose.yaw += shortestAngleDiff(goose.yaw, face) * Math.min(1, dt * 6);
-        const gy = getRenderedGroundHeight(goose.x, goose.z);
-        const step = Math.abs(Math.sin(elapsed * (goose.flee > 0 ? 14 : 6) + goose.phase));
-        goose.group.position.set(goose.x, gy + (spd > 0.8 ? step * 0.04 : 0), goose.z);
+        if (spd > 0) goose.yaw += shortestAngleDiff(goose.yaw, Math.atan2(dirX, dirZ)) * Math.min(1, dt * 6);
+        goose.group.position.set(goose.x, getRenderedGroundHeight(goose.x, goose.z), goose.z);
         goose.group.rotation.y = goose.yaw;
-        goose.group.rotation.z = Math.sin(elapsed * 6 + goose.phase) * (spd > 0.8 ? 0.12 : 0.05);
-        goose.neck.rotation.x = goose.flee > 0 ? 0.38 : Math.sin(elapsed * 2.2 + goose.phase) * 0.16;
-        const flap = goose.flee > 0 ? Math.sin(elapsed * 18 + goose.phase) * 0.5 : 0.05;
-        goose.leftWing.rotation.z = flap;
-        goose.rightWing.rotation.z = -flap;
+        goose.figure.move(dt, Math.hypot(goose.x - fromX, goose.z - fromZ));
       }
 
       // The beat constable gives chase when the car is driven recklessly nearby.
@@ -6173,8 +6129,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
         for (let i = 0; i < streetGeese.length; i++) {
           const g = streetGeese[i];
-          g.x = gooseSpots[i].x;
-          g.z = gooseSpots[i].z;
+          g.x = GOOSE_SPOTS[i].x;
+          g.z = GOOSE_SPOTS[i].z;
           g.yaw = 0.4;
           g.flee = 0;
           g.vx = 0;

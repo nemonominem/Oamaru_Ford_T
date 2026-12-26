@@ -1,4 +1,4 @@
-// The dogs and cats drawn from models (src/sim/streetDogs.ts, streetCats.ts): each from its side and from ahead, the green the dogs
+// The dogs, cats and geese drawn from models (src/sim/streetDogs.ts, streetCats.ts, streetGeese.ts): each from its side and from ahead, the green the dogs
 // share, then the ball game (dogPlay.ts): the car stands at the green and the street is stepped from picture to picture.
 // ANIMAL_ONLY=cat picks pictures by name. BASE_URL, ANIMAL_OUT, CHROMIUM_PATH as in villashots.mjs.
 // Prints what each picture costs to draw and what the animals were doing.
@@ -13,9 +13,12 @@ const AT_THE_GREEN = { x: -48, z: 200.6, yaw: -Math.PI / 2 };
 /** The same for the farm dogs (the first rows of DOG_SPOTS), out of reach of the ones that chase a car. `from: -1`: seen from its other side, clear of a wall. */
 const BY_FARM_DOGS = { criterion: { x: -20, z: 3 }, 'connell-clowes': { x: 58, z: -3, from: -1 }, 'town-hall': { x: -90, z: -3 }, courthouse: { x: -147.5, z: 90 }, quay: { x: 92, z: 70 } };
 const BY_CATS = { criterion: { x: -44, z: 3.5 }, 'harbour-street': { x: 34, z: -4 }, quay: { x: 92, z: 48 }, 'town-hall': { x: -104, z: -18 } };
+/** The geese (rows of GOOSE_SPOTS), the car standing off, then driving past. */
+const BY_GEESE = { 0: { x: 24, z: 3 }, 4: { x: 92, z: 56 } };
+const PAST_THE_GEESE = { x: 44, z: 2, yaw: Math.PI / 2, moving: 5 };
 /**
  * One picture a row. The camera stands (dx, dz) metres from what it looks at, `height` over the ground: dog `id`, or the place `at`, or the
- * `cat`th row of CAT_SPOTS or `farm`th farm dog, for which it stands `off` metres away, `turned` from the way the animal faces. `afterSec`: the street moves on so long first.
+ * `cat`th row of CAT_SPOTS or `farm`th farm dog or `goose`th row of GOOSE_SPOTS, for which it stands `off` metres away, `turned` from the way the animal faces. `afterSec`: the street moves on so long first.
  */
 const VIEWS = [
   ...['dog-bibi', 'dog-teddy', 'dog-lili', 'dog-satchi', 'dog-chloe'].flatMap((id) => [
@@ -34,6 +37,12 @@ const VIEWS = [
     { name: `farm-${id}-side`, car, farm, turned: 1.35 * from, off: 1.7, height: 0.6, pitch: -0.18, fov: 44 },
     { name: `farm-${id}-near`, car, farm, turned: 0.6 * from, off: 1.5, height: 0.75, pitch: -0.28, fov: 36 },
   ]),
+  ...Object.entries(BY_GEESE).flatMap(([goose, car]) => [
+    { name: `goose-${goose}-side`, car, goose, turned: 1.35, off: 1.6, height: 0.55, pitch: -0.14, fov: 44 },
+    { name: `goose-${goose}-near`, car, goose, turned: 0.6, off: 1.5, height: 0.65, pitch: -0.2, fov: 40 },
+  ]),
+  { name: 'geese-harbour', car: BY_GEESE[0], at: [47, 9.8], dx: -7, dz: -6, height: 1.6, pitch: -0.12, fov: 50 },
+  ...[0.5, 0.62, 0.74].map((afterSec, i) => ({ name: `goose-run-${i}`, car: PAST_THE_GEESE, afterSec, goose: 2, turned: i === 1 ? 2.4 : 0.9, off: 2.2, height: 0.7, pitch: -0.12, fov: 46 })),
 ].filter((v) => v.name.includes(process.env.ANIMAL_ONLY ?? ''));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -42,23 +51,23 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 await page.goto(`${process.env.BASE_URL ?? 'http://localhost:4173'}/?qa=1&render=full&clock=held`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 180_000 });
-const place = (car) => page.evaluate(async (car) => {
+const place = ({ moving = 0, ...car }) => page.evaluate(async ({ moving, ...car }) => {
   const q = window.__oamaruQa;
   await q.loadScenario('criterion-wall');
   const st = JSON.parse(JSON.stringify(q.captureState()));
-  Object.assign(st.car, { ...car, vx: 0, vz: 0, speedMps: 0, gear: 'N', handbrakePos: 1 });
+  Object.assign(st.car, { ...car, vx: moving, vz: 0, speedMps: moving, gear: moving ? 'H' : 'N', handbrakePos: moving ? 0 : 1 });
   Object.assign(st.date, { dayOfYear: 45 });
   Object.assign(st.light, { timePreset: 'day', timeHour: 13 });
   Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
   st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
   await q.loadScenario(st);
-}, car);
+}, { moving, ...car });
 const step = (sec) => page.evaluate((n) => window.__oamaruQa.stepSim(n, 1 / 60), Math.round(sec * 60));
 let car = null;
 for (const v of VIEWS) {
   if (v.car !== car) {
     await place((car = v.car));
-    await page.waitForFunction(() => [...window.__oamaruQa.dogs(), ...window.__oamaruQa.cats()].every((d) => d.skinned) && window.__oamaruQa.stillLoading() === 0, null, { timeout: 90_000 });
+    await page.waitForFunction(() => [...window.__oamaruQa.dogs(), ...window.__oamaruQa.cats(), ...window.__oamaruQa.geese()].every((d) => d.skinned) && window.__oamaruQa.stillLoading() === 0, null, { timeout: 90_000 });
     // They settle: poses are made only when a picture is drawn, so one is taken on the way, for a cat to begin to sit down.
     if (!v.afterSec) {
       await step(2);
@@ -70,11 +79,12 @@ for (const v of VIEWS) {
   const r = await page.evaluate((view) => {
     const q = window.__oamaruQa;
     const isCat = view.cat !== undefined;
-    const round = isCat || view.farm !== undefined;
-    const one = isCat ? q.cats()[view.cat] : round ? q.dogs().filter((d) => d.id === 'dog-farm')[view.farm] : q.dogs().find((d) => d.id === view.id);
+    const isGoose = view.goose !== undefined;
+    const round = isCat || isGoose || view.farm !== undefined;
+    const one = isCat ? q.cats()[view.cat] : isGoose ? q.geese()[view.goose] : round ? q.dogs().filter((d) => d.id === 'dog-farm')[view.farm] : q.dogs().find((d) => d.id === view.id);
     const [tx, tz] = view.at ?? [one.x, one.z];
     const [dx, dz] = round ? [view.off * Math.sin(one.yaw + view.turned), view.off * Math.cos(one.yaw + view.turned)] : [view.dx, view.dz];
-    return { seen: isCat ? q.cats() : q.dogs(), ball: q.ball(), info: q.renderInfo(), ...q.pictureFrom({ ...view, x: tx + dx, z: tz + dz, yaw: Math.atan2(-dx, -dz) }) };
+    return { seen: isCat ? q.cats() : isGoose || view.name.startsWith('geese') ? q.geese() : q.dogs(), ball: q.ball(), info: q.renderInfo(), ...q.pictureFrom({ ...view, x: tx + dx, z: tz + dz, yaw: Math.atan2(-dx, -dz) }) };
   }, v);
   writeFileSync(`${OUT}/${v.name}.jpg`, Buffer.from(r.picture.split(',')[1], 'base64'));
   console.log(`${v.name}: ${r.calls} calls, ${r.triangles} tris, ${r.info.textures} textures, ${r.info.programs} programs; ${r.seen.map((d) => `${d.id} ${d.clip} ${d.x.toFixed(1)}, ${d.z.toFixed(1)}`).join('; ')}; ball ${r.ball.phase} ${r.ball.carrier ?? ''}`);
