@@ -15,11 +15,11 @@ mkdirSync(OUT, { recursive: true });
 
 const VIEWS = [
   // Street running on the quay: bonnet view from the quay road, looking north-east at the train's side.
-  { name: 'quay', s: 112, x: 92.5, z: -4, yaw: Math.PI, look: -0.5, camera: 'bonnet', hour: 14 },
+  { name: 'quay', s: 90.6, x: 92.5, z: -4, yaw: Math.PI, look: -0.5, camera: 'bonnet', hour: 14 },
   // The engine's front three-quarter on the quay, coming towards the wharf mouth.
-  { name: 'quay-front', s: 110, x: 95, z: -6.5, yaw: Math.PI - 0.5, look: 0, camera: 'bonnet', hour: 14 },
+  { name: 'quay-front', s: 88.6, x: 95, z: -6.5, yaw: Math.PI - 0.5, look: 0, camera: 'bonnet', hour: 14 },
   // Close to the engine's side on the quay.
-  { name: 'engine-close', s: 112, x: 92, z: -13.5, yaw: 2.2, look: 0, camera: 'bonnet', hour: 14 },
+  { name: 'engine-close', s: 90.6, x: 92, z: -13.5, yaw: 2.2, look: 0, camera: 'bonnet', hour: 14 },
   // On Sumpter Wharf near the buffer stop, seen from the car lane behind the train.
   { name: 'wharf', s: 1e3, x: 138, z: 2.2, yaw: Math.PI / 2, look: 0.35, camera: 'bonnet', hour: 14 },
 ];
