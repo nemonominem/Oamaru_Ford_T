@@ -100,6 +100,8 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 | A-042 | H-095 | Available | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve | none yet |
 | A-043 | H-096, H-098 | Available | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines | none yet |
 | A-044 | H-097 | Available | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck | none yet |
+| A-059 | H-123, H-124 | Available | A Triumph motor cycle on its stand at the kerb by the Post Office, its rider astride with folded arms, soft felt hat, collar and tie. Rider and owner are unknown: never give the photographed man a name. Its colours come from other Triumphs (silver-grey tank, green panels), not from the photograph | none yet |
+| A-060 | H-124 | Adopt | Dress for other motorists: round flat cap and heavy dark coat for a hired driver, soft felt hat and collar for a motor cyclist, a wide dark hat for a woman passenger. Goggles are not the rule in town. Done: a hat on everybody in a vehicle, no goggles. Still free: the heavy dark coat, and the dress of a motor cyclist | U-087 |
 | A-047 | H-102, H-087 | Adopt | Arthur's dress (look accepted by Gilles, 25 Dec 2026): plain dark bib-and-brace overalls over a collarless shirt, flat cap, laced boots; no brass, pale stitching or tool pocket. The navy colour is an assumption. For other garage men: rolled sleeves, or a dark buttoned work jacket and trousers | U-085 (fixed-unverified) |
 
 ## 10. Motor competition and law

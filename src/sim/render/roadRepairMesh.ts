@@ -5,6 +5,8 @@
  */
 import * as THREE from 'three';
 import { ROAD_REPAIR as R, heapHeight } from '../roadRepair';
+import { DRAW_RULES } from './drawBudget';
+import { simplifyShadows } from './shadowShape';
 import { Pieces, dice } from './streetGoodsMesh';
 
 const colour = (hex: number, shade = 1): THREE.Color => new THREE.Color(hex).multiplyScalar(shade);
@@ -189,6 +191,8 @@ export function roadRepairMeshes(
     m.name = name;
     m.castShadow = shadow;
     m.receiveShadow = shadow;
+    // The stones of the heap are smaller than a cell of the shadow map: whole, they cost 2,200 triangles that nobody sees.
+    simplifyShadows(m, DRAW_RULES.skinShadowErrorM);
     return m;
   };
   return [

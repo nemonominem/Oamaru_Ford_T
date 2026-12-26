@@ -1,0 +1,2 @@
+HISTORY.md > Reference pictures and standards
+| REF-028 | Picture | The motor cycle in the photograph of Searle's bus, enlarged, beside catalogue pictures of the Triumph and the Douglas of the time | H-123 | project files: `everybody-vehicle/motorcycle-compared.jpg` | The photograph is REF-016; the catalogue pictures were read at Sheldon's Emu (https://cybermotorcycle.com), rights not stated; for study only, not for republishing |

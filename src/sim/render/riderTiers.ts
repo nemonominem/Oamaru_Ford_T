@@ -81,12 +81,26 @@ function riderShapes(mesh: THREE.SkinnedMesh, onFoot: boolean) {
   return shapes;
 }
 
+const plainShapes: Shapes = new WeakMap();
+function fittingShapes(from: THREE.BufferGeometry, errorM: number) {
+  let shapes = plainShapes.get(from);
+  if (!shapes) {
+    const positions = from.getAttribute('position').array;
+    const full = from.index ? Array.from(from.index.array) : Array.from({ length: positions.length / 3 }, (_, i) => i);
+    const [lighter, shadow] = coarserIndices(positions, full, [errorM, DRAW_RULES.carShadowErrorM]);
+    shapes = { near: shapeOf(from, full, shadow), far: shapeOf(from, lighter, shadow) };
+    plainShapes.set(from, shapes);
+  }
+  return shapes;
+}
+
 export function createRiderTiers(): RiderTiers {
   const tiered: { mesh: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry }[] = [];
 
   const add: RiderTiers['add'] = (figure, onFoot = false) => {
     figure.traverse((o) => {
       const mesh = o as THREE.SkinnedMesh;
+      if (mesh.isMesh && !mesh.isSkinnedMesh) return tierFitting(mesh, 'rider'); // a hat (headgear.ts)
       if (!mesh.isSkinnedMesh) return;
       const { near, far } = riderShapes(mesh, onFoot);
       mesh.geometry = near;
@@ -104,20 +118,14 @@ export function createRiderTiers(): RiderTiers {
     });
   };
 
-  const addFitting: RiderTiers['addFitting'] = (root) => {
-    root.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const positions = mesh.geometry.getAttribute('position').array;
-      const full = mesh.geometry.index ? Array.from(mesh.geometry.index.array) : Array.from({ length: positions.length / 3 }, (_, i) => i);
-      const [lighter, shadow] = coarserIndices(positions, full, [DRAW_RULES.riders.fittingErrorM, DRAW_RULES.carShadowErrorM]);
-      const near = shapeOf(mesh.geometry, full, shadow);
-      mesh.geometry = near;
-      throwSimpleShadow(mesh);
-      mesh.userData.layer = 'fitting';
-      tiered.push({ mesh, near, far: shapeOf(near, lighter, shadow) });
-    });
+  const tierFitting = (mesh: THREE.Mesh, layer: 'rider' | 'fitting') => {
+    const { near, far } = fittingShapes(mesh.geometry, layer === 'rider' ? DRAW_RULES.riders.hatErrorM : DRAW_RULES.riders.fittingErrorM);
+    mesh.geometry = near;
+    throwSimpleShadow(mesh);
+    mesh.userData.layer = layer;
+    tiered.push({ mesh, near, far });
   };
+  const addFitting: RiderTiers['addFitting'] = (root) => root.traverse((o) => (o as THREE.Mesh).isMesh && tierFitting(o as THREE.Mesh, 'fitting'));
 
   const follow: DrawFollower = (camera, zoom, full, picked) => {
     const e = camera.matrixWorld.elements;
