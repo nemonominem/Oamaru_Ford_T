@@ -68,7 +68,7 @@ const RUN = { fromStrides: 2.6, toStrides: 2.1 };
 /** A ball sits this far under and behind the nose tip, as shares of the nose's height. */
 const MOUTH = { under: 0.13, behind: 0.09 };
 /** The soft shade under it, against its width and length on its feet. A little over the ground, as the ground is not quite flat under it. */
-const SHADE = { width: 1.9, length: 1, liftM: 0.015 };
+const SHADE = { width: 1.9, length: 1, liftM: 0.025 };
 /** A dog in any pose (a cat is smaller), about its own origin. */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 

@@ -10,8 +10,8 @@ mkdirSync(OUT, { recursive: true });
 /** Where the car waits: down the road, too far off to throw a ball from; at the green; and near each street cat, not so near that it bolts. */
 const DOWN_THE_ROAD = { x: -30, z: 196 };
 const AT_THE_GREEN = { x: -48, z: 200.6, yaw: -Math.PI / 2 };
-/** The same for the farm dogs (the first rows of DOG_SPOTS), out of reach of the ones that chase a car. */
-const BY_FARM_DOGS = { criterion: { x: -20, z: 3 }, 'connell-clowes': { x: 58, z: -3 }, 'town-hall': { x: -90, z: -3 }, courthouse: { x: -120, z: 58 }, quay: { x: 92, z: 70 } };
+/** The same for the farm dogs (the first rows of DOG_SPOTS), out of reach of the ones that chase a car. `from: -1`: seen from its other side, clear of a wall. */
+const BY_FARM_DOGS = { criterion: { x: -20, z: 3 }, 'connell-clowes': { x: 58, z: -3, from: -1 }, 'town-hall': { x: -90, z: -3 }, courthouse: { x: -147.5, z: 90 }, quay: { x: 92, z: 70 } };
 const BY_CATS = { criterion: { x: -44, z: 3.5 }, 'harbour-street': { x: 34, z: -4 }, quay: { x: 92, z: 48 }, 'town-hall': { x: -104, z: -18 } };
 /**
  * One picture a row. The camera stands (dx, dz) metres from what it looks at, `height` over the ground: dog `id`, or the place `at`, or the
@@ -30,9 +30,9 @@ const VIEWS = [
     { name: `cat-${id}-side`, car, cat, turned: 1.35, off: 1.15, height: 0.45, pitch: -0.22, fov: 42 },
     { name: `cat-${id}-near`, car, cat, turned: 0.6, off: 1.0, height: 0.5, pitch: -0.32, fov: 34 },
   ]),
-  ...Object.entries(BY_FARM_DOGS).flatMap(([id, car], farm) => [
-    { name: `farm-${id}-side`, car, farm, turned: 1.35, off: 1.7, height: 0.6, pitch: -0.18, fov: 44 },
-    { name: `farm-${id}-near`, car, farm, turned: 0.6, off: 1.5, height: 0.75, pitch: -0.28, fov: 36 },
+  ...Object.entries(BY_FARM_DOGS).flatMap(([id, { from = 1, ...car }], farm) => [
+    { name: `farm-${id}-side`, car, farm, turned: 1.35 * from, off: 1.7, height: 0.6, pitch: -0.18, fov: 44 },
+    { name: `farm-${id}-near`, car, farm, turned: 0.6 * from, off: 1.5, height: 0.75, pitch: -0.28, fov: 36 },
   ]),
 ].filter((v) => v.name.includes(process.env.ANIMAL_ONLY ?? ''));
 

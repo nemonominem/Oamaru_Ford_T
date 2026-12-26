@@ -50,7 +50,7 @@ export const DOG_SPOTS: readonly DogSpot[] = [
   farmDog('criterion', -46, 9.5, Math.PI, true, 'brown', 1), // Criterion Hotel start/finish
   farmDog('connell-clowes', 32, -9.2, 0.2, true, 'dark', 0.96),
   farmDog('town-hall', -112.4, -10, Math.PI / 2, false, 'red', 0.93), // Town Hall & Opera House footpath barker
-  farmDog('courthouse', -143.5, 56, Math.PI / 2, true, 'red', 1.04),
+  farmDog('courthouse', -144, 56, -Math.PI / 2, true, 'red', 1.04), // on the footpath with its back to the steps
   farmDog('quay', 86.5, 46, -Math.PI / 2, false, 'dark', 1.02), // Quay Esplanade barker
   farmDog('wanbrow-ridge', 10, 108.5, 0, true, 'brown', 1.05),
   // Paces: about two walking strides a second at most, and a run its gallop can follow (quadrupedGallop.ts), by the strides in the model.
