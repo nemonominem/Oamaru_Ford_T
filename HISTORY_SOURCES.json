@@ -3,9 +3,10 @@
   "count": 105,
   "summary": {
     "by_status": {
+      "inferred": 1,
       "partly": 4,
       "refuted": 4,
-      "unverified": 6,
+      "unverified": 5,
       "verified": 90,
       "verified;": 1
     },
@@ -3809,9 +3810,9 @@
       "domain": "6. Industry and edges",
       "topic": "Countryside",
       "claim": "Natural ponds on the downs around Oamaru, and how green the pasture was",
-      "status": "unverified for 1914 (local comments of 2020, no period or scientific source found); the irrigation is verified as modern",
-      "status_class": "unverified",
-      "detail": "A public post of 15 Apr 2020 with an aerial photograph notes many small ponds across the countryside and guesses that irrigation raised the water table. Local commenters answer that they form naturally: in the lie of the land, on limestone shelves and heavy soils that hold water, on ridge tops as well as in hollows; more and fuller after wet winters; also on dry land without irrigation, such as between Weston and Oamaru. The large irrigation scheme of the North Otago downlands is recent; before it these were drought-prone small mixed farms. So the bright green flats of present-day photographs are no evidence for 1914",
+      "status": "inferred for 1914 (Gilles, 26 Dec 2026: ground that forms ponds now formed them then); unverified: how many, where and how full; the irrigation is verified as modern",
+      "status_class": "inferred",
+      "detail": "A public post of 15 Apr 2020 with an aerial photograph notes many small ponds across the countryside and guesses that irrigation raised the water table. Local commenters answer that they form naturally: in the lie of the land, on limestone shelves and heavy soils that hold water, on ridge tops as well as in hollows; more and fuller after wet winters; also on dry land without irrigation, such as between Weston and Oamaru. Lie of the land, limestone, soils and winter rain are the same as in 1914, so the ponds on unirrigated ground stand for 1914 too; those fed by irrigation do not. The basis is local comments, no period source was found. The large irrigation scheme of the North Otago downlands is recent; before it these were drought-prone small mixed farms. So the bright green flats of present-day photographs are no evidence for 1914",
       "sources": [
         {
           "label": "Facebook page Oamaru TODAY, post and comments of 15 Apr 2020 (screenshot supplied by Gilles; the picture is not kept here)",

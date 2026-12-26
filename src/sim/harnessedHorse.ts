@@ -5,7 +5,7 @@ import type { CharacterAssetPool } from './characterModels';
 import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
 import { createHorseMover, LEG_BONES, LEG_KEYS, legRest, pairLegs, type HorseMover, type LegKey, type LegRest, type Vec3 } from './horseGait';
 import { fitHarness, HARNESS_BONES, HEAD_FRAME } from './horseHarness';
-import { skinShapes, type TieredSkin } from './render/drawBudget';
+import { DRAW_RULES, skinShapes, type TieredSkin } from './render/drawBudget';
 import { shareIndex, throwSimpleShadow } from './render/shadowShape';
 import { createSharedSkeleton, onBones, type SharedSkeleton } from './sharedSkeleton';
 import { recolourCoat } from './skinnedFigure';
@@ -257,7 +257,7 @@ function makePattern(model: LoadedModel): Pattern {
   harness.setIndex(new THREE.BufferAttribute(fitted.index, 1));
 
   const plain = skinShapes(base);
-  const harnessShapes = skinShapes(harness);
+  const harnessShapes = skinShapes(harness, DRAW_RULES.harnessErrorShare);
   const geometries = [...plain, ...harnessShapes];
   const coats = new Map<number, THREE.BufferGeometry[]>();
   let gallopSkin: ReturnType<typeof gallopWeights> | null = null;
