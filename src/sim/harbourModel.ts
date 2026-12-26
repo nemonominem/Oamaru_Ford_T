@@ -3,7 +3,8 @@ import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_SHORE, HOLMES_WHARF, MOLE_STONE, S
 import { HARBOUR_WATER_SURFACE_Y, getRenderedGroundHeight, getTerrainHeightAndSurface, harbourShoreY } from './terrain';
 import { patches } from './render/grass';
 import { GRASS_PALETTE } from './render/palette';
-import { drawStones } from './render/stonePicture';
+import type { StoneMaterial } from './render/stoneMaterial';
+import type { StonePicture } from './render/stonePicture';
 
 /**
  * C-190 to C-192: draws the harbour works and the shore of harbour1914.ts. Nobody can walk or drive on them, so there are
@@ -21,7 +22,7 @@ const GRAIN_GROUND_M = [2, 2] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
 /** The same for the picture of loose stones (render/stonePicture.ts), whose stones are 1 to 6 hundredths of a repeat, half-length: shingle
  * of a few centimetres, broken stone up to 35. On a single block it is only its rough skin. */
-const STONES_M: Partial<Record<string, readonly [number, number]>> = { gravel: [0.7, 0.7], shingle: [0.8, 0.8], brokenStone: [3.2, 3.2], block: [0.5, 0.5] };
+const STONES_M: Partial<Record<string, readonly [number, number]>> = { gravel: [0.7, 0.7], shingle: [1.1, 1.1], coarseShingle: [1.9, 1.9], brokenStone: [3.2, 3.2], block: [0.5, 0.5] };
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
 /** The mean colour of the grain picture (textures.ts, wornEarth). Paints are divided by it, so each comes out as written here. */
@@ -34,7 +35,8 @@ const PAINT = {
   weed: 0x1d2117,
   rail: 0x4a4038,
   gravel: 0x7e6e54,
-  shingle: 0xa39780,
+  shingle: 0x8f8b82,
+  coarseShingle: 0x87847c,
   brokenStone: 0x827867,
   block: 0x8a806f,
   boulder: 0x7d776b,
@@ -281,12 +283,12 @@ function northMole(skin: Skin): void {
   // One track, its sleepers on the stone.
   const last = length - 3;
   for (let m = 2; m < last; m += m < length * 0.5 ? 0.78 : 1.56) {
-    // Hewn sleepers, proud of the earth, no two the same length and none quite square to the rails.
-    const [l, k] = [1 + 0.55 * chance(m, 6), 1 + 0.55 * chance(m, 9)];
-    const skew = (chance(m, 12) - 0.5) * 0.16;
+    // Hewn sleepers of 7 ft, proud of the earth, laid by a gang: square to the rails to a finger's breadth, ends a hand out of line.
+    const [l, k] = [1.03 + 0.1 * chance(m, 6), 1.03 + 0.1 * chance(m, 9)];
+    const skew = (chance(m, 12) - 0.5) * 0.03;
     const shade = 0.75 + 0.55 * chance(m, 5);
     const corner = (away: number, r: number, y: number) => at(m + away + (skew * r) / l, r, Y + y);
-    const [T, D] = [0.13, 0.26];
+    const [T, D] = [0.13, 0.22];
     skin.quad(corner(0, -l, T), corner(0, k, T), corner(D, k, T), corner(D, -l, T), 'sleeper', shade);
     if (m > length * 0.3) continue;
     skin.quad(corner(D, -l, T), corner(D, k, T), corner(D, k, 0), corner(D, -l, 0), 'sleeper', shade * 0.45);
@@ -494,10 +496,13 @@ function capeFoot(skin: Skin): void {
 /** Where the drawing has corners across the shore; closer together where the edge breaks and where the sea leaves its marks. */
 const SHORE_ROWS: Record<ShoreKind, readonly number[]> = {
   stone: [101.8, 102.35, 102.9, 103.4, 104, 104.8, 105.8, 106.8, 108.2],
-  beach: [101.8, 102.6, 103.6, 104.5, 105.4, 106.4, 107, 107.4, 107.8, 108.4, 109, 109.8, 111, 115],
+  beach: [101.8, 102, 102.6, 103.6, 104.5, 105.4, 106.4, 107, 107.4, 107.8, 108.4, 109, 109.8, 111, 115],
   wharfHead: SHORE_PROFILES.wharfHead.map(([x]) => x),
   moleRoot: SHORE_PROFILES.moleRoot.map(([x]) => x),
 };
+
+/** The strips of the beach where the large stones lie. */
+const COARSE_ROWS: readonly number[] = [3, 4, 10, 11, 12];
 
 /** What dry grass is to shingle: the first stones lie in the grass, so the beach begins in its colour. */
 const GRASS_IN_SHINGLE = (() => {
@@ -532,7 +537,8 @@ function shoreStretch(skin: Skin, index: number): void {
         const x = x0 - back;
         return new THREE.Vector3(x, Math.max(harbourShoreY(x0, z), getRenderedGroundHeight(x - 0.05, z) + (open ? 0.02 : 0.035)), z);
       }
-      const x = x0 + (end || head ? 0 : (beach ? 0.45 * wander(z, 9, 5) : 0.3 * wander(z, 4, 7) + rough(9, 0.14)));
+      const edge = xs[0] - (beach && !end ? 0.35 + 2.4 * patches(z, 3, 6, 31) : 0);
+      const x = beach && k === 1 ? edge + 0.2 : x0 + (end || head ? 0 : (beach ? 0.45 * wander(z, 9, 5) : 0.3 * wander(z, 4, 7) + rough(9, 0.14)));
       const heap = end || head ? 0 : beach ? rough(0, 0.04) : k < stoneFrom + 1 ? rough(0, 0.05) : 0.13 * wander(z, 3, 11 + (k >> 1)) + rough(0, 0.12);
       return new THREE.Vector3(x, harbourShoreY(x, z) + heap, z);
     });
@@ -568,7 +574,8 @@ function shoreStretch(skin: Skin, index: number): void {
       if (!beach) skin.quad(...corners, k < stoneFrom ? 'gravel' : 'brokenStone', k < stoneFrom ? trodden : stones, round);
       else {
         const inland = (p: THREE.Vector3) => shingle(k === 0 && (p === corners[0] || p === corners[1]) ? 0 : 1)(p);
-        skin.quad(...corners, 'shingle', inland, round);
+        // The sea sorts them: the coarse ones on the bank and along the water, the fine ones between.
+        skin.quad(...corners, COARSE_ROWS.includes(k) ? 'coarseShingle' : 'shingle', inland, round);
       }
     }
   }
@@ -624,24 +631,14 @@ function leaveOutDetail(mesh: THREE.Mesh, detailFrom: number, withinM: number): 
   };
 }
 
-export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { dispose: () => void }>(item: T) => T): HarbourWorks {
+const pictureOf = (kind: ShoreKind): StonePicture => (kind === 'beach' ? 'shingle' : 'broken');
+
+export function buildHarbourWorks(grain: THREE.Texture, stone: Record<StonePicture, StoneMaterial>, track: <T extends { dispose: () => void }>(item: T) => T): HarbourWorks {
   const group = new THREE.Group();
   group.name = 'harbour-works';
   const worksMaterial = track(new THREE.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: 0.95 }));
   worksMaterial.name = 'harbour-works';
-  const stones = drawStones();
-  const stonePicture = track(new THREE.DataTexture(stones.data, stones.size, stones.size));
-  stonePicture.colorSpace = THREE.SRGBColorSpace;
-  stonePicture.wrapS = stonePicture.wrapT = THREE.RepeatWrapping;
-  stonePicture.magFilter = THREE.LinearFilter;
-  stonePicture.minFilter = THREE.LinearMipmapLinearFilter;
-  stonePicture.generateMipmaps = true;
-  stonePicture.anisotropy = grain.anisotropy;
-  stonePicture.needsUpdate = true;
-  // The same kind of material with another picture: no new shader program.
-  const shoreMaterial = track(new THREE.MeshStandardMaterial({ map: stonePicture, vertexColors: true, roughness: 0.95 }));
-  shoreMaterial.name = 'harbour-shore';
-  const stoneMean = new THREE.Color(stones.mean, stones.mean, stones.mean);
+  const mean = (of: StonePicture) => new THREE.Color(stone[of].mean, stone[of].mean, stone[of].mean);
   const add = (name: string, draw: (skin: Skin) => void, material: THREE.Material = worksMaterial, mean = GRAIN_MEAN) => {
     const skin = new Skin(mean);
     draw(skin);
@@ -659,8 +656,8 @@ export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { disp
   });
   add('cape-foot', capeFoot);
   add('north-mole', northMole);
-  add('north-mole-stones', moleStones, shoreMaterial, stoneMean);
-  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i), shoreMaterial, stoneMean));
+  add('north-mole-stones', moleStones, stone.broken.material, mean('broken'));
+  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i), stone[pictureOf(stretch.kind)].material, mean(pictureOf(stretch.kind))));
 
   const lightMaterial = track(new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 }));
   const light = new THREE.Mesh(track(new THREE.SphereGeometry(0.3, 10, 8)), lightMaterial);

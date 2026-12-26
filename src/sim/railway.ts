@@ -89,6 +89,26 @@ export function isNearAnyTrack(x: number, z: number, margin = TRAIN_HALF_WIDTH +
   return isNearRailway(x, z, margin) || HARBOUR_POINTS.some((p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < margin * margin);
 }
 
+/** Every point of every track, by the square of this many metres it lies in: most of the ground is near none. */
+const WEAR_REACH_M = 5;
+const TRACK_SQUARES = new Map<string, RailPoint[]>();
+for (const p of [...TRACK_POINTS, ...HARBOUR_POINTS]) {
+  const key = `${Math.floor(p.x / WEAR_REACH_M)},${Math.floor(p.z / WEAR_REACH_M)}`;
+  TRACK_SQUARES.set(key, [...(TRACK_SQUARES.get(key) ?? []), p]);
+}
+
+/** U-088: how far the grass is worn off beside a track, 1 (bare earth) to 0: trodden by the gangers, dusted with ash and grit. */
+export function trackWear(x: number, z: number): number {
+  const [i, k] = [Math.floor(x / WEAR_REACH_M), Math.floor(z / WEAR_REACH_M)];
+  let near = WEAR_REACH_M * WEAR_REACH_M;
+  for (let di = -1; di <= 1; di++) {
+    for (let dk = -1; dk <= 1; dk++) {
+      for (const p of TRACK_SQUARES.get(`${i + di},${k + dk}`) ?? []) near = Math.min(near, (p.x - x) ** 2 + (p.z - z) ** 2);
+    }
+  }
+  return Math.min(1, Math.max(0, 0.8 * (4 - Math.sqrt(near)) / 1.8));
+}
+
 // ---------------------------------------------------------------- level crossings
 
 export interface LevelCrossing {

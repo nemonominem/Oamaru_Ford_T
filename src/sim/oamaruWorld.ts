@@ -45,7 +45,7 @@ import {
   HARBOUR_RAIL_SEGMENTS,
   type RailPath,
 } from './harbourRail';
-import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, MOLE_LINK, type Railway } from './railway';
+import { trackWear, HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, MOLE_LINK, type Railway } from './railway';
 import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -73,6 +73,8 @@ import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWo
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
 import { buildHarbourWorks } from './harbourModel';
+import { createStoneMaterial } from './render/stoneMaterial';
+import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
@@ -211,7 +213,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
-    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz), trackWear(vx, vz));
     else if (surface !== 'water') worn[i] = 1;
 
     if (surface === 'cobbles') tmpColor.copy(cCobble);
@@ -1225,7 +1227,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     if (!merged) throw new Error('C-158: rail sides and bedding strip could not be joined');
     return track(merged);
   })();
-  const sleeperGeo = openBox(1.45, 0.04, 0.16, [2, 4, 5]);
+  // 7 ft by 8 in, the New Zealand sleeper for this gauge. It lies in the gravel, so only its top shows.
+  const sleeperGeo = openBox(2.1, 0.04, 0.2, [2]);
+  const stone = { broken: createStoneMaterial('broken', textures.wornEarth.anisotropy, track), shingle: createStoneMaterial('shingle', textures.wornEarth.anisotropy, track) };
   /** Track is drawn in stretches of about this length, so what is out of view costs nothing. */
   const TRACK_CHUNK_M = 90;
   /** Rails and sleepers along one path (harbour line, main line, the link between them). */
@@ -1287,9 +1291,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addInstances(railHeadGeo, railHeadMat, name, [...railRuns, ...flushRuns]);
     addInstances(railSideGeo, railDarkMat, `${name}-sides`, railRuns);
     addInstances(flushSideGeo, railDarkMat, `${name}-flush`, flushRuns);
-    // Sleepers only where they show (siding and verge), every 1.6 m across the track.
+    // Sleepers only where they show (siding and verge), every 0.8 m across the track.
     const sleepers: { s: number; m: THREE.Matrix4 }[] = [];
-    for (let sl = 0.8; sl < path.length; sl += 1.6) {
+    for (let sl = 0.4; sl < path.length; sl += 0.8) {
       const p = path.at(sl);
       if (isFlushRailGround(p.x, p.z)) continue;
       dummy.position.set(p.x, getTerrainHeightAndSurface(p.x, p.z, false).height + 0.025, p.z);
@@ -1298,6 +1302,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       sleepers.push({ s: sl, m: dummy.matrix.clone() });
     }
     addInstances(sleeperGeo, tieMat, `${name}-sleepers`, sleepers);
+    // U-088: and there they lie in gravel, never on the grass.
+    for (let from = 0; from < path.length; from += TRACK_CHUNK_M) {
+      const geo = trackBedGeometry(path, from, Math.min(path.length, from + TRACK_CHUNK_M), (x, z) => getTerrainHeightAndSurface(x, z, true, true).height, isFlushRailGround, stone.shingle.mean);
+      if (!geo) continue;
+      const bed = new THREE.Mesh(track(geo), stone.shingle.material);
+      bed.name = `${name}-bed`;
+      bed.receiveShadow = true;
+      group.add(bed);
+    }
   };
   layTrack(makeRailPath(HARBOUR_RAIL_SEGMENTS), 'harbour-rails');
   // C-026: the main line through the town and the harbour line's junction with it (src/sim/railway.ts).
@@ -1645,7 +1658,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
 
   // C-190 to C-192: breakwater, mole, Holmes Wharf, the end of the cape and the shore, from the tables in harbour1914.ts.
-  const harbourWorks = buildHarbourWorks(textures.wornEarth, track);
+  const harbourWorks = buildHarbourWorks(textures.wornEarth, stone, track);
   walkableMeshes.push(...harbourWorks.shore);
   group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));

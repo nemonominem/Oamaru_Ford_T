@@ -1,25 +1,49 @@
 /**
- * C-192: a picture of loose stones heaped on each other, from numbers, so it needs no file and no canvas. It repeats without a
- * seam. Drawn small it is shingle, drawn large it is broken stone: the metres of one repeat are the user's choice.
- * Grey only: the colour comes from the corners of the shape it lies on. `mean` is its mean light, to be divided out there.
+ * C-192: pictures of loose stones heaped on each other, from numbers, so they need no file and no canvas. They repeat without a
+ * seam. The metres of one repeat are the user's choice. The paint comes from the corners of the shape a picture lies on; the
+ * picture only makes one stone differ from the next. `mean` is its mean light, to be divided out there.
  */
-export const STONE_PICTURE = {
-  size: 512,
-  /** Stones to one repeat: how many, their half-length as a share of the picture, and how high they lie in the heap. */
-  heaps: [
-    { stones: 1500, from: 0.012, to: 0.022, liesAt: [0, 0.5] },
-    { stones: 420, from: 0.022, to: 0.038, liesAt: [0.25, 0.9] },
-    { stones: 70, from: 0.038, to: 0.058, liesAt: [0.6, 1.1] },
-  ],
-  /** How dark the holes are that go down to the bottom of the heap. */
-  hole: 0.16,
+export const STONE_PICTURES = {
+  /** Quarried stone, broken and tipped: blunt corners, all from one rock. */
+  broken: {
+    size: 512,
+    /** Stones to one repeat: how many, their half-length as a share of the picture, and how high they lie in the heap. */
+    heaps: [
+      { stones: 1500, from: 0.012, to: 0.022, liesAt: [0, 0.5] },
+      { stones: 420, from: 0.022, to: 0.038, liesAt: [0.25, 0.9] },
+      { stones: 70, from: 0.038, to: 0.058, liesAt: [0.6, 1.1] },
+    ],
+    /** 2 is an ellipse, more is squarer. */
+    corners: 2.7,
+    /** Lightest and darkest stone, before shading. */
+    tones: [0.5, 0.88],
+    /** Red, green and blue of the kinds of stone; each stone is one of them. */
+    kinds: [[1, 1, 1]],
+    /** How dark the holes are that go down to the bottom of the heap. */
+    hole: 0.16,
+  },
+  /** What the sea has rolled: small, round and flat, mostly grey greywacke, with darker, browner and a few white ones. */
+  shingle: {
+    size: 512,
+    heaps: [
+      { stones: 5200, from: 0.005, to: 0.01, liesAt: [0, 0.6] },
+      { stones: 1500, from: 0.009, to: 0.017, liesAt: [0.2, 0.8] },
+      { stones: 170, from: 0.016, to: 0.028, liesAt: [0.5, 1] },
+    ],
+    corners: 2.1,
+    tones: [0.3, 0.72],
+    kinds: [[1, 1, 1], [0.95, 1, 1.05], [0.97, 1, 1.02], [1, 1, 0.99], [1.1, 1, 0.86], [1.16, 0.98, 0.82], [0.62, 0.64, 0.67], [1.32, 1.3, 1.24]],
+    hole: 0.12,
+  },
 } as const;
+export type StonePicture = keyof typeof STONE_PICTURES;
 
 /** RGBA pixels, and the mean of their light (linear, 0 to 1). */
-export function drawStones(): { data: Uint8Array; size: number; mean: number } {
-  const { size, heaps, hole } = STONE_PICTURE;
+export function drawStones(which: StonePicture): { data: Uint8Array; size: number; mean: number } {
+  const { size, heaps, hole, corners, tones, kinds } = STONE_PICTURES[which];
   const height = new Float32Array(size * size).fill(-1);
   const light = new Float32Array(size * size).fill(hole);
+  const kindAt = new Uint8Array(size * size);
   let seed = 1914;
   const next = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -33,19 +57,21 @@ export function drawStones(): { data: Uint8Array; size: number; mean: number } {
       const turn = next() * Math.PI;
       const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
       const lies = heap.liesAt[0] + (heap.liesAt[1] - heap.liesAt[0]) * next();
-      const tone = 0.5 + 0.38 * next();
+      const tone = tones[0] + (tones[1] - tones[0]) * next();
+      const kind = Math.floor(next() * kinds.length);
       const [tiltX, tiltY] = [(next() - 0.5) * 0.5, (next() - 0.5) * 0.5];
       const reach = Math.ceil(long * 1.1);
       for (let dy = -reach; dy <= reach; dy++) {
         for (let dx = -reach; dx <= reach; dx++) {
           const [u, v] = [(dx * cos + dy * sin) / long, (dy * cos - dx * sin) / short];
           // Between an ellipse and a box: a worn stone with blunt corners.
-          const out = Math.abs(u) ** 2.7 + Math.abs(v) ** 2.7;
+          const out = Math.abs(u) ** corners + Math.abs(v) ** corners;
           if (out >= 1) continue;
           const at = ((((cy | 0) + dy + size) % size) * size) + (((cx | 0) + dx + size) % size);
           const top = lies + 0.5 * (1 - out) + 0.25 * (u * tiltX + v * tiltY);
           if (top <= height[at]) continue;
           height[at] = top;
+          kindAt[at] = kind;
           // The light falls in from one side, and less of it deeper down.
           const facing = 1 - 0.3 * out * ((dx + dy) / (long + short)) * 2 + u * tiltX * 0.5 + v * tiltY * 0.5;
           const rim = 1 - 0.55 * out ** 4;
@@ -57,8 +83,11 @@ export function drawStones(): { data: Uint8Array; size: number; mean: number } {
   const data = new Uint8Array(size * size * 4);
   let sum = 0;
   light.forEach((lit, i) => {
-    sum += lit;
-    data.fill(Math.round((lit <= 0.0031308 ? lit * 12.92 : 1.055 * lit ** (1 / 2.4) - 0.055) * 255), i * 4, i * 4 + 3);
+    kinds[kindAt[i]].forEach((share, c) => {
+      const own = Math.min(1, lit * share);
+      sum += own / 3;
+      data[i * 4 + c] = Math.round((own <= 0.0031308 ? own * 12.92 : 1.055 * own ** (1 / 2.4) - 0.055) * 255);
+    });
     data[i * 4 + 3] = 255;
   });
   return { data, size, mean: sum / light.length };
