@@ -263,5 +263,10 @@
     "date": "2026-12-26",
     "decision": "A change that moves traffic code without changing the traffic is proved by one fingerprint of the whole traffic, before and after.",
     "source": "PR #132; main: ISSUES.md C-092, tools/trafficTrace/run.mjs"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "The three Meshy bystanders are in the street: whoever wears a dress that fits one of them (38 of about 140 grown people) gets its face, hands and folds, dyed in their own clothes, on the street people's own bones and walk. Everybody else stays built in code. More bodies only on Gilles's word.",
+    "source": "Gilles 26 Dec (\"Yes, add them\"); PR #149; main: docs/TECHNICAL.md section 4.3, ISSUES.md C-141"
   }
 ]
