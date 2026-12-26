@@ -187,7 +187,8 @@ export type ObstructionKind =
   | 'wool-bales'
   | 'wool-bale'
   | 'wheelbarrow'
-  | 'sawhorse'
+  /** C-175: a heap of road metal, a trestle and a lantern (roadRepair.ts). */
+  | 'road-repair'
   | 'milk-churns'
   | 'branch'
   | 'dray-spill';
@@ -205,7 +206,7 @@ export const OBSTRUCTION_SURFACES: Readonly<Record<ObstructionKind, readonly Sur
   'wool-bales': ['macadam', 'cobbles', 'gravel', 'wharf'],
   'wool-bale': ['macadam', 'cobbles', 'gravel', 'wharf'],
   wheelbarrow: ['macadam', 'cobbles', 'gravel'],
-  sawhorse: ['macadam', 'cobbles', 'gravel'],
+  'road-repair': ['macadam', 'cobbles', 'gravel'],
   'milk-churns': ['macadam', 'cobbles', 'gravel', 'wharf'],
   branch: ['gravel', 'mud', 'grass'],
   'dray-spill': ['macadam', 'cobbles', 'gravel'],
@@ -249,7 +250,7 @@ export const ROAD_POTHOLES: RoadPothole[] = [
 export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   // C-159: the three pairs of plain brown boxes ('crate') are now what the place would have had lying about.
   { id: 'obs-sacktruck-harbour', x: -29, z: 4.9, radius: 0.97, yaw: 0.35, kind: 'sack-truck' },
-  { id: 'obs-sawhorse-harbour', x: 18, z: -4.8, radius: 0.85, yaw: 0.12, kind: 'sawhorse' },
+  { id: 'obs-repair-harbour', x: 18, z: -4.8, radius: 1.05, yaw: 0.12, kind: 'road-repair' },
   { id: 'obs-wool-harbour-e', x: 76, z: 0.0, radius: 1.05, yaw: 0.28, kind: 'wool-bales' },
   { id: 'obs-churns-quay', x: 99.2, z: 48, radius: 0.65, yaw: 0.6, kind: 'milk-churns' },
   { id: 'obs-wool-wanbrow', x: 56, z: 122.4, radius: 0.75, yaw: -0.22, kind: 'wool-bale' },
@@ -257,7 +258,7 @@ export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   // C-125: was a fallen branch, with no tree in sight on a residential town street (MOOD 2.5).
   { id: 'obs-spill-severn', x: -156.5, z: 46, radius: 0.88, yaw: 0.32, kind: 'dray-spill' },
   { id: 'obs-cases-itchen', x: -134, z: -63.8, radius: 0.9, yaw: -0.4, kind: 'packing-cases' },
-  { id: 'obs-sawhorse-thames', x: -104.0, z: -16, radius: 0.85, yaw: 0.15, kind: 'sawhorse' },
+  { id: 'obs-repair-thames', x: -104.0, z: -16, radius: 1.05, yaw: 0.15, kind: 'road-repair' },
   { id: 'obs-churns-summit', x: -42, z: 200.4, radius: 0.65, yaw: 0.2, kind: 'milk-churns' },
   { id: 'obs-branch-summit', x: 64, z: 192.2, radius: 0.88, yaw: -0.3, kind: 'branch' },
   { id: 'obs-sacks-northloop', x: -130, z: -143.2, radius: 0.86, yaw: 0.5, kind: 'grain-sacks' },

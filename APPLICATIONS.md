@@ -52,6 +52,7 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 |---|---|---|---|---|
 | A-012 | H-033 | Adopt | At night the Opera House windows glow electric-white; every other window and lamp is warm gas light | C-064 |
 | A-014 | H-003, H-009, H-033 | Adopt | Gas street lamps; telegraph and telephone poles only; the Opera House the one electric-lit building | C-002 (verified), C-064 |
+| A-052 | H-109, H-110, H-111 | Adopt | Two road repairs, in Harbour Street and Thames Street: a heap of road gravel 18 inches high with a shovel in it, a plain timber trestle and a hurricane lantern with clear glass, burning from dusk to dawn only. The trestle's form is assumed. Red glass is a change of one colour if a source for Oamaru turns up | C-175 |
 
 ## 6. Industry and edges
 
