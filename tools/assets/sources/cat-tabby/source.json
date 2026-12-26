@@ -1,0 +1,44 @@
+{
+  "id": "cat-tabby",
+  "generator": "Meshy community model 'Charcoal Twilight Tabby' by Maya Pierce, https://www.meshy.ai/posts/charcoal-twilight-tabby-01a22fe0-2dd5-70e8-860e-0a8afa94ab2f",
+  "licence": "CC0, as shown on that page on 26 Dec 2026",
+  "raw": {
+    "file": "Meshy_AI_Twilight_Tabby_20261129_texture.glb",
+    "bytes": 148971336,
+    "sha256": "763d7aa2788c0f31c752303b3125b202c40fcf36976e8c1dfeb1c234acfc4535",
+    "triangles": 3680100,
+    "texture": [
+      4096,
+      4096
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "short",
+    "smooth": 0.0012,
+    "tint": 0.0008,
+    "curl": 0.0,
+    "lift": 0.0,
+    "crease": 0.0,
+    "deepen": 0.0,
+    "iron": 8,
+    "face": "cat",
+    "picture": 768,
+    "levels": "to dye",
+    "head": 1.0,
+    "muzzle": [
+      0.0,
+      0.0
+    ],
+    "forward": "-Y",
+    "straightenedDegrees": 5.24,
+    "triangles": 6782,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 425404,
+    "sha256": "f4af30f7c870ab0219de49230a2b47ce2b1e42204dd03ffeac7b1688fcafda0e"
+  },
+  "note": ""
+}
