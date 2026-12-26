@@ -14,9 +14,9 @@ await page.goto(`${process.env.BASE_URL ?? 'http://localhost:4173'}/?qa=1&render
 await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 180_000 });
 
 /** The car `away` metres from him; he does as `state` says. */
-const put = (state, car, still = false) =>
+const put = (state, car, still = false, x = -10) =>
   page.evaluate(
-    async ({ state, car, still }) => {
+    async ({ state, car, still, x }) => {
       const q = window.__oamaruQa;
       const st = JSON.parse(JSON.stringify(q.captureState()));
       Object.assign(st.car, { speedMps: 0, vx: 0, vz: 0, gear: 'N', handbrakePos: 1, ...car });
@@ -25,11 +25,11 @@ const put = (state, car, still = false) =>
       Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
       st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
       st.people.arthur.guidedTour.phase = 'idle';
-      Object.assign(st.world.traffic.piper, { x: -10, z: 4.2, yaw: Math.PI / 2, state, panicTimer: state === 'fleeing' ? 9 : 0, downTimer: state === 'down' ? 6.5 : 0, noFlee: still });
+      Object.assign(st.world.traffic.piper, { x, z: 4.2, yaw: Math.PI / 2, state, panicTimer: state === 'fleeing' ? 9 : 0, downTimer: state === 'down' ? 6.5 : 0, noFlee: still });
       await q.loadScenario(st);
       q.stepSim(2, 1 / 60);
     },
-    { state, car, still }
+    { state, car, still, x }
   );
 const step = (n) => page.evaluate((k) => { for (let i = 0; i < k; i++) window.__oamaruQa.stepSim(1, 1 / 60); }, n);
 /** From (left, height, ahead) metres in his own frame, looking at a height above his feet. */
@@ -46,6 +46,7 @@ const shoot = async (name, from, to = [0, 1.1, 0], fov = 40) => {
   console.log(`${name}: ${r.clip}, ${r.calls} calls, ${r.triangles} tris`);
 };
 const FAR = { x: 40, z: 4, yaw: Math.PI / 2 };
+const wanted = (...names) => !ONLY || names.some((n) => ONLY.some((o) => n.startsWith(o)));
 await put('playing', FAR, true);
 await page.waitForFunction(() => window.__oamaruQa.piper().skinned, null, { timeout: 60_000 });
 await step(40);
@@ -58,18 +59,18 @@ await shoot('hands', [-0.5, 1.45, 1.1], [0, 1.05, 0.2], 40);
 await shoot('shoulder', [1.3, 1.9, -0.7], [0.15, 1.3, 0], 42);
 await shoot('at-13m', [6, 1.7, 11.5], [0, 1.1, 0], 12);
 await shoot('at-30m', [6, 1.7, 29.4], [0, 1.1, 0], 6);
-await put('playing', FAR);
-for (const k of ['a', 'b', 'c']) {
-  await step(k === 'a' ? 120 : 11);
+if (wanted('march')) await put('playing', FAR);
+if (wanted('march')) for (const k of ['a', 'b', 'c']) {
+  await step(k === 'a' ? 60 : 11);
   await shoot(`march-${k}`, [2.4, 1.4, 2.4]);
 }
-await put('fleeing', { x: -22, z: 4, yaw: Math.PI / 2 });
-for (const k of ['a', 'b', 'c']) {
+if (wanted('run')) await put('fleeing', { x: -22, z: 4, yaw: Math.PI / 2 });
+if (wanted('run')) for (const k of ['a', 'b', 'c']) {
   await step(k === 'a' ? 45 : 5);
   await shoot(`run-${k}`, [2.6, 1.3, 2.4]);
 }
-await put('down', { x: -22, z: 4, yaw: Math.PI / 2 });
-await step(50);
-await shoot('down', [2.4, 1.7, 1.2], [0, 0.2, -0.8], 48);
-await shoot('down-feet', [-0.6, 1.4, 2.2], [0, 0.2, -0.8], 48);
+if (wanted('down')) await put('down', { x: -22, z: 4, yaw: Math.PI / 2 }, false, 14); // clear of the milk cart
+if (wanted('down')) await step(50);
+await shoot('down', [-2.2, 1.5, 0.6], [0, 0.2, -0.7], 48);
+await shoot('down-low', [-3.0, 0.35, -0.7], [0, 0.3, -0.7], 48);
 await browser.close();

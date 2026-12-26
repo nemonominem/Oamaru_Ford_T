@@ -48,11 +48,11 @@
       "tartan": {
         "mmPerDot": 2.9,
         "colours": {
-          "red": "#c4202b",
+          "red": "#ad141d",
           "green": "#1b352d",
           "black": "#101516",
-          "blue": "#46657c",
-          "yellow": "#c2ab66"
+          "blue": "#38566c",
+          "yellow": "#a8914e"
         },
         "threads": [
           [
