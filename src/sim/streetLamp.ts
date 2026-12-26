@@ -154,8 +154,10 @@ export function lampShapes(): { iron: THREE.BufferGeometry[]; glass: THREE.Buffe
       turned(shadow, 4, high)
     );
   const panes = joined([turned(glass, sides, high, true), turned(roof, sides, high, true)]);
-  const middle = iron(false);
-  return { iron: [iron(true), middle, middle, middle], glass: [panes, panes, panes, panes] };
+  // Dark rings against a light street still show at 60 m; from 100 m on nobody sees them.
+  const near = iron(true);
+  const far = iron(false);
+  return { iron: [near, near, far, far], glass: [panes, panes, panes, panes] };
 }
 
 export function poleShapes(): { pole: THREE.BufferGeometry[]; arms: THREE.BufferGeometry[]; insulators: (THREE.BufferGeometry | null)[] } {

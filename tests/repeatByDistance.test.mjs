@@ -22,10 +22,10 @@ test('C-208: lamps take the shape of their distance, and those behind the camera
   const drawn = () => group.children.map((m) => m.count);
   assert.deepEqual(drawn(), [4, 0], 'all there in the near shape until a camera asks');
   follow(eye(), 1, false);
-  assert.deepEqual(drawn(), [1, 3]);
+  assert.deepEqual(drawn(), [2, 2]);
   const m = new THREE.Matrix4();
   group.children[1].getMatrixAt(0, m);
-  assert.equal(m.elements[14], -60);
+  assert.equal(m.elements[14], -120);
   follow(eye(), 1, true);
   assert.deepEqual(drawn(), [4, 0], 'full: every part');
   follow(eye(Math.PI), 1, false);
