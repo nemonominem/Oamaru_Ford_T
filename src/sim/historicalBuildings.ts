@@ -370,7 +370,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     style: 'Timber Harbour Signal Hut & Flag Shed',
     streetLocation: 'Cape Wanbrow Signal Ridge',
     uniqueFeatures: [
-      'Small painted weatherboard harbour signal hut overlooking the breakwater basin and Friendly Bay',
+      'Small painted weatherboard harbour signal hut overlooking the breakwater, the basin and the beach',
       'Separate timber flag shed storing harbour code bunting (Culture Waitaki acc. 1930P, c.1900)',
       'Tall stayed timber flagstaff with yardarm and maritime signal flags visible from Sumpter Wharf',
     ],
