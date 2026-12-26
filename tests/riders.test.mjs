@@ -12,8 +12,10 @@ import { putRiderOn } from '../src/sim/mountedRider.ts';
 import { CAR_CONTROLS, RIVAL_CAR, WHEEL_LIMIT, wheelTurn } from '../src/sim/rivalCar.ts';
 import { BICYCLE, BICYCLE_CONTROLS, pedalAt } from '../src/sim/safetyBicycle.ts';
 import { HORSEBACK, HORSEBACK_CONTROLS } from '../src/sim/ridingTack.ts';
+import { TRIUMPH, TRIUMPH_CONTROLS, triumphGeometry } from '../src/sim/vehicles/triumph.ts';
 
-const IDS = Object.keys(RIDERS);
+/** Those under way: the man on the Triumph waits, and has his own test below. */
+const IDS = Object.keys(RIDERS).filter((id) => !RIDERS[id].arms);
 const onBike = (id) => id.startsWith('bike-');
 const onHorse = (id) => id === 'race-horse';
 const inCar = (id) => id.startsWith('car-');
@@ -22,7 +24,7 @@ const people = createStreetPeople((x) => x);
 /** Rides `sec` seconds; `at(t)` gives the speed, the wheel, whether he was struck. */
 function ride(id, sec, at, each) {
   const vehicle = new THREE.Group();
-  const controls = onBike(id) ? BICYCLE_CONTROLS : onHorse(id) ? HORSEBACK_CONTROLS : CAR_CONTROLS;
+  const controls = id === 'triumph' ? TRIUMPH_CONTROLS : onBike(id) ? BICYCLE_CONTROLS : onHorse(id) ? HORSEBACK_CONTROLS : CAR_CONTROLS;
   const rider = putRiderOn(vehicle, id, controls, people);
   const { joints, build } = rider.person.motion;
   const k = BUILDS[RIDERS[id].dress.build].height / 1.73;
@@ -117,6 +119,29 @@ test('C-172: the farmer sits in the saddle at the start, stands up in the irons 
   assert.ok(Math.max(...leans) - Math.min(...leans) < 0.24 * 0.7, `his trunk swings ${(Math.max(...leans) - Math.min(...leans)).toFixed(2)} rad on a back that swings 0.24`);
   // Astride: a knee clear of the saddle flap, on its own side.
   for (const { knee } of [...still, ...fast]) assert.ok(-knee[0].x > 0.3 && knee[1].x > 0.3, `knees at ${knee.map((k) => k.x.toFixed(2))}`);
+});
+
+test('H-123: the man on the Triumph sits with his feet on its pedals and one forearm over the other', () => {
+  ride('triumph', 3, () => ({ speed: 0 }), ({ controls, now, ball, fist, rider }) => {
+    for (const s of [0, 1]) assert.ok(off(ball[s], controls.foot(s, now).ball) < 0.02);
+    const hips = rider.person.group.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3());
+    assert.ok(hips.y > TRIUMPH.seat.y + 0.05 && hips.y < TRIUMPH.seat.y + 0.2, `hips at ${hips.y.toFixed(2)}`);
+    // Each fist beyond the middle, on the other side; the right arm lies clear above the left.
+    assert.ok(fist[0].x > 0.03 && fist[1].x < -0.03 && fist[0].distanceTo(fist[1]) > 0.12, fist.map((f) => f.toArray().map((v) => v.toFixed(2))).join(' '));
+  });
+});
+
+test('H-123: the Triumph stands: front tyre and stand on the road, rear wheel off it', () => {
+  const p = triumphGeometry().attributes.position;
+  const low = (from, to) => {
+    let y = Infinity;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) >= from && p.getZ(i) < to) y = Math.min(y, p.getY(i));
+    return y;
+  };
+  const half = TRIUMPH.wheelbase / 2;
+  assert.ok(Math.abs(low(half - 0.15, half + 0.15)) < 0.006, `front tyre at ${low(half - 0.15, half + 0.15)}`);
+  assert.ok(Math.abs(low(-half - 0.2, -half + 0.2)) < 0.012, `stand at ${low(-half - 0.2, -half + 0.2)}`);
+  assert.ok(low(-half + 0.03, -half + 0.06) > 0.012, `rear tyre at ${low(-half + 0.03, -half + 0.06)}`);
 });
 
 test('C-167: the pedals go down in front and come up behind, half a turn apart', () => {

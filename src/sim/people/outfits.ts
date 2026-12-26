@@ -13,7 +13,7 @@ export type StreetStyle =
 /** What covers the trunk and arms. */
 export type TopId = 'sackCoat' | 'longCoat' | 'waistcoat' | 'shirt' | 'overalls' | 'tunic' | 'blouse' | 'costume' | 'jersey' | 'pinafore';
 export type HatId =
-  | 'bowler' | 'boater' | 'flatCap' | 'slouch' | 'homburg' | 'helmet' | 'peakedCap' | 'schoolCap'
+  | 'bowler' | 'boater' | 'flatCap' | 'slouch' | 'homburg' | 'softFelt' | 'helmet' | 'peakedCap' | 'schoolCap'
   | 'wideStraw' | 'wideFelt' | 'toque' | 'girlStraw' | 'none';
 export type FaceId = 'shaven' | 'moustache' | 'walrus' | 'beard' | 'woman' | 'child';
 export type PropId = 'none' | 'cane' | 'handbag' | 'basket' | 'papers' | 'spanner' | 'spyglass' | 'satchel' | 'reins' | 'reinsInLeft';
@@ -191,6 +191,8 @@ export interface Dress {
   cloth: ClothId;
   lower: ClothId;
   legs: StyleRule['legs'];
+  /** His tie is a bow. */
+  bow?: boolean;
   hat: HatId;
   hatCloth: ClothId;
   trim: ClothId;

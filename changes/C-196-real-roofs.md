@@ -1,0 +1,2 @@
+2026-12-26 Real roofs on all 36 buildings
+`townRoofs.ts` (five kinds of roof, drawn from a row's `roof`), `townBuildings.ts` (`roof`, and `record`: the real sizes, for the joined rows to come), `oamaruWorld.ts` (parapets as thin walls, chimneys on the slope), `textures.ts` (paler rust); held by `tests/townRoofs.test.mjs`. No wall, collider or route moves. Most roof forms are guesses by the pattern of the photographs and are marked so. Reference: H-126, H-127, REF-029 to REF-033.

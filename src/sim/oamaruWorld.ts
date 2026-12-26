@@ -13,8 +13,6 @@ import {
   FLOUR_MILL,
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
-  HARBOUR_PROMENADE_SPEC,
-  HARBOUR_PROMENADE_SEGMENTS,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
@@ -47,7 +45,7 @@ import {
   HARBOUR_RAIL_SEGMENTS,
   type RailPath,
 } from './harbourRail';
-import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
+import { trackWear, HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, MOLE_LINK, type Railway } from './railway';
 import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -71,9 +69,13 @@ import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
 import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
+import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
+import { buildHarbourWorks } from './harbourModel';
+import { createStoneMaterial } from './render/stoneMaterial';
+import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
@@ -212,7 +214,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
-    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz), trackWear(vx, vz));
     else if (surface !== 'water') worn[i] = 1;
 
     if (surface === 'cobbles') tmpColor.copy(cCobble);
@@ -1226,7 +1228,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     if (!merged) throw new Error('C-158: rail sides and bedding strip could not be joined');
     return track(merged);
   })();
-  const sleeperGeo = openBox(1.45, 0.04, 0.16, [2, 4, 5]);
+  // 7 ft by 8 in, the New Zealand sleeper for this gauge. It lies in the gravel, so only its top shows.
+  const sleeperGeo = openBox(2.1, 0.04, 0.2, [2]);
+  const stone = { broken: createStoneMaterial('broken', textures.wornEarth.anisotropy, track), gravel: createStoneMaterial('gravel', textures.wornEarth.anisotropy, track) };
   /** Track is drawn in stretches of about this length, so what is out of view costs nothing. */
   const TRACK_CHUNK_M = 90;
   /** Rails and sleepers along one path (harbour line, main line, the link between them). */
@@ -1288,9 +1292,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addInstances(railHeadGeo, railHeadMat, name, [...railRuns, ...flushRuns]);
     addInstances(railSideGeo, railDarkMat, `${name}-sides`, railRuns);
     addInstances(flushSideGeo, railDarkMat, `${name}-flush`, flushRuns);
-    // Sleepers only where they show (siding and verge), every 1.6 m across the track.
+    // Sleepers only where they show (siding and verge), every 0.8 m across the track.
     const sleepers: { s: number; m: THREE.Matrix4 }[] = [];
-    for (let sl = 0.8; sl < path.length; sl += 1.6) {
+    for (let sl = 0.4; sl < path.length; sl += 0.8) {
       const p = path.at(sl);
       if (isFlushRailGround(p.x, p.z)) continue;
       dummy.position.set(p.x, getTerrainHeightAndSurface(p.x, p.z, false).height + 0.025, p.z);
@@ -1299,11 +1303,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       sleepers.push({ s: sl, m: dummy.matrix.clone() });
     }
     addInstances(sleeperGeo, tieMat, `${name}-sleepers`, sleepers);
+    // U-088: and there they lie in gravel, never on the grass.
+    for (let from = 0; from < path.length; from += TRACK_CHUNK_M) {
+      const geo = trackBedGeometry(path, from, Math.min(path.length, from + TRACK_CHUNK_M), (x, z) => getTerrainHeightAndSurface(x, z, true, true).height, isFlushRailGround, stone.gravel.mean);
+      if (!geo) continue;
+      const bed = new THREE.Mesh(track(geo), stone.gravel.material);
+      bed.name = `${name}-bed`;
+      bed.receiveShadow = true;
+      group.add(bed);
+    }
   };
   layTrack(makeRailPath(HARBOUR_RAIL_SEGMENTS), 'harbour-rails');
   // C-026: the main line through the town and the harbour line's junction with it (src/sim/railway.ts).
   layTrack(MAIN_LINE, 'main-line-rails');
   layTrack(HARBOUR_LINK, 'harbour-link-rails');
+  layTrack(MOLE_LINK, 'mole-link-rails');
   // C-026: worn planks between and beside the rails across each carriageway. A flush rail is thinner than a pixel from
   // a driver's seat 15 m off, so the planks are what shows a level crossing (their form is assumed, not sourced).
   const PLANK_LEN = 2.5;
@@ -1567,7 +1581,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   tagKind(group, 'railway');
 
   // ---------------------------------------------------------------------------
-  // 3. Harbour Seawall, Sumpter Wharf & Union Company Coastal Steamer
+  // 3. Harbour shore, Sumpter Wharf & Union Company Coastal Steamer
   // ---------------------------------------------------------------------------
   const limestoneMat = track(
     new THREE.MeshStandardMaterial({
@@ -1644,59 +1658,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
-  // U-058: two lengths of seawall, one either side of the Sumpter Wharf mouth, so Harbour St runs onto the deck level.
-  HARBOUR_PROMENADE_SEGMENTS.forEach((seg, segIdx) => {
-    const seawall = new THREE.Mesh(
-      track(
-        new THREE.BoxGeometry(
-          HARBOUR_PROMENADE_SPEC.xMax - HARBOUR_PROMENADE_SPEC.xMin,
-          HARBOUR_PROMENADE_SPEC.thickness,
-          seg.zMax - seg.zMin
-        )
-      ),
-      rusticatedMat
-    );
-    seawall.position.set(
-      (HARBOUR_PROMENADE_SPEC.xMin + HARBOUR_PROMENADE_SPEC.xMax) * 0.5,
-      HARBOUR_PROMENADE_SPEC.topY - HARBOUR_PROMENADE_SPEC.thickness * 0.5,
-      (seg.zMin + seg.zMax) * 0.5
-    );
-    seawall.receiveShadow = true;
-    seawall.name = segIdx === 0 ? 'harbour-seawall-north' : 'harbour-seawall-south';
-    seawall.userData.surfaceLabel = 'harbour-promenade';
-    group.add(seawall);
-    walkableMeshes.push(seawall);
-  });
-
-  // Oamaru Breakwater Stone Mole jutting eastward from South Quay to shelter the harbour basin
-  const breakwaterGroup = new THREE.Group();
-  breakwaterGroup.position.set(155.5, -0.35, 91);
-  breakwaterGroup.rotation.y = Math.atan2(101, -70);
-  const moleBase = new THREE.Mesh(track(new THREE.BoxGeometry(9.6, 3.6, 124)), rusticatedMat);
-  moleBase.receiveShadow = true;
-  moleBase.castShadow = true;
-  const moleDeck = new THREE.Mesh(track(new THREE.BoxGeometry(8.2, 0.4, 124)), trimStoneMat);
-  moleDeck.position.y = 1.9;
-  const moleParapet = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.9, 124)), limestoneMat);
-  moleParapet.position.set(-3.4, 2.4, 0);
-  const moleTip = new THREE.Mesh(track(new THREE.CylinderGeometry(5.4, 6.2, 4.2, 12)), rusticatedMat);
-  moleTip.position.set(0, 0.1, 62);
-  const moleBeaconPost = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.25, 4.6, 8)), trimStoneMat);
-  moleBeaconPost.position.set(0, 4.4, 62);
-  const moleBeaconMat = track(
-    new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 })
-  );
-  const moleBeaconLight = new THREE.Mesh(track(new THREE.SphereGeometry(0.42, 10, 8)), moleBeaconMat);
-  moleBeaconLight.position.set(0, 6.8, 62);
-  breakwaterGroup.add(moleBase, moleDeck, moleParapet, moleTip, moleBeaconPost, moleBeaconLight);
-  const bollardGeo = track(new THREE.CylinderGeometry(0.24, 0.3, 0.75, 8));
+  // C-190 to C-192: breakwater, mole, Holmes Wharf, the end of the cape and the shore, from the tables in harbour1914.ts.
+  const harbourWorks = buildHarbourWorks(textures.wornEarth, stone.broken, track);
+  walkableMeshes.push(...harbourWorks.shore);
+  group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));
-  for (let bz = -48; bz <= 48; bz += 18) {
-    const bol = new THREE.Mesh(bollardGeo, bollardMat);
-    bol.position.set(2.8, 2.35, bz);
-    breakwaterGroup.add(bol);
-  }
-  group.add(breakwaterGroup);
 
   const wharfMat = track(
     new THREE.MeshStandardMaterial({
@@ -2237,6 +2203,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   applySnowMixShader(redOxideRoofMat, 0.85, 0xe9eff5);
+  // The big roofs lie open to the sky, so they carry the iron's own colours: pale weathered zinc and red oxide (H-031, H-126). The
+  // picture of the iron is dark (about a fifth of the light), hence tints above 1.
+  const SKY_ROOF_TINTS = [new THREE.Color(1.62, 1.68, 1.64), new THREE.Color(0.92, 0.36, 0.23)];
+  const cSnowSkyRoof = new THREE.Color(3.4, 3.5, 3.6);
+  const skyRoofMats = SKY_ROOF_TINTS.map((color) => {
+    const mat = track(new THREE.MeshStandardMaterial({ map: textures.corrugatedIron, color: color.clone(), roughness: 0.74, metalness: 0.12 }));
+    applySnowMixShader(mat, 0.85, 0xe9eff5);
+    return mat;
+  });
   // U-041: every door and window, and the room behind it. The Opera House's rooms have electric light (H-033, C-064).
   const openings = createOpeningsMaterial();
   disposables.push(openings);
@@ -2616,19 +2591,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(beltCourse);
     }
 
-    // Layered Overhanging Cornice + Dentil Course + Balustraded/Panelled Parapet
-    const lowerCornice = new THREE.Mesh(
-      track(new THREE.BoxGeometry(spec.w + 0.52, 0.28, spec.d + 0.52)),
-      trimStoneMat
-    );
-    lowerCornice.position.y = facadeTopY + 0.14;
-    const upperCornice = new THREE.Mesh(
-      track(new THREE.BoxGeometry(spec.w + 0.88, 0.36, spec.d + 0.88)),
-      trimStoneMat
-    );
-    upperCornice.position.y = facadeTopY + 0.44;
-    upperCornice.castShadow = true;
-    bGroup.add(lowerCornice, upperCornice);
+    // Cornice, and on it the parapet: round the whole building or on the street front only, as the row of its roof says
+    // (townRoofs.ts, C-196). The parapet is a thin wall; the roof stands behind it.
+    const roof = spec.roof;
+    const round = roof.parapetRound === true;
+    const cornice = (over: number, h: number, y: number) => {
+      const back = round ? spec.d + over : over * 0.5 + 0.5;
+      const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w + over, h, back)), trimStoneMat);
+      mesh.position.set(0, y, frontZ + over * 0.5 - back * 0.5);
+      bGroup.add(mesh);
+      return mesh;
+    };
+    cornice(0.52, 0.28, facadeTopY + 0.14);
+    cornice(0.88, 0.36, facadeTopY + 0.44).castShadow = true;
 
     // Small stones of one material, merged into one mesh: a draw call each was the town's largest cost (TECHNICAL.md §4.1).
     const stones: THREE.BufferGeometry[] = [];
@@ -2658,37 +2633,34 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
         const balFront = new THREE.Mesh(bayGeo, balustradeMat);
         balFront.position.set(bayCX, pierY, balProudZ);
-        const balBack = new THREE.Mesh(bayGeo, balustradeMat);
-        balBack.position.set(bayCX, pierY, -balProudZ);
-        bGroup.add(balFront, balBack);
+        bGroup.add(balFront);
       }
 
       pierXs.forEach((px, pIdx) => {
         const pier = new THREE.Mesh(pierGeo, trimStoneMat);
         pier.position.set(px, pierY, frontZ - 0.06);
-        const pierBack = new THREE.Mesh(pierGeo, trimStoneMat);
-        pierBack.position.set(px, pierY, -frontZ + 0.06);
-        bGroup.add(pier, pierBack);
+        bGroup.add(pier);
         if (pIdx !== 2) {
           const urn = new THREE.Mesh(urnGeo, trimStoneMat);
           urn.position.set(px, facadeTopY + 0.62 + parapetH + 0.42, frontZ - 0.06);
           bGroup.add(urn);
         }
       });
-    } else {
-      const parapet = new THREE.Mesh(
-        track(new THREE.BoxGeometry(spec.w + 0.14, parapetH, spec.d + 0.14)),
-        upperMat === polychromeMat ? limestoneMat : upperMat
-      );
-      parapet.position.y = facadeTopY + 0.62 + parapetH * 0.5;
-      bGroup.add(parapet);
-
-      const parapetCap = new THREE.Mesh(
-        track(new THREE.BoxGeometry(spec.w + 0.34, 0.2, spec.d + 0.34)),
-        trimStoneMat
-      );
-      parapetCap.position.y = facadeTopY + 0.62 + parapetH + 0.08;
-      bGroup.add(parapetCap);
+    }
+    // The solid lengths of the parapet: x, z, size along x, size along z.
+    const T = ROOF.parapetThick;
+    const walls: [number, number, number, number][] = [];
+    if (!hasBalustrade && roof.kind !== 'twin gables') walls.push([0, frontZ + 0.07 - T / 2, spec.w + 0.14, T]);
+    if (round) {
+      walls.push([0, -frontZ - 0.07 + T / 2, spec.w + 0.14, T]);
+      for (const side of [-1, 1]) walls.push([side * (spec.w / 2 + 0.07 - T / 2), 0, T, spec.d + 0.14 - 2 * T]);
+    }
+    for (const [x, z, sx, sz] of walls) {
+      const wall = new THREE.Mesh(track(new THREE.BoxGeometry(sx, parapetH, sz)), upperMat === polychromeMat ? limestoneMat : upperMat);
+      wall.position.set(x, facadeTopY + ROOF.corniceTop + parapetH / 2, z);
+      const cap = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.2, 0.2, sz + 0.2)), trimStoneMat);
+      cap.position.set(x, facadeTopY + ROOF.corniceTop + parapetH + 0.08, z);
+      bGroup.add(wall, cap);
     }
 
     // Corner Rusticated Quoins + Cast-Iron Gutter Downpipes
@@ -2720,26 +2692,42 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(mesh);
     }
 
-    // Hipped Corrugated Iron Roof (bare zinc or red-oxide painted iron, H-031) + Twin Chimneys
-    const roofMesh = new THREE.Mesh(
-      track(new THREE.ConeGeometry(Math.max(spec.w, spec.d) * 0.61, 2.75, 4)),
-      roofMat
-    );
-    roofMesh.rotation.y = Math.PI / 4;
-    roofMesh.position.y = facadeTopY + 1.88;
-    bGroup.add(roofMesh);
+    // Corrugated iron roof (bare zinc or red-oxide painted iron, H-031) by the row of the building, and its chimneys.
+    const shape = roofShape(roof, spec.w, spec.d);
+    for (const [points, mat] of [[shape.iron, skyRoofMats[spec.roof.paint === 'red oxide' ? 1 : 0]], [shape.wall, upperMat === polychromeMat ? limestoneMat : upperMat], [shape.pale, trimStoneMat], [shape.glass, wroughtIronMat]] as const) {
+      if (points.length === 0) continue;
+      const geo = track(new THREE.BufferGeometry());
+      const uv: number[] = [];
+      for (let k = 0; k < points.length; k += 3) {
+        // The picture of the iron has 32 ribs and is laid 4 x 3 times to a unit of uv: ribs 0.24 m apart.
+        const scale = points === shape.iron ? [1 / 30.7, 1 / 24] : [1 / 8, 1 / 8];
+        for (const [u, v] of ironUv(points[k], points[k + 1], points[k + 2])) uv.push(u * scale[0], v * scale[1]);
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = 'roof';
+      mesh.position.y = facadeTopY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      bGroup.add(mesh);
+    }
 
     if (spec.variant !== 'clocktower-civic') {
       [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
-        const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, 2.35, 1.12)), rusticatedMat);
-        chimney.position.set(cx, facadeTopY + 1.95, -spec.d * 0.22);
+        const cz = -spec.d * 0.22;
+        const roofY = roofHeightAt(roof, spec.w, spec.d, cx, cz);
+        const stackTop = facadeTopY + Math.max(3.12, roofY + ROOF.stackClear);
+        const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, stackTop - facadeTopY, 1.12)), rusticatedMat);
+        chimney.position.set(cx, (stackTop + facadeTopY) / 2, cz);
         chimney.castShadow = true;
         const capRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.2, 1.3)), trimStoneMat);
-        capRing.position.set(cx, facadeTopY + 3.12, -spec.d * 0.22);
+        capRing.position.set(cx, stackTop, cz);
         const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
-        pot.position.set(cx, facadeTopY + 3.45, -spec.d * 0.22);
+        pot.position.set(cx, stackTop + 0.33, cz);
         bGroup.add(chimney, capRing, pot);
-        const top = new THREE.Vector3(cx, facadeTopY + 3.74, -spec.d * 0.22).applyEuler(bGroup.rotation).add(bGroup.position);
+        const top = new THREE.Vector3(cx, stackTop + 0.62, cz).applyEuler(bGroup.rotation).add(bGroup.position);
         chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
       });
     }
@@ -4246,6 +4234,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
+      skyRoofMats.forEach((mat, i) => mat.color.copy(SKY_ROOF_TINTS[i]).lerp(cSnowSkyRoof, snowClamped * 0.85));
       tuftMat.color.setHex(GRASS_PALETTE.tussock.color).lerp(cSnowTerrain, snowClamped * 0.72);
       vegetation.setSnow(cSnowTerrain, snowClamped * 0.8);
       const tSec = lastElapsedSec;
@@ -4276,7 +4265,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         lamp.glass.emissiveIntensity = lit ? lampGlow * ROAD_REPAIR.glass.lit : 0;
         for (const o of lamp.light) o.visible = lit;
       }
-      moleBeaconMat.emissiveIntensity = 0.35 + gasFactor * 2.4;
+      harbourWorks.lightMaterial.emissiveIntensity = 0.35 + gasFactor * 2.4;
 
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
         cornerLanternGlowMats[i].emissiveIntensity = (0.32 + gasFactor * 2.0) * gasFlicker;

@@ -163,6 +163,15 @@ export class ShapeBuilder {
     return this.pos.length / 3 - 1;
   }
 
+  /** Whatever `build` adds is bent afterwards: `move` gets each new corner and says where it goes. */
+  bent(build: () => void, move: (p: [number, number, number]) => [number, number, number]): void {
+    const [vertex, tri] = [this.pos.length / 3, this.tri.length];
+    build();
+    for (let i = vertex * 3; i < this.pos.length; i += 3) [this.pos[i], this.pos[i + 1], this.pos[i + 2]] = move([this.pos[i], this.pos[i + 1], this.pos[i + 2]]);
+    this.nor.length = vertex * 3;
+    this.finish(vertex, tri);
+  }
+
   /** Smooth normals over the triangles added since `fromTri`, for the vertices since `fromVertex`. */
   private finish(fromVertex: number, fromTri: number): void {
     const n = this.pos.length / 3;

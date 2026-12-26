@@ -210,14 +210,20 @@ function trousers(c: Ctx, color: Rgb, o: { knickers?: boolean; stocking?: Rgb; c
 }
 
 /** Shirt front, collar and tie in the opening of a coat. `open`: half angle of the V at the top; `to`: where it closes. */
-function shirtFront(c: Ctx, on: Ring[], o: { closes: number; open: number; shirt: Rgb; tie?: Rgb; vest?: Rgb }): void {
+function shirtFront(c: Ctx, on: Ring[], o: { closes: number; open: number; shirt: Rgb; tie?: Rgb; bow?: boolean; vest?: Rgb }): void {
   const { j, k, s } = c;
   const top = j.shoulderY + 0.052 * k;
   s.patch(on, { from: o.closes, to: top, left: (t) => -o.open * t ** 0.8 - 0.02, right: (t) => o.open * t ** 0.8 + 0.02, color: o.vest ?? o.shirt, lift: 0.003 });
   if (o.vest) s.patch(on, { from: lerp(o.closes, top, 0.42), to: top, left: (t) => -o.open * 0.72 * t - 0.02, right: (t) => o.open * 0.72 * t + 0.02, color: o.shirt, lift: 0.006 });
   // A tie, widest where it goes into the waistcoat, pinched at the knot.
   const half = (t: number) => 0.055 + 0.05 * Math.sin(Math.min(1, t * 1.25) * Math.PI) + 0.07 * smooth(0.82, 1, t);
-  if (o.tie) s.patch(on, { from: lerp(o.closes, top, o.vest ? 0.43 : 0.1), to: top, left: (t) => -half(t), right: half, color: o.tie, lift: 0.009, small: true });
+  if (o.tie && o.bow) {
+    const neck = on[on.length - 1];
+    const at = (x: number): [number, number, number] => [x * k, top - 0.026 * k, (neck.o ?? 0) + neck.rf + 0.026 * k];
+    const w: Weights = [[BONE.chest, 1]];
+    for (const x of [-0.021, 0.021]) s.blob(at(x), [0.019 * k, 0.012 * k, 0.007 * k], o.tie, w, 4);
+    s.blob(at(0), [0.007 * k, 0.009 * k, 0.01 * k], o.tie, w, 3);
+  } else if (o.tie) s.patch(on, { from: lerp(o.closes, top, o.vest ? 0.43 : 0.1), to: top, left: (t) => -half(t), right: half, color: o.tie, lift: 0.009, small: true });
 }
 
 /** Turned-down revers either side of the opening, a shade lighter than the coat so they catch the eye as an edge. */
@@ -357,7 +363,7 @@ function dress(c: Ctx): void {
       const edge = c.col(d.cloth, 1.5);
       const dark = c.col(d.cloth, 0.6);
       if (skirted) shirtFront(c, body, { closes, open: 0.55, shirt: c.col('blouseWhite') });
-      else shirtFront(c, body, { closes, open: 0.62, shirt: white, tie: trimCol, vest: long ? undefined : d.lower === d.cloth ? c.cloth : c.lower });
+      else shirtFront(c, body, { closes, open: 0.62, shirt: white, tie: trimCol, bow: d.bow, vest: long ? undefined : d.lower === d.cloth ? c.cloth : c.lower });
       lapels(c, body, edge, closes, skirted ? 0.55 : 0.62);
       s.patch(body, { from: j.hipY - 0.02 * k, to: closes, left: () => 0.01, right: () => 0.055, color: dark, lift: 0.005, small: true });
       s.patch(hem, { from: hem[hem.length - 1].at, to: j.hipY + 0.0 * k, left: (t) => 0.02 - (1 - t) * 0.1, right: (t) => 0.07 + (1 - t) * 0.1, color: dark, lift: 0.005 });
@@ -577,6 +583,24 @@ function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights): void {
       brim(0.162, 0.083, 0.136, 0.01);
       crown([ring(0.158, 0.085), ring(0.22, 0.08), ring(0.262, 0.07), ring(0.27, 0.058), ring(0.258, 0.03)], 'round');
       ribbon(0.166, 0.0865, 0.028);
+      break;
+    // Soft felt as in the photograph of Searle's bus (H-124): brim turned down in front and curled up behind, crown creased along the top and pinched at the front.
+    case 'softFelt':
+      s.bent(
+        () => {
+          brim(0.162, 0.083, 0.138, 0.004);
+          crown([ring(0.158, 0.085), ring(0.215, 0.084), ring(0.268, 0.077), ring(0.292, 0.06), ring(0.296, 0.03)], 'round');
+          ribbon(0.166, 0.0865, 0.026);
+        },
+        ([px, py, pz]) => {
+          const [x, z, up] = [px / u, pz / u - tilt, (py - y(0.162)) / u];
+          const out = smooth(0.09, 0.16, Math.hypot(x, z / 1.15));
+          const high = smooth(0.03, 0.11, up);
+          const front = smooth(0, 0.09, z);
+          const crease = high * 0.026 * Math.max(0, 1 - Math.abs(x) / 0.034);
+          return [px * (1 - 0.34 * high * front), py + u * (out * (z > 0 ? -0.036 * (z / 0.15) : 0.022 * (-z / 0.15)) - crease - 0.02 * high * smooth(0.02, -0.09, z)), pz];
+        }
+      );
       break;
     case 'slouch':
       brim(0.16, 0.083, 0.17, -0.012);

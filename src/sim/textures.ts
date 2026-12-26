@@ -702,7 +702,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   }
   const randIron = seededNoise(505);
   for (let i = 0; i < 40; i++) {
-    iCtx.fillStyle = 'rgba(116, 68, 42, 0.22)';
+    iCtx.fillStyle = 'rgba(116, 68, 42, 0.12)';
     iCtx.fillRect(randIron() * 256, randIron() * 256, 6 + randIron() * 14, 18 + randIron() * 45);
   }
   const corrugatedIron = configureTexture(ironCanvas, 4, 3, maxAnisotropy, true);

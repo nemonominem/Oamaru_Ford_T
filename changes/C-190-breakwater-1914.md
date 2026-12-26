@@ -1,0 +1,2 @@
+2026-12-26 The breakwater of 1914
+grey concrete along the shore instead of a cream pier out to sea, with one railway track, the lattice light tower of 1911 at its end and the steep end of the cape it starts from: gravel quay, cut rock, scrub (photograph 102941). One table, `src/sim/harbour1914.ts`, drawn by `src/sim/harbourModel.ts`; the small map (`MinimapOverlay.tsx`) reads the same rows. Held by `tests/harbour1914.test.mjs`; pictures `tools/visual/harbourshots.mjs`.
