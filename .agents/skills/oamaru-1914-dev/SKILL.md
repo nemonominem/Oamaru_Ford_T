@@ -16,5 +16,5 @@ Follow `AGENTS.md` at the repository root as the authoritative architecture and 
    - Keep meshes joined cleanly (no floating limbs/heads/axles or Z-fighting) and actors/vehicles colliding as solid bouncing obstacles.
 3. **Sync the markdown suite & ledger after changes**:
    - Shipped feature -> add/update in `GAME_DESIGN.md` (and `PLATFORM.md` if controls/platform behavior changed), then mark `done` or `partial` in `IDEAS.md`.
-   - Issue fixes -> update `ISSUES.md` Status to `fixed-unverified` (listing changed files and verification), log new QA bugs as `G-` entries, record changes in `FIXES_AUDIT.md`, and keep `package.json` + `StartShieldModal.tsx` (`APP_VERSION`) aligned (`v1.8.0`).
+   - Issue fixes -> update `ISSUES.md` Status to `fixed-unverified` (listing changed files and verification), log new QA bugs as `G-` entries, record each change as a small file in `changes/` (`changes/README.md`), never by hand in `FIXES_AUDIT.md`, and keep `package.json` + `StartShieldModal.tsx` (`APP_VERSION`) aligned (`v1.8.0`).
 4. **Verify**: Run `npm run lint` (`tsc --noEmit`) and `npm run build` (`vite build`) after any code modification, plus `QA.md` contact-sheet / `window.__oamaruQa` verification as needed.

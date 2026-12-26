@@ -703,8 +703,7 @@ function prop(c: Ctx): void {
   }
 }
 
-/** The whole person at one level of detail, cut for standing and walking or, with `sits`, for a seat. */
-export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = false): FigureMesh {
+function contextOf(d: Dress, errorM: number, hiddenM: number, sits: boolean): Ctx {
   const b = BUILDS[d.build];
   const col = (id: ClothId, shade = 1) => {
     const key = `${id}|${shade}`;
@@ -712,15 +711,26 @@ export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = fa
     if (!v) colours.set(key, (v = rgb(CLOTH[id], shade)));
     return v;
   };
-  const c: Ctx = {
+  return {
     s: new ShapeBuilder(errorM, hiddenM), b, j: jointsOf(b), d, k: b.height / 1.73,
     skin: rgb(d.skin), hair: rgb(d.hair), col, cloth: col(d.cloth), lower: col(d.lower), sits,
   };
+}
+
+/** The whole person at one level of detail, cut for standing and walking or, with `sits`, for a seat. */
+export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = false): FigureMesh {
+  const c = contextOf(d, errorM, hiddenM, sits);
   dress(c);
   head(c);
   prop(c);
   return c.s.build();
 }
 
-const colours = new Map<string, Rgb>();
+/** Only what the person carries, for a body that comes from a model (generatedBody.ts). */
+export function buildProp(d: Dress, errorM: number, hiddenM: number): FigureMesh {
+  const c = contextOf(d, errorM, hiddenM, false);
+  prop(c);
+  return c.s.build();
+}
 
+const colours = new Map<string, Rgb>();

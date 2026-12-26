@@ -1,6 +1,6 @@
 {
   "id": "street-worker-1914",
-  "builder": "organic",
+  "builder": "street_body",
   "output": "public/models/street-worker-1914.glb",
   "description": "Street bystander, working man: tweed flat cap, collarless shirt with rolled sleeves, dark brown waistcoat, grey wool trousers, black boots.",
   "period": {
@@ -23,17 +23,7 @@
     "path": "tools/assets/sources/street-worker-1914/source.glb",
     "sha256": "1ff03c82dfcb1d4e9fac132102575a53fad06e57e49eddee2b91cdbf3bca8f0c"
   },
-  "organic": {
-    "kind": "human",
-    "height": 1.74,
-    "rigTriangles": 8500,
-    "targetTriangles": 2950,
-    "skirt": false,
-    "stride": 0.7,
-    "passenger": false
-  },
   "vertexColors": true,
-  "seed": 1914,
   "materials": {
     "body": {
       "color": "#ffffff",
@@ -46,8 +36,136 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 3000,
-    "maxBytes": 160000,
-    "lod": "LOD0: near version, up to about 20 m; swap to street-worker-1914-lod1 beyond"
+    "maxTriangles": 4400,
+    "maxBytes": 70000,
+    "lod": "the near shape; lighter ones for the distance are made when it loads (DRAW_RULES.bystanders)"
+  },
+  "streetBody": {
+    "height": 1.8,
+    "skirt": false,
+    "sleeveless": true,
+    "triangles": 4400,
+    "parts": [
+      {
+        "part": "skin",
+        "colours": [
+          "#d6a18a",
+          "#b9806a",
+          "#e8bda6"
+        ],
+        "from": 0.8,
+        "to": 0.965,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "skin",
+        "colours": [
+          "#96685a"
+        ],
+        "from": 0.8,
+        "to": 0.87,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "hair",
+        "colours": [
+          "#5e3a28",
+          "#3f2a20"
+        ],
+        "from": 0.84,
+        "to": 0.965,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "hair",
+        "colours": [
+          "#86583f"
+        ],
+        "from": 0.88,
+        "to": 0.912,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "hat",
+        "colours": [
+          "#5d5956",
+          "#4a4643",
+          "#75706c"
+        ],
+        "from": 0.93,
+        "to": 1.01,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "shirt",
+        "colours": [
+          "#efeae4",
+          "#c9c2ba"
+        ],
+        "from": 0.5,
+        "to": 0.9,
+        "on": [
+          "trunk",
+          "hands"
+        ]
+      },
+      {
+        "part": "main",
+        "colours": [
+          "#36271f",
+          "#231a16"
+        ],
+        "from": 0.5,
+        "to": 0.86,
+        "on": [
+          "trunk"
+        ]
+      },
+      {
+        "part": "lower",
+        "colours": [
+          "#33363a",
+          "#24282a"
+        ],
+        "from": 0.045,
+        "to": 0.6,
+        "on": [
+          "trunk"
+        ]
+      },
+      {
+        "part": "boots",
+        "colours": [
+          "#201c1b"
+        ],
+        "from": -0.01,
+        "to": 0.05
+      },
+      {
+        "part": "skin",
+        "colours": [
+          "#d6a18a",
+          "#b9806a",
+          "#e8bda6"
+        ],
+        "from": 0.3,
+        "to": 0.9,
+        "on": [
+          "hands"
+        ]
+      }
+    ]
   }
 }

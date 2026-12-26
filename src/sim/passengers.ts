@@ -860,13 +860,14 @@ interface BuiltCharacterRig {
 /**
  * Passengers drawn from a generated, skinned GLB (P-12 organic route), with the spec's `organic.height` (metres), which
  * seats them (carSeats.ts). Seated arms are the GLB's clips, chosen in update(); the primitive rig's arm pivots only
- * drive the fallback when the GLB is missing. `picture`: its colours are a picture, so it has a lighter shape for the chase view
- * (render/riderTiers.ts). `telescope`: lies in the right hand, which the model keeps closed round it.
+ * drive the fallback when the GLB is missing. `waves`: hailing the car is a clip of the model too ('wave'). `telescope`: lies in
+ * the right hand, which the model keeps closed round it.
  */
-const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number; picture?: true; telescope?: true }>> = {
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number; waves?: true; telescope?: true }>> = {
+  mechanic: { id: 'driver-arthur-1914', heightM: 1.74, waves: true },
   lady: { id: 'passenger-lady-1914', heightM: 1.65 },
   schoolboy: { id: 'passenger-schoolboy-1914', heightM: 1.48 },
-  captain: { id: 'passenger-captain-1914', heightM: 1.76, picture: true, telescope: true },
+  captain: { id: 'passenger-captain-1914', heightM: 1.76, telescope: true },
 };
 /** Captain Pike looks along the horizon for `lookSec` of every `everySec`; above `restMph` the car shakes too much for a telescope. */
 const HORIZON_WATCH = { everySec: 19, lookSec: 9, restMph: 22 } as const;
@@ -974,9 +975,9 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1 },
+        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1, layer: skinnedSpec.waves ? ['head'] : undefined },
         ({ root }) => {
-          if (skinnedSpec.picture) riders?.add(root, !seated);
+          riders?.add(root, !seated); // their colours are pictures: a lighter shape for the chase view (render/riderTiers.ts)
           if (built.telescope) root.getObjectByName('grip_R')?.add(built.telescope.mesh);
         }
       );
@@ -1185,6 +1186,7 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
             } else {
               rt.waitingRig.group.position.y = Math.abs(Math.sin(elapsed * 4.2 + i)) * 0.035;
               const waveAngle = -2.45 + Math.sin(elapsed * 9.5 + i) * 0.45;
+              if (SKINNED_PASSENGERS[rt.spec.id]?.waves) rt.waitingRig.skinned?.figure?.play('wave');
               if (rt.waitingRig.armPivots[1]) {
                 rt.waitingRig.armPivots[1].rotation.z = -0.35;
                 rt.waitingRig.armPivots[1].rotation.x = waveAngle;
@@ -1198,6 +1200,7 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
           } else {
             rt.waitingRig.group.rotation.y = rt.spec.pickupYaw;
             rt.waitingRig.group.position.y = 0;
+            if (SKINNED_PASSENGERS[rt.spec.id]?.waves) rt.waitingRig.skinned?.figure?.play('idle');
             if (rt.waitingRig.armPivots[1]) {
               rt.waitingRig.armPivots[1].rotation.x = Math.sin(elapsed * 2.2 + i) * 0.12;
               rt.waitingRig.armPivots[1].rotation.z = 0;
@@ -1226,6 +1229,8 @@ export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTier
               rt.seatedRig.armPivots[1].rotation.z = -0.14;
               rt.seatedRig.armPivots[1].rotation.x = -0.78 + Math.sin(elapsed * 3.4) * 0.14;
             }
+            // The skinned Arthur: hands in his lap; in front, now and then one held out to the instruments (behind, it would be in somebody's back).
+            rt.seatedRig.skinned?.figure?.play(seat.row === 'front' && elapsed % 9 < 3.5 ? 'sitPoint' : 'sitLap');
           } else if (rt.spec.id === 'schoolboy') {
             // Excitedly bouncing & pumping arms when moving fast
             const hype = state.speedMph > 14 ? 1.0 : 0.25;
