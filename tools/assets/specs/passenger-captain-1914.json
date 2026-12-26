@@ -1,0 +1,121 @@
+{
+  "id": "passenger-captain-1914",
+  "builder": "organic",
+  "output": "public/models/passenger-captain-1914.glb",
+  "description": "Captain 'Barnacle' Pike, retired harbour master: full white beard, soft peaked cap with an anchor badge, high-buttoned navy pilot coat with brass buttons, laced boots.",
+  "period": {
+    "summary": "A New Zealand harbourmaster out of doors: soft peaked cap, heavy double-breasted dark coat, white collar and dark tie (H-099).",
+    "status": "type sourced from New Zealand portraits of 1909 to 1914, none from Oamaru; the colours and the anchor badge are assumed",
+    "references": [
+      "HISTORY.md H-099"
+    ],
+    "notes": [
+      "Input pictures made with Google Flow (Nano Banana 3) from a text prompt, front, left and back; an invented man. Generated on the Meshy paid plan (Private licence): no credit needed.",
+      "The telescope is a separate piece, made in src/sim/telescope.ts and held by grip_R."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way he faces; his left side is +X",
+    "origin": "on the ground between his feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/passenger-captain-1914/source.glb",
+    "sha256": "3b9e5a2e3f6435e7d2ef92053aa2fc8403c342450990ad6c45aaf634c455714b"
+  },
+  "organic": {
+    "kind": "human",
+    "height": 1.76,
+    "targetTriangles": 8900,
+    "skirt": false,
+    "strideM": 1.2,
+    "passenger": true,
+    "gestures": [
+      "sitSpyglass"
+    ],
+    "glassHand": {
+      "wrist": [
+        -0.045,
+        1.545,
+        0.3
+      ],
+      "elbow_towards": [
+        -0.15,
+        -1,
+        0.1
+      ],
+      "fingers": [
+        0.2,
+        1,
+        -0.25
+      ],
+      "palm": [
+        1,
+        -0.2,
+        -0.07
+      ]
+    },
+    "seated": "coat",
+    "seatedFit": {
+      "hem": 0.425
+    },
+    "driver": {
+      "gripBarRadius": 0.016,
+      "inCarScale": 1.0,
+      "gripLean": 12,
+      "armLength": 0.335,
+      "eyes": [
+        0.914,
+        0.05
+      ],
+      "sleeveFrom": 0.28
+    },
+    "lapArms": {
+      "upperarm": [
+        12,
+        4
+      ],
+      "forearm": [
+        86,
+        22
+      ],
+      "roll": -70,
+      "hand": 0
+    }
+  },
+  "texture": true,
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11000,
+    "maxBytes": 700000,
+    "lod": "single level for passengers (always within ~3 m of a camera); holds a standing and a seated lower body, drawn one at a time"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "coat skirt, seat and trousers of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
+        ],
+        "why": "C-173: modelled for sitting in builders/organic_lap.py, because the standing coat folds into boards at hip and knee"
+      }
+    ]
+  }
+}
