@@ -51,6 +51,7 @@ import {
 import { createAirborne } from '../sim/render/airborne';
 import { playerOnFoot } from '../sim/seatSwap';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
+import { createFiguresAtRest } from '../sim/render/figuresAtRest';
 import { simplifyShadows } from '../sim/render/shadowShape';
 import { FORD, halfAt, hoodAt } from '../sim/vehicles/fordTable';
 import { DRIVER_POSTURE } from '../sim/driverRig';
@@ -843,6 +844,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const company = buildCompany({ chassis: modelT.chassisGroup, riders: modelT.riders, dogs: traffic, driver: shownDriver });
     scene.add(company.group);
     distanceTiers.follow(modelT.riders.follow);
+    distanceTiers.follow(createFiguresAtRest(traffic.figures, sunLight)); // C-199: last, when the layers are settled.
 
     // Contact shadow beneath car
     const contactShadowMat = new THREE.MeshBasicMaterial({
@@ -2582,7 +2584,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
       cartHorses: () => traffic.getCartHorseReport(),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
-      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts(), hiddenActors: distanceTiers.hidden() }),
+      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts(), hiddenActors: distanceTiers.hidden(), figures: traffic.figures.counts() }),
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
       // moves a copy of the camera along its heading, to follow the tiers as if driving in.
       // `tiles: false` leaves the skipping of tiles alone and judges only the figures, at a third of the cost.
