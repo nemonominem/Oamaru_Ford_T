@@ -33,7 +33,7 @@
     "piper": {
       "armLength": 0.32,
       "sleeveFrom": 0.28,
-      "mouth": 0.874,
+      "mouth": 0.884,
       "brooch": [
         0.115,
         0.8
@@ -50,24 +50,24 @@
       "tartan": {
         "mmPerDot": 2.9,
         "colours": {
-          "red": "#ad141d",
-          "green": "#1b352d",
+          "red": "#a3121a",
+          "green": "#142a22",
           "black": "#101516",
-          "blue": "#38566c",
-          "yellow": "#a8914e"
+          "blue": "#2f4b60",
+          "yellow": "#a08a4a"
         },
         "threads": [
           [
             "black",
-            1.5
+            2
           ],
           [
             "red",
-            38
+            45
           ],
           [
             "green",
-            14
+            20
           ],
           [
             "yellow",
@@ -75,7 +75,7 @@
           ],
           [
             "green",
-            4
+            5
           ],
           [
             "yellow",
@@ -83,11 +83,11 @@
           ],
           [
             "blue",
-            9
+            13
           ],
           [
             "black",
-            1.5
+            2
           ]
         ]
       },
@@ -95,7 +95,14 @@
         "blackwood": "#1b1512",
         "ivory": "#d9cdb0",
         "silver": "#9a9a96",
-        "cord": "#1f3a2e"
+        "cord": "#1f3a2e",
+        "horsehair": "#ddd0b0"
+      },
+      "horsehair": {
+        "strands": 13,
+        "halfWidth": 0.088,
+        "from": 0.645,
+        "to": 0.53
       }
     }
   },

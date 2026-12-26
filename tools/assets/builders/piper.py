@@ -85,6 +85,7 @@ def dress(obj, arm, J, h: float, o: dict, hands: dict, cloth: dict) -> Playing:
     hung, _ = plaid.hang([body, bag], pin + face * 0.012)
     plaid.dress(parts, strip, hung)
     plaid.pin_on(parts, strip, pin + face * 0.034, face)
+    kilt.horsehair(obj, parts, strip, BVHTree.FromPolygons(*_posed_mesh(obj, arm, {})), table["horsehair"])
     print(f"piper: {parts.add_to(obj)} triangles of plaid, brooch and pipes added")
     return playing
 
@@ -155,7 +156,7 @@ def add_clips(arm, sy: float, playing: Playing, table: dict) -> None:
                 "foot_L": [(X, D(20)), (Y, D(30))], "foot_R": [(X, D(20)), (Y, D(-34))],
                 "drones": [(X, D(58)), (Z, D(-14) + D(2) * a)], "blowpipe": [(X, D(34)), (Z, D(-20))]}
         pose.update(kilt.pose({"L": D(9), "R": D(6)}, lift=D(9)))
-        pose.update({f"kilt{k}": [(axis, 0.0)] for k in (2, 3) for axis in (X,)})
+        pose.update({"kilt2": [(X, D(-9))], "kilt3": [(X, D(-9))], "plaid1": [(X, D(-4))], "plaid2": [(X, D(-6))], "plaid3": [(X, D(-5))]})  # flat on the ground
         return pose, (0, table["lieM"] * sy, table["lieBackM"] * sy)
 
     n = human_walk.FRAMES

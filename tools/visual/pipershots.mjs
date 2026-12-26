@@ -69,7 +69,7 @@ if (wanted('run')) for (const k of ['a', 'b', 'c']) {
   await step(k === 'a' ? 45 : 5);
   await shoot(`run-${k}`, [2.6, 1.3, 2.4]);
 }
-if (wanted('down')) await put('down', { x: -22, z: 4, yaw: Math.PI / 2 }, false, 14); // clear of the milk cart
+if (wanted('down')) await put('down', { x: -22, z: 4, yaw: Math.PI / 2 }, false, 5);
 if (wanted('down')) await step(50);
 await shoot('down', [-2.2, 1.5, 0.6], [0, 0.2, -0.7], 48);
 await shoot('down-low', [-3.0, 0.35, -0.7], [0, 0.3, -0.7], 48);

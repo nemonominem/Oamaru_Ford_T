@@ -14,22 +14,21 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 PLAID = {
-    "folds": 7, "threadM": 0.055, "mirrorAt": 13,  # cloth between two columns; the picture is narrower than the cloth and is used back again from that column
-    "ridge": ((0.0, 0.0), (0.30, 1.0), (0.72, 0.8)),  # one fold: (how far along it, how high): a narrow valley and a broad back
+    "folds": 5, "threadM": 0.058, "mirrorAt": 12,  # cloth between two columns; the picture is narrower than the cloth and is used back again from that column
+    "ridge": ((0.0, 0.0), (0.16, 0.72), (0.45, 1.0), (0.78, 0.78)),  # one fold: (how far along it, how high): a narrow valley and a broad back
     # Over the shoulder: (inner edge, outer edge, fold depth); x to his left, y up, z ahead. The first row is under the brooch, given from the pin.
     "gather": ((-0.004, 0.012, -0.004), (0.026, -0.016, -0.004), 0.003),
-    "over": (((0.120, 1.56, -0.014), (0.196, 1.56, 0.016), 0.006), ((0.124, 1.56, -0.055), (0.235, 1.56, -0.012), 0.008)),
+    "over": (((0.120, 1.56, -0.014), (0.196, 1.56, 0.016), 0.004), ((0.124, 1.56, -0.050), (0.235, 1.56, -0.012), 0.005)),
     # Below it: (height, inner edge, middle, outer edge as (x, z), fold depth).
     "down": (
-        (1.38, (0.040, -0.13), (0.210, -0.18), (0.315, 0.035), 0.022),
-        (1.20, (0.028, -0.15), (0.270, -0.23), (0.400, 0.010), 0.030),
-        (1.02, (0.022, -0.17), (0.290, -0.27), (0.420, -0.030), 0.038),
-        (0.84, (0.020, -0.19), (0.280, -0.28), (0.410, -0.050), 0.042),
-        (0.66, (0.022, -0.20), (0.260, -0.28), (0.380, -0.070), 0.044),
-        (0.46, (0.026, -0.20), (0.240, -0.28), (0.340, -0.090), 0.044),
+        (1.38, (0.040, -0.130), (0.210, -0.175), (0.315, 0.035), 0.022),
+        (1.20, (0.028, -0.150), (0.265, -0.205), (0.395, 0.015), 0.044),
+        (1.00, (0.020, -0.165), (0.280, -0.225), (0.415, -0.010), 0.056),
+        (0.78, (0.012, -0.175), (0.280, -0.240), (0.415, -0.035), 0.066),
+        (0.42, (0.000, -0.190), (0.275, -0.265), (0.405, -0.070), 0.076),
     ),
-    "hem": (0.03, -0.13),  # the last row, metres higher or lower at the inner and at the outer edge
-    "fringe": (3, 0.075),  # knotted tassels between two columns, and how long
+    "hem": (0.03, -0.03),  # the last row, metres higher or lower at the inner and at the outer edge
+    "fringe": (4, 0.075),  # knotted tassels between two columns, and how long
     "brooch": 0.036,
 }
 COLLAR = 1.475  # what stands higher than this is his neck
@@ -51,8 +50,8 @@ def _columns(P: dict) -> list[tuple[float, float]]:
     return [*out, (1.0, 0.0)]
 
 
-def _lift(rows: list[list[Vector]], under: BVHTree, first: int, rounds: int) -> None:
-    """Moves the cloth off what is under it, between its corners too."""
+def _lift(rows: list[list[Vector]], under: BVHTree, first: int, hanging: int, rounds: int) -> None:
+    """Moves the cloth off what is under it, between its corners too. `hanging`: the first row that lies on nothing."""
     for _ in range(rounds):
         for i in range(first, len(rows)):
             for j in range(len(rows[0])):
@@ -63,9 +62,31 @@ def _lift(rows: list[list[Vector]], under: BVHTree, first: int, rounds: int) -> 
                     for t in (0.0, 0.25, 0.5, 0.75):
                         p = a.lerp(b, t)
                         at, normal, _, _ = under.find_nearest(p, 0.14)
-                        if at is not None and (deep := CLEAR - (p - at).dot(normal)) > 0:
-                            a += normal * deep * (1 - t)
-                            b += normal * deep * t
+                        if at is None or (deep := CLEAR - (p - at).dot(normal)) <= 0:
+                            continue
+                        if i >= hanging:  # it hangs: what is under it only pushes it outwards, never up
+                            level = Vector((normal.x, 0, normal.z))
+                            if level.length < 0.4:
+                                continue
+                            normal = level.normalized()
+                        a += normal * deep * (1 - t)
+                        b += normal * deep * t
+    for row in rows[first:hanging]:
+        for p in row:
+            p.y = min(p.y, COLLAR + CLEAR)  # his neck does not carry it
+
+
+def _spaced(row: list[Vector], shares: list[float]) -> list[Vector]:
+    """The same line with its corners at these shares of its length."""
+    at = [0.0]
+    for a, b in zip(row, row[1:]):
+        at.append(at[-1] + (b - a).length)
+    out = []
+    for s in shares:
+        want = s * at[-1]
+        k = next((n for n in range(len(at) - 2) if at[n + 1] >= want), len(at) - 2)
+        out.append(row[k].lerp(row[k + 1], (want - at[k]) / max(1e-9, at[k + 1] - at[k])))
+    return out
 
 
 def hang(posed: list[tuple[list[Vector], list[tuple]]], pin: Vector, P: dict = PLAID) -> tuple[list[list[Vector]], BVHTree]:
@@ -96,12 +117,15 @@ def hang(posed: list[tuple[list[Vector], list[tuple]]], pin: Vector, P: dict = P
             row.append(Vector((x, y + (P["hem"][0] + (P["hem"][1] - P["hem"][0]) * s if last else 0), z)))
         rows.append(row)
         deep.append(fold)
-    _lift(rows, under, 1, 8)
+    hanging = 1 + len(P["over"])
+    _lift(rows, under, 1, hanging, 8)
     # Evened out along each row, so that the folds are the only waves in it, then lifted again.
     for _ in range(3):
-        for row in rows[3:]:
+        for row in rows[1:]:
             row[1:-1] = [row[j] * 0.5 + (row[j - 1] + row[j + 1]) * 0.25 for j in range(1, len(row) - 1)]
-    _lift(rows, under, 1, 8)
+    for row in rows[hanging:]:
+        row[:] = _spaced(row, [s for s, _ in across])
+    _lift(rows, under, 1, hanging, 4)
     for i, row in enumerate(rows):
         flat = [p.copy() for p in row]
         for j, (_, up) in enumerate(across):

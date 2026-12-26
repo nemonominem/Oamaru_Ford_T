@@ -232,3 +232,30 @@ def pose(thigh: dict[str, float], sway=(0.0, 0.0), lift: float = 0.0) -> dict:
         axis = Vector((0, 1, 0)).cross(w)  # turning back about this takes the hem, which hangs down, outwards
         out[f"kilt{k}"] = [(tuple(axis), -tip), ((1, 0, 0), -push)]
     return out
+
+
+def horsehair(obj, parts, strip, tree, table: dict) -> None:
+    """The loose lower edge of the sporran: the generator cuts the long hair off smooth like a bag. Locks in two layers, laid on its front between the heights
+    `from` and `to` (metres), each ending where it likes; they hang on the bones of the sporran's own surface under them."""
+    names = [g.name for g in obj.vertex_groups]
+    near = lambda p: min(obj.data.vertices, key=lambda v: (rig.b2g(v.co) - p).length)
+    n, wide = table["strands"], table["halfWidth"]
+    for layer, start in enumerate((table["from"] - 0.035, table["from"])):
+        for k in range(n):
+            x = wide * (2 * (k + 0.5 * layer) / (n - 1) - 1)
+            hit = tree.ray_cast(Vector((x, start, 0.6)), Vector((0, 0, -1)))[0]
+            if abs(x) > wide or not hit:
+                continue
+            half, out = wide / (n - 1) * 1.15, 0.006 + 0.004 * layer
+            whim = math.sin(7.3 * k + 2.1 * layer)
+            end = table["to"] + 0.045 * (x / wide) ** 2 + 0.012 * whim + 0.02 * layer
+            middle = tree.ray_cast(Vector((x, (start + end) / 2, 0.6)), Vector((0, 0, -1)))[0] or hit
+            z = max(hit.z, middle.z)
+            rows = [[Vector((x - half, start, hit.z + 0.002)), Vector((x + half, start, hit.z + 0.002))],
+                    [Vector((x * 0.97 - half, (start + end) / 2, z + out)), Vector((x * 0.97 + half, (start + end) / 2, z + out))],
+                    [Vector((x * 0.92 + 0.006 * whim - 0.002, end, z + out * 0.8)), Vector((x * 0.92 + 0.006 * whim + 0.002, end, z + out * 0.8))]]
+            shares = {names[g.group]: g.weight for g in near(hit).groups if g.weight > 0.02}
+            total = sum(shares.values())
+            shares = {name: w / total for name, w in shares.items()}
+            shade = 0.25 * whim
+            parts.grid([[r[0], r[1]] for r in rows], lambda i, j, shade=shade: strip.patch("horsehair", shade, 0.0), lambda *_, shares=shares: shares, both_sides=True)
