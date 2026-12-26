@@ -153,6 +153,10 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - `driver.gripShift` (metres) moves the hold from the middle of the hand towards the index finger: a thick index finger then keeps clear of
   the spokes. `driver.sleeveEase` (metres) goes with `organic_prep.py --free-sleeves` (`organic_sleeves.py`), for a figure whose sleeves the
   generator has joined to the coat: over that length the parted lips pass from coat to arm.
+- Arms at the wheel (U-078): with arms of the right length, elbows that fold or stand out mean that the figure sits too near the wheel. In this order:
+  `driver.pressBack` and a smaller `sitsForward` (shoulder to wrist about 0.42 to 0.47 m), then `driver.elbowPole` (outward, up, forward), then `driver.sleeveSlim`
+  (mean radius in metres at `upper`, `elbow`, `cuff`) for a sleeve that hangs as a bag below the elbow. Further back the knees come under the wheel: `driver.knees`
+  (left, right: outwards for each part up); `driver.soles` lifts thick boots off the floor. Look with `tools/visual/armshots.mjs`, beside a driver already accepted.
 - `seatedFit.suit`: jacket and trousers of one cloth, the jacket ending on the hips (`seatedFit.hem`). `seatedFit.room` (metres): from the
   middle of the figure to the car's side, which presses a stout leg or a wide skirt flat. `seatedFit.swing`: how much of the shin's turn the
   hem of a skirt takes in a stride (0.6 unless the boots come through).
@@ -252,6 +256,7 @@ when somebody sits down, stops the build instead of reaching the game (C-163).
 | Provenance | Which surface is still the source model's? | `builders/figure_stamp.py` marks the prepared source, `figure_check.py` reads the marks |
 | Poses | Is anything torn, crumpled, inside out, buried or bent wrong, as the game shows it? | `figureCheck/poses.mjs` (one row per figure, posed by the game's own code), `measure.mjs`, limits in `check.mjs` |
 | Arms | Are a person's arms too long, unequal, or the forearm too long for the upper arm? | `armBuild()` in `measure.mjs`, limits `ARMS` in `check.mjs`; reported with the pose `idle` |
+| Arms at the wheel | Does an elbow fold too far, stand out sideways, or a sleeve swell or pinch? | `armsAtWheel()` in `measure.mjs`, limits `AT_WHEEL` in `check.mjs`; reported with the three poses at the wheel |
 | Picture | Does it look like the source? | `previews/check/<id>.jpg`: source above, poses below, hands, joints and face close up. **Never committed: some are portraits** |
 
 - A part replaced on purpose is named in the spec, `"figureCheck": {"replaced": [{"part", "bones", "why"}]}` (`"lost"` likewise).

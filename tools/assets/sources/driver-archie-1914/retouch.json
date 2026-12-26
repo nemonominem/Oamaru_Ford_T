@@ -687,6 +687,47 @@
         "a": 0.5,
         "b": 1.5
       }
+    },
+    {
+      "name": "flanks where the sleeves were parted from the jacket: nothing lies there to take a picture of",
+      "where": {
+        "absX": [
+          0.05,
+          0.25
+        ],
+        "z": [
+          0.52,
+          0.78
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          -20,
+          17
+        ],
+        "chroma": [
+          -5,
+          6
+        ]
+      },
+      "soft": {
+        "L": 3,
+        "chroma": 2
+      },
+      "add": {
+        "L": 18,
+        "a": 4,
+        "b": 10
+      },
+      "grain": {
+        "cell": [
+          0.0016,
+          0.0016,
+          0.0016
+        ],
+        "L": 4
+      }
     }
   ]
 }
