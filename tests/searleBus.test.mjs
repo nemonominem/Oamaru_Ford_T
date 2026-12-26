@@ -11,7 +11,7 @@ stubDocument();
 
 const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
 const { createVehicleRig } = await import('../src/sim/vehicles/vehicleRig.ts');
-const { BUS, roofEdgeAt } = await import('../src/sim/vehicles/searleBus.ts');
+const { BUS, buildSearleBusBody, roofEdgeAt } = await import('../src/sim/vehicles/searleBus.ts');
 const { VEHICLE_SPECS, vehicleInPlay, validVehicle } = await import('../src/sim/vehicles/vehicleSpecs.ts');
 const { VEHICLE_SEATS, MODEL_T_SEATS } = await import('../src/sim/carSeats.ts');
 const { assignSeats } = await import('../src/sim/seating.ts');
@@ -28,6 +28,7 @@ const places = () => JSON.stringify({
 });
 const before = places();
 rig.show('searle-bus');
+const { partBounds } = buildSearleBusBody((x) => x, true);
 
 test('the footprint in the table is the body that is drawn', () => {
   ford.root.updateMatrixWorld(true);
@@ -69,6 +70,52 @@ test('everybody of the roster and a fare fit in the bus together', () => {
   assert.equal(everybody.length, COMPANY.length, 'all but the driver, and the fare');
   assert.ok(assignSeats(VEHICLE_SEATS['searle-bus'], everybody));
   assert.equal(assignSeats(MODEL_T_SEATS, everybody), null, 'which the Ford cannot do');
+});
+
+const drawn = (o) => {
+  const out = [];
+  o.traverse((m) => m.isMesh && out.push(m));
+  return out;
+};
+const triangles = (m) => (m.geometry.userData.seenIndices ?? m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3;
+
+test('the bus is one picture and one kind of material, within its triangles', () => {
+  const body = drawn(rig.body().group);
+  const wheel = drawn(rig.body().wheels[0]);
+  const dressed = [...body, ...wheel].filter((m) => m.name !== 'bus-glass');
+  assert.equal(new Set(dressed.map((m) => m.material.map)).size, 1, 'pictures');
+  for (const m of dressed) {
+    assert.ok(m.material.type === 'MeshStandardMaterial' && m.material.vertexColors && m.material.side === THREE.DoubleSide, `${m.name} would take a shader program of its own`);
+    const { position, normal, uv } = m.geometry.attributes;
+    for (const a of [position, normal, uv]) assert.ok(a.array.every(Number.isFinite), `${m.name}: a corner that is no number`);
+    assert.ok(uv.array.every((x) => x >= 0 && x <= 1), `${m.name}: outside the picture`);
+  }
+  const all = body.reduce((n, m) => n + triangles(m), 0) + 4 * wheel.reduce((n, m) => n + triangles(m), 0);
+  assert.ok(all < 13_000, `${all} triangles: more than the Ford costs in the Thames Street view, which has little room`);
+});
+
+test('the canvas closes the rear corner: it lies over the rail, inside the roof, from the open side to the door post', () => {
+  const box = partBounds.drape;
+  const { back, roof, rail, drape } = BUS;
+  assert.ok(box.max.x > back.halfWidth + rail.radius - 0.004 && box.max.x < roof.halfWidth + 0.02, `reaches ${box.max.x.toFixed(3)} m out`);
+  assert.ok(box.min.z < back.rear - rail.radius + 0.004 && box.min.z > roof.line.at(-1)[0] - 0.02, `reaches ${box.min.z.toFixed(3)} m back`);
+  assert.ok(box.min.y < rail.y - rail.radius && Math.abs(box.min.y - drape.foot) < 0.01, 'its foot is below the rail');
+  // Nothing dark shows through it: no part of the rail lies outside the canvas behind the open side.
+  assert.ok(partBounds.rail.max.x < box.max.x && partBounds.rail.min.z > box.min.z);
+});
+
+test('where the shape hides the light it is darker: under the roof more than on it', () => {
+  const canvas = drawn(rig.body().group).find((m) => m.name === 'bus-matte').geometry.attributes;
+  const mean = (facing) => {
+    let [sum, n] = [0, 0];
+    for (let i = 0; i < canvas.position.count; i++)
+      if (canvas.position.getY(i) > 1.99 && Math.abs(canvas.position.getX(i)) < 0.55 && canvas.position.getZ(i) < -0.6 && canvas.normal.getY(i) * facing > 0.9) {
+        sum += canvas.color.getX(i);
+        n++;
+      }
+    return sum / n;
+  };
+  assert.ok(mean(-1) < 0.85 * mean(1), `${mean(-1).toFixed(3)} under, ${mean(1).toFixed(3)} on top`);
 });
 
 test('back in the Ford everything stands where it stood', () => {
