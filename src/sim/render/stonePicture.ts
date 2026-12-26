@@ -36,7 +36,99 @@ export const STONE_PICTURES = {
     hole: 0.12,
   },
 } as const;
+/** A wall of rough stone laid in lime mortar: stones of all sizes in rough courses, no two joints in line. */
+export const LAID_PICTURES = {
+  rubble: {
+    size: 512,
+    /** Heights of the courses, in turn, as weights; the stones of a course are `long` times as long as it is high. */
+    courses: [1, 0.7, 1.25, 0.8, 1.1, 0.65, 1.2, 0.9, 0.75, 1.05],
+    long: [0.8, 2.1],
+    /** This share of the stones is two flat ones on each other. */
+    split: 0.3,
+    /** How far the joints wander and how wide the mortar is, as shares of the picture. */
+    wander: 0.011,
+    mortar: 0.0052,
+    tones: [0.4, 0.72],
+    /** Brown, buff, grey and rust-brown faces. */
+    kinds: [[1.1, 0.96, 0.76], [1.16, 1, 0.76], [1, 0.97, 0.9], [1.24, 0.93, 0.66], [0.94, 0.96, 0.95]],
+    mortarPaint: [0.74, 0.68, 0.57],
+  },
+} as const;
+export type LaidPicture = keyof typeof LAID_PICTURES;
 export type StonePicture = keyof typeof STONE_PICTURES;
+
+/** RGBA pixels of a laid wall, and the mean of their light. It repeats without a seam both ways. */
+export function drawLaid(which: LaidPicture): { data: Uint8Array; size: number; mean: number } {
+  const L = LAID_PICTURES[which];
+  const { size } = L;
+  /** An even number from 0 to 1 for a stone and a purpose. */
+  const pick = (a: number, b: number, c: number) => {
+    const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  const TURN = Math.PI * 2;
+  /** Slow and quick waves that fit the picture a whole number of times. */
+  const wave = (u: number, v: number, k: number) =>
+    (Math.sin(TURN * (3 * u + 2 * v + k * 0.31)) + Math.sin(TURN * (5 * v - 4 * u + k * 0.57)) + 0.6 * Math.sin(TURN * (11 * u + 7 * v + k * 0.13)) + 0.5 * Math.sin(TURN * (13 * v - 9 * u + k * 0.77))) / 3.1;
+  const total = L.courses.reduce((a, b) => a + b, 0);
+  let foot = 0;
+  const courses = L.courses.map((c, row) => {
+    const h = c / total;
+    const widths: number[] = [];
+    for (let x = 0; x < 1; ) {
+      widths.push(h * (L.long[0] + (L.long[1] - L.long[0]) * pick(row, widths.length, 1)));
+      x += widths[widths.length - 1];
+    }
+    const scale = 1 / widths.reduce((a, b) => a + b, 0);
+    let from = 0;
+    const stones = widths.map((w) => ({ from, to: (from += w * scale) }));
+    const course = { y0: foot, y1: (foot += h), stones, shift: pick(row, 0, 2) };
+    return course;
+  });
+  const data = new Uint8Array(size * size * 4);
+  let sum = 0;
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const [u0, v0] = [(i + 0.5) / size, (j + 0.5) / size];
+      const v = (v0 + wave(u0, v0, 1) * L.wander + 1) % 1;
+      const row = Math.min(courses.length - 1, Math.max(0, courses.findIndex((c) => v < c.y1)));
+      const c = courses[row];
+      const u = (u0 + wave(u0, v0, 2) * L.wander + c.shift + 1) % 1;
+      const at = Math.max(0, c.stones.findIndex((s) => u < s.to));
+      const s = c.stones[at];
+      let [y0, y1, part] = [c.y0, c.y1, 0];
+      if (pick(row, at, 3) < L.split) {
+        const cut = y0 + (y1 - y0) * (0.4 + 0.2 * pick(row, at, 4));
+        if (v < cut) y1 = cut;
+        else [y0, part] = [cut, 1];
+      }
+      // Blunt corners: near one, both edges count.
+      const [ex, ey] = [Math.min(u - s.from, s.to - u), Math.min(v - y0, y1 - v)];
+      const round = 0.012;
+      const edge = ex < round && ey < round ? round - Math.hypot(round - ex, round - ey) : Math.min(ex, ey);
+      const id = row * 40 + at * 2 + part;
+      const grain = 0.5 + 0.5 * wave(u0 * 3, v0 * 3, id);
+      const fine = pick(i, j, 5);
+      let lit: number[];
+      if (edge < L.mortar) lit = L.mortarPaint.map((m) => m * (0.9 + 0.1 * fine));
+      else {
+        const tone = L.tones[0] + (L.tones[1] - L.tones[0]) * pick(id, 1, 6);
+        const rim = Math.min(1, (edge - L.mortar) / 0.006);
+        // Light from above: the top edge of a stone is bright, the foot dark.
+        const lean = (v - (y0 + y1) / 2) / (y1 - y0);
+        const light = tone * (0.72 + 0.28 * rim) * (1 + 0.16 * lean) * (0.86 + 0.2 * grain + 0.08 * fine);
+        lit = L.kinds[Math.floor(pick(id, 2, 7) * L.kinds.length)].map((k) => k * light);
+      }
+      for (let k = 0; k < 3; k++) {
+        const own = Math.min(1, lit[k]);
+        sum += own / 3;
+        data[(j * size + i) * 4 + k] = Math.round((own <= 0.0031308 ? own * 12.92 : 1.055 * own ** (1 / 2.4) - 0.055) * 255);
+      }
+      data[(j * size + i) * 4 + 3] = 255;
+    }
+  }
+  return { data, size, mean: sum / (size * size) };
+}
 
 /** RGBA pixels, and the mean of their light (linear, 0 to 1). */
 export function drawStones(which: StonePicture): { data: Uint8Array; size: number; mean: number } {

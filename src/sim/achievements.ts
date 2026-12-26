@@ -18,7 +18,7 @@ export const OAMARU_ACHIEVEMENTS: AchievementSpec[] = [
     id: 'first-start',
     title: 'First Ignition',
     subtitle: "Retarded the spark and coaxed Henry's four-cylinder Model T into life.",
-    yearTag: 'Harbour St Garage',
+    yearTag: 'Wharf Road Garage',
   },
   {
     id: 'arthurs-apprentice',

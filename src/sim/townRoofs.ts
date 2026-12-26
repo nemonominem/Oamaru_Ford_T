@@ -12,6 +12,8 @@ export type RoofKind =
   | 'double store'
   /** Two gables open to the street, no parapet before them (A. H. Maude's store). */
   | 'twin gables'
+  /** One gable open to the street. */
+  | 'open gable'
   /** A steep skirt with dormers under a low top. */
   | 'mansard';
 
@@ -28,7 +30,7 @@ export interface RoofSpec {
 }
 
 /** Slopes in degrees: read by eye off the photograph from the clock tower (H-126), not measured. */
-export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, mansard: 14 };
+export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 27, mansard: 14 };
 
 /** All in metres. `gutter` is the walk between a parapet and the roof; `lip` what a gutter hangs down at the eaves. */
 export const ROOF = {
@@ -54,6 +56,8 @@ interface Span {
   hipBack: boolean;
 }
 
+/** No parapet before it: the gable wall is the front. */
+const openFront = (kind: RoofKind) => kind === 'twin gables' || kind === 'open gable';
 const slope = (kind: RoofKind) => Math.tan((PITCH_DEG[kind] * Math.PI) / 180);
 
 /** The rectangle the roof covers and the height of its lower edge. */
@@ -62,7 +66,7 @@ function plan(roof: RoofSpec, w: number, d: number) {
     const inset = ROOF.parapetThick + ROOF.gutter;
     return { x0: -w / 2 + inset, x1: w / 2 - inset, z0: -d / 2 + inset, z1: d / 2 - inset, y: ROOF.corniceTop };
   }
-  const front = roof.kind === 'twin gables' ? 0 : ROOF.parapetThick + ROOF.gutter;
+  const front = openFront(roof.kind) ? 0 : ROOF.parapetThick + ROOF.gutter;
   return { x0: -w / 2 - ROOF.eave, x1: w / 2 + ROOF.eave, z0: -d / 2 - ROOF.eave, z1: d / 2 - front, y: 0.04 };
 }
 
@@ -73,7 +77,7 @@ function spans(roof: RoofSpec, w: number, d: number): { list: Span[]; y: number 
     return { list: [{ x0: p.x0 + i, x1: p.x1 - i, z0: p.z0 + i, z1: p.z1 - i, hipFront: true, hipBack: true }], y: p.y + ROOF.mansard.rise };
   }
   const two = roof.kind === 'double store' || roof.kind === 'twin gables';
-  const hipFront = roof.kind !== 'twin gables';
+  const hipFront = !openFront(roof.kind);
   const hipBack = roof.kind === 'hip' || roof.parapetRound === true;
   const mid = (p.x0 + p.x1) / 2;
   const halves = two ? [[p.x0, mid], [mid, p.x1]] : [[p.x0, p.x1]];

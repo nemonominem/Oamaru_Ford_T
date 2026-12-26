@@ -49,23 +49,26 @@ type LineSeg = { kind: 'line'; x0: number; z0: number; x1: number; z1: number };
 type ArcSeg = { kind: 'arc'; cx: number; cz: number; r: number; a0: number; a1: number };
 export type HarbourRailSegment = LineSeg | ArcSeg;
 
-/** Siding z of the old harbour yard line (kept where it was). */
-export const HARBOUR_SIDING_Z = -52;
+/** Siding z of the old harbour yard line: behind the stores of Harbour Street, along Itchen Street (C-196; z -52 before). */
+export const HARBOUR_SIDING_Z = -58.6;
 /** x of the street-running track along the seaward edge of the quay road (quay road x 88.2-101.8). */
 export const QUAY_TRACK_X = 100.5;
 /** z of the track along Sumpter Wharf (deck z -7.2..7.2; the moored steamer lies on the -z side). */
 export const WHARF_TRACK_Z = -3;
 /** Buffer stop near the seaward end of the wharf (deck ends at x 168). */
 export const WHARF_BUFFER_X = 164.6;
-/** The west buffer stop of the old siding. */
-export const SIDING_BUFFER_X = 13.6;
+/** Where the siding starts, and the buffer stop at its west end, in the yard behind the Harbour Board's office. */
+export const SIDING_START_X = 42;
+export const SIDING_BUFFER_X = SIDING_START_X - 0.4;
 
 const R1 = 16.5;
+/** z where the curve from the siding meets the quay track; the link from the main line ends there (railway.ts). */
+export const QUAY_JOIN_Z = HARBOUR_SIDING_Z + R1;
 const R2 = 7;
 
 export const HARBOUR_RAIL_SEGMENTS: readonly HarbourRailSegment[] = [
-  // 1. The old harbour siding, on its mud strip (x 14..84).
-  { kind: 'line', x0: 14, z0: HARBOUR_SIDING_Z, x1: 84, z1: HARBOUR_SIDING_Z },
+  // 1. The old harbour siding, on its mud strip.
+  { kind: 'line', x0: SIDING_START_X, z0: HARBOUR_SIDING_Z, x1: 84, z1: HARBOUR_SIDING_Z },
   // 2. Curve south onto the quay.
   { kind: 'arc', cx: 84, cz: HARBOUR_SIDING_Z + R1, r: R1, a0: -Math.PI / 2, a1: 0 },
   // 3. Street running in the quay setts.

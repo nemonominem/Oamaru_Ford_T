@@ -219,7 +219,7 @@ export const PASSENGERS: PassengerSpec[] = [
     pickupX: -36,
     pickupZ: -7.5,
     pickupYaw: 0,
-    pickupLabel: 'Harbour St Garage Steps',
+    pickupLabel: 'Wharf Road Garage Steps',
     approachX: -45,
     approachZ: -3.0,
     approachYaw: Math.PI / 2,
@@ -427,7 +427,7 @@ export function getMechanicLiveTipWithFocus(
   }
   if (lastImpactAtAgeSec < 3.0) {
     return {
-      text: 'Easy on the hickory spokes! Watch out for potholes and timber crates on Harbour Street!',
+      text: 'Easy on the hickory spokes! Watch out for potholes and timber crates on the wharf road!',
       focusKey: null,
     };
   }

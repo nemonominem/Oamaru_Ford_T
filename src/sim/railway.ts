@@ -10,7 +10,7 @@
  *
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no DOM, no terrain import.
  */
-import { NZR_HALF_GAUGE, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
+import { NZR_HALF_GAUGE, QUAY_JOIN_Z, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
 import { harbourWork } from './harbour1914';
 import { carPenetration } from './carFootprint';
 import type { VehicleId } from './vehicles/vehicleSpecs';
@@ -40,7 +40,7 @@ const LINK_DZ = 40 * Math.sin(LINK_PHI);
 export const HARBOUR_LINK_SEGMENTS: readonly HarbourRailSegment[] = [
   { kind: 'arc', cx: 135, cz: -140, r: 40, a0: Math.PI, a1: Math.PI - LINK_PHI },
   { kind: 'arc', cx: QUAY_TRACK_X - 40, cz: -140 + 2 * LINK_DZ, r: 40, a0: -LINK_PHI, a1: 0 },
-  { kind: 'line', x0: QUAY_TRACK_X, z0: -140 + 2 * LINK_DZ, x1: QUAY_TRACK_X, z1: -35.5 },
+  { kind: 'line', x0: QUAY_TRACK_X, z0: -140 + 2 * LINK_DZ, x1: QUAY_TRACK_X, z1: QUAY_JOIN_Z },
 ];
 
 /**

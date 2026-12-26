@@ -723,7 +723,7 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     }
 
     assert.equal(windowMeshes, buildings.length, 'one mesh of doors and windows a building');
-    assert.equal(balconyBuildings, 6, `expected 6 first-floor balcony buildings, got ${balconyBuildings}`);
+    assert.equal(balconyBuildings, 4, `expected 4 first-floor balcony buildings, got ${balconyBuildings}`);
 
     // Also audit Cape Wanbrow Signal Hut & Flag Shed window/door depth offsets at 250 m
     for (const id of ['wanbrow-signal-hut', 'wanbrow-flag-shed']) {
@@ -759,9 +759,11 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     assert.deepEqual(violations, []);
 
     // C-117: joined, the town draws the same triangles in a fraction of the meshes, and the post office clock still turns.
+    // C-196: the stores of a joined row are joined together, in the group that holds the row.
+    const roots = new Set(buildings.map(({ group }) => (group.parent === world.group ? group : group.parent)));
     const drawn = () => {
       const sum = { meshes: 0, triangles: 0, hands: 0 };
-      for (const { group } of buildings) {
+      for (const group of roots) {
         group.traverse((o) => {
           if (o.userData.moves) sum.hands++;
           if (!o.isMesh) return;

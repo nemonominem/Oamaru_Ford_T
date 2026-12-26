@@ -75,7 +75,17 @@ export class Pieces {
   }
 }
 
-/** A row of stencil blocks standing for lettering: block sizes vary, no word is spelt. */
+/** Stencil letters by their strokes on a field of 1 by 1, from the lower left: [x, y, wide, high]. No word is spelt. */
+const T = 0.22;
+const STENCIL: readonly (readonly (readonly [number, number, number, number])[])[] = [
+  [[0, 0, T, 1], [T, 0, 0.6, T]], // L
+  [[0, 1 - T, 0.9, T], [0.45 - T / 2, 0, T, 0.72]], // T
+  [[0, 0, T, 1], [0.7, 0, T, 1], [T + 0.05, 0.4, 0.4, T]], // H
+  [[0, 0, T, 1], [T + 0.05, 0, 0.5, T], [T + 0.05, 1 - T, 0.5, T]], // C
+  [[0, 0, T, 1], [T + 0.05, 1 - T, 0.5, T], [T + 0.05, 0.4, 0.36, T]], // F
+  [[0.3, 0, T, 1]], // 1
+];
+/** A row of stencilled letters and figures. */
 function markRow(p: Pieces, size: readonly [number, number, number], face: Face, mid: number, y: number, room: number, high: number, rand: () => number): void {
   const black = paint('mark');
   const widths: number[] = [];
@@ -88,7 +98,7 @@ function markRow(p: Pieces, size: readonly [number, number, number], face: Face,
   }
   let at = mid - total / 2;
   for (const wide of widths) {
-    p.plate(size, face, at + wide / 2, y, wide, high, 0.006, black);
+    for (const [x, up, sx, sy] of STENCIL[Math.floor(rand() * STENCIL.length)]) p.plate(size, face, at + (x + sx / 2) * wide, y + (up + sy / 2 - 0.5) * high, sx * wide, sy * high, 0.006, black);
     at += wide + high * 0.28;
   }
 }
@@ -294,7 +304,7 @@ function baleGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeomet
   for (const face of ['+x', '-x', '+z', '-z'] as const) {
     const room = face[1] === 'x' ? w * 0.5 : l * 0.34;
     markRow(p, spec.size, face, 0, h * 0.62, room, LETTER, rand);
-    markRow(p, spec.size, face, 0, h * 0.42, room * 0.6, LETTER, rand);
+    if (face[0] === '+') markRow(p, spec.size, face, 0, h * 0.42, room * 0.6, LETTER, rand);
   }
   return p.done();
 }

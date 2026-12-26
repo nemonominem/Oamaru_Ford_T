@@ -1,3 +1,4 @@
+import { HARBOUR_SIDING_Z } from './harbourRail';
 import * as THREE from 'three';
 import { PIVOT_GAITS, pivotGaitPhase } from './gait';
 import type { StreetEmitter } from './streetSounds';
@@ -1603,7 +1604,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       cx: -2,
       cz: -9.1,
-      label: 'Loan & Mercantile Arcade',
+      label: 'Exchange Buildings Pavement',
       members: [
         { dx: -2.2, dz: 0, yaw: 0.6, style: 'gentleman', mode: 'discussing' },
         { dx: -1.3, dz: -0.1, yaw: -0.6, style: 'gentleman', mode: 'discussing' },
@@ -1613,11 +1614,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 3.6, dz: -0.1, yaw: -0.4, style: 'gentleman', mode: 'discussing' },
       ],
     },
-    // Connell & Clowes & Timber Yard
+    // Outside Meek's store, clear of the mouth of Harbour Street
     {
-      cx: 24,
+      cx: 32,
       cz: 9.2,
-      label: 'Connell & Clowes Pavement',
+      label: "Meek's Store Pavement",
       members: [
         { dx: -2.5, dz: 0, yaw: Math.PI + 0.4, style: 'worker', mode: 'discussing' },
         { dx: -1.6, dz: 0.2, yaw: Math.PI - 0.5, style: 'worker', mode: 'discussing' },
@@ -1704,7 +1705,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: -0.1, dz: 2.1, yaw: Math.PI / 2, style: 'worker', mode: 'cheering' },
       ],
     },
-    // Dalgety, Rattray & Co. Saturday Market Stall Shoppers (Harbour St South)
+    // Saturday market stall shoppers beside Familton's
     {
       cx: -4,
       cz: 10.6,
@@ -1719,11 +1720,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 4.1, dz: -0.1, yaw: Math.PI, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Private Hotel & Seed Store Arcade
+    // Along Meek's store towards the quay
     {
       cx: 66,
       cz: 10.5,
-      label: 'Private Hotel Arcade',
+      label: 'Quay End Pavement',
       members: [
         { dx: -3.2, dz: 0.0, yaw: Math.PI + 0.5, style: 'gentleman', mode: 'discussing' },
         { dx: -2.3, dz: 0.2, yaw: Math.PI - 0.5, style: 'gentleman', mode: 'discussing' },
@@ -1772,11 +1773,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 0.0, dz: 2.3, yaw: -Math.PI / 2, style: 'gentleman', mode: 'cheering' },
       ],
     },
-    // Connell & Clowes & A. H. Maude Footpath Market (Harbour St North)
+    // Beside the National Mortgage store
     {
       cx: 37.3, // clear of the barrow and its customer
       cz: -10.5,
-      label: 'Connell & Clowes Arcade',
+      label: 'National Mortgage Store Pavement',
       members: [
         { dx: -3.0, dz: 0.1, yaw: 0.4, style: 'worker', mode: 'discussing' },
         { dx: -2.1, dz: -0.2, yaw: -0.5, style: 'gentleman', mode: 'discussing' },
@@ -1785,7 +1786,26 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 2.4, dz: 0.0, yaw: -0.2, style: 'worker', mode: 'watching' },
       ],
     },
-    // Tyne St & Neill Brothers Corner
+    // C-196: carters and clerks at the store doors of Harbour Street, on the footpath of the sea side
+    {
+      cx: 27.9,
+      cz: 36,
+      label: 'Harbour Street, wool store door',
+      members: [
+        { dx: 0.0, dz: -1.4, yaw: 0.3, style: 'worker', mode: 'discussing' },
+        { dx: 0.1, dz: -0.3, yaw: Math.PI - 0.4, style: 'gentleman', mode: 'discussing' },
+      ],
+    },
+    {
+      cx: 27.9,
+      cz: -34,
+      label: 'Harbour Street, grain store door',
+      members: [
+        { dx: 0.0, dz: -1.2, yaw: 0.2, style: 'worker', mode: 'discussing' },
+        { dx: 0.1, dz: -0.1, yaw: Math.PI - 0.3, style: 'worker', mode: 'discussing' },
+      ],
+    },
+    // Tyne Street, outside Townsend's
     {
       cx: -14.5,
       cz: 56,
@@ -6544,7 +6564,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       px: number,
       pz: number,
       pYaw = 0,
-      trainPos = { x: 50, z: -52 }
+      trainPos = { x: 60, z: HARBOUR_SIDING_Z }
     ): SpatialTrafficAudioHints => {
       const rightX = -Math.cos(pYaw);
       const rightZ = Math.sin(pYaw);
@@ -6558,7 +6578,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
       let bestCrowdDist = Infinity;
       let bestDensity = 4;
-      let bestLabel = 'Harbour Street';
+      let bestLabel = 'Wharf road';
       let bestCrowdX = px;
       let bestCrowdZ = pz;
       for (let i = 0; i < crowdClusters.length; i++) {

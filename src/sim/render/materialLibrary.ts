@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { MATERIAL_TOKENS, MaterialToken, PALETTE, SURFACE_PALETTE, SurfaceToken } from './palette';
 
 export interface MaterialLibrary {
-  get: (token: MaterialToken) => THREE.MeshStandardMaterial;
+  get: (token: MaterialToken, shaded?: boolean) => THREE.MeshStandardMaterial;
   /** Ground surface token over a canvas the builder supplies (C-116 part 2); one material per token. */
   getSurface: (token: SurfaceToken, map: THREE.Texture) => THREE.MeshStandardMaterial;
   /**
@@ -128,7 +128,7 @@ function applyWorldStoneUv(mat: THREE.MeshStandardMaterial, tileM: number): void
 }
 
 export function createMaterialLibrary(opts: { maxAnisotropy: number }): MaterialLibrary {
-  const cache = new Map<MaterialToken, THREE.MeshStandardMaterial>();
+  const cache = new Map<string, THREE.MeshStandardMaterial>();
   const owned: { dispose: () => void }[] = [];
   let stoneMaps: { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } | null = null;
 
@@ -148,8 +148,10 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
     return stoneMaps;
   };
 
-  const get = (token: MaterialToken): THREE.MeshStandardMaterial => {
-    const cached = cache.get(token);
+  /** `shaded`: the same stone for a mesh that carries its own shade in its corners (a `color` attribute). */
+  const get = (token: MaterialToken, shaded = false): THREE.MeshStandardMaterial => {
+    const key = shaded ? `${token}, shaded` : token;
+    const cached = cache.get(key);
     if (cached) return cached;
     const p = PALETTE[token];
     if (!p) throw new Error(`Unknown material token: ${token}`);
@@ -157,6 +159,7 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
       color: p.color,
       roughness: p.roughness,
       metalness: 0.01,
+      vertexColors: shaded,
     });
     if (p.canvas === 'whitestone') {
       const maps = getStoneMaps();
@@ -166,8 +169,8 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
       // One tile of the canvas holds 8 courses.
       applyWorldStoneUv(mat, p.courseM * 8);
     }
-    mat.name = `lib:${token}`;
-    cache.set(token, mat);
+    mat.name = `lib:${key}`;
+    cache.set(key, mat);
     owned.push(mat);
     return mat;
   };

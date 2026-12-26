@@ -80,7 +80,7 @@ export function buildOpenings(list: readonly Opening[], table: OpeningsTable, ma
     const onGround = o.y0 < 0.3;
     if (t.sill && !onGround) {
       // Seen from above on the ground floor, from below on the others.
-      stone.box(o, o.u - hw - t.jambM - 0.06, o.u + hw + t.jambM + 0.06, o.y0 - 0.15, o.y0, 0, t.proudM + 0.1, o.storey === 0 ? 'b' : '');
+      stone.box(o, o.u - hw - t.jambM - 0.06, o.u + hw + t.jambM + 0.06, o.y0 - 0.15, o.y0, 0, t.proudM + (k.trim === 'cut' ? 0.26 : 0.1), o.storey === 0 ? 'b' : '');
     } else if (o.kind === 'shop window') {
       const foot = o.y0 - KINDS[o.kind].y0;
       const side = hw + t.jambM;

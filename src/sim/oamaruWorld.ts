@@ -68,6 +68,7 @@ import { applyLibraryMaterials, createMaterialLibrary } from './render/materialL
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
+import { HARBOUR_STREET_ROAD, yardWear } from './harbourStreet';
 import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
@@ -78,6 +79,7 @@ import { createStoneMaterial } from './render/stoneMaterial';
 import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
+import { buildRowStore, buildYardFences, rowSignAtlas, urnGeometry } from './render/rowStores';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
 import { VERANDA, layoutShopfronts } from './shopfrontPlan';
@@ -214,7 +216,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
-    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz), trackWear(vx, vz));
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz), trackWear(vx, vz), yardWear(vx, vz));
     else if (surface !== 'water') worn[i] = 1;
 
     if (surface === 'cobbles') tmpColor.copy(cCobble);
@@ -329,13 +331,53 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // ---------------------------------------------------------------------------
   // 2. Extended Urban Circuit Road Ribbons
   // ---------------------------------------------------------------------------
+  /** The fewest even pieces that hold a line within `within` metres of its true height: level ground needs one, not one every two metres. */
+  const fewestPieces = (most: number, height: (t: number) => number, within: number): number => {
+    const steps = most * 2;
+    const y = Array.from({ length: steps + 1 }, (_, i) => height(i / steps));
+    const strays = (n: number) => y.some((h, i) => {
+      const at = (i / steps) * n;
+      const k = Math.min(n - 1, Math.floor(at));
+      return Math.abs(THREE.MathUtils.lerp(height(k / n), height((k + 1) / n), at - k) - h) > within;
+    });
+    let n = 1;
+    while (n < most && strays(n)) n++;
+    return n;
+  };
+  /** The same for a piece of ground: checked along seven lines each way. */
+  const fewestSquares = (xMin: number, xMax: number, zMin: number, zMax: number, mostX: number, mostZ: number, within = 0.005): [number, number] => {
+    const lines = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1];
+    const y = (tx: number, tz: number) => getTerrainHeightAndSurface(THREE.MathUtils.lerp(xMin, xMax, tx), THREE.MathUtils.lerp(zMin, zMax, tz), true, true).height;
+    return [
+      Math.max(...lines.map((l) => fewestPieces(mostX, (t) => y(t, l), within))),
+      Math.max(...lines.map((l) => fewestPieces(mostZ, (t) => y(l, t), within))),
+    ];
+  };
+  /** Where a road needs its rows of corners, 0 to 1 along it: far apart where the ground is even, `most` rows at the closest. */
+  const rowsAlong = (most: number, height: (t: number, line: number) => number, within = 0.005): number[] => {
+    const lines = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1];
+    const steps = most * 2;
+    const y = lines.map((l) => Array.from({ length: steps + 1 }, (_, i) => height(i / steps, l)));
+    const holds = (a: number, b: number) => y.every((h) => {
+      for (let i = a + 1; i < b; i++) if (Math.abs(THREE.MathUtils.lerp(h[a], h[b], (i - a) / (b - a)) - h[i]) > within) return false;
+      return true;
+    });
+    const rows = [0];
+    while (rows[rows.length - 1] < steps) {
+      const a = rows[rows.length - 1];
+      let b = Math.min(a + 2, steps);
+      while (b < steps && holds(a, b + 1)) b++;
+      rows.push(b);
+    }
+    return rows.map((i) => i / steps);
+  };
   const addRoadRibbon = (
     xMin: number,
     xMax: number,
     zMin: number,
     zMax: number,
-    segsX: number,
-    segsZ: number,
+    mostX: number,
+    mostZ: number,
     material: THREE.Material,
     yLift = 0.028,
     surfaceLabel = 'macadam',
@@ -344,16 +386,29 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       xSpan?: number;
       zOrigin?: number;
       zSpan?: number;
-    }
+    },
+    tint?: (x: number, z: number) => readonly [number, number, number]
   ) => {
     const w = xMax - xMin;
     const d = zMax - zMin;
     const cx = (xMin + xMax) * 0.5;
     const cz = (zMin + zMax) * 0.5;
-    const geo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
+    // A tinted road needs its corners for the colour.
+    const even = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n);
+    const y = (tx: number, tz: number) => getTerrainHeightAndSurface(xMin + w * tx, zMin + d * tz, true, true).height;
+    const tx = tint ? even(mostX) : rowsAlong(mostX, (t, line) => y(t, line));
+    const tz = tint ? even(mostZ) : rowsAlong(mostZ, (t, line) => y(line, t));
+    const geo = track(new THREE.PlaneGeometry(w, d, tx.length - 1, tz.length - 1));
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position;
     const uv = geo.attributes.uv;
+    // Its corners come row by row from the north, each row from the west.
+    for (let i = 0; i < p.count; i++) {
+      const [u, v] = [tx[i % tx.length], tz[Math.floor(i / tx.length)]];
+      p.setX(i, (u - 0.5) * w);
+      p.setZ(i, (v - 0.5) * d);
+      uv.setXY(i, u, 1 - v);
+    }
     for (let i = 0; i < p.count; i++) {
       const wx = cx + p.getX(i);
       const wz = cz + p.getZ(i);
@@ -365,7 +420,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         uv.setXY(i, u, v);
       }
     }
-    if (uvOpts && uv) uv.needsUpdate = true;
+    uv.needsUpdate = true;
+    if (tint) {
+      const at = Array.from({ length: p.count }, (_, i) => tint(cx + p.getX(i), cz + p.getZ(i)));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(at.flat(), 3));
+    }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(cx, 0, cz);
@@ -401,6 +460,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cobbleMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.cobbles,
+      vertexColors: true,
       normalMap: textures.cobblesNormal,
       normalScale: new THREE.Vector2(1.35, 1.35),
       roughness: 0.82,
@@ -412,24 +472,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   applySnowMixShader(cobbleMat, 0.8, 0xe2e9f0);
 
-  const mudMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.mud,
-      roughness: 0.58,
-      metalness: 0.1,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-  );
-  applySnowMixShader(mudMat, 0.72, 0xdee5ed);
-
   // Circuit & Precinct Streets (built directly from shared ROAD_RIBBON_SPECS;
   // Thames & Tyne split/trimmed cleanly at intersections so differing road materials never Z-fight)
   const roadMaterialMap = {
     macadam: macadamMat,
     cobbles: cobbleMat,
-    mud: mudMat,
   } as const;
   const THAMES_TYNE_TILE_LEN_Z = 14.0;
   ROAD_RIBBON_SPECS.forEach((spec) => {
@@ -457,6 +504,23 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           zSpan: THAMES_TYNE_TILE_LEN_Z,
         });
       });
+      return;
+    }
+    if (spec.id.startsWith('harbour-street')) {
+      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, spec.segsX, spec.segsZ, thamesTyneMat, spec.yLift, spec.materialKind, {
+        xOrigin: spec.xMin, xSpan: spanX, zOrigin: spec.zMin, zSpan: THAMES_TYNE_TILE_LEN_Z,
+      });
+      return;
+    }
+    if (spec.id === 'harbour-cobbles') {
+      // Dust and broken stone carried in from the unpaved streets lie over the setts at each mouth and thin out in 4 m.
+      const dusty = ROAD_RIBBON_SPECS.filter((r) => r.id === 'harbour-west' || r.id.startsWith('harbour-street'));
+      const dust = (x: number, z: number): readonly [number, number, number] => {
+        const away = Math.min(...dusty.map((r) => Math.hypot(Math.max(r.xMin - x, 0, x - r.xMax), Math.max(r.zMin - z, 0, z - r.zMax))));
+        const t = 1 - THREE.MathUtils.smoothstep(away, 0.4, 4);
+        return [1 + 3.4 * t, 1 + 2.7 * t, 1 + 1.6 * t];
+      };
+      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, spec.segsX, 12, cobbleMat, spec.yLift, spec.materialKind, undefined, dust);
       return;
     }
     if (spec.id === 'harbour-west') {
@@ -600,8 +664,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const d = zMax - zMin;
     const cx = (xMin + xMax) * 0.5;
     const cz = (zMin + zMax) * 0.5;
-    const segsX = Math.max(4, Math.round(w / 3));
-    const segsZ = Math.max(2, Math.round(d / 2));
+    const [segsX, segsZ] = fewestSquares(xMin, xMax, zMin, zMax, Math.max(4, Math.round(w / 3)), Math.max(2, Math.round(d / 2)));
 
     // Top flagstone surface matching getRenderedGroundHeight(wx, wz)
     const topGeo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
@@ -668,19 +731,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // Segmented dressed bluestone kerb beam sunk cleanly into ground along road edge
     const isEW = kerbEdge === 'north' || kerbEdge === 'south';
     const len = isEW ? w : d;
-    const kerbSegs = Math.max(2, Math.round(len / 14));
-    const segLen = len / kerbSegs;
-    const kGeo = track(new THREE.BoxGeometry(isEW ? segLen + 0.04 : 0.26, 0.34, isEW ? 0.26 : segLen + 0.04));
-    for (let s = 0; s < kerbSegs; s++) {
-      const t = (s + 0.5) / kerbSegs;
-      const kx = isEW ? xMin + len * t : kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12;
-      const kz = isEW ? (kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12) : zMin + len * t;
-      const kh = getTerrainHeightAndSurface(kx, kz, true).height;
-      const kMesh = new THREE.Mesh(kGeo, kerbMat);
-      kMesh.position.set(kx, kh - 0.155, kz);
-      kMesh.receiveShadow = true;
-      group.add(kMesh);
+    const [kx, kz] = isEW ? [cx, kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12] : [kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12, cz];
+    // One beam, bent to the ground where the path is not level: level blocks stood out of it on a slope. No more pieces than hold it within 2 cm.
+    const kerbY = (t: number) => (isEW ? getTerrainHeightAndSurface(xMin + w * t, kz, true) : getTerrainHeightAndSurface(kx, zMin + d * t, true)).height;
+    const kerbSegs = fewestPieces(Math.max(1, Math.ceil(len / 2)), kerbY, 0.02);
+    const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : 0.26, 0.34, isEW ? 0.26 : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
+    const kp = kGeo.attributes.position;
+    for (let i = 0; i < kp.count; i++) {
+      const kh = isEW ? getTerrainHeightAndSurface(kx + kp.getX(i), kz, true).height : getTerrainHeightAndSurface(kx, kz + kp.getZ(i), true).height;
+      kp.setY(i, kp.getY(i) + kh - 0.155);
     }
+    kGeo.computeVertexNormals();
+    const kMesh = new THREE.Mesh(kGeo, kerbMat);
+    kMesh.position.set(kx, 0, kz);
+    kMesh.receiveShadow = true;
+    group.add(kMesh);
   };
 
   FOOTPATH_RECTS.forEach((fp) => {
@@ -2208,7 +2273,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const SKY_ROOF_TINTS = [new THREE.Color(1.62, 1.68, 1.64), new THREE.Color(0.92, 0.36, 0.23)];
   const cSnowSkyRoof = new THREE.Color(3.4, 3.5, 3.6);
   const skyRoofMats = SKY_ROOF_TINTS.map((color) => {
-    const mat = track(new THREE.MeshStandardMaterial({ map: textures.corrugatedIron, color: color.clone(), roughness: 0.74, metalness: 0.12 }));
+    const mat = track(new THREE.MeshStandardMaterial({
+      map: textures.corrugatedIron, color: color.clone(), roughness: 0.74, metalness: 0.12,
+      // A roof is a single skin: with its far slopes alone in the shadow map, light came through under the ridge.
+      shadowSide: THREE.DoubleSide,
+    }));
     applySnowMixShader(mat, 0.85, 0xe9eff5);
     return mat;
   });
@@ -2335,7 +2404,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ['Saturday Market', 'Otago Fruit & Eggs', '#1f2c22', '#f3ecda', '#d9b563'],
       ['Opera Tonight', '8 PM · Dress Circle 2/-', '#331b1f', '#f6efe2', '#e0b768'],
       ['Wool & Grain', 'Auction Tuesday 10 AM', '#26231c', '#f2e8d3', '#d5a44f'],
-      ['Motor Trials', 'Harbour St Circuit 1914', '#1b2633', '#f4eee2', '#e2ba6a'],
+      ['Motor Trials', 'Wharf Road Circuit 1914', '#1b2633', '#f4eee2', '#e2ba6a'],
       ['Best Flour', 'Stone-Ground Otago Wheat', '#2c2219', '#f4ebd8', '#d7a450'],
     ] as const
   ).map(([h, s, bg, fg, acc]) =>
@@ -2400,6 +2469,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (VERANDA.roofAtWallM + VERANDA.roofAtEdgeM) / 2,
   }));
   const buildingBodies: Block[] = [];
+  /** Painted murals and pasted bills on the side walls (openings.ts). */
+  const hangBills = (spec: BuildingSpec, index: number, onto: THREE.Object3D) => {
+    for (const bill of wallBills(spec, index)) {
+      const sign = bill.wall === 'right' ? 1 : -1;
+      const isMural = bill.kind === 'mural';
+      const mat = isMural
+        ? muralAdMats[index % muralAdMats.length]
+        : peelingBillboardMats[(index * 2 + (sign > 0 ? 1 : 0)) % peelingBillboardMats.length];
+      const mesh = new THREE.Mesh(isMural ? muralGeo : peelingPosterGeo, mat);
+      mesh.position.set(sign * (spec.w * 0.5 + (isMural ? 0.06 : 0.08)), bill.y, -sign * bill.u);
+      mesh.rotation.y = sign * (Math.PI / 2);
+      if (!isMural) mesh.rotation.z = sign > 0 ? -0.018 : 0.018;
+      onto.add(mesh);
+    }
+  };
   const buildHistoricalFacade = (spec: BuildingSpec) => {
     const bGroup = new THREE.Group();
     const bYaw =
@@ -2622,7 +2706,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const pierY = facadeTopY + 0.62 + parapetH * 0.5;
       const balProudZ = frontZ + 0.07; // +0.07 m proud of wall (> 2 * DEPTH_STEP_250M)
       const pierGeo = track(new THREE.BoxGeometry(pierW, parapetH + 0.16, 0.56));
-      const urnGeo = track(new THREE.CylinderGeometry(0.22, 0.13, 0.68, 10));
+      const urnGeo = track(urnGeometry().translate(0, -0.34, 0));
 
       for (let b = 0; b < pierXs.length - 1; b++) {
         const bayX0 = pierXs[b] + pierW * 0.5 + 0.01;
@@ -2679,18 +2763,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bGroup.add(stoneMesh);
 
     // Painted murals and pasted bills on the side walls; openings.ts keeps the windows clear of them.
-    for (const bill of wallBills(spec, buildingSeedIdx)) {
-      const sign = bill.wall === 'right' ? 1 : -1;
-      const isMural = bill.kind === 'mural';
-      const mat = isMural
-        ? muralAdMats[buildingSeedIdx % muralAdMats.length]
-        : peelingBillboardMats[(buildingSeedIdx * 2 + (sign > 0 ? 1 : 0)) % peelingBillboardMats.length];
-      const mesh = new THREE.Mesh(isMural ? muralGeo : peelingPosterGeo, mat);
-      mesh.position.set(sign * (spec.w * 0.5 + (isMural ? 0.06 : 0.08)), bill.y, -sign * bill.u);
-      mesh.rotation.y = sign * (Math.PI / 2);
-      if (!isMural) mesh.rotation.z = sign > 0 ? -0.018 : 0.018;
-      bGroup.add(mesh);
-    }
+    hangBills(spec, buildingSeedIdx, bGroup);
 
     // Corrugated iron roof (bare zinc or red-oxide painted iron, H-031) by the row of the building, and its chimneys.
     const shape = roofShape(roof, spec.w, spec.d);
@@ -2897,7 +2970,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ped.position.set(0, pedBaseY, frontZ - 0.36);
       bGroup.add(ped);
 
-      const urnGeo = track(new THREE.CylinderGeometry(0.25, 0.14, 0.78, 12));
+      const urnGeo = track(urnGeometry().translate(0, -0.39, 0));
       [-spec.w * 0.44, -spec.w * 0.22, 0, spec.w * 0.22, spec.w * 0.44].forEach((ux, idx) => {
         const urn = new THREE.Mesh(urnGeo, trimStoneMat);
         urn.position.set(ux, pedBaseY + (idx === 2 ? 2.7 : 0.46), frontZ - 0.08);
@@ -3286,7 +3359,80 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const pocBuildings: string[] = [];
   let pocSwappedMeshMaterials = 0;
 
-  TOWN_BUILDINGS.forEach(buildHistoricalFacade);
+  // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a stretch of some 50 m, joined later on, so that a stretch out of view is not drawn.
+  const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
+  const rowSigns = rowSignAtlas(rowSpecs.map((b) => ({ title: b.row!.letters?.[0] ?? b.title, subtitle: b.row!.letters?.[1] ?? b.subtitle })));
+  const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
+  if (rowSigns.map) disposables.push(rowSigns.map);
+  // Iron walls of the sheds: the roofs' iron, unpainted and long out in the weather.
+  const sheetIronMat = track(skyRoofMats[0].clone());
+  sheetIronMat.color.setRGB(0.78, 0.7, 0.6);
+  // The shade in the channels between the courses of a banded front.
+  const rowJointMat = track(new THREE.MeshStandardMaterial({ color: 0x7a705f, roughness: 1, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
+  // Greystone from the town's own quarry, laid as it broke: the two gables of Harbour Street (H-135).
+  const rubble = createStoneMaterial('rubble', 8, track);
+  const rowMats = {
+    rubble: rubble.material, rubbleMean: rubble.mean,
+    wall: materialLibrary.get('whitestone.weathered', true), base: materialLibrary.get('whitestone.rusticated', true), trim: materialLibrary.get('whitestone.dressed', true), sheet: sheetIronMat,
+    // Yard boards are never painted: thirty years of weather turn them grey.
+    iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
+  };
+  const rowGroups = new Map<string, THREE.Group>();
+  const buildRow = (spec: BuildingSpec, index: number) => {
+    // Which way the front looks along x: 1 towards the sea.
+    const look = spec.facing === 'east' ? 1 : -1;
+    const yaw = (look * Math.PI) / 2;
+    const place = sampleFootprintGround(spec.x, spec.z, spec.w, spec.d, yaw, 0.55);
+    const at = new THREE.Group();
+    // On the slope at the south end a floor lies near its doors, not level with the highest corner: the store stands into the hill.
+    const doorGround = Math.max(...(spec.row!.through ? [-1, 1] : [look]).map((side) => getRenderedGroundHeight(spec.x + side * (spec.d / 2 + 0.6), spec.z)));
+    const floorY = Math.min(place.floorY, doorGround + 0.35);
+    at.position.set(spec.x, floorY, spec.z);
+    at.rotation.y = yaw;
+    const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x + look * lz, spec.z - look * lx) - floorY;
+    const footY = place.minGroundY - place.margin - floorY;
+    const plan = layoutOpenings(spec, index);
+    const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt, plan);
+    at.add(store.group);
+    hangBills(spec, index, at);
+    const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
+    doors.geometries.forEach(track);
+    doors.meshes.forEach((m) => at.add(m));
+    store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+    // Goods at the street doors, from the table of the shops (streetGoods.ts): at every store of the sea side, at every other one of
+    // Tyne Street, because a heap has more triangles than the store it stands at.
+    if (spec.use !== 'office' && (spec.x > HARBOUR_STREET_ROAD.maxX || index % 2 === 0)) {
+      const heap = goods.standingGroup(SHOP_GOODS.store[index % SHOP_GOODS.store.length], index % 2 === 1);
+      const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
+      heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
+      at.add(heap);
+    }
+    at.updateMatrixWorld(true);
+    store.flues.forEach((f, flue) => {
+      const top = at.localToWorld(f.clone());
+      chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
+    });
+    buildingBodies.push({ minX: spec.x - spec.d / 2, maxX: spec.x + spec.d / 2, minY: floorY + footY, maxY: floorY + store.wallTop, minZ: spec.z - spec.w / 2, maxZ: spec.z + spec.w / 2 });
+    worldFootprintEntries.push({ id: `building-${index}-${spec.row!.id}`, title: spec.title, kind: 'building', x: spec.x, z: spec.z, width: spec.w, depth: spec.d, yaw, group: at });
+    at.userData.subject = spec.title;
+    const side = `${spec.x > HARBOUR_STREET_ROAD.maxX ? 'sea side' : 'Tyne Street side'}, ${spec.z < 0 ? 'north' : spec.z < 50 ? 'middle' : 'south'}`;
+    let rowGroup = rowGroups.get(side);
+    if (!rowGroup) {
+      rowGroups.set(side, (rowGroup = new THREE.Group()));
+      rowGroup.userData.subject = `Harbour Street stores, ${side}`;
+      group.add(rowGroup);
+    }
+    rowGroup.add(at);
+  };
+  TOWN_BUILDINGS.forEach((spec) => {
+    if (!spec.row) return buildHistoricalFacade(spec);
+    buildRow(spec, buildingSeedIdx);
+    buildingSeedIdx += 1;
+  });
+  for (const fence of buildYardFences(getRenderedGroundHeight, rowMats.fence)) {
+    track(fence.geometry);
+    group.add(fence);
+  }
 
   // C-122: single-storey veranda shopfronts in the collider-safe gaps on Thames St (shopfrontPlan.ts).
   {
@@ -4218,7 +4364,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       gutterChannelMat.roughness = SURFACE_PALETTE['road.channel'].roughness - wetness * 0.52;
       gutterChannelMat.metalness = 0.02;
       wharfMat.roughness = 0.84 - wetness * 0.5;
-      mudMat.roughness = 0.58 - wetness * 0.4;
       potholePuddleMat.roughness = 0.36 - wetness * 0.22;
       potholePuddleMat.metalness = 0.02;
 

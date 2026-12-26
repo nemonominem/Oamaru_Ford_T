@@ -278,7 +278,7 @@ add('grass-three-people', 'U-055', { at: { x: -118, z: -160, yaw: E, mph: 3 }, o
 
 add('town-edge-20mph', 'U-056', { at: { x: -104, z: -165, yaw: S + 0.4, mph: 20 }, secs: 3 }, (r) => outside(r) && r.end.z >= WORLD_EDGE.minZ - LIMITS.maxInsideM);
 
-const roadHalf = (x, z) => ROAD_RIBBON_SPECS.filter((r) => r.materialKind !== 'mud' && x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax);
+const roadHalf = (x, z) => ROAD_RIBBON_SPECS.filter((r) => x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax);
 for (const o of ROAD_OBSTRUCTIONS)
   for (const mph of [10, 20]) {
     // Along the road the prop stands in, square to it, a little off centre as a real clip is.
