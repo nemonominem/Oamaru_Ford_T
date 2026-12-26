@@ -82,7 +82,7 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
     id: 'dogs',
     title: 'The Dogs',
     origin: 'today',
-    intro: 'Real dogs of today, on holiday in 1914. They live by the villas on the Cape Wanbrow road, bark at the car, never chase it, and come along when you stop for them.',
+    intro: 'Guests in 1914. They can be met strolling on the Cape Wanbrow road, bark at the car, never chase it, and come along when you stop for them.',
     record: { text: 'Wandering dogs were part of the street in New Zealand’s colonial towns.', sources: ['H-029'] },
     entries: [
       { key: 'Bibi', title: 'Bibi', needsCast: true, about: 'The slim white one with the curls. Loves running after a ball.' },
