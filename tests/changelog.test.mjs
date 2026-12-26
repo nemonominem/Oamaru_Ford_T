@@ -29,3 +29,9 @@ test('a file that breaks the rules says how to write it', () => {
   assert.throws(() => readChange('U-001-a.md', '2026-02-30 T\nx'), /first line/);
   assert.throws(() => readChange('U-001-a.md', '2026-12-26 T\n'), /which files/);
 });
+
+test('from 28 December 2026 a change says what it was measured against', () => {
+  const of = (says) => readChange('C-001-a.md', `2026-12-28 T\n\`a.ts\`.\n${says}\n`);
+  for (const says of ['Measured: ford', 'Measured: ford, bus', 'Measured: no reference, no photograph of the hut found', 'Measured: nothing visible']) of(says);
+  for (const says of ['', 'Measured: no reference', 'Measured: by eye']) assert.throws(() => of(says), /Measured: ford/, says);
+});
