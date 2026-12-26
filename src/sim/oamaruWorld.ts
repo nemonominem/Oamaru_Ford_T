@@ -7,7 +7,7 @@ import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type Rail
 import { buildBoundaryFence } from './boundaryFence';
 import { SHOP_GOODS, isGoodsGroup } from './streetGoods';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
-import { GRASS_VERTEX_COLOUR, GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, gateTrackWear, isCountrysideBuilt } from './countryside';
+import { GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, countryGroundHeight, gateTrackWear, grassSite, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
   FLOUR_MILL,
@@ -64,7 +64,8 @@ export interface TrainObstacle {
 }
 import { TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
-import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
+import { townGrass } from './render/grass';
+import { GRASS_PALETTE, OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
@@ -187,7 +188,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const posAttr = terrainGeo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
   const worn = new Float32Array(posAttr.count);
-  const cGrass = new THREE.Color(GRASS_VERTEX_COLOUR);
   const cMacadam = new THREE.Color(0xb2a389);
   const cGravel = new THREE.Color(0x9a8b70);
   const cCobble = new THREE.Color(0x524f4b);
@@ -195,28 +195,36 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cSand = new THREE.Color(0x9b8d72);
   const tmpColor = new THREE.Color();
 
+  // Every corner's height first: the grass colour reads the slope from them, so nothing is worked out twice.
+  const ground = Array.from({ length: posAttr.count }, (_, i) => getTerrainHeightAndSurface(posAttr.getX(i) + centerX, posAttr.getZ(i) + centerZ, true, true));
+  const cornerHeight = (x: number, z: number): number => {
+    const [i, k] = [(x - GROUND_MESH.minX) / GROUND_MESH_STEP_M, (z - GROUND_MESH.minZ) / GROUND_MESH_STEP_M];
+    return i > 0 && k > 0 && i < segX && k < segZ ? ground[k * (segX + 1) + i].height : countryGroundHeight(x, z);
+  };
+
   for (let i = 0; i < posAttr.count; i++) {
     const vx = posAttr.getX(i) + centerX;
     const vz = posAttr.getZ(i) + centerZ;
     posAttr.setX(i, vx);
     posAttr.setZ(i, vz);
 
-    const { height, surface } = getTerrainHeightAndSurface(vx, vz, true, true);
+    const { height, surface } = ground[i];
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
+
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
+    else if (surface !== 'water') worn[i] = 1;
 
     if (surface === 'cobbles') tmpColor.copy(cCobble);
     else if (surface === 'macadam') tmpColor.copy(cMacadam);
     else if (surface === 'gravel') tmpColor.copy(cGravel);
     else if (surface === 'mud') tmpColor.copy(cMud);
     else if (vx > 102) tmpColor.copy(cSand);
-    else tmpColor.copy(cGrass);
+    else tmpColor.setRGB(...townGrass(vx, vz, grassSite(vx, vz, cornerHeight), worn[i]));
 
     colors[i * 3] = tmpColor.r;
     colors[i * 3 + 1] = tmpColor.g;
     colors[i * 3 + 2] = tmpColor.b;
-    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
-    else if (surface !== 'water') worn[i] = 1;
     if (vx > 102 && vx < 108) worn[i] = Math.max(worn[i], 0.7);
   }
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -1737,6 +1745,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(pilings);
 
   const shipGroup = new THREE.Group();
+  shipGroup.name = 'moored-steamer';
   // 13 Dec playtest: moored alongside the south face of Sumpter Wharf (deck edge z -7.2, hull half-beam 4.48,
   // fenders between) instead of riding 6.8 m off it; mooring lines are added once the hull is built.
   // Placement and the solid midbody live in MOORED_STEAMER_SPEC (terrain.ts), shared with the car's collider (U-031).
@@ -2072,13 +2081,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(shipGroup);
 
   // Timber fenders on the wharf face, bollards on the deck edge, and the steamer's head, stern and spring lines.
+  const mooringFittings = new THREE.Group();
+  mooringFittings.name = 'mooring-fittings';
   const fenderMat = track(new THREE.MeshStandardMaterial({ color: 0x3a2e22, roughness: 0.92 }));
   const fenderGeo = track(new THREE.BoxGeometry(0.22, 2.6, 0.22));
   for (let fx = 124; fx <= 172; fx += 4) {
     if (fx > WHARF_DECK_SPEC.xMax - 0.3) break;
     const fender = new THREE.Mesh(fenderGeo, fenderMat);
     fender.position.set(fx, WHARF_DECK_SPEC.topY - 1.25, WHARF_DECK_SPEC.zMin - 0.12);
-    group.add(fender);
+    mooringFittings.add(fender);
   }
   const wharfBollardGeo = track(new THREE.CylinderGeometry(0.17, 0.21, 0.5, 8));
   const wharfBollardCapGeo = track(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 8));
@@ -2088,7 +2099,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bol.castShadow = true;
     const cap = new THREE.Mesh(wharfBollardCapGeo, bollardMat);
     cap.position.set(bx, WHARF_DECK_SPEC.topY + 0.52, bz);
-    group.add(bol, cap);
+    mooringFittings.add(bol, cap);
   });
   // [ship-local fairlead (x, y, z), bollard index]: head line, forward spring, after spring, stern line.
   // 13 Dec playtest (Gilles, vs the HMS Philomel at Auckland photo, 1914): each rope must leave the ship through a
@@ -2137,8 +2148,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const eye = new THREE.Mesh(eyeGeo, ropeMat);
     eye.rotation.x = Math.PI / 2;
     eye.position.set(bx, WHARF_DECK_SPEC.topY + 0.4, bz);
-    group.add(eye);
+    mooringFittings.add(eye);
   });
+  group.add(mooringFittings);
+  // C-189: no part of the steamer moves by itself (the ropes and the smoke are no plain meshes), so all of them are joined.
+  for (const still of [shipGroup, mooringFittings]) joinStillParts(still).forEach(track);
   const moorTmp = new THREE.Vector3();
   const segA = new THREE.Vector3();
   const segB = new THREE.Vector3();
@@ -4053,18 +4067,18 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ca * lean, h, sa * lean
     );
     for (let k = 0; k < 4; k++) bladeNormals.push(0, 1, 0);
+    // Both faces, lit as the ground is: a two-sided material turns the normal of a back face down, so those blades stand dark against the grass.
     bladeIndices.push(baseIdx, baseIdx + 1, baseIdx + 2, baseIdx + 1, baseIdx + 3, baseIdx + 2);
+    bladeIndices.push(baseIdx, baseIdx + 2, baseIdx + 1, baseIdx + 1, baseIdx + 2, baseIdx + 3);
   }
   const tuftGeo = track(new THREE.BufferGeometry());
   tuftGeo.setAttribute('position', new THREE.Float32BufferAttribute(bladePositions, 3));
   tuftGeo.setAttribute('normal', new THREE.Float32BufferAttribute(bladeNormals, 3));
   tuftGeo.setIndex(bladeIndices);
-  tuftGeo.computeVertexNormals();
   const tuftMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x6b6f3d,
+      color: GRASS_PALETTE.tussock.color,
       roughness: 0.95,
-      side: THREE.DoubleSide,
     })
   );
   if (tuftCoords.length > 0) {
@@ -4232,7 +4246,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
-      tuftMat.color.setHex(0x6b6f3d).lerp(cSnowTerrain, snowClamped * 0.72);
+      tuftMat.color.setHex(GRASS_PALETTE.tussock.color).lerp(cSnowTerrain, snowClamped * 0.72);
       vegetation.setSnow(cSnowTerrain, snowClamped * 0.8);
       const tSec = lastElapsedSec;
       const gasFlicker = 0.94 + 0.06 * Math.sin(tSec * 5.7) * Math.cos(tSec * 3.1);

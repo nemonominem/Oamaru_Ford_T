@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import foliageAtlasUrl from '../assets/foliage/foliage-atlas.webp';
+import { GRASS_GRAIN, drawGrassGrain } from './render/grass';
 
 export type SignStyle = 'goldleaf' | 'ghost' | 'painted' | 'roofsign';
 
@@ -732,19 +733,11 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
 
   // 12. Otago Coastal Tussock & Grass
   const grassCanvas = document.createElement('canvas');
-  grassCanvas.width = 512;
-  grassCanvas.height = 512;
+  grassCanvas.width = GRASS_GRAIN.size;
+  grassCanvas.height = GRASS_GRAIN.size;
   const gCtx = grassCanvas.getContext('2d')!;
-  gCtx.fillStyle = '#5c6642';
-  gCtx.fillRect(0, 0, 512, 512);
-  const randGrass = seededNoise(999);
-  for (let i = 0; i < 8000; i++) {
-    const x = randGrass() * 512;
-    const y = randGrass() * 512;
-    const g = 80 + Math.floor(randGrass() * 44);
-    gCtx.fillStyle = `rgba(${g - 10},${g + 12},${g - 32},0.55)`;
-    gCtx.fillRect(x, y, 2, 4);
-  }
+  // C-174: grain only. The colour of the grass is in GRASS_PALETTE (render/palette.ts).
+  drawGrassGrain(gCtx, seededNoise(999));
   const grass = configureTexture(grassCanvas, 28, 28, maxAnisotropy, true);
   createdTextures.push(grass);
 

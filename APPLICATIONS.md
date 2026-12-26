@@ -25,6 +25,9 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 | A-028 | H-045 | Adapt (proposed by Claude 9 Dec 2026; goes ahead unless Gilles objects) | The Cape Wanbrow summit destination becomes the harbour signal station: a small timber signal hut, a flag shed and a tall flagstaff with signal flags; no stone pavilion, shelter or lighthouse. Player-visible names (plaque, minimap, errand, milestone, passenger drop-off) become Cape Wanbrow Signal Station; the view and the climb stay | C-081 (with U-034) |
 | A-029 | H-046 | Reject (unverified name) | No ship named Oamaru: the wharf steamer and the Royal Mail errand use unnamed wording (the Union Company steamer, the coastal steamer) and no name on the hull, until a named 1914 steamer calling at Oamaru is verified | C-080 |
 | A-045 | H-099 | Adapt (picture accepted by Gilles, 26 Dec 2026) | Captain Pike's dress: soft peaked cap with a badge, double-breasted jacket with metal buttons, white collar and tie, no belt. He is invented and keeps his white beard | C-173 |
+| A-056 | H-114, H-115, H-116, H-118 | Adapt (WAITS for Gilles: it changes the look of the harbour) | Seen from the quay, the wharf and the cape: a rough gravel and stone edge in place of the smooth pale promenade; the north mole with Holmes Wharf; the breakwater longer, in grey concrete, parallel to the shore, with its lattice light tower. The harbour in the game is about a third of the real size, so lengths are scaled, the order along the shore is kept | C-183 |
+| A-057 | H-117, H-119, H-121 | Available | Normanby, Cross and Macandrew Wharves as plain concrete blocks by the breakwater; the lighthouse, a weatherboard house with a lamp window flashing white every 14 seconds at night; the dredge Progress and small boats at moorings (MOOD.md G-14) | none yet |
+| A-058 | H-120, H-122 | Available | The night watchman or a wharf hand tells of the boat that landed two silent men from the Terra Nova; old people recall the surf boats and the storm of 1868 | none yet |
 
 ## 3. Railway and tramways
 
@@ -57,7 +60,10 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 
 ## 6. Industry and edges
 
-No applications yet.
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-054 | H-112 | Available | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. They may be shown as part of the 1914 land; never name a pond or give its place as documented | C-157 |
+| A-055 | H-113 | Available | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up | none yet |
 
 ## 7. Materials, colour and weathering
 

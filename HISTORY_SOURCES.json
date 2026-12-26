@@ -1,13 +1,13 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 108,
+  "count": 117,
   "summary": {
     "by_status": {
-      "inferred,": 1,
+      "inferred": 1,
       "partly": 4,
       "refuted": 4,
       "unverified": 5,
-      "verified": 93,
+      "verified": 102,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -111,7 +111,9 @@
       "H-091: Poverty Bay Herald, 10 Dec 1909 (PBH19091210)",
       "H-091: Waitaki District Council, schedule of notable trees. Read 25 Dec 2026",
       "H-104: Waitaki District Council, Oamaru Central Area design guidelines (district plan)",
-      "H-123: seen 26 Dec 2026"
+      "H-112: Facebook page Oamaru TODAY, post and comments of 15 Apr 2020 (screenshot supplied by Gilles; the picture is not kept here)",
+      "H-114: seen 26 Dec 2026",
+      "H-115: Engineering NZ, Oamaru Harbour Breakwater"
     ]
   },
   "findings": [
@@ -495,7 +497,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-015",
@@ -663,7 +668,11 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-006",
+        "REF-026"
+      ]
     },
     {
       "id": "H-019",
@@ -853,7 +862,12 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-019",
+        "REF-020",
+        "REF-021"
+      ]
     },
     {
       "id": "H-025",
@@ -1189,7 +1203,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-038",
@@ -1276,7 +1293,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-025"
+      ]
     },
     {
       "id": "H-040",
@@ -1313,7 +1333,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-025"
+      ]
     },
     {
       "id": "H-041",
@@ -1332,7 +1355,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-025"
+      ]
     },
     {
       "id": "H-042",
@@ -1402,7 +1428,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-044",
@@ -1446,9 +1475,9 @@
       "domain": "2. Harbour",
       "topic": "Harbour signals",
       "claim": "Structures on Cape Wanbrow by 1914",
-      "status": "verified (signal hut c.1900); unverified (lookout, shelter, lighthouse)",
+      "status": "verified (signal hut c.1900; lighthouse, see H-119); unverified (lookout, shelter)",
       "status_class": "verified",
-      "detail": "A harbour signal hut stood on Cape Wanbrow c.1900 (a photograph was taken from it looking northwest over the harbour); a small shed stored the signal flags (later used as the Friendly Bay carnival ticket box). No source found for a stone viewing pavilion, shelter or lighthouse on the cape in 1914; the gun emplacement and magazine are Second World War",
+      "detail": "A harbour signal hut stood on Cape Wanbrow c.1900 (a photograph was taken from it looking northwest over the harbour); a small shed stored the signal flags (later used as the Friendly Bay carnival ticket box). No source found for a stone viewing pavilion or shelter on the cape in 1914; there was a lighthouse, lit since 1874 (H-119, corrected 26 Dec 2026); the gun emplacement and magazine are Second World War",
       "sources": [
         {
           "label": "Culture Waitaki, Oamaru Harbour View from Signal Station, c.1900 (acc. 1930P)",
@@ -2252,7 +2281,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-022"
+      ]
     },
     {
       "id": "H-071",
@@ -2343,7 +2375,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-021"
+      ]
     },
     {
       "id": "H-073",
@@ -2399,7 +2434,14 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-002",
+        "REF-003",
+        "REF-004",
+        "REF-005",
+        "REF-026"
+      ]
     },
     {
       "id": "H-080",
@@ -2455,7 +2497,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-024"
+      ]
     },
     {
       "id": "H-081",
@@ -2606,7 +2651,11 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-020",
+        "REF-021"
+      ]
     },
     {
       "id": "H-084",
@@ -2679,7 +2728,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-085",
@@ -2712,7 +2764,10 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-086",
@@ -2824,7 +2879,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-027"
+      ]
     },
     {
       "id": "H-087",
@@ -3041,7 +3099,7 @@
       "claim": "A small motor bus ran a town service in Oamaru about 1914",
       "status": "partly verified (the vehicle, the town, the stops and the fares: photograph); unverified (the year: the record's description says \"about 1914\", its date field \"post 1915\"; the make)",
       "status_class": "partly",
-      "detail": "Glass negative by John Martin of \"Mr Searle's Bus\". A long touring car with a bus back: open sides with rolled canvas curtains, canvas top on posts with an iron rail for parcels, two-piece windscreen braced by rods, right-hand drive, bulb horn at the driver's hand, big drum head lamps, side lamps at the dash, wooden-spoked wheels, a door for the driver, a footboard along the side. Boards above the side: SOUTH HILL 3D., POST OFFICE, THAMES ST SECTION (its fare hard to read, probably 3d.), NORTH ROAD 6D. The driver and the passenger beside him wear flat round caps; a woman sits in the back (clothes: H-124). The number of seats cannot be counted. The catalogue takes it for an Overland of about 1912 and the motor cycle beside it for a Douglas of about 1915; the motor cycle is a Triumph of about 1909 to 1914 (H-123), so it is no reason to date the picture after 1914",
+      "detail": "Glass negative by John Martin of \"Mr Searle's Bus\". A long touring car with a bus back: open sides with rolled canvas curtains, canvas top on posts with an iron rail for parcels, two-piece windscreen braced by rods, right-hand drive, bulb horn at the driver's hand, big drum head lamps, side lamps at the dash, wooden-spoked wheels, a door for the driver, a footboard along the side. Boards above the side: SOUTH HILL 3D., POST OFFICE, THAMES ST SECTION (its fare hard to read, probably 3d.), NORTH ROAD 6D. The driver and the passenger beside him wear flat round caps; a woman sits in the back. The number of seats cannot be counted. The catalogue takes it for an Overland of about 1912 and the motor cycle beside it for a Douglas of about 1915",
       "sources": [
         {
           "label": "Culture Waitaki, Waitaki Archive id 105714 (acc. 5714P), https://collection.culturewaitaki.org.nz/objects/105714, photograph seen 25 Dec 2026, no known copyright restrictions",
@@ -3053,7 +3111,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-016",
+        "REF-017"
+      ]
     },
     {
       "id": "H-093",
@@ -3101,7 +3163,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-018"
+      ]
     },
     {
       "id": "H-094",
@@ -3158,7 +3223,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-018"
+      ]
     },
     {
       "id": "H-095",
@@ -3435,7 +3503,13 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-011",
+        "REF-012",
+        "REF-013",
+        "REF-014"
+      ]
     },
     {
       "id": "H-100",
@@ -3465,7 +3539,11 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-015",
+        "REF-023"
+      ]
     },
     {
       "id": "H-101",
@@ -3504,7 +3582,10 @@
           "needs_link": false
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-015"
+      ]
     },
     {
       "id": "H-102",
@@ -3923,73 +4004,104 @@
       "duplicate_id": false
     },
     {
-      "id": "H-123",
-      "domain": "9. Vehicles and the Ford T",
-      "topic": "Motor cycles",
-      "claim": "The motor cycle in the photograph of Searle's bus is a 3½ h.p. Triumph of about 1909 to 1914, not a Douglas of about 1915",
-      "status": "inferred, strong (the make: seven features match dated Triumph pictures; no name can be read on it); inferred (the years); refuted (Douglas); unverified (its owner, its colours, whether it was new)",
-      "status_class": "inferred,",
-      "detail": "Read off an enlargement. One upright cylinder with both valves side by side on the right and the exhaust pipe curving forward and down; a pale tank with a dark panel on each side of a badge in the middle, a rod or pump through its front end; the fork's one spring lying level in front of the steering head, which Triumph alone used; a bright case for the magneto chain running forward from the crankcase, with a name panel; pannier bags at the carrier; stand down at the rear wheel; no lamp, horn or number plate to be seen. A Douglas has two cylinders lying fore and aft. The 1915 Triumph was redesigned (gear box under the seat tube, kick starter, long black exhaust pipe low down, small name plate on the chain case), and none of that shows, though the rider's leg hides part of it. Not settled: which year from 1909 to 1914. The 1914 model had 550 cc and a top tube bent down under the saddle, which his coat hides; the 1912 and later models a larger open fork spring, which the picture is too small to show. The drive is on the far side; every Triumph of those years drove the rear wheel by belt. Triumphs were on sale in New Zealand in 1914 (Mataura: agents for Douglas and Triumph, May 1914); no Oamaru agent found",
+      "id": "H-112",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Natural ponds on the downs around Oamaru, and how green the pasture was",
+      "status": "inferred for 1914 (Gilles, 26 Dec 2026: ground that forms ponds now formed them then); unverified: how many, where and how full; the irrigation is verified as modern",
+      "status_class": "inferred",
+      "detail": "A public post of 15 Apr 2020 with an aerial photograph notes many small ponds across the countryside and guesses that irrigation raised the water table. Local commenters answer that they form naturally: in the lie of the land, on limestone shelves and heavy soils that hold water, on ridge tops as well as in hollows; more and fuller after wet winters; also on dry land without irrigation, such as between Weston and Oamaru. Lie of the land, limestone, soils and winter rain are the same as in 1914, so the ponds on unirrigated ground stand for 1914 too; those fed by irrigation do not. The basis is local comments, no period source was found. The large irrigation scheme of the North Otago downlands is recent; before it these were drought-prone small mixed farms. So the bright green flats of present-day photographs are no evidence for 1914",
       "sources": [
         {
-          "label": "Culture Waitaki, id 105714, https://collection.culturewaitaki.org.nz/objects/105714",
-          "type": "archive photo or record",
-          "links": [
-            "https://collection.culturewaitaki.org.nz/objects/105714"
-          ],
-          "findings": [],
-          "needs_link": false
-        },
-        {
-          "label": "Triumph catalogue and The Motor Cycle, pictures of 1908 to 1915, on Sheldon's EMU, https://cybermotorcycle.com/marques/triumph/triumph-1911.htm",
+          "label": "Facebook page Oamaru TODAY, post and comments of 15 Apr 2020 (screenshot supplied by Gilles; the picture is not kept here)",
           "type": "other",
-          "links": [
-            "https://cybermotorcycle.com/marques/triumph/triumph-1911.htm"
-          ],
+          "links": [],
           "findings": [],
-          "needs_link": false
+          "needs_link": true
         },
         {
-          "label": "https://cybermotorcycle.com/marques/triumph/triumph-1912.htm",
-          "type": "other",
-          "links": [
-            "https://cybermotorcycle.com/marques/triumph/triumph-1912.htm"
-          ],
-          "findings": [],
-          "needs_link": false
-        },
-        {
-          "label": "https://cybermotorcycle.com/marques/triumph/triumph-1915.htm",
-          "type": "other",
-          "links": [
-            "https://cybermotorcycle.com/marques/triumph/triumph-1915.htm"
-          ],
-          "findings": [],
-          "needs_link": false
-        },
-        {
-          "label": "1914 Triumph Type C, Classic Motorcycle Mecca, Invercargill, https://www.motorcyclemecca.nz/collection/british-bikes/triumph-motorcycles/1914-triumph-type-c-roadster/",
-          "type": "other",
-          "links": [
-            "https://www.motorcyclemecca.nz/collection/british-bikes/triumph-motorcycles/1914-triumph-type-c-roadster/"
-          ],
-          "findings": [],
-          "needs_link": false
-        },
-        {
-          "label": "https://en.wikipedia.org/wiki/Douglas_(motorcycles)",
-          "type": "encyclopedia (secondary)",
-          "links": [
-            "https://en.wikipedia.org/wiki/Douglas_(motorcycles"
-          ],
-          "findings": [],
-          "needs_link": false
-        },
-        {
-          "label": "Mataura Ensign, 5 May 1914 (ME19140505.2.63.1), read as machine-scanned text through DigitalNZ, not from the page image",
+          "label": "Otago Daily Times on the North Otago Irrigation scheme (https://www.odt.co.nz/node/3207799). Read 26 Dec 2026",
           "type": "newspaper",
           "links": [
-            "https://paperspast.natlib.govt.nz/newspapers/ME19140505.2.63.1"
+            "https://www.odt.co.nz/node/3207799"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-113",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Rain-making with explosives at Oamaru, August 1907",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "In a dry winter a local rain-making committee tried to bring down rain with explosives. On 16 August two 30 lb bombs and one of 60 lb were let off as a test, without result or any movement of the barometer. The following week dynamite, guncotton and powder bombs, prepared by four men of the Submarine Corps, were exploded on high ground some miles off, and then at three points at once. The clouds took no notice, less rain fell there than elsewhere in the district, and the committee gave up; steady rain then came from the east over most of the South Island",
+      "sources": [
+        {
+          "label": "Manawatu Herald, 17 Aug 1907, p. 2 (MH19070817.2.13)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/MH19070817.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Gisborne Times, 24 Aug 1907, p. 2 (GIST19070824.2.25), Press Association from Oamaru. Read as summaries of the text, 26 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/GIST19070824.2.25"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-114",
+      "domain": "2. Harbour",
+      "topic": "Harbour plan",
+      "claim": "The whole harbour as it lay on 28 July 1914",
+      "status": "verified (layout); positions read off the plan are good to about 15 m",
+      "status_class": "verified",
+      "detail": "An engineer's plan with soundings, drawn for the Harbour Board. North to south: shingle beach; Oamaru Creek; the north mole running east-south-east with Holmes Wharf along the inner side of its outer part; the still basin, closed on the west by the straight edge of the reclaimed land (two rows of lots) and on the south by the quay under the Cape Wanbrow cliff; Sumpter Wharf, curving from the south quay to the north-east; Normanby Wharf; Cross Wharf; Macandrew Wharf on the inner face of the breakwater; the breakwater running a little west of north, roughly parallel to the town shore. Railway lines run from the station yard round the foot of the cliff to the root of the breakwater. The breakwater extension, dredged channel and swinging basin on it were proposals, not built in 1914. Lengths by its own scale: breakwater about 520 m and mole about 470 m from the shore, Sumpter Wharf about 175 m",
+      "sources": [
+        {
+          "label": "Culture Waitaki, Oamaru Harbour N.Z., Improvements Proposed by Cyrus J. R. Williams, 28 Jul 1914, 208M (https://collection.culturewaitaki.org.nz/objects/120208)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120208"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "the same plan printed with his report, Culture Waitaki, 210M (https://collection.culturewaitaki.org.nz/objects/120210)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120210"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "earlier plans: Culture Waitaki, Plan of Oamaru Harbour, 1M, catalogued 1905 but dated 1886 on its face (https://collection.culturewaitaki.org.nz/objects/120001)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120001"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, plan showing soundings, Jan 1902, 222M (https://collection.culturewaitaki.org.nz/objects/120222)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120222"
           ],
           "findings": [],
           "needs_link": false
@@ -4002,28 +4114,856 @@
           "needs_link": true
         }
       ],
-      "duplicate_id": false
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-006",
+        "REF-008",
+        "REF-009",
+        "REF-010"
+      ]
     },
     {
-      "id": "H-124",
-      "domain": "9. Vehicles and the Ford T",
-      "topic": "Street life",
-      "claim": "What a bus driver, his passengers and a motor cyclist wore in Oamaru about 1914",
-      "status": "verified for the four people photographed; unverified for the year (H-092) and for colours (the photograph is black and white)",
+      "id": "H-115",
+      "domain": "2. Harbour",
+      "topic": "Breakwater",
+      "claim": "The breakwater in 1914: size, material, light",
+      "status": "verified (size, material, light tower date); unverified (colour of the light in 1914, any parapet)",
       "status_class": "verified",
-      "detail": "Motor cyclist: pale soft felt hat with a dented crown and a curled brim, white collar with a dark tie, dark jacket and trousers, dark shoes or boots, moustache; no goggles, cap, gloves or gaiters. Driver: dark round cap, wide and flat, over the edge of its band, like a beret, no peak to be seen (it may be lost in shadow); dark heavy coat with large buttons, closed to the neck; no goggles, gloves, badge or uniform. Passenger beside him: a cap of the same shape, dark coat. Woman in the back: wide dark hat with the brim or its trimming standing up at one side, dark double-breasted coat with two rows of large buttons, white at the neck. Everybody has a hat on",
+      "detail": "Begun 1871, finished 1884: 564 m long, 11 m wide, 9.8 m high from the sea bed, of concrete (the first part two rows of blocks with rubble between, then solid), its flat top about 2 m above the highest tides, with rails along it. Damaged in 1886, repaired 1887-89. In March 1911 the 4.9 m light staff at its end was replaced by a 7.9 m lattice tower. Later than 1914: the angled Ramsay Extension (1936-44), the raising of the landward part (1936), the rock apron (1930s) and the tetrapods (1950s)",
       "sources": [
         {
-          "label": "Culture Waitaki, id 105714, https://collection.culturewaitaki.org.nz/objects/105714, enlarged 26 Dec 2026",
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage NZ List 4882, Oamaru Harbour Breakwater and Macandrew Wharf",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/4882/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Engineering NZ, Oamaru Harbour Breakwater",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Waitaki District Council, Oamaru Harbour development strategy, Appendix 1 timeline, pp. 33-35 (https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf; names no sources of its own)",
+          "type": "other",
+          "links": [
+            "https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-008"
+      ]
+    },
+    {
+      "id": "H-116",
+      "domain": "2. Harbour",
+      "topic": "Wharves",
+      "claim": "The north mole and Holmes Wharf in 1914",
+      "status": "verified (dates, lengths, single track); unverified (look of the shed and shelter)",
+      "status_class": "verified",
+      "detail": "Mole: rough stone, finished 1884, given as 489.5 m and 493 m. Holmes Wharf, the port's largest, was built on it in 1906-07 for the overseas ships (\"Home boats\"). Wharf shed and flagstaff 1908, watersiders' shelter 1909, new flagstaff 1913. An undated photograph after 1907 shows one track on sleepers along the mole with boulders on both sides, a shingle beach to the north and people bathing in the corner to the south. Later than 1914: lengthened 1928-29, electric capstans, land reclaimed to the north (1962)",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki District Council, Oamaru Harbour development strategy, Appendix 1 timeline, pp. 33-35 (https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf; names no sources of its own)",
+          "type": "other",
+          "links": [
+            "https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "NZHistory, Deep-water port (https://nzhistory.govt.nz/page/deep-water-port)",
+          "type": "reference work",
+          "links": [
+            "https://nzhistory.govt.nz/page/deep-water-port"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Holmes Wharf (https://collection.culturewaitaki.org.nz/objects/102382)",
           "type": "archive photo or record",
           "links": [
-            "https://collection.culturewaitaki.org.nz/objects/105714"
+            "https://collection.culturewaitaki.org.nz/objects/102382"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Oamaru Harbour, 1910s?, steamer at Holmes Wharf, dredge and boats (https://collection.culturewaitaki.org.nz/objects/100301)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/100301"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-004",
+        "REF-005",
+        "REF-007"
+      ]
+    },
+    {
+      "id": "H-117",
+      "domain": "2. Harbour",
+      "topic": "Wharves",
+      "claim": "The three concrete wharves by the breakwater",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Macandrew Wharf on the inner face of the breakwater: opened 5 or 6 May 1875 (the two listings differ), 46 to 50 m, about 100 to 110 m by 1876, 4 to 5 m of water. Normanby Wharf: 1878, a broad concrete pier with ships on three sides, up to 2,000 tons. Cross Wharf: by 1879, a short concrete quay between the two. About 1899 sailing ships and steamers lay at them. The launch slipway beside Normanby Wharf dates from 1940",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage NZ List 4882, Oamaru Harbour Breakwater and Macandrew Wharf",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/4882/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki District Council, Oamaru Harbour development strategy, Appendix 1 timeline, pp. 33-35 (https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf; names no sources of its own)",
+          "type": "other",
+          "links": [
+            "https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Oamaru Harbour, c.1899 (https://collection.culturewaitaki.org.nz/objects/102695)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/102695"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-002"
+      ]
+    },
+    {
+      "id": "H-118",
+      "domain": "2. Harbour",
+      "topic": "Shoreline",
+      "claim": "The edge of the harbour in 1914: beach, reclaimed land, sea wall",
+      "status": "verified (beach, reclaimed land, dates of the later walls); unverified (finish of the quay edge in 1914)",
+      "status_class": "verified",
+      "detail": "North of the mole: open shingle beach, no wall. Inside: reclaimed land with a straight edge on the west (on the plans from 1886) and a gravel quay on the south. About 1899 the ground by Sumpter Wharf was gravel with railway tracks laid through it and a rough stone edge, no paving, path or railing. The sea wall between Sumpter Wharf and the harbour corner was pitched to a regular slope, with posts, handrails and a footpath, in 1916-17; the wall from Sumpter to Normanby Wharf in 1918-19; the western reclamation with its tidy wall and paths in 1922-29. The name Friendly Bay dates from 1922, the carnivals there from the 1920s, though circuses used the foreshore from the 1890s and people bathed in the corner by the mole. In 1912 the Beautifying Society asked the Board to help make a picnic and beach area, roofing the old concrete mixing shed. The Red Sheds (former Harbour Board workshops) stand there today; no date found",
+      "sources": [
+        {
+          "label": "Culture Waitaki, Oamaru Harbour N.Z., Improvements Proposed by Cyrus J. R. Williams, 28 Jul 1914, 208M (https://collection.culturewaitaki.org.nz/objects/120208)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120208"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki District Council, Oamaru Harbour development strategy, Appendix 1 timeline, pp. 33-35 (https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf; names no sources of its own)",
+          "type": "other",
+          "links": [
+            "https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Oamaru Harbour, c.1899 (https://collection.culturewaitaki.org.nz/objects/102695)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/102695"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Oamaru Harbour, 1884-1907, from the beach (https://collection.culturewaitaki.org.nz/objects/102941)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/102941"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Holmes Wharf, after 1907 (https://collection.culturewaitaki.org.nz/objects/102382)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/102382"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-002",
+        "REF-003",
+        "REF-004",
+        "REF-008"
+      ]
+    },
+    {
+      "id": "H-119",
+      "domain": "2. Harbour",
+      "topic": "Harbour signals",
+      "claim": "A lighthouse on Cape Wanbrow in 1914",
+      "status": "verified (light, 1874 to after 1914; flash from 1894); unverified (that the photographed building stood in 1914)",
+      "status_class": "verified",
+      "detail": "Corrects H-045. A lighthouse was announced for 1 December 1874 with a fixed white light, changed to red in April 1878. From 23 May 1894 it was to flash white every 14 seconds, seen about 15 miles; the notice puts it on Oamaru Head, half a mile north of Cape Wanbrow. The oil lamp gave way to electricity in 1925. The 1886 plan marks the lighthouse above the root of the breakwater with the lower signal station beside it, and two leading beacons above the town; the 1914 plan has a building at the same place. An undated photograph shows a low weatherboard house with a large bay window for the lamp, not a tower",
+      "sources": [
+        {
+          "label": "North Otago Times 24 Oct 1874 (NOT18741024.2.3)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18741024.2.3"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Grey River Argus 28 Mar 1878 (GRA18780328.2.3.2)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/GRA18780328.2.3.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Nelson Evening Mail 6 Apr 1894 (NEM18940406.2.2.14)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NEM18940406.2.2.14"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki District Council, Oamaru Harbour development strategy, Appendix 1 timeline, pp. 33-35 (https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf; names no sources of its own)",
+          "type": "other",
+          "links": [
+            "https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Plan of Oamaru Harbour, 1886 (https://collection.culturewaitaki.org.nz/objects/120001)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120001"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Lighthouse, Oamaru - Cape Wanbrow (https://collection.culturewaitaki.org.nz/objects/102924)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/102924"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Oamaru Harbour N.Z., Improvements Proposed by Cyrus J. R. Williams, 28 Jul 1914, 208M (https://collection.culturewaitaki.org.nz/objects/120208)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/120208"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false,
+      "references": [
+        "REF-001",
+        "REF-009"
+      ]
+    },
+    {
+      "id": "H-120",
+      "domain": "2. Harbour",
+      "topic": "Harbour events",
+      "claim": "The Terra Nova's secret call with the news of Scott's death",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "About 2 a.m. on Monday 10 February 1913 the ship came in; the night watchman warned her off and she signalled that a boat was coming. It was sent to Sumpter Wharf, where Lieutenant Pennell and Mr Atkinson landed. They would not say which ship they were from, asked for the harbourmaster, Captain Ramsay, and stayed the night with him, then telegraphed the news and took the train to Christchurch. In 1914 it was 18 months old",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
           ],
           "findings": [],
           "needs_link": false
         }
       ],
       "duplicate_id": false
+    },
+    {
+      "id": "H-121",
+      "domain": "2. Harbour",
+      "topic": "Shipping",
+      "claim": "What lay in the basin about 1914 besides steamers",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "The steam dredge Progress, bought 1883, was made a stationary dredge in 1911 and sold in 1916-17; it lay in the basin in a view of the 1910s with a dozen small boats at moorings. A rowing club had a landing stage from 1895; regattas from 25 May 1885, again in 1910. The wharves got electric light only in 1920",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki District Council, Oamaru Harbour development strategy, Appendix 1 timeline, pp. 33-35 (https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf; names no sources of its own)",
+          "type": "other",
+          "links": [
+            "https://www.waitaki.govt.nz/files/assets/public/files/our-council/consultation/2020/oamaru-harbour-plan-2020-and-beyond/14.-oamaru-harbour-development-strategy.pdf"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Oamaru Harbour, 1910s? (https://collection.culturewaitaki.org.nz/objects/100301)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/100301"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false,
+      "references": [
+        "REF-007"
+      ]
+    },
+    {
+      "id": "H-122",
+      "domain": "2. Harbour",
+      "topic": "Harbour events",
+      "claim": "The landing place before the harbour was built",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Ships worked the open roadstead from about 1854; cargo came through the surf in boats, with Moeraki Maori doing much of the work, and a derrick stood on the bank. Port of entry 1861. The first jetty (begun December 1865, L-shaped, finished 1867) was destroyed in the storm of 3-4 February 1868, which wrecked the Star of Tasmania, the Water Nymph and the Otago; four people drowned. Old people in 1914 would remember it",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area (https://www.heritage.org.nz/list-details/7536/Listing)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/",
+            "https://www.heritage.org.nz/list-details/7536/Listing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "NZHistory, Early days (https://nzhistory.govt.nz/page/early-days)",
+          "type": "reference work",
+          "links": [
+            "https://nzhistory.govt.nz/page/early-days"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    }
+  ],
+  "references": [
+    {
+      "id": "REF-001",
+      "kind": "Picture",
+      "what": "Oamaru harbour in July 1914 beside the game's harbour of 26 Dec 2026, same scale, differences numbered",
+      "findings": [
+        "H-114",
+        "H-115",
+        "H-116",
+        "H-117",
+        "H-118",
+        "H-119"
+      ],
+      "where": "`docs/history/harbour/plan-1914-and-game.png`",
+      "files": [
+        "docs/history/harbour/plan-1914-and-game.png"
+      ],
+      "source": "Made for the game: traced from the plan of 28 Jul 1914 (https://collection.culturewaitaki.org.nz/objects/120208), fitted to Overture Maps data (OpenStreetMap contributors, ODbL)",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120208"
+      ]
+    },
+    {
+      "id": "REF-002",
+      "kind": "Picture",
+      "what": "Two Burton Brothers photographs of the harbour (about 1899; 1884 to 1907) beside the same places in the game of 26 Dec 2026",
+      "findings": [
+        "H-073",
+        "H-117",
+        "H-118"
+      ],
+      "where": "`docs/history/harbour/photographs-and-game.jpg`",
+      "files": [
+        "docs/history/harbour/photographs-and-game.jpg"
+      ],
+      "source": "Made for the game from Culture Waitaki 102695 (https://collection.culturewaitaki.org.nz/objects/102695) and 102941 (https://collection.culturewaitaki.org.nz/objects/102941), Collection of the Waitaki Archive, no known copyright restrictions",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102695",
+        "https://collection.culturewaitaki.org.nz/objects/102941"
+      ]
+    },
+    {
+      "id": "REF-003",
+      "kind": "Picture",
+      "what": "Sumpter Wharf about 1899: wagons on its curved approach, rails in the gravel foreshore, rough stone edge",
+      "findings": [
+        "H-073",
+        "H-118"
+      ],
+      "where": "`docs/history/harbour/sumpter-wharf-c1899-waitaki-102695.jpg`",
+      "files": [
+        "docs/history/harbour/sumpter-wharf-c1899-waitaki-102695.jpg"
+      ],
+      "source": "Culture Waitaki 102695, Burton Brothers (https://collection.culturewaitaki.org.nz/objects/102695), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102695"
+      ]
+    },
+    {
+      "id": "REF-004",
+      "kind": "Picture",
+      "what": "The harbour from the beach, 1884 to 1907: shingle without a wall, the mole, the breakwater",
+      "findings": [
+        "H-073",
+        "H-116",
+        "H-118"
+      ],
+      "where": "`docs/history/harbour/harbour-from-beach-1884-1907-waitaki-102941.jpg`",
+      "files": [
+        "docs/history/harbour/harbour-from-beach-1884-1907-waitaki-102941.jpg"
+      ],
+      "source": "Culture Waitaki 102941, Burton Brothers (https://collection.culturewaitaki.org.nz/objects/102941), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102941"
+      ]
+    },
+    {
+      "id": "REF-005",
+      "kind": "Picture",
+      "what": "One track on sleepers along the mole to the town, boulders on both sides, after 1907",
+      "findings": [
+        "H-073",
+        "H-116"
+      ],
+      "where": "`docs/history/harbour/holmes-wharf-track-after-1907-waitaki-102382.jpg`",
+      "files": [
+        "docs/history/harbour/holmes-wharf-track-after-1907-waitaki-102382.jpg"
+      ],
+      "source": "Culture Waitaki 102382 (https://collection.culturewaitaki.org.nz/objects/102382), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/102382"
+      ]
+    },
+    {
+      "id": "REF-006",
+      "kind": "Picture",
+      "what": "The harbour from the clock tower, 1910s: rails through Humber Street, the elevator, wharves and breakwater",
+      "findings": [
+        "H-018",
+        "H-114"
+      ],
+      "where": "`docs/history/harbour/harbour-from-clock-tower-c1910s-waitaki-100133.jpg`",
+      "files": [
+        "docs/history/harbour/harbour-from-clock-tower-c1910s-waitaki-100133.jpg"
+      ],
+      "source": "Culture Waitaki 100133, J. M. Brown (https://collection.culturewaitaki.org.nz/objects/100133), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/100133"
+      ]
+    },
+    {
+      "id": "REF-007",
+      "kind": "Picture",
+      "what": "The harbour over gardens with cabbage trees, 1910s: Holmes Wharf with a steamer, the dredge, small boats at moorings",
+      "findings": [
+        "H-116",
+        "H-121"
+      ],
+      "where": "`docs/history/harbour/harbour-cabbage-trees-c1910s-waitaki-100301.jpg`",
+      "files": [
+        "docs/history/harbour/harbour-cabbage-trees-c1910s-waitaki-100301.jpg"
+      ],
+      "source": "Culture Waitaki 100301, J. M. B. (https://collection.culturewaitaki.org.nz/objects/100301), Collection of the Waitaki Archive, no known copyright restrictions; copy of the screen, the original is behind the link",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/100301"
+      ]
+    },
+    {
+      "id": "REF-008",
+      "kind": "Picture",
+      "what": "The engineer's plan of the harbour, 28 July 1914: the best single source for its layout",
+      "findings": [
+        "H-114",
+        "H-115",
+        "H-118"
+      ],
+      "where": "project files: `harbour-1914/screen-copies/120208.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 120208 (https://collection.culturewaitaki.org.nz/objects/120208); DigitalNZ gives its rights as unknown (26 Dec 2026), so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120208"
+      ]
+    },
+    {
+      "id": "REF-009",
+      "kind": "Picture",
+      "what": "Plan of the harbour, 1886, with the lighthouse and the signal station",
+      "findings": [
+        "H-114",
+        "H-119"
+      ],
+      "where": "project files: `harbour-1914/screen-copies/120001.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 120001 (https://collection.culturewaitaki.org.nz/objects/120001); rights not read, so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120001"
+      ]
+    },
+    {
+      "id": "REF-010",
+      "kind": "Picture",
+      "what": "Plan with soundings, January 1902",
+      "findings": [
+        "H-114"
+      ],
+      "where": "project files: `harbour-1914/screen-copies/120222.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 120222 (https://collection.culturewaitaki.org.nz/objects/120222); DigitalNZ gives its rights as unknown (26 Dec 2026), so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/120222"
+      ]
+    },
+    {
+      "id": "REF-011",
+      "kind": "Picture",
+      "what": "Captain Neale, retiring harbourmaster of Onehunga: full white beard, plain dark cap",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-neale-1909.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-neale-1909.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 14 Apr 1909 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154677), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154677"
+      ]
+    },
+    {
+      "id": "REF-012",
+      "kind": "Picture",
+      "what": "Captain R. H. Gibbons, Onehunga: light band and round badge on the cap",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-gibbons-1909.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-gibbons-1909.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 7 Apr 1909 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154604), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154604"
+      ]
+    },
+    {
+      "id": "REF-013",
+      "kind": "Picture",
+      "what": "Captain Naylor, Hokitika: wreathed badge, stiff collar, metal buttons",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-naylor-1910.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-naylor-1910.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 19 Oct 1910 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/150970), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/150970"
+      ]
+    },
+    {
+      "id": "REF-014",
+      "kind": "Picture",
+      "what": "Captain Henry Johnson, harbourmaster of Wellington, about to retire",
+      "findings": [
+        "H-099"
+      ],
+      "where": "`docs/history/harbourmasters/captain-johnson-1914.jpg`",
+      "files": [
+        "docs/history/harbourmasters/captain-johnson-1914.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 2 Jul 1914 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/201727), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/201727"
+      ]
+    },
+    {
+      "id": "REF-015",
+      "kind": "Picture",
+      "what": "Oamaru's pipe band at the Auckland Exhibition contest, January 1914: the whole picture and three enlargements (drum major, pipers, legs)",
+      "findings": [
+        "H-100",
+        "H-101"
+      ],
+      "where": "`docs/history/pipe-band/oamaru-pipe-band-1914-whole.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-pipers-1.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-pipers-2.jpg`, `docs/history/pipe-band/oamaru-pipe-band-1914-legs.jpg`",
+      "files": [
+        "docs/history/pipe-band/oamaru-pipe-band-1914-whole.jpg",
+        "docs/history/pipe-band/oamaru-pipe-band-1914-pipers-1.jpg",
+        "docs/history/pipe-band/oamaru-pipe-band-1914-pipers-2.jpg",
+        "docs/history/pipe-band/oamaru-pipe-band-1914-legs.jpg"
+      ],
+      "source": "Auckland Libraries Heritage Collections, Auckland Weekly News, 22 Jan 1914, p. 51, photograph W. Beattie (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045), no known copyright restrictions",
+      "links": [
+        "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045"
+      ]
+    },
+    {
+      "id": "REF-016",
+      "kind": "Picture",
+      "what": "Mr Searle's bus with a motor cycle beside it, about 1914",
+      "findings": [
+        "H-092"
+      ],
+      "where": "`docs/history/motor-bus/searle-bus-c1914-waitaki-105714.jpg`",
+      "files": [
+        "docs/history/motor-bus/searle-bus-c1914-waitaki-105714.jpg"
+      ],
+      "source": "Culture Waitaki 105714, John Martin (https://collection.culturewaitaki.org.nz/objects/105714), Collection of the Waitaki Archive, no known copyright restrictions",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/105714"
+      ]
+    },
+    {
+      "id": "REF-017",
+      "kind": "Standard",
+      "what": "Sizes of Searle's bus read off that photograph, and how sure each one is",
+      "findings": [
+        "H-092"
+      ],
+      "where": "`docs/history/motor-bus/searle-bus-sizes.md`",
+      "files": [
+        "docs/history/motor-bus/searle-bus-sizes.md"
+      ],
+      "source": "Made for the game",
+      "links": []
+    },
+    {
+      "id": "REF-018",
+      "kind": "Picture",
+      "what": "Searle's closed Commer bus in front of his office, about 1916",
+      "findings": [
+        "H-093",
+        "H-094"
+      ],
+      "where": "project files: `everybody-vehicle/searle-commer-bus-c1916-waitaki-100544.jpg`",
+      "files": [],
+      "source": "Culture Waitaki 100544 (https://collection.culturewaitaki.org.nz/objects/100544); rights line not noted, so not copied here",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/100544"
+      ]
+    },
+    {
+      "id": "REF-019",
+      "kind": "Picture",
+      "what": "The Falconer family's brass-radiator Ford, North Otago, about 1918, wheel on the right",
+      "findings": [
+        "H-024"
+      ],
+      "where": "project files: `model-t-1914/waitaki-falconer-model-t-c1918.png`",
+      "files": [],
+      "source": "Culture Waitaki 2022.10.5.6 (https://collection.culturewaitaki.org.nz/objects/173619); screen copy for study only, rights not stated",
+      "links": [
+        "https://collection.culturewaitaki.org.nz/objects/173619"
+      ]
+    },
+    {
+      "id": "REF-020",
+      "kind": "Picture",
+      "what": "A restored brass-era Ford Touring, United States: the look asked for by the owner. Where a source settles a detail, the source wins",
+      "findings": [
+        "H-024",
+        "H-083"
+      ],
+      "where": "project files: `model-t-1914/gilles-reference-brass-touring.png`",
+      "files": [],
+      "source": "Modern photograph, not ours; not for republishing",
+      "links": []
+    },
+    {
+      "id": "REF-021",
+      "kind": "Standard",
+      "what": "The 1914 Ford Touring in New Zealand: sources, findings and the list of differences from the game's car",
+      "findings": [
+        "H-024",
+        "H-072",
+        "H-083"
+      ],
+      "where": "qa: `research/model-t-1914-2026-12-18/findings.md`",
+      "files": [],
+      "source": "Made for the game",
+      "links": []
+    },
+    {
+      "id": "REF-022",
+      "kind": "Standard",
+      "what": "Whitestone colour and grime: eight modern photographs of the Harbour and Tyne Street precinct (MOOD.md 2.0)",
+      "findings": [
+        "H-070"
+      ],
+      "where": "project files: `visual-overhaul/whitestone-reference/`",
+      "files": [],
+      "source": "Modern photographs, not ours; colour reference only, not for republishing",
+      "links": []
+    },
+    {
+      "id": "REF-023",
+      "kind": "Picture",
+      "what": "How a piper holds the pipes: a North Otago band of today. For the hold only, not for the dress",
+      "findings": [
+        "H-100"
+      ],
+      "where": "project files: `pike-angus/refs/north-otago-band-today.png`",
+      "files": [],
+      "source": "Modern photograph of living people, not ours; not for republishing",
+      "links": []
+    },
+    {
+      "id": "REF-024",
+      "kind": "Picture",
+      "what": "A tank engine of the railways and its men, F 223, about 1908",
+      "findings": [
+        "H-080"
+      ],
+      "where": "qa: `research/locomotive-wagons-2026-12-19/ref-nzr-f223-godber-c1908.jpg`",
+      "files": [],
+      "source": "Photograph A. P. Godber, by its file name; probably National Library 22851950 (http://natlib.govt.nz/records/22851950), whose rights DigitalNZ gives as unknown, so not copied here",
+      "links": [
+        "http://natlib.govt.nz/records/22851950"
+      ]
+    },
+    {
+      "id": "REF-025",
+      "kind": "Standard",
+      "what": "Catalogue of photographs and films of Oamaru (VR- numbers), with what was seen in each and the visual rules drawn from them",
+      "findings": [
+        "H-039",
+        "H-040",
+        "H-041"
+      ],
+      "where": "qa: `VISUAL_REF.md`",
+      "files": [],
+      "source": "Made for the game; links to each record page inside",
+      "links": []
+    },
+    {
+      "id": "REF-026",
+      "kind": "Standard",
+      "what": "Harbour and harbour railway: six photographs with links and what each shows",
+      "findings": [
+        "H-018",
+        "H-073"
+      ],
+      "where": "qa: `research/east-quay-harbour-refs-2026-12-19.md`",
+      "files": [],
+      "source": "Made for the game. Of the picture files it names, five are here as screen copies (REF-003 to REF-007); the wool wagons of 1910 (100857) are behind their link only",
+      "links": []
+    },
+    {
+      "id": "REF-027",
+      "kind": "Standard",
+      "what": "Twelve research notes of 24 Dec 2026: race-day weather, troop train, time and lamps, shop hours, track plan, town edge, milk cart, pictures, houses, baths, street goods, review",
+      "findings": [
+        "H-014",
+        "H-037",
+        "H-043",
+        "H-084",
+        "H-085",
+        "H-086"
+      ],
+      "where": "qa: `extra/2026-12-24/research/index.md`",
+      "files": [],
+      "source": "Made for the game",
+      "links": []
     }
   ]
 }

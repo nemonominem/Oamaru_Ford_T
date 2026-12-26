@@ -34,6 +34,8 @@ export type ModelId =
   | 'dog-teddy'
   | 'cat-tabby'
   | 'dog-farm'
+  | 'goose-grey'
+  | 'kiwi-brown'
   | 'dog-lili'
   | 'dog-satchi'
   | 'dog-chloe';
@@ -74,6 +76,10 @@ const MODEL_FILES: Record<ModelId, string> = {
   'dog-chloe': 'models/dog-chloe.glb',
   // The street cats and the Race's (streetCats.ts, animalFigures.ts).
   'cat-tabby': 'models/cat-tabby.glb',
+  // The geese of the wharf and Harbour Street and the Race's (streetGeese.ts, animalFigures.ts).
+  'goose-grey': 'models/goose-grey.glb',
+  // The kiwi of the Pre-Race night (nightKiwi.ts, animalFigures.ts).
+  'kiwi-brown': 'models/kiwi-brown.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */

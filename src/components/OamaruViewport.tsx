@@ -2630,6 +2630,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // The dogs and cats drawn from models (streetDogs.ts, streetCats.ts) and the ball, for tools/visual/animalshots.mjs.
       dogs: () => traffic.getDogReport(),
       cats: () => traffic.getCatReport(),
+      birds: () => traffic.getBirdReport(),
       ball: () => traffic.getBallReport(),
       // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
       sheep: () => traffic.getSheepReport(),
@@ -3778,6 +3779,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       s.distanceDrivenMiles = norm.car.distanceDrivenMiles;
       s.rearLockup = false;
       s.skidIntensity = 0;
+      s.slideIntensity = 0;
       s.focusLandmark = null;
       {
         let closestLm = OAMARU_LANDMARKS[0];
@@ -4620,7 +4622,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const isSpeeding = state.speedMph > 21;
       const isSpeedingForTraffic = activeTrialMode !== 'race' && isSpeeding;
       const isOffroadBad = isSoftSurface(state.currentSurface) && state.speedMps > SKID_MIN_SPEED_MPS;
-      const isSkidding = isSliding(state.skidIntensity, state.speedMps);
+      const isSkidding = isSliding(state.slideIntensity, state.speedMps);
       const instantBad =
         state.impactStrength > 0.24 || isSpeedingForTraffic || isOffroadBad || isSkidding || hornFired;
 
@@ -5050,7 +5052,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         speedMph: state.speedMph,
         speedMps: state.speedMps,
         surface: state.currentSurface,
-        tyreSlip: state.skidIntensity,
+        tyreSlip: state.slideIntensity,
         hornFired,
         sheepPanicIntensity: spatialHints.sheepPanicIntensity,
         badDrivingMomentum,

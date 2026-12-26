@@ -51,13 +51,15 @@ export const DRAW_RULES = {
     { fromM: 125, outlineErrorM: 0.014 },
     { fromM: 200, outlineErrorM: 0.022 },
   ],
+  /** The harness gets this share of the error above: its straps are 2 to 4 cm wide and stand free against light grass, where a strap a pixel wider shows. */
+  harnessErrorShare: 0.35,
   /**
    * The generated street people (people/generatedBody.ts), at the distances of skinTiers: what joining their triangles may cost in all,
    * movement of the surface and change of colour together, the head reckoned 2.6 times its size, so the numbers are larger than above.
    * Measured on the finished figures in a picture 600 pixels high: at most 5 pixels of a person 49 m away change by more than 24 of 255.
-   * At 0.025 a lady and a working man side by side 60 m off changed 22 in one block of 16 x 16 (allowed: 20). The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
+   * Against the light grass (C-174) 0.016 put two ladies 50 m off on the limit: 20 changed in one block of 16 x 16 (allowed: 20). The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
    */
-  generatedPeople: { errorM: [0.012, 0.016, 0.016, 0.05, 0.12], shadow: 5 },
+  generatedPeople: { errorM: [0.012, 0.013, 0.013, 0.05, 0.12], shadow: 5 },
   /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them. The chase camera is 6 m away: at 2, a dog on the back seat stood on the very line at 12 m and was drawn whole. */
   ridingCountsAs: 2.3,
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
@@ -375,10 +377,10 @@ export interface TieredSkin {
   riding?: boolean;
 }
 
-/** The shapes of a skinned mesh for each distance, each with its simpler shadow: all on the same vertices, so they share weights, colours and buffers. */
-export function skinShapes(geo: THREE.BufferGeometry): THREE.BufferGeometry[] {
+/** The shapes of a skinned mesh for each distance, each with its simpler shadow: all on the same vertices, so they share weights, colours and buffers. `errorShare`: how much of the allowed error this mesh may use. */
+export function skinShapes(geo: THREE.BufferGeometry, errorShare = 1): THREE.BufferGeometry[] {
   const colour = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
-  const errors = [...DRAW_RULES.skinTiers.map((t) => t.outlineErrorM), DRAW_RULES.skinShadowErrorM];
+  const errors = [...DRAW_RULES.skinTiers.map((t) => t.outlineErrorM * errorShare), DRAW_RULES.skinShadowErrorM];
   const coarser = coarserIndices(geo.getAttribute('position').array, geo.index!.array, errors, colour?.array);
   const shadow = coarser.pop()!;
   const shapes = [geo, ...coarser.map((index) => indexed(geo, index))];
