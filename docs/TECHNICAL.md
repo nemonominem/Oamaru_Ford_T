@@ -135,6 +135,8 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 
+**Lamps that give no light (C-182, 26 Dec 2026).** three.js shades every pixel for every point and spot light, also for one that is out or out of reach. `render/unlitLamps.ts` puts its own test, `directLight.visible`, in front of that work, in the shared shader text, so it holds for every material. Same sum, same picture, no new shader program. A new lamp costs little where it does not shine, but still its own place in every shader: keep the number of real lights.
+
 **Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings took 860 calls; since U-041 (§4.6: one mesh for a building's openings, one for its sills, one for dentils and quoins) they take 332 for about 15,000 triangles and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
 
 ### 4.2 The cart horses (U-062, 24 Dec 2026)
