@@ -59,7 +59,7 @@ test('worn by every build: feet on the ground, the height of the build, sound nu
         let n = 0;
         models[id].parts.forEach((p, i) => { if (BODY_PARTS[p] === part) { n++; own.forEach((_, c) => (own[c] += f.colors[i * 3 + c])); } });
         assert.ok(n > 5, `${id}: no ${part}`);
-        want.forEach((v, c) => assert.ok(Math.abs(Math.sqrt(own[c] / n) - Math.sqrt(v)) < 0.06, `${id} ${part} is not ${cloth}`));
+        want.forEach((v, c) => assert.ok(Math.abs(Math.sqrt(own[c] / n) - Math.sqrt(v)) < 0.03, `${id} ${part} is not ${cloth}`));
       }
     }
   }

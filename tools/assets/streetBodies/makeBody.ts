@@ -297,19 +297,17 @@ export function makeBody(source: Raw, plan: Plan): StreetBody {
   const [lower, main] = [BODY_PARTS.indexOf('lower'), BODY_PARTS.indexOf('main')];
   const weights = Array.from(parts, (part, i) => weigh(at(r.positions, i), m, h, plan.skirt && (part === lower || r.positions[i * 3 + 1] > 0.2 * h), ON_HEAD.includes(BODY_PARTS[part]), plan.sleeveless && part === main ? 0.2 : 1));
   hangArms(r, m, weights, h);
-  const normals = normalsOf(r.positions, r.indices);
   const index = reduce({ ...r, parts }, plan, m.j.headY);
   // Only the corners that are left.
   const place = new Map<number, number>();
   for (const v of index) if (!place.has(v)) place.set(v, place.size);
   const n = place.size;
-  const body: StreetBody = {
-    positions: new Float32Array(n * 3), normals: new Float32Array(n * 3), colors: new Float32Array(n * 3), parts: new Uint8Array(n),
+  const body = {
+    positions: new Float32Array(n * 3), colors: new Float32Array(n * 3), parts: new Uint8Array(n),
     skinIndices: new Uint16Array(n * 4), skinWeights: new Float32Array(n * 4), indices: index.map((v) => place.get(v)!), rest: m.rest,
   };
   for (const [from, to] of place) {
     body.positions.set(at(r.positions, from), to * 3);
-    body.normals.set(at(normals, from), to * 3);
     body.colors.set(at(r.colors, from), to * 3);
     body.parts[to] = parts[from];
     const top = [...weights[from]].sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -319,5 +317,6 @@ export function makeBody(source: Raw, plan: Plan): StreetBody {
   let lo = Infinity;
   for (let i = 1; i < body.positions.length; i += 3) lo = Math.min(lo, body.positions[i]);
   for (let i = 1; i < body.positions.length; i += 3) body.positions[i] -= lo;
-  return body;
+  // Light from the triangles that are left, as for the versions further off (lightened()).
+  return { ...body, normals: normalsOf(body.positions, body.indices) };
 }

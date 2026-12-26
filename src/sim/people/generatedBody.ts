@@ -56,7 +56,7 @@ export function generatedFor(d: Dress): GeneratedBodyId | null {
 
 /** A model as its file has it: corners, bones and the part of each corner. */
 export interface BodyModel extends Omit<FigureMesh, 'indices'> {
-  parts: ArrayLike<number>;
+  parts: Uint8Array;
   /** Where the model's bones are, x y z each. */
   rest: ArrayLike<number>;
 }
@@ -115,12 +115,14 @@ function inColours(m: Pick<BodyModel, 'colors' | 'parts'>, want: Partial<Record<
   BODY_PARTS.forEach((part, id) => {
     const colour = want[part];
     if (!colour) return;
-    const mean = [0, 0, 0];
-    let n = 0;
-    for (let i = 0; i < m.parts.length; i++) if (m.parts[i] === id) { n++; for (let c = 0; c < 3; c++) mean[c] += m.colors[i * 3 + c]; }
-    for (let i = 0; i < m.parts.length; i++) {
-      if (m.parts[i] !== id) continue;
-      for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.min(1, colour[c] * clamp((m.colors[i * 3 + c] * n) / mean[c], ...SHADE));
+    const own: number[] = [];
+    m.parts.forEach((p, i) => p === id && own.push(i));
+    for (let c = 0; c < 3; c++) {
+      const mean = own.reduce((sum, i) => sum + m.colors[i * 3 + c], 0) / own.length;
+      const shade = own.map((i) => clamp(m.colors[i * 3 + c] / mean, ...SHADE));
+      // What the limits cut off must not make the whole cloth lighter or darker than the dress says.
+      const even = shade.reduce((sum, v) => sum + v, 0) / own.length;
+      own.forEach((i, k) => (out[i * 3 + c] = Math.min(1, (colour[c] * shade[k]) / even)));
     }
   });
   return out;

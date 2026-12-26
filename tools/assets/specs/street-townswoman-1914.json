@@ -50,7 +50,18 @@
         "colours": [
           "#d6a18a",
           "#b9806a",
-          "#e8bda6",
+          "#e8bda6"
+        ],
+        "from": 0.8,
+        "to": 0.95,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "skin",
+        "colours": [
           "#96685a"
         ],
         "from": 0.8,

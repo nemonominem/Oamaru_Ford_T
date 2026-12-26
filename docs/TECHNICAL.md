@@ -184,7 +184,22 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 
 **Cost.** One draw call a person (was about 25), plus one for its shadow. On average 2,390 triangles near, 2,100 from 45 m, 980 from 100 m and 700 from 160 m, made to the limits of §4.1 (`DRAW_RULES.tiers`), the far ones held closer (outline 0.8, 1.8 and 3 cm, hidden parts 1.2, 3.5 and 5.5 cm) because a white apron on a dark skirt shows a move that a plain shape hides. Every version keeps its width when it loses sides (`swell()`), so nobody gets thinner at 45 m. The shadow is always thrown by a simpler figure (about 550 triangles) that sits behind the visible one in the same index: `onBeforeShadow` moves the draw range to it and `onAfterShadow` moves it back. The coarser versions are handed over with `setFarShapes()`, as the carts' are. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count rises by the number of people seen so far (155 on Thames Street, 0.2 MB); that is why `budget-baseline.json` has new texture numbers.
 
-**Looking at them.** `tools/visual/peoplebench/` shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
+**Generated bodies (P-30, 26 Dec 2026).** Three dresses are worn by bodies that came from Meshy instead of from rings, because only those have faces and hands that hold up beside the car. The person stays the same: the same dress row, bones, walk, gestures and things carried.
+
+```
+source.glb (20,000 triangles, arms held out) + streetBody in the spec
+      \-> tools/assets/streetBodies/makeBody.ts: weld, stand, measure the joints, say what each corner belongs to (BODY_PARTS), tie to the 16 bones,
+          let the arms hang, join triangles -> build.mjs -> public/models/street-*-1914.glb (4,400 triangles, about 50 KB, no picture, no clips)
+dressFor() -> generatedFor(dress): a row of GENERATED_BODIES whose `wears` fits? -> fitted(): stretched onto this build's joints, each cloth dyed as the dress says
+      \-> streetPerson.ts: takes the place of the built body, on the same bones and material, when the model has loaded; if it cannot load, the built body stays
+```
+
+1. The dress decides, never the model: a new generated body is a spec with `"builder": "street_body"`, a row in `GENERATED_BODIES` and an id in `assetModels.ts`. Rebuild with `npx tsx tools/assets/streetBodies/build.mjs` (Node only, no Blender).
+2. Triangles are joined by one rule, near and far (`lighterSteps()`): the head is reckoned 2.6 times its size, a colour edge counts as a shape edge, and cloths count as middle tones, so folds that a black model hides are kept for whoever wears it in tan. The far versions take their light from their own triangles (`lightened()`): corners kept from a fold or a hem darkened a whole skirt 45 m away.
+3. They are TieredSkins (`DRAW_RULES.skinTiers`, errors in `DRAW_RULES.generatedPeople`), as the dogs and horses are. No draw call, texture or shader program is added.
+4. Nobody meets their double: in a street group each body is worn once (`tests/generatedBodies.test.mjs`, which also holds the clothes together in every stance and gesture with the measures of the figure check, C-163).
+
+**Looking at them.** `tools/visual/peoplebench/` (`set=generated`, and `built=1` for the same people without the models) shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
 
 ### 4.4 The men on the carts (U-068, 25 Dec 2026)
 

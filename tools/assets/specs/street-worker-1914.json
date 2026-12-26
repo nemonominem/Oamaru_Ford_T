@@ -51,11 +51,22 @@
         "colours": [
           "#d6a18a",
           "#b9806a",
-          "#e8bda6",
-          "#96685a"
+          "#e8bda6"
         ],
         "from": 0.8,
         "to": 0.965,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "skin",
+        "colours": [
+          "#96685a"
+        ],
+        "from": 0.8,
+        "to": 0.87,
         "on": [
           "head",
           "trunk"
@@ -69,6 +80,17 @@
         ],
         "from": 0.84,
         "to": 0.965,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "hair",
+        "colours": [
+          "#86583f"
+        ],
+        "from": 0.88,
+        "to": 0.912,
         "on": [
           "head"
         ]
