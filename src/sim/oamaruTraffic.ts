@@ -5086,7 +5086,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         // the other side.
         const shut = still && noWayBetween(actor.curLaneOffset, still.lane, still.reach);
         const along = shut ? -Math.hypot(dx, dz) : dx * frame.fx + dz * frame.fz;
-        const dLong = THREE.MathUtils.clamp(along, -0.18 * per60, 0.18 * per60);
+        // C-026: nobody is edged on, nor starts off, towards a closed crossing he waits at.
+        const nose = groundKind === 'dray' ? 3.4 : groundKind === 'cyclist' ? 1.1 : groundKind.vehicle.noseM;
+        const hold = crossingHoldSpeed(crossings, frame.x, frame.z, roadDirZ(frame.fz), actor.curSpeedMps, nose);
+        const dLong = THREE.MathUtils.clamp(along, -0.18 * per60, hold === null ? 0.18 * per60 : 0);
         const dLat = shut ? 0 : THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1 * per60, 0.1 * per60);
         actor.progress = (actor.progress + dLong + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
         actor.curLaneOffset = laneBesideIsland(
@@ -5094,7 +5097,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -ROAD_EDGE_LANE, ROAD_EDGE_LANE),
           groundKind === 'cyclist' ? 0.4 : groundKind === 'dray' ? 1 : groundKind.vehicle.halfWidth
         );
-        actor.curSpeedMps = Math.max(1.4, actor.curSpeedMps * Math.pow(0.92, per60));
+        actor.curSpeedMps = Math.max(Math.min(1.4, hold ?? 1.4), actor.curSpeedMps * Math.pow(0.92, per60));
         const shifted = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         actor.x = shifted.x;
         actor.z = shifted.z;
