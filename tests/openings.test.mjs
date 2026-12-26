@@ -3,7 +3,7 @@
 import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readLedger } from './ledgers.mjs';
 import * as THREE from 'three';
 
 const { FLOOR_H, TOWN_BUILDINGS, bayCount, bayWidth } = await import('../src/sim/townBuildings.ts');
@@ -16,7 +16,7 @@ const { layoutShopfronts } = await import('../src/sim/shopfrontPlan.ts');
 
 const plans = TOWN_BUILDINGS.map((b, i) => ({ b, i, ...planOpenings(b, i) }));
 const shops = layoutShopfronts().map((l, i) => layoutShop(l, 0, i));
-const history = readFileSync(new URL('../HISTORY.md', import.meta.url), 'utf8');
+const history = readLedger('HISTORY.md');
 
 test('U-041: every open door and every window has a room, from the table, that its use may have', () => {
   for (const o of [...plans.flatMap((p) => p.openings), ...shops.flat()]) {

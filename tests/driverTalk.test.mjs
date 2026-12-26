@@ -126,8 +126,9 @@ test('U-078 a driver speaks of what happened first, then of a wander, then of no
 });
 
 test('U-078 everybody who talks at the wheel is in the cast with lines, and only Archie wanders', async () => {
-  const { DRIVERS } = await import('../src/sim/roster.ts');
-  const talkers = DRIVERS.filter((row) => row.drives.talks);
+  const { COMPANY } = await import('../src/sim/roster.ts');
+  const atWheel = COMPANY.filter((row) => row.drives); // finished or not: their lines are ready either way
+  const talkers = atWheel.filter((row) => row.drives.talks);
   assert.deepEqual(talkers.map((row) => row.drives.talks).sort(), Object.keys(DRIVER_LINES).sort());
-  assert.deepEqual(DRIVERS.filter((row) => row.drives.manner).map((row) => row.id), ['archie']);
+  assert.deepEqual(atWheel.filter((row) => row.drives.manner).map((row) => row.id), ['archie']);
 });

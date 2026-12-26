@@ -1,7 +1,7 @@
 // The Who's Who of the Help (U-081): src/help/whosWho.ts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readLedger } from './ledgers.mjs';
 import { CHARACTER_NAMES, nameWords } from '../src/sim/characterNames.ts';
 import { COMPANY } from '../src/sim/roster.ts';
 import { PASSENGERS } from '../src/sim/passengers.ts';
@@ -30,7 +30,7 @@ test('whoever can come along or waits for a ride is on the page', () => {
 
 test('what is on record rests on findings that stand', () => {
   const findings = new Map(
-    readFileSync(new URL('../HISTORY.md', import.meta.url), 'utf8').split('\n').filter((l) => /^\| H-\d+ /.test(l)).map((l) => {
+    readLedger('HISTORY.md').split('\n').filter((l) => /^\| H-\d+ /.test(l)).map((l) => {
       const cells = l.split('|').map((c) => c.trim());
       return [cells[1], cells[4]];
     })
