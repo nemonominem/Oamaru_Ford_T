@@ -21,11 +21,12 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from './terrain';
-import { createCharacterPool } from './characterModels';
+import { createCharacterPool, type ArticulatedAnimalRig } from './characterModels';
 import { createStreetPeople, type StreetPerson } from './people/streetPerson';
 import { BUILDS } from './people/builds';
 import { RIDERS, type RiderId } from './people/riding';
 import { putRiderOn, type MountedRider } from './mountedRider';
+import { HORSEBACK_CONTROLS } from './ridingTack';
 import { buildRivalWheel, CAR_CONTROLS, RIVAL_CAR, wheelTurn } from './rivalCar';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
 import type { StreetStyle } from './people/outfits';
@@ -78,28 +79,18 @@ import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
-import { createDogFigures, type DogFigure, type DogReport } from './dogFigures';
+import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './animalFigures';
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
+import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
-import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
+import { CAT_SPOTS, RACE_CAT } from './streetCats';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
-
-/**
- * The street's cats: where each one sits or prowls, and the strip it keeps to. A cat steers by its strip and the player's car only, so
- * no strip may cross anything that stands there (tests/railClearway.test.mjs).
- */
-export const STREET_CAT_SPOTS: { x: number; z: number; sit: boolean; minX: number; maxX: number; minZ: number; maxZ: number }[] = [
-  { x: -52, z: 10.15, sit: true, minX: -60, maxX: -44, minZ: 9.55, maxZ: 10.55 },
-  { x: 26, z: -10.05, sit: false, minX: 16, maxX: 42, minZ: -10.45, maxZ: -9.35 },
-  { x: 86.45, z: 34, sit: true, minX: 85.8, maxX: 87.3, minZ: 26, maxZ: 46 },
-  { x: -110.6, z: -10, sit: false, minX: -111.5, maxX: -109.4, minZ: -14, maxZ: -7.2 },
-];
 
 export type ObstacleKind = 'vehicle' | 'parked-car' | 'prop' | 'cyclist' | 'pedestrian' | 'animal';
 export type ObstacleActorType =
@@ -327,8 +318,7 @@ const SITS_WITHIN_M = 0.38;
 
 interface ReactiveDog {
   spot: DogSpot;
-  /** Null for the code-built collies. */
-  figure: DogFigure | null;
+  figure: AnimalFigure;
   /** Which of its places (strollStop) it is at or on its way to, and how long it still stands there. */
   strollStep: number;
   /** In the car (rideDog): out of the street, so it neither strolls, barks at the car nor can be run into. */
@@ -461,6 +451,10 @@ interface RaceAnimalRacer {
   figure?: SheepFigure;
   /** So does the horse (harnessedHorse.ts). */
   horse?: HarnessedHorse;
+  /** The farmer up on the horse. */
+  rider?: MountedRider;
+  /** Drawn from a model by animalFigures.ts; its own gallop holds its leap and its legs. */
+  animal?: AnimalFigure;
   leftWing?: THREE.Object3D;
   rightWing?: THREE.Object3D;
   neck?: THREE.Object3D;
@@ -500,6 +494,7 @@ interface Seagull {
 
 interface StreetCat {
   group: THREE.Group;
+  figure: AnimalFigure;
   tail: THREE.Object3D;
   /** Hip pivots: front-left, front-right, back-left, back-right (U-019 / 13 Dec playtest: legs swing in a walking gait). */
   legs: THREE.Object3D[];
@@ -677,12 +672,14 @@ export interface OamaruTrafficHandle {
   getFootprintEntries: () => readonly FootprintAuditEntry[];
   /** Once per camera before it renders: poses the sheep it sees and fits their shapes to the distance (sheepFigure.ts). */
   presentSheep: DrawFollower;
-  /** QA: the dogs drawn from models (dogFigures.ts). */
-  getDogReport: () => DogReport[];
+  /** QA: the dogs drawn from models (animalFigures.ts). */
+  getDogReport: () => AnimalReport[];
+  /** QA: the street cats, then the Race's. */
+  getCatReport: () => AnimalReport[];
   /**
    * Puts a dog of DOG_SPOTS on a seat of the car: its group becomes a child of `seat`, at the seat's origin (the cushion, under the
    * middle of the sitting dog) and facing its +Z. The same dog, so it is never in two places. Null puts it back at its spot in the
-   * street. False if there is no such dog or it is a code-built collie, which cannot sit.
+   * street. False if there is no such dog or it is a farm dog, who stays at its yard.
    */
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
@@ -711,7 +708,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const bones = track(createSharedSkeleton());
   const tieredSkins: TieredSkin[] = [];
   const cartHorses = track(createHorseStable(charPool, { groundY: getRenderedGroundHeight, shared: bones, skins: tieredSkins }));
-  const dogFigures = track(createDogFigures({ buildStandIn: () => charPool.buildCollie(2), shared: bones, skins: tieredSkins }));
 
   const footCanvas = document.createElement('canvas');
   footCanvas.width = 64;
@@ -739,7 +735,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     disc.position.y = 0.03;
     disc.renderOrder = 2;
     parent.add(disc);
+    return disc;
   };
+  const metreDisc = track(footGeo.clone().scale(1 / 0.84, 1, 1 / 0.84));
+  const animalFigures = track(createAnimalFigures({ shared: bones, skins: tieredSkins, shade: (parent) => {
+    const disc = addFootDisc(parent);
+    disc.geometry = metreDisc;
+    return disc;
+  } }));
 
   // Period Vehicle, Cart & Bird Materials
   const brassMat = track(new THREE.MeshStandardMaterial({ color: 0xd4aa4f, roughness: 0.28, metalness: 0.88 }));
@@ -968,6 +971,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const { away, lookYaw } = glanceAt(cyc, car);
     cyc.rider.ride({ dt, elapsed, movedM: cyc.curSpeedMps * dt, speedMps: cyc.curSpeedMps, alarmed: cyc.hitTimer > 0, crank, lookYaw }, away);
     cyc.group.rotation.z = (cyc.hitTimer > 0 ? Math.sin(elapsed * 18 + cyc.phase) * 0.28 : 0) - cyc.rider.tilt();
+  };
+
+  /** The race horse and the man on him. */
+  const gallopOn = (ra: RaceAnimalRacer, speedMps: number, dt: number, elapsed: number, car: PlayerCar) => {
+    if (!ra.horse) return;
+    ra.horse.move(dt, speedMps);
+    const { away, lookYaw } = glanceAt(ra, car);
+    ra.rider?.ride({ dt, elapsed, movedM: speedMps * dt, speedMps, alarmed: ra.hitTimer > 0, rock: ra.horse.rock(), lookYaw }, away);
   };
 
   // ---------------------------------------------------------------------------
@@ -1869,11 +1880,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   // 3. Articulated Animals: Farm Collies (Bark & Chase), Merino Sheep & Horses
   // ---------------------------------------------------------------------------
-  // The dogs: places, looks and habits in streetDogs.ts, the models among them drawn by dogFigures.ts.
+  // The dogs: places, looks and habits in streetDogs.ts, the models among them drawn by animalFigures.ts.
   DOG_SPOTS.forEach((spot, idx) => {
-    const figure = spot.look === 'collie' ? null : dogFigures.add(spot.look);
-    const dogRig = figure?.rig ?? charPool.buildCollie(idx);
-    const dogGroup = figure?.group ?? dogRig.group;
+    const figure = animalFigures.add(spot.look, charPool.buildCollie(idx));
+    const dogRig = figure.rig;
+    const dogGroup = figure.group;
     dogGroup.position.set(spot.x, getRenderedGroundHeight(spot.x, spot.z), spot.z);
     dogGroup.rotation.y = spot.yaw;
     group.add(dogGroup);
@@ -2322,6 +2333,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       opacity: 0.78,
     })
   );
+  /** The code-built cat, until the model has loaded (streetCats.ts). */
   const catMats = [
     track(new THREE.MeshStandardMaterial({ color: 0xc47a32, roughness: 0.78 })),
     track(new THREE.MeshStandardMaterial({ color: 0x2a2422, roughness: 0.8 })),
@@ -2331,7 +2343,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const gooseBodyMat = track(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.72 }));
   const gooseFeetMat = track(new THREE.MeshStandardMaterial({ color: 0xe07a22, roughness: 0.6 }));
 
-  const buildCat = (mat: THREE.Material): { group: THREE.Group; tail: THREE.Object3D; legs: THREE.Object3D[] } => {
+  const buildCat = (mat: THREE.Material): ArticulatedAnimalRig => {
     const cat = new THREE.Group();
     const body = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.14, 0.38, 2, 2, 2)), mat);
     body.position.set(0, 0.17, 0);
@@ -2349,7 +2361,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     earR.position.set(0.045, 0.365, 0.23);
     const legGeo = track(new THREE.CylinderGeometry(0.022, 0.017, 0.14, 8));
     const pawGeo = track(new THREE.BoxGeometry(0.042, 0.024, 0.056));
-    const legs: THREE.Object3D[] = [];
+    const legs: THREE.Group[] = [];
     [
       [-0.058, 0.13],
       [0.058, 0.13],
@@ -2378,18 +2390,19 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     tailTip.position.set(0, 0.23, -0.112);
     tailPivot.add(tailRoot, tail, tailTip);
     cat.add(body, neck, head, muzzle, earL, earR, tailPivot);
-    return { group: cat, tail: tailPivot, legs };
+    return { group: cat, headPivot: new THREE.Group(), tailPivot, legPivots: legs, kneePivots: [] };
   };
 
-  STREET_CAT_SPOTS.forEach((spot, idx) => {
-    const cat = buildCat(catMats[idx % catMats.length]);
+  CAT_SPOTS.forEach((spot, idx) => {
+    const cat = animalFigures.add(spot.look, buildCat(catMats[idx % catMats.length]));
     const y = getRenderedGroundHeight(spot.x, spot.z);
     cat.group.position.set(spot.x, y, spot.z);
     group.add(cat.group);
     streetCats.push({
       group: cat.group,
-      tail: cat.tail,
-      legs: cat.legs,
+      figure: cat,
+      tail: cat.rig.tailPivot,
+      legs: cat.rig.legPivots,
       homeX: spot.x,
       homeZ: spot.z,
       x: spot.x,
@@ -3360,23 +3373,24 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let kneePivots: THREE.Object3D[] | undefined;
     let figure: SheepFigure | undefined;
     let horse: HarnessedHorse | undefined;
+    let rider: MountedRider | undefined;
+    let animal: AnimalFigure | undefined;
     let leftWing: THREE.Object3D | undefined;
     let rightWing: THREE.Object3D | undefined;
     let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
       horse = cartHorses.add(0x6d3b22, 11, true);
+      rider = putRiderOn(horse.back, 'race-horse', HORSEBACK_CONTROLS, streetPeople);
       aGroup = horse.group;
     } else if (spec.species === 'sheep') {
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, true);
       aGroup = figure.group;
     } else if (spec.species === 'dog') {
-      const rig = charPool.buildCollie(2);
-      aGroup = rig.group;
-      headPivot = rig.headPivot;
-      tailPivot = rig.tailPivot;
-      legPivots = rig.legPivots;
-      kneePivots = rig.kneePivots;
+      animal = animalFigures.add(RACE_DOG, charPool.buildCollie(2));
+      aGroup = animal.group;
+      headPivot = animal.rig.headPivot;
+      tailPivot = animal.rig.tailPivot;
     } else if (spec.species === 'goose') {
       const rig = buildGoose();
       aGroup = rig.group;
@@ -3385,10 +3399,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       neck = rig.neck;
       aGroup.scale.setScalar(1.25);
     } else {
-      const rig = buildCat(catMats[0]);
-      aGroup = rig.group;
-      tailPivot = rig.tail;
-      aGroup.scale.setScalar(1.3);
+      animal = animalFigures.add(RACE_CAT, buildCat(catMats[0]));
+      aGroup = animal.group;
+      tailPivot = animal.rig.tailPivot;
     }
 
     aGroup.name = `race-racer-${spec.species}`;
@@ -3422,6 +3435,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       kneePivots,
       figure,
       horse,
+      rider,
+      animal,
       leftWing,
       rightWing,
       neck,
@@ -3794,14 +3809,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     tieredSkins,
     drawFrame: (camera) => {
       cartHorses.drawFrame(camera);
-      dogFigures.drawFrame(camera);
+      animalFigures.drawFrame(camera);
       drawBall();
     },
-    getDogReport: dogFigures.report,
+    getDogReport: () => animalFigures.report().filter((a) => a.id !== 'cat-tabby'),
+    getCatReport: () => animalFigures.report().filter((a) => a.id === 'cat-tabby'),
     rideDog: (id, seat) => {
       const i = dogs.findIndex((d) => d.spot.id === id);
       const dg = dogs[i];
-      if (!dg?.figure) return false;
+      if (!dg?.spot.temper) return false;
       if (seat) {
         dg.riding = true;
         dg.barkLevel = dg.speed = dg.vx = dg.vz = 0;
@@ -4274,7 +4290,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const look = ridingLook(elapsed, dg.phase);
           dg.head.rotation.set(look.headPitch, look.headYaw, 0);
           dg.tail.rotation.set(0, 0, look.tailRoll);
-          dg.figure?.move(dt, 0);
+          dg.figure.move(dt, 0);
           continue;
         }
         const distToCar = Math.hypot(pX - dg.x, pZ - dg.z);
@@ -4417,8 +4433,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           // A dog that ambles about stays facing the way it came.
           if (!dg.spot.stroll) dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
-        dg.figure?.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
-        dg.figure?.sitDown(sits);
+        dg.figure.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
+        // A watchdog sits at its place while nothing stirs, and gets up to bark.
+        dg.figure.sitDown(sits || (dg.spot.look.rest === 'sitUp' && dg.barkLevel < 0.15));
         if (dg.spot.temper && !sits)
           for (const { dog } of players) {
             const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
@@ -4429,11 +4446,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
         const groundY = getRenderedGroundHeight(dg.x, dg.z);
         const hopY =
-          dg.speed > 0.5 && !dg.figure
-            ? Math.abs(Math.sin(elapsed * 14 + dg.phase)) * 0.08
-            : dg.barkLevel > 0.25
-              ? Math.max(0, Math.sin(elapsed * 11 + dg.phase)) * 0.07 * dg.barkLevel
-              : 0;
+          dg.barkLevel > 0.25 && dg.speed <= 0.5 ? Math.max(0, Math.sin(elapsed * 11 + dg.phase)) * 0.07 * dg.barkLevel : 0;
         dg.group.position.set(dg.x, groundY + hopY, dg.z);
         dg.group.rotation.y = dg.yaw;
 
@@ -4460,11 +4473,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const barkPulse = Math.max(0, Math.sin(elapsed * 13 + dg.phase));
           dg.head.rotation.x = -0.22 - barkPulse * 0.28 * dg.barkLevel;
           dg.head.rotation.y = Math.sin(elapsed * 3.5 + dg.phase) * 0.12;
-          dg.tail.rotation.z = Math.sin(elapsed * 18 + dg.phase) * 0.55;
+          dg.tail.rotation.z = Math.sin(elapsed * 18 + dg.phase) * 0.55 * (dg.spot.wag ?? 1);
         } else {
           dg.head.rotation.x = THREE.MathUtils.damp(dg.head.rotation.x, 0, 8, dt);
           dg.head.rotation.y = Math.sin(elapsed * 2.2 + dg.phase) * 0.26;
-          dg.tail.rotation.z = Math.sin(elapsed * 9.5 + dg.phase) * 0.35;
+          dg.tail.rotation.z = Math.sin(elapsed * 9.5 + dg.phase) * 0.35 * (dg.spot.wag ?? 1);
         }
 
         if (dg.barkLevel > 0.08 && distToCar < 38) {
@@ -5036,10 +5049,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
               ra.figure?.move(0, dt);
-              ra.horse?.move(dt, 0);
+              gallopOn(ra, 0, dt, elapsed, playerCar);
+              ra.animal?.move(dt, 0);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
-              if (ra.tailPivot) ra.tailPivot.rotation.z = Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
+              if (ra.tailPivot) ra.tailPivot.rotation.z = ra.animal ? 0.12 * Math.sin(elapsed * 1.6 + ra.phase) : Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
               if (ra.leftWing && ra.rightWing) {
                 const flap = Math.sin(elapsed * 8.5 + ra.phase) * 0.35;
                 ra.leftWing.rotation.z = 0.25 + flap;
@@ -5129,17 +5143,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             const freq = ra.species === 'goose' ? 14.5 : 13.5;
             const stridePhase = elapsed * freq + ra.phase;
             const hop =
-              ra.figure || ra.horse
+              ra.figure || ra.horse || ra.animal
                 ? 0 // Their leap is part of their gallop.
                 : ra.species === 'dog'
                   ? Math.abs(Math.sin(stridePhase)) * 0.075
-                  : ra.species === 'cat'
-                    ? Math.abs(Math.sin(stridePhase)) * 0.055
-                    : Math.abs(Math.sin(stridePhase)) * 0.045;
+                  : Math.abs(Math.sin(stridePhase)) * 0.045;
 
             ra.group.position.set(ra.x, ay + hop, ra.z);
             ra.figure?.move(ra.curSpeedMps * dt, dt);
-            ra.horse?.move(dt, ra.curSpeedMps);
+            gallopOn(ra, ra.curSpeedMps, dt, elapsed, playerCar);
+            ra.animal?.move(dt, ra.curSpeedMps * dt);
             ra.group.rotation.y = ra.yaw;
             ra.group.rotation.z =
               ra.hitTimer > 0
@@ -5148,7 +5161,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                   ? Math.sin(stridePhase) * 0.14
                   : 0;
             ra.group.rotation.x =
-              ra.species === 'cat' || ra.species === 'dog'
+              ra.species === 'dog' && !ra.animal
                 ? Math.sin(stridePhase) * 0.08
                 : 0;
 
@@ -5171,7 +5184,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               ra.headPivot.rotation.x = 0.12 + Math.sin(stridePhase) * 0.16;
             }
             if (ra.tailPivot) {
-              ra.tailPivot.rotation.z = Math.sin(stridePhase * 1.1) * 0.32;
+              ra.tailPivot.rotation.z = Math.sin(stridePhase * 1.1) * (ra.animal ? 0.06 : 0.32);
             }
             if (ra.leftWing && ra.rightWing) {
               const flap = Math.sin(elapsed * 18 + ra.phase) * 0.72;
@@ -5394,7 +5407,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
         // Diagonal-pair walk/trot gait: stride rate follows ground speed, legs at rest when still.
         const gaitAmp = moved > 0.05 ? PIVOT_GAITS.cat.amp : 0;
-        const gaitPhase = pivotGaitPhase(cat, moved * dt, dt, PIVOT_GAITS.cat, cat.group.scale.x, cat.phase);
+        const gaitPhase = pivotGaitPhase(cat, moved * dt, dt, PIVOT_GAITS.cat, cat.figure.scale, cat.phase);
         const swingA = Math.sin(gaitPhase) * gaitAmp;
         cat.legs[0].rotation.x = swingA;
         cat.legs[3].rotation.x = swingA;
@@ -5403,7 +5416,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const cy = getRenderedGroundHeight(cat.x, cat.z);
         cat.group.position.set(cat.x, cy, cat.z);
         cat.group.rotation.y = cat.yaw;
-        cat.tail.rotation.y = Math.sin(elapsed * (cat.flee > 0 ? 16 : 4) + cat.phase) * (cat.flee > 0 ? 0.8 : 0.35);
+        cat.figure.move(dt, moved * dt);
+        // The tip twitches while it sits or walks; running, the tail steadies it.
+        cat.tail.rotation.y = Math.sin(elapsed * (cat.flee > 0 ? 6 : 1.6) + cat.phase) * (cat.flee > 0 ? 0.12 : 0.22);
       }
 
       for (let i = 0; i < streetGeese.length; i++) {
@@ -6256,6 +6271,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           ra.curLaneOffset = ra.gridLane;
           ra.curSpeedMps = ra.speedMps;
           ra.hitTimer = 0;
+          ra.rider?.reset(0);
           ra.isYielding = false;
           ra.lowSpeedSec = 0;
           ra.stalledFrames = 0;
@@ -6441,6 +6457,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           else if (ov.progress !== undefined) ra.totalDist = ov.progress;
           if (ov.laneOffset !== undefined) ra.curLaneOffset = ov.laneOffset;
           if (ov.speed !== undefined) ra.curSpeedMps = ov.speed;
+          ra.rider?.reset(ra.curSpeedMps);
           ra.isYielding = false;
           ra.lowSpeedSec = 0;
           ra.stalledFrames = 0;
