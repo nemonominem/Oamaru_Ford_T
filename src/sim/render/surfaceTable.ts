@@ -65,7 +65,7 @@ export interface RoadUserRow {
 
 export const ROAD_USERS = {
   modelT: { contacts: [[0.71, -1.35], [-0.71, -1.35]], strength: 1, fromMps: 2.2, fullMps: 9 },
-  motorCar: { contacts: [[0.7, -1.15], [-0.7, -1.15]], strength: 0.9, fromMps: 2.2, fullMps: 9 },
+  motorCar: { contacts: [[0.71, -1.33], [-0.71, -1.33]], strength: 0.9, fromMps: 2.2, fullMps: 9 },
   // A horse and cart walks: two iron-tyred wheels and the horse's hooves in front of them.
   dray: { contacts: [[0.8, -0.9], [-0.8, -0.9], [0, 1.9]], strength: 0.6, fromMps: 0.8, fullMps: 4 },
 } as const satisfies Record<string, RoadUserRow>;

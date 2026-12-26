@@ -2,7 +2,7 @@
 // colour; a part is put on by naming its stuff. The colour goes into the corners, so a finish is one material whatever its colours are.
 import * as THREE from 'three';
 import type { Layer, PartBin } from '../modelTFittings';
-import type { Vec3 } from './skins';
+import { V, skin, type Vec3 } from './skins';
 
 export type Finish = 'matte' | 'worn' | 'satin' | 'metal';
 export const FINISH: Record<Finish, { roughness: number; metalness: number }> = {
@@ -35,4 +35,20 @@ export function dresser<Stuff extends string, Coat extends string, Cell extends 
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     bin.add(part, layers[finish], g, at, rot);
   };
+}
+
+/** A mudguard along `path`: crowned, its edges turned down, its free end (`tip`) rounded off. */
+export function mudguard(path: readonly (readonly [number, number])[], { inner, outer, lip }: { inner: number; outer: number; lip: number }, side: 1 | -1, steps: number): THREE.BufferGeometry {
+  const curve = new THREE.SplineCurve(path.map(([z, y]) => new THREE.Vector2(z, y)));
+  const mid = (inner + outer) / 2;
+  const w = (outer - inner) / 2;
+  const section: [number, number][] = [[-1, -0.016], [-0.5, -0.002], [0.5, -0.002], [0.97, -0.016], [1.004, -lip]];
+  return skin(Array.from({ length: steps + 1 }, (_, i) => {
+    const s = i / steps;
+    const p = curve.getPointAt(s);
+    const t = curve.getTangentAt(s);
+    const [nz, ny] = t.x > 0 ? [-t.y, t.x] : [t.y, -t.x]; // square to the path, upwards
+    const round = s > 0.9 ? Math.sqrt(Math.max(0.12, 1 - ((s - 0.9) / 0.1) ** 2)) : 1;
+    return section.map(([a, d]) => V(side * (mid + a * w * round), p.y + d * ny, p.x + d * nz));
+  }), { crease: 50, facing: V(0, 1, 0) });
 }

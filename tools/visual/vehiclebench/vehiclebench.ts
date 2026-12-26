@@ -2,19 +2,27 @@
 //   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
 //   eye=x,y,z&look=x,y,z&fov=30   from anywhere, in place of cam
 //   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
+// vehicle=buick-25 is the other motorists' car (C-194), &coat=grey, &hood=up, &tier=1..3 for its shapes further off;
+//   cam=photo    the camera of the photograph its widths were solved from (REF in HISTORY.md, H-130)
+//   cam=maker    from the side, as in the maker's catalogue
 // Prints its triangles by part in window.__vehicleReport; window.__vehicleReady when drawn.
 import * as THREE from 'three';
+import { createDistanceTiers } from '../../../src/sim/render/drawBudget';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildFordModelT } from '../../../src/sim/modelTGeometry';
 import { createVehicleRig } from '../../../src/sim/vehicles/vehicleRig';
+import { BUICK_LENS, createBuickModel, type HoodState } from '../../../src/sim/vehicles/buick25';
+import { BUICK_COATS, type BuickCoat } from '../../../src/sim/vehicles/buickTable';
+import { buildRivalWheel } from '../../../src/sim/rivalCar';
 import { validVehicle } from '../../../src/sim/vehicles/vehicleSpecs';
 
 const q = new URLSearchParams(location.search);
 /** Solved with 34 in tyres on a 56 in track; angles about y, then x, then z (rad); picture 786 x 580, focal length in its pixels. */
 const PHOTO = { at: [-6.773, 1.813, 6.116], yaw: 0.816, pitch: -0.1, roll: 0.091, focal: 1619.4, size: [786, 580] };
+const isBuick = q.get('vehicle') === 'buick-25';
 const SCALE = 1.5;
 const view = q.get('cam') ?? 'photo';
-const [W, H] = view === 'card' ? [384, 384] : [Math.round(PHOTO.size[0] * SCALE), Math.round(PHOTO.size[1] * SCALE)];
+const [W, H] = view === 'card' ? [384, 384] : isBuick ? [1300, 760] : [Math.round(PHOTO.size[0] * SCALE), Math.round(PHOTO.size[1] * SCALE)];
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
@@ -35,13 +43,54 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI /
 ground.receiveShadow = true;
 scene.add(ground);
 
-const ford = buildFordModelT(false);
-const rig = createVehicleRig(ford, false);
-rig.show(validVehicle(q.get('vehicle')));
-ford.driverRig.root.visible = false; // nobody in it
-scene.add(ford.root);
+const ford = isBuick ? null : buildFordModelT(false);
+const rig = ford && createVehicleRig(ford, false);
+let body: THREE.Object3D;
+let wheel: THREE.Object3D;
+let report = {};
+if (ford && rig) {
+  rig.show(validVehicle(q.get('vehicle')));
+  ford.driverRig.root.visible = false; // nobody in it
+  scene.add(ford.root);
+  body = rig.body().group;
+  wheel = rig.body().wheels[0];
+} else {
+  const hood = (q.get('hood') ?? 'down') as HoodState;
+  const t0 = performance.now();
+  const model = createBuickModel((x) => x, new THREE.MeshStandardMaterial({ ...BUICK_LENS, emissiveIntensity: 0.04 }));
+  const buildMs = performance.now() - t0;
+  const coat = q.get('coat') ?? 'blue';
+  const car = model.car((coat in BUICK_COATS ? coat : 'blue') as BuickCoat, hood);
+  const iron = new THREE.MeshStandardMaterial({ color: 0x26282a, roughness: 0.5 });
+  car.group.add(buildRivalWheel((x) => x, new THREE.MeshStandardMaterial({ color: 0x3a2415, roughness: 0.5 }), iron).group);
+  const tier = Number(q.get('tier') ?? 0);
+  if (tier) {
+    const tiers = createDistanceTiers();
+    const holder = new THREE.Group();
+    holder.add(car.group);
+    tiers.addActors(holder);
+    const far = new THREE.PerspectiveCamera(50);
+    far.position.z = [0, 60, 130, 200][tier];
+    tiers.update(far);
+  }
+  scene.add(car.group);
+  body = car.group;
+  wheel = car.wheels[0];
+  report = { triangles: model.triangles(hood), buildMs };
+}
 const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
-if (view === 'photo') {
+if (isBuick && view === 'photo') {
+  // measure/fit.py: eye, yaw, pitch, roll and focal length for the picture of 1300 x 760.
+  const [at, yaw, pitch, roll, focal] = [[3.781, 1.9, 4.753], -2.45, -0.194, 0.027, 1595];
+  camera.position.fromArray(at);
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(H / 2 / focal));
+  camera.lookAt(at[0] + Math.sin(yaw) * Math.cos(pitch), at[1] + Math.sin(pitch), at[2] + Math.cos(yaw) * Math.cos(pitch));
+  camera.rotateZ(roll);
+} else if (view === 'maker') {
+  camera.position.set(28, 1.0, -0.2);
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1.4 / 28));
+  camera.lookAt(0, 1.0, -0.2);
+} else if (view === 'photo' && ford) {
   for (const k of ford.frontKnuckles) k.rotation.y = 0.295;
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(PHOTO.size[1] / 2 / PHOTO.focal));
   camera.position.fromArray(PHOTO.at);
@@ -73,5 +122,5 @@ const tris = (o: THREE.Object3D) => {
   return out;
 };
 const w = window as unknown as Record<string, unknown>;
-w.__vehicleReport = { body: tris(rig.body().group), wheel: tris(rig.body().wheels[0]), draws: renderer.info.render };
+w.__vehicleReport = { body: tris(body), wheel: tris(wheel), draws: renderer.info.render, ...report };
 w.__vehicleReady = true;

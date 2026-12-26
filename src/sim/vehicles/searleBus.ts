@@ -11,7 +11,7 @@ import { PartBin, type Layer } from '../modelTFittings';
 import { shadeBody } from '../render/bodyShade';
 import { STEERING_MOUNT, columnAxis } from '../steeringWheel';
 import { intoCell, paintBusPicture, type CellName } from './busPicture';
-import { FINISH, dresser, type Dress, type Finish } from './coachwork';
+import { FINISH, dresser, mudguard, type Dress, type Finish } from './coachwork';
 import { putBenches, putCanvas, putPanels, putRoof, type Stuff as CoachStuff } from './searleBusCoach';
 import { BUS, BUS_PAINT, roofEdgeAt } from './searleBusTable';
 import { V, box, rounded, skin, tube, type Vec3 } from './skins';
@@ -98,23 +98,6 @@ function fareBoard(side: 1 | -1): { face: THREE.BufferGeometry; wood: THREE.Buff
     g.translate(side * (BUS.roof.halfWidth + 0.02), bottom, side === -1 ? rear : front);
   }
   return { face, wood };
-}
-
-/** A mudguard along `path`: crowned, its edges turned down, its free end (`tip`) rounded off. */
-function mudguard(path: readonly (readonly [number, number])[], side: 1 | -1, steps: number): THREE.BufferGeometry {
-  const { inner, outer, lip } = BUS.mudguard;
-  const curve = new THREE.SplineCurve(path.map(([z, y]) => new THREE.Vector2(z, y)));
-  const mid = (inner + outer) / 2;
-  const w = (outer - inner) / 2;
-  const section: [number, number][] = [[-1, -0.016], [-0.5, -0.002], [0.5, -0.002], [0.97, -0.016], [1.004, -lip]];
-  return skin(Array.from({ length: steps + 1 }, (_, i) => {
-    const s = i / steps;
-    const p = curve.getPointAt(s);
-    const t = curve.getTangentAt(s);
-    const [nz, ny] = t.x > 0 ? [-t.y, t.x] : [t.y, -t.x]; // square to the path, upwards
-    const round = s > 0.9 ? Math.sqrt(Math.max(0.12, 1 - ((s - 0.9) / 0.1) ** 2)) : 1;
-    return section.map(([a, d]) => V(side * (mid + a * w * round), p.y + d * ny, p.x + d * nz));
-  }), { crease: 50, facing: V(0, 1, 0) });
 }
 
 export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBusBody {
@@ -213,8 +196,8 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   // --- Mudguards, running boards ---
   const rb = BUS.runningBoard;
   for (const s of SIDES) {
-    put('mudguard-front', 'guard', mudguard(BUS.mudguard.front, s, 15));
-    put('mudguard-rear', 'guard', mudguard(BUS.mudguard.rear, s, 15));
+    put('mudguard-front', 'guard', mudguard(BUS.mudguard.front, BUS.mudguard, s, 15));
+    put('mudguard-rear', 'guard', mudguard(BUS.mudguard.rear, BUS.mudguard, s, 15));
     put('running-board', 'planks', box(s * rb.inner, s * rb.outer, rb.top - 0.03, rb.top, rb.front, rb.rear));
     put('running-board', 'steel', box(s * rb.outer, s * (rb.outer + 0.006), rb.top - 0.032, rb.top + 0.004, rb.front, rb.rear));
     put('running-board', 'paint', box(s * (rb.inner - 0.01), s * rb.inner, rb.top - 0.03, tub.sill, rb.front, rb.rear));
