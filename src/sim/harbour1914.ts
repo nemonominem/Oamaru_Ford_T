@@ -48,14 +48,14 @@ export const HOLMES_WHARF = {
   /** Its inner edge, from the middle of the mole. */
   innerM: 2.1,
   widthM: 8,
-  pileEveryM: 3.8,
+  pileEveryM: 4.8,
   /** The wharf shed and the flagstaff of 1908 (H-116): on record, their look is not. */
   shed: { atM: 52, lengthM: 11, widthM: 4.6, wallM: 2.9, ridgeM: 4.3 },
   flagstaff: { atM: 70, heightM: 9.5 },
 } as const;
 
-/** The rough stone of the mole: boulders of these sizes, piled a little above the track on both sides (photograph 102382). */
-export const MOLE_STONE = { smallM: 0.95, largeM: 1.9, everyM: 1.7 } as const;
+/** The rough stone of the mole: weathered blocks, most of them knee to waist high, heaped on rubble (photograph 102382). */
+export const MOLE_STONE = { smallM: 0.6, largeM: 1.35, everyM: 0.95 } as const;
 
 export const HARBOUR_WORKS: readonly HarbourWork[] = [
   {

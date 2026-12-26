@@ -14,7 +14,7 @@ const FOOT_Y = SEA - 1.1;
  * out into the streaks the sea leaves: down the walls, and lengthwise on the top. On stone and grass they stay fine. */
 const GRAIN_CONCRETE_M = [2.5, 20] as const;
 const GRAIN_GROUND_M = [2, 2] as const;
-const GRAIN_STONE_M = [0.7, 0.7] as const;
+const GRAIN_STONE_M = [0.3, 0.3] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
@@ -31,7 +31,7 @@ const PAINT = {
   boulder: 0x7d776b,
   rock: 0x746c5d,
   scrub: 0x57523a,
-  moleStone: 0x5b564c,
+  moleStone: 0x676056,
   sleeper: 0x6b6252,
   plank: 0x7d7263,
   timber: 0x3c342b,
@@ -107,29 +107,35 @@ class Skin {
     }
   }
 
-  /** A broken boulder about `sizeM` across, without the underside: rings of corners, each knocked off its place, on a
-   * stone that leans. `rings` 3 has a belly; 2 is for stones that lie half in the water. */
-  stone(at: THREE.Vector3, sizeM: number, key: number, paint: Paint, shade: number, rings: 2 | 3 = 3): void {
+  /** A weathered block about `sizeM` across, without the underside: rings of corners, each knocked off its place, on a stone
+   * that leans. Its edges are blunted by the light: the corners' normals lie between the face's and straight outwards.
+   * `rings` 3 has a belly and is for those seen close by. */
+  stone(at: THREE.Vector3, sizeM: number, key: number, paint: Paint, shade: Shade, rings: 2 | 3): void {
     const turn = chance(key, 41) * Math.PI;
     const [leanX, leanZ] = [(chance(key, 39) - 0.5) * 0.7, (chance(key, 40) - 0.5) * 0.7];
     /** Height and reach of each ring, as shares of the size. */
-    const shape = rings === 3 ? [[-0.4, 0.5], [0.02, 0.6], [0.32, 0.36]] : [[-0.4, 0.6], [0.24, 0.42]];
+    const shape = rings === 3 ? [[-0.42, 0.5], [0.04, 0.58], [0.34, 0.38]] : [[-0.42, 0.58], [0.26, 0.46]];
     const corners = shape.map(([h, reach], ring) => [0, 1, 2, 3].map((i) => {
       const k = 42 + ring * 9 + i;
-      const a = turn + ring * 0.35 + (i * Math.PI) / 2 + (chance(key, k) - 0.5) * 0.9;
-      const out = sizeM * reach * (0.8 + 0.4 * chance(key, k + 30));
+      const a = turn + ring * 0.35 + (i * Math.PI) / 2 + (chance(key, k) - 0.5) * 0.6;
+      const out = sizeM * reach * (0.84 + 0.32 * chance(key, k + 30));
       const [dx, dz] = [Math.cos(a) * out, -Math.sin(a) * out];
       return new THREE.Vector3(at.x + dx, at.y + sizeM * (h + 0.16 * (chance(key, k + 60) - 0.5)) + (ring > 0 ? dx * leanX + dz * leanZ : 0), at.z + dz);
     }));
+    const middle = at.clone().setY(at.y - sizeM * 0.12);
+    const blunt = (...face: THREE.Vector3[]) => {
+      const flat = new THREE.Vector3().subVectors(face[1], face[0]).cross(new THREE.Vector3().subVectors(face[2], face[0])).normalize();
+      return face.map((p) => new THREE.Vector3().subVectors(p, middle).normalize().multiplyScalar(1.3).add(flat).normalize());
+    };
     for (let ring = 1; ring < rings; ring++) {
       const [low, high] = [corners[ring - 1], corners[ring]];
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4;
-        this.quad(low[i], low[j], high[j], high[i], paint, shade * (0.72 + 0.14 * ring + 0.16 * chance(key, 90 + ring * 4 + i)));
+        this.quad(low[i], low[j], high[j], high[i], paint, shade, blunt(low[i], low[j], high[j], high[i]));
       }
     }
     const [a, b, c, d] = corners[rings - 1];
-    this.quad(a, b, c, d, paint, shade * 1.15);
+    this.quad(a, b, c, d, paint, shade, blunt(a, b, c, d));
   }
 
   build(): THREE.BufferGeometry {
@@ -173,49 +179,78 @@ function northMole(skin: Skin): void {
   const half = work.topWidthM / 2;
   const foot = half + (work.topY - FOOT_Y) * work.batter;
   const Y = work.topY;
-  // The bank itself, seen only between the stones.
-  const PART_M = 5;
-  const parts = Math.round(length / PART_M);
-  for (let i = 0; i < parts; i++) {
-    const [m0, m1] = [(i * length) / parts, ((i + 1) * length) / parts];
-    skin.quad(at(m0, -half, Y), at(m0, half, Y), at(m1, half, Y), at(m1, -half, Y), 'gravel', 0.22 + 0.06 * chance(i, 3));
-    skin.quad(at(m0, half, Y), at(m0, foot, FOOT_Y), at(m1, foot, FOOT_Y), at(m1, half, Y), 'moleStone', 0.55);
-    skin.quad(at(m1, -half, Y), at(m1, -foot, FOOT_Y), at(m0, -foot, FOOT_Y), at(m0, -half, Y), 'moleStone', 0.55);
-  }
-  skin.quad(at(length, half, Y), at(length + 3, foot, FOOT_Y), at(length + 3, -foot, FOOT_Y), at(length, -half, Y), 'moleStone', 0.55);
+  /** Weather and water: pale and dry on top, dark towards the sea. */
+  const tide = (p: THREE.Vector3) => 0.3 + 0.95 * THREE.MathUtils.smoothstep(p.y, SEA - 0.1, Y + 0.7);
 
-  // Three rows a side: on the shoulder above the track, on the slope, and in the water. None where the wharf stands.
+  // The bank: rubble too small to draw stone by stone, heaped a little above the track, with earth beside the rails.
+  const RUBBLE_M = 2.6;
+  const cols = Math.round(length / RUBBLE_M);
+  const ring = (c: number, side: number): THREE.Vector3[] => {
+    const m = (c * length) / cols;
+    const rough = (k: number, by: number) => (chance(c * 2 + (side > 0 ? 1 : 0), k) - 0.5) * 2 * by;
+    return [
+      at(m, side * half * 0.8, Y),
+      at(m + rough(1, 0.4), side * (half + 0.55 + rough(2, 0.2)), Y + 0.3 + rough(3, 0.2)),
+      at(m + rough(4, 0.4), side * (half + 1.6 + rough(5, 0.3)), Y - 0.75 + rough(6, 0.25)),
+      at(m, side * foot, FOOT_Y),
+    ];
+  };
+  for (let c = 1; c <= cols; c++) {
+    const [m0, m1] = [((c - 1) * length) / cols, (c * length) / cols];
+    if (c % 3 === 0) skin.quad(at(m1 - 3 * (m1 - m0), -half * 0.8, Y), at(m1 - 3 * (m1 - m0), half * 0.8, Y), at(m1, half * 0.8, Y), at(m1, -half * 0.8, Y), 'gravel', 0.2 + 0.05 * chance(c, 3));
+    for (const side of [-1, 1]) {
+      const [w, e] = [ring(c - 1, side), ring(c, side)];
+      for (let k = 0; k < 3; k++) {
+        // Every corner its own shade: from the quay the heap looks mottled, not laid in sheets.
+        const lit = (p: THREE.Vector3) => (0.4 + 0.65 * chance(p.x + k, p.z)) * tide(p);
+        if (side > 0) skin.quad(w[k], w[k + 1], e[k + 1], e[k], 'moleStone', lit);
+        else skin.quad(e[k], e[k + 1], w[k + 1], w[k], 'moleStone', lit);
+      }
+    }
+  }
+  const rest = cols - (cols % 3);
+  if (rest < cols) skin.quad(at((rest * length) / cols, -half * 0.8, Y), at((rest * length) / cols, half * 0.8, Y), at(length, half * 0.8, Y), at(length, -half * 0.8, Y), 'gravel', 0.22);
+  skin.quad(at(length, half, Y + 0.2), at(length + 3, foot, FOOT_Y), at(length + 3, -foot, FOOT_Y), at(length, -half, Y + 0.2), 'moleStone', (p) => 0.6 * tide(p));
+
+  // The blocks on it, knee to waist high, in three rows a side: on the shoulder, on the slope, at the water. Close together
+  // by the shore, where people stand beside them; fewer and larger towards the sea. None where the wharf stands.
   const { smallM, largeM, everyM } = MOLE_STONE;
   const wharf = (m: number) => m > HOLMES_WHARF.fromM + 2 && m < HOLMES_WHARF.toM + 0.6;
-  const boulder = (m: number, r: number, y: number, key: number, larger = 1) => {
-    const size = larger * (smallM + (largeM - smallM) * chance(key, 7) ** 1.6);
-    const wet = y < SEA + 0.7;
-    skin.stone(at(m, r, y), size, key, wet ? 'weed' : 'moleStone', wet ? 1.25 : 0.75 + 0.6 * chance(key, 8), wet ? 2 : 3);
+  const block = (m: number, r: number, y: number, key: number, far: number) => {
+    const size = (1 + far) * (smallM + (largeM - smallM) * chance(key, 7) ** 1.5);
+    const shade = 0.7 + 0.5 * chance(key, 8);
+    skin.stone(at(m, r, y), size, key, 'moleStone', (p) => shade * tide(p), far < 0.14 ? 3 : 2);
   };
   for (const side of [-1, 1]) {
-    [[half + 0.75, Y + 0.1], [half + 1.8, Y - 0.95], [half + 2.9, SEA + 0.1]].forEach(([r, y], row) => {
-      // Fewer and larger stones towards the sea, where nobody stands beside them.
-      let along = 1.6 + (row % 2) * 0.5 * everyM;
-      for (let i = 0; along < length + 2; i++) {
+    [[half + 0.6, Y + 0.32], [half + 1.55, Y - 0.6], [half + 2.55, SEA + 0.25]].forEach(([r, y], row) => {
+      let along = 1.4 + (row % 2) * 0.5 * everyM;
+      for (let i = 0; along < length + 1; i++) {
         const key = i * 6 + row * 2 + (side > 0 ? 1 : 0);
         const far = along / length;
-        const m = along + 0.5 * (chance(key, 1) - 0.5) * everyM;
-        along += everyM * (1 + 0.55 * far);
-        if (m > length + 2 || (side > 0 && wharf(m))) continue;
-        boulder(m, side * (r + 0.5 * (chance(key, 2) - 0.5)), y + 0.3 * (chance(key, 3) - 0.5), key, 1 + 0.3 * far);
+        const m = along + 0.6 * (chance(key, 1) - 0.5) * everyM;
+        along += everyM * (1.08 + (row === 2 ? 14 : 9.5) * far * far);
+        if (side > 0 && wharf(m)) continue;
+        block(m, side * (r + 0.7 * (chance(key, 2) - 0.5)), y + 0.35 * (chance(key, 3) - 0.5), key, far);
       }
     });
   }
-  for (let i = 0; i < 9; i++) boulder(length + 0.9 + 1.7 * chance(i, 31), (i % 3 - 1) * 2, Y - 0.1 - Math.floor(i / 3) * 1.05, 5000 + i);
+  for (let i = 0; i < 6; i++) block(length + 0.6 + 1.6 * chance(i, 31), ((i % 3) - 1) * 1.7, Y - Math.floor(i / 3) * 1.05, 5000 + i, 0.8);
 
   // One track, its sleepers on the stone.
   const last = length - 3;
-  for (let m = 2; m < last; m += 0.78) {
-    // Hewn sleepers, no two quite the same length.
-    const [l, k] = [1.05 + 0.3 * chance(m, 6), 1.05 + 0.3 * chance(m, 9)];
-    skin.quad(at(m, -l, Y + 0.07), at(m, k, Y + 0.07), at(m + 0.26, k, Y + 0.07), at(m + 0.26, -l, Y + 0.07), 'sleeper', 0.8 + 0.5 * chance(m, 5));
+  for (let m = 2; m < last; m += m < length * 0.5 ? 0.78 : 1.56) {
+    // Hewn sleepers, proud of the earth, no two the same length and none quite square to the rails.
+    const [l, k] = [1 + 0.55 * chance(m, 6), 1 + 0.55 * chance(m, 9)];
+    const skew = (chance(m, 12) - 0.5) * 0.16;
+    const shade = 0.75 + 0.55 * chance(m, 5);
+    const corner = (away: number, r: number, y: number) => at(m + away + (skew * r) / l, r, Y + y);
+    const [T, D] = [0.13, 0.26];
+    skin.quad(corner(0, -l, T), corner(0, k, T), corner(D, k, T), corner(D, -l, T), 'sleeper', shade);
+    if (m > length * 0.3) continue;
+    skin.quad(corner(D, -l, T), corner(D, k, T), corner(D, k, 0), corner(D, -l, 0), 'sleeper', shade * 0.45);
+    skin.quad(corner(0, k, T), corner(0, -l, T), corner(0, -l, 0), corner(0, k, 0), 'sleeper', shade * 0.6);
   }
-  rails(skin, (m) => at(m, 0, Y + 0.06), right, 1.2, last);
+  rails(skin, (m) => at(m, 0, Y + 0.13), right, 1.2, last);
 }
 
 /** Holmes Wharf: a timber deck on piles along the inner side of the mole, with its shed and flagstaff. */
