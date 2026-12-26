@@ -26,7 +26,7 @@ const M = {
   /** The blind arch over a pair of windows, with a rose in its field. */
   relief: { ring: 0.2, out: 0.15, rise: 1.08, rose: 0.24 },
   /** Rough greystone: its paint, over the picture of a laid wall that repeats every `metres`. */
-  rubble: { paint: [0.31, 0.27, 0.215], metres: 2.9 },
+  rubble: { paint: [0.31, 0.27, 0.215], metres: 2.1 },
   /** Thirty years of coal smoke and rain on the whitestone; mouldings are washed cleaner. */
   worn: [0.9, 0.86, 0.79],
   wornTrim: [0.95, 0.92, 0.87],

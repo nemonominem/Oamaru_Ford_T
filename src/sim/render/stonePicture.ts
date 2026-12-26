@@ -48,7 +48,7 @@ export const LAID_PICTURES = {
     /** How far the joints wander and how wide the mortar is, as shares of the picture. */
     wander: 0.011,
     mortar: 0.0052,
-    tones: [0.34, 0.78],
+    tones: [0.4, 0.72],
     /** Brown, buff, grey and rust-brown faces. */
     kinds: [[1.1, 0.96, 0.76], [1.16, 1, 0.76], [1, 0.97, 0.9], [1.24, 0.93, 0.66], [0.94, 0.96, 0.95]],
     mortarPaint: [0.74, 0.68, 0.57],
