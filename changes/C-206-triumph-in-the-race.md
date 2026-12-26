@@ -1,3 +1,4 @@
 2026-12-27 The Triumph rides in the Race
 A fourth motor rival, in the Race only (H-138, H-139; the mixed field is the Carnival's licence L-001). `src/sim/rivalVehicles.ts` has one row for each kind of machine that drives the circuit: size, crash box, weight, how it looks ahead and moves over. The motor cycle leans by its speed and the bend, rocks when it is struck and never falls; at a stand the rider's foot is on the road. It is heard by one bang in two turns (`BIG_SINGLE`, `PassingSingle` in `engineVoice.ts`). The rider is the first seated man: body, hands and two heads from models already in the repository, no new one generated (`tools/assets/seatedBodies/`). Two old faults of the Race mended: a car pressed behind the branch at the summit for good, and one that crawled behind a dray for a whole lap. Held by `tests/triumphRace.test.mjs`.
 Left: the machine beside Searle's bus stop, and the seated man for the drivers of the Buicks.
+Measured: triumph

@@ -1,10 +1,10 @@
 // The Triumph (src/sim/vehicles/triumph.ts) alone, under plain light. Served by the Vite dev server: /tools/visual/motorcyclebench/
-//   rider=1 puts its rider on it; eye=x,y,z&look=x,y,z&fov=26; w, h the size. window.__motorcycleReady when drawn, window.__motorcycleTriangles its cost.
+//   running=1: off its stand, as in the Race; rider=1 puts its rider on it; eye=x,y,z&look=x,y,z&fov=26; w, h the size. window.__motorcycleReady when drawn, window.__motorcycleTriangles its cost.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { putRiderOn } from '../../../src/sim/mountedRider';
 import { createStreetPeople } from '../../../src/sim/people/streetPerson';
-import { TRIUMPH_CONTROLS, triumphGeometry } from '../../../src/sim/vehicles/triumph';
+import { createTriumphModel, TRIUMPH_CONTROLS, TRIUMPH_RUNNING, triumphGeometry } from '../../../src/sim/vehicles/triumph';
 
 const q = new URLSearchParams(location.search);
 const point = (name: string, d: number[]) => (q.get(name)?.split(',').map(Number) ?? d) as [number, number, number];
@@ -31,10 +31,11 @@ scene.add(ground);
 const geometry = triumphGeometry();
 const machine = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
 machine.castShadow = machine.receiveShadow = true;
-scene.add(machine);
+const running = q.has('running');
+scene.add(running ? createTriumphModel((x) => x).machine().group : machine);
 if (q.has('rider')) {
-  const rider = putRiderOn(scene as unknown as THREE.Group, 'triumph', TRIUMPH_CONTROLS, createStreetPeople((x) => x));
-  for (let i = 0; i < 100; i++) rider.ride({ dt: 1 / 60, elapsed: i / 60, movedM: 0, speedMps: 0, parked: true }, 5);
+  const rider = putRiderOn(scene as unknown as THREE.Group, 'triumph', running ? TRIUMPH_RUNNING : TRIUMPH_CONTROLS, createStreetPeople((x) => x));
+  for (let i = 0; i < 100; i++) rider.ride({ dt: 1 / 60, elapsed: i / 60, movedM: running ? 0.1 : 0, speedMps: running ? 8 : 0, parked: !running }, 5);
 }
 const camera = new THREE.PerspectiveCamera(Number(q.get('fov') ?? 26), W / H, 0.05, 60);
 camera.position.set(...point('eye', [-5, 0.75, 0]));
