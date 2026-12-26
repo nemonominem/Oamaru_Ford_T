@@ -100,7 +100,7 @@ test('C-199: a figure with something in its hand never rests, and what it holds 
   assert.equal(t.shared.counts().resting, 1);
 });
 
-test('C-202: whoever is on foot is posed once for each picture that shows them, and loses no step on the way', () => {
+test('C-203: whoever is on foot is posed once for each picture that shows them, and loses no step on the way', () => {
   const people = (shared) => createStreetPeople((x) => x, shared, { load: () => new Promise(() => {}) });
   const t = town();
   const free = people(createSharedSkeleton()).create('worker', 3); // no pictures: posed at every step, as in the tests of the walk
