@@ -162,6 +162,8 @@ The published game of the same evening (main fa1fd97, with C-117, C-184 and the 
 
 So the main thread needs half the time it did at x 65, and one frame at 60 a second has 16.7 ms. The car stood still and nobody has read the rate in play yet. The findings below are those of da57af4.
 
+These frames lacked some carts: a fault in the draw budget (C-201) left carts, loads and a driver out of sight while their horses stayed. Counted in the build with C-199 (PR 187), whose draw calls are the same as in the table: 28 to 30 pieces hidden at each place. With the repair the four places draw 2,136, 1,946, 1,669 and 810 calls, 27, 26, 29 and 16 more, and 15,000 to 23,000 more triangles. At the table's cost per call that is about 0.2 ms, an estimate and not a timing. Look for the carts before any new timing.
+
 - **The main thread is the limit on Harbour Street, and the buildings are the reason.** Taking them out of the scene brought the draw from 25.6 to 8.4 ms. No other kind of object cost more than about 1 ms.
 - **A part costs time even out of view**, because three.js visits every object several times a frame. Hiding the buildings' meshes left 14.4 ms where removing them left 8.4. So fewer objects, not only fewer calls. Freezing the matrices of 9,917 still objects gained nothing measurable.
 - **Joined parts, tried in the running page on that build:** main thread 30.4 -> 20.3 ms at x 65, 32.1 -> 24.3 at x 95, 25.8 -> 21.6 at x 5, Thames Street 17.6 -> 13.2.
