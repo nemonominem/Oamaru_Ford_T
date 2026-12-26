@@ -3312,10 +3312,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const rowSigns = rowSignAtlas(rowSpecs);
   const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
   if (rowSigns.map) disposables.push(rowSigns.map);
+  // Iron walls of the sheds: the roofs' iron, unpainted and long out in the weather.
+  const sheetIronMat = track(skyRoofMats[0].clone());
+  sheetIronMat.color.setRGB(0.78, 0.7, 0.6);
   // The shade in the channels between the courses of a banded front.
   const rowJointMat = track(new THREE.MeshStandardMaterial({ color: 0x7a705f, roughness: 1, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
   const rowMats = {
-    wall: materialLibrary.get('whitestone.weathered'), base: materialLibrary.get('whitestone.rusticated'), trim: materialLibrary.get('whitestone.dressed'),
+    wall: materialLibrary.get('whitestone.weathered', true), base: materialLibrary.get('whitestone.rusticated', true), trim: materialLibrary.get('whitestone.dressed', true), sheet: sheetIronMat,
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: crateWoodMat, joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
@@ -3335,7 +3338,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt, plan);
     at.add(store.group);
     hangBills(spec, index, at);
-    const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: rowMats.trim, joinery: joineryDarkGreenMat }, false, spec.title);
+    const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
     doors.geometries.forEach(track);
     doors.meshes.forEach((m) => at.add(m));
     store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });

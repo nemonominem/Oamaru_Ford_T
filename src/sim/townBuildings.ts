@@ -55,14 +55,16 @@ export const FLOOR_H = 4.15;
 
 /** A bay of a joined store is never narrower than its door with the pilasters on both sides. */
 const ROW_BAY_M = { banded: 2.3, other: 2.95 } as const;
+/** What the bays of a joined store leave at both ends together: they fill the front, so that no bare strip stands where two stores meet. */
+const ROW_END_M = 0.7;
 /** An odd number, so that the door stands in the middle; two on a narrow front, with the door beside a window. */
 const rowBays = (w: number, banded: boolean): number => {
-  const n = Math.max(1, Math.floor((w * 0.88) / ROW_BAY_M[banded ? 'banded' : 'other']));
+  const n = Math.max(1, Math.floor((w - ROW_END_M) / ROW_BAY_M[banded ? 'banded' : 'other']));
   return n > 2 && n % 2 === 0 ? n - 1 : n;
 };
 /** Bays of the street front between the pilasters: the Criterion has its own cadence. */
 export const bayCount = (b: BuildingSpec): number => (b.row ? rowBays(b.w, b.row.front.bands === true) : b.title.includes('Criterion') ? 6 : Math.max(3, Math.floor(b.w / 4)));
-export const bayWidth = (b: BuildingSpec): number => (b.w * 0.88) / bayCount(b);
+export const bayWidth = (b: BuildingSpec): number => (b.row ? b.w - ROW_END_M : b.w * 0.88) / bayCount(b);
 
 const named = (b: BuildingSpec, ...names: string[]) => !b.row && names.some((n) => b.title.toUpperCase().includes(n));
 

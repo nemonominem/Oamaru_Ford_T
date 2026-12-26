@@ -13,6 +13,7 @@ import { ROOF, ironUv, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs
 const M = {
   /** The band over the top windows that carries the name; under an open gable the name stands in the gable. */
   nameBand: 1.3,
+  sidePier: { everyM: 5.2, w: 0.55, out: 0.14 },
   pilaster: { w: 0.5, out: 0.12, capH: 0.34, baseH: 0.42 },
   /** A banded front (H-128): a skin of dressed stone with the openings cut through it, joints every `everyM`, heavy blocks at both ends. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, top: 3.9, joint: 0.045, course: 0.2 },
@@ -28,6 +29,9 @@ const M = {
   fence: { h: 1.7, everyM: 2.4, boards: 8 },
 } as const;
 
+/** Shares of the iron's picture a metre takes, across the corrugations and along them. */
+const IRON_UV = [1 / 30.7, 1 / 24] as const;
+
 const rowWallTop = (b: BuildingSpec): number => b.floors * FLOOR_H + (b.row!.front.top === 'gable' ? 0.1 : M.nameBand);
 
 export interface RowMaterials {
@@ -38,6 +42,8 @@ export interface RowMaterials {
   glass: THREE.Material;
   sign: THREE.Material;
   fence: THREE.Material;
+  /** Corrugated iron of a shed's walls. */
+  sheet: THREE.Material;
   /** Shade in the channels of a banded front. */
   joint: THREE.Material;
 }
@@ -51,17 +57,44 @@ class Parts {
   add(g: THREE.BufferGeometry): void {
     this.list.push(g);
   }
+  /** Leaves out the triangles that lie wholly in or against a solid block: the backs of mouldings and pilasters. */
+  dropInside(solid: THREE.Box3): void {
+    const at = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    this.list.forEach((g, n) => {
+      const flat = g.index ? g.toNonIndexed() : g;
+      const keep: number[] = [];
+      for (let i = 0; i < flat.attributes.position.count; i += 3) {
+        if (!at.every((v, k) => solid.containsPoint(v.fromBufferAttribute(flat.attributes.position, i + k)))) keep.push(i, i + 1, i + 2);
+      }
+      const out = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(flat.attributes)) {
+        out.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap((i) => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(i, c))), a.itemSize));
+      }
+      this.list[n] = out;
+    });
+  }
   /** Corners its mesh will have. */
   corners(): number {
     return this.list.reduce((n, g) => n + (g.index ?? g.attributes.position).count, 0);
   }
-  mesh(material: THREE.Material, name: string): THREE.Mesh | null {
+  /** `shade`: how light the surface is at a height, baked into its corners. */
+  mesh(material: THREE.Material, name: string, shade?: (y: number) => number): THREE.Mesh | null {
     if (this.list.length === 0) return null;
     const flat = this.list.map((g) => (g.index ? g.toNonIndexed() : g));
     const mesh = new THREE.Mesh(mergeGeometries(flat), material);
     for (const g of new Set([...this.list, ...flat])) g.dispose();
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
+    if (shade) {
+      const at = mesh.geometry.attributes.position;
+      const colour = new Float32Array(at.count * 3);
+      for (let i = 0; i < at.count; i++) {
+        const s = shade(at.getY(i));
+        // Dirt is brown: it takes more of the blue than of the red.
+        colour.set([s, s * (0.9 + 0.1 * s), s * (0.76 + 0.24 * s)], i * 3);
+      }
+      mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+    }
     return mesh;
   }
 }
@@ -83,7 +116,7 @@ function crownShape(kind: 'round' | 'triangle' | 'raised', w: number, h: number)
 }
 
 const urn = (): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.14, 0], [0.1, 0.12], [0.26, 0.4], [0.2, 0.56], [0.05, M.urn.h]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+  new THREE.LatheGeometry([[0.14, 0], [0.1, 0.12], [0.26, 0.4], [0.2, 0.56], [0.05, M.urn.h]].map(([r, y]) => new THREE.Vector2(r, y)), 6);
 /** A turned baluster: narrow neck, full belly low down. */
 const baluster = (h: number): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.1, 0], [0.12, 0.32], [0.06, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
@@ -195,7 +228,22 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   const [w, d, zf] = [b.w, b.d, b.d / 2];
   const top = rowWallTop(b);
   const [wall, trim, base, joint] = [new Parts(), new Parts(), new Parts(), new Parts()];
-  wall.box(0, 0.42, top, 0, w, d);
+  // Damp and mud up to knee height, soot under the cornice, and no two stores weathered alike.
+  const age = 0.9 + 0.1 * Math.abs(Math.sin(b.x * 3.1 + b.z * 1.7));
+  const [damp, dry, sooty] = [0.42, 1.25, top - 0.8];
+  const shade = (y: number) => age * (y < dry ? 0.66 + 0.34 * Math.max(0, (y - 0.1) / (dry - 0.1)) : y > sooty && y <= top + 0.01 ? 1 - 0.16 * ((y - sooty) / (top - sooty)) : 1);
+  const stoneD = row.ironFrom ?? d;
+  for (const [y0, y1] of [[damp, dry], [dry, sooty], [sooty, top]]) wall.box(0, y0, y1, zf - stoneD / 2, w, stoneD);
+  const sheet = new Parts();
+  if (stoneD < d) {
+    // A little into the gable, or daylight shows between the two.
+    const UP = 0.12;
+    const g = new THREE.BoxGeometry(w, top + UP - damp, d - stoneD).toNonIndexed().translate(0, (top + UP + damp) / 2, -stoneD / 2);
+    const [p, uv] = [g.attributes.position, g.attributes.uv];
+    const corner = (i: number): [number, number, number] => [p.getX(i), p.getY(i), p.getZ(i)];
+    for (let i = 0; i < p.count; i += 3) ironUv(corner(i), corner(i + 1), corner(i + 2)).forEach(([u, v], k) => uv.setXY(i + k, u * IRON_UV[0], v * IRON_UV[1]));
+    sheet.add(g);
+  }
   base.box(0, footY, 0.42, 0, w, d);
 
   const bays = bayCount(b);
@@ -300,6 +348,23 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     }
   }
 
+  // The long side walls on the wharf road: piers between the openings, a course under the eaves, the name painted between them.
+  if (row.side) {
+    const [side, m] = [row.side.wall === 'left' ? -1 : 1, M.sidePier];
+    const deep = stoneD - 0.6;
+    const taken = [...openings.filter((o) => o.wall === row.side!.wall && o.storey === 0).map((o) => ({ s: side < 0 ? d / 2 - o.u : d / 2 + o.u, half: o.w / 2 + 0.3 }))];
+    const n = Math.max(1, Math.round(deep / m.everyM));
+    for (let i = 0; i <= n; i++) {
+      const s = 0.3 + (deep * i) / n;
+      if (taken.some((t) => Math.abs(t.s - s) < t.half + m.w / 2)) continue;
+      const [x, z] = [side * (w / 2 + m.out / 2), zf - s];
+      trim.box(x, 0.42, dry, z, m.out, m.w);
+      trim.box(x, dry, top - 0.3, z, m.out, m.w);
+    }
+    trim.box(side * (w / 2 + 0.09), top - 0.3, top - 0.04, zf - stoneD / 2, 0.18, stoneD);
+    base.box(side * (w / 2 + 0.06), footY, 0.5, 0, 0.12, d);
+  }
+
   // Steps of the door's own width where the ground outside lies lower than the floor.
   for (const o of openings) {
     if (!isDoorway(o.kind) || o.storey > 0) continue;
@@ -316,6 +381,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     }
   }
 
+  trim.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, 0.42, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf + 0.001)));
+
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];
   for (let i = 0; i < row.chimneys; i++) {
@@ -329,15 +396,17 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
 
   // The roof and its lantern (townRoofs.ts).
   const shape = roofShape(b.roof, w, d);
-  for (const [points, material, name] of [[shape.iron, mats.iron, 'roof'], [shape.wall, mats.wall, 'gables'], [shape.pale, mats.trim, 'lantern'], [shape.glass, mats.glass, 'dormers']] as const) {
+  for (const [points, material, name] of [[shape.iron, mats.iron, 'roof'], [shape.wall, row.ironFrom ? mats.sheet : mats.wall, 'gables'], [shape.pale, mats.trim, 'lantern'], [shape.glass, mats.glass, 'dormers']] as const) {
     if (points.length === 0) continue;
     const g = new THREE.BufferGeometry();
     const uv: number[] = [];
-    const scale = points === shape.iron ? [1 / 30.7, 1 / 24] : [1 / 8, 1 / 8];
+    const scale = points === shape.iron || material === mats.sheet ? IRON_UV : [1 / 8, 1 / 8];
     for (let k = 0; k < points.length; k += 3) for (const [u, v] of ironUv(points[k], points[k + 1], points[k + 2])) uv.push(u * scale[0], v * scale[1]);
     g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
+    // Gables and lanterns are of the walls' stone and boards, which take their shade from the corners.
+    if (material === mats.wall || material === mats.trim) g.setAttribute('color', new THREE.Float32BufferAttribute(points.flatMap(() => [age, age * 0.99, age * 0.97]), 3));
     const mesh = new THREE.Mesh(g, material);
     mesh.name = name;
     mesh.position.y = top;
@@ -346,13 +415,21 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   }
 
   const fit = Math.min(signW, signH * sign.aspect);
-  const board = new THREE.PlaneGeometry(fit, fit / sign.aspect).translate(0, signY, signZ);
-  const uv = board.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, sign.u0 + uv.getX(i) * (sign.u1 - sign.u0), sign.v0 + uv.getY(i) * (sign.v1 - sign.v0));
-  const name = new THREE.Mesh(board, mats.sign);
-  name.name = 'sign';
-  group.add(name);
-  for (const mesh of [wall.mesh(mats.wall, 'walls'), base.mesh(mats.base, 'base'), trim.mesh(mats.trim, 'trim'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
+  const boards = [new THREE.PlaneGeometry(fit, fit / sign.aspect).translate(0, signY, signZ)];
+  if (row.sideName && row.side) {
+    // Two bays of the side wall, over the doors.
+    const side = row.side.wall === 'left' ? -1 : 1;
+    const long = Math.min(11, 1.25 * sign.aspect);
+    boards.push(new THREE.PlaneGeometry(long, long / sign.aspect).rotateY((side * Math.PI) / 2).translate(side * (w / 2 + 0.2), top - 1.05, zf - Math.max(long / 2 + 1.2, d * 0.28)));
+  }
+  for (const board of boards) {
+    const uv = board.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, sign.u0 + uv.getX(i) * (sign.u1 - sign.u0), sign.v0 + uv.getY(i) * (sign.v1 - sign.v0));
+    const name = new THREE.Mesh(board, mats.sign);
+    name.name = 'sign';
+    group.add(name);
+  }
+  for (const mesh of [wall.mesh(mats.wall, 'walls', shade), base.mesh(mats.base, 'base', shade), trim.mesh(mats.trim, 'trim', shade), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
   // Painted shade throws none.
   for (const mesh of group.children) if (mesh.name === 'joints') mesh.castShadow = false;
   return { group, flues, wallTop: top };
