@@ -139,12 +139,20 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
 - `driver.tipShare` is the most a finger's last joint bends for each degree of its middle one (0.8 looks like a hand). Without it the knuckles
   lie flat on the bar and the hand looks open from outside.
+- `driver.gripShift` (metres) moves the hold from the middle of the hand towards the index finger: a thick index finger then keeps clear of
+  the spokes. `driver.sleeveEase` (metres) goes with `organic_prep.py --free-sleeves` (`organic_sleeves.py`), for a figure whose sleeves the
+  generator has joined to the coat: over that length the parted lips pass from coat to arm.
+- `seatedFit.suit`: jacket and trousers of one cloth, the jacket ending on the hips (`seatedFit.hem`). `seatedFit.room` (metres): from the
+  middle of the figure to the car's side, which presses a stout leg or a wide skirt flat. `seatedFit.swing`: how much of the shin's turn the
+  hem of a skirt takes in a stride (0.6 unless the boots come through).
 - `driver.tipFlesh` (metres by finger): how much thicker a figure's fingertips are than the usual ones. Set it by the grip test: no finger deeper in
   the rim than 5 mm, none in a spoke at full lock.
 - Plain trousers or overalls need no second lower body: `"seated": "trousers"` (`builders/organic_trousers.py`) only shares the cloth out between
   the bones, with a longer bend behind the hip and the knee than in front, and cuts large faces there smaller.
 - `shadeByArea` stops the thin edges of straps and pockets from throwing light wedges on the cloth beside them.
-- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`.
+- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`, and two ways to wait in
+  the street: `waitFolded` (upright, hands folded) and `waitSway` (swaying from the ankles, soles flat). `waitHands` says where the hands are
+  meanwhile, by side, written as `hatHand`; `figure.waits` in `src/sim/roster.ts` names the clip the game plays instead of `idle`.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).

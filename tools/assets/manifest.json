@@ -1869,6 +1869,530 @@
         }
       }
     },
+    "driver-archie-1914": {
+      "id": "driver-archie-1914",
+      "spec": "tools/assets/specs/driver-archie-1914.json",
+      "output": "public/models/driver-archie-1914.glb",
+      "triangles": 10972,
+      "bytes": 667424,
+      "sha256": "4fb78f1a0e1f83b458555af744ac323d8b4a5d91abd68cc920dcd266b2ddc0e1",
+      "boundsMin": [
+        -0.2758,
+        -0.0,
+        -0.2313
+      ],
+      "boundsMax": [
+        0.2802,
+        1.76,
+        0.1969
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 10972
+      },
+      "blender": "5.3.1",
+      "bones": 60,
+      "animations": [
+        "grip",
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "waitSway",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {
+          "seated": {
+            "hips": 2997,
+            "thigh_R": 2234,
+            "thigh_L": 2201,
+            "seat_R": 1077,
+            "seat_L": 957,
+            "shin_R": 869,
+            "shin_L": 868,
+            "knee_R": 367,
+            "knee_L": 366
+          }
+        },
+        "lost": {},
+        "poses": {
+          "at the wheel": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 50,
+            "pulledMm": 92,
+            "buriedMm": 0
+          },
+          "wheel hard left": {
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 49,
+            "pulledMm": 93,
+            "buriedMm": 0
+          },
+          "wheel hard right": {
+            "ok": true,
+            "insideCm2": 8,
+            "crumpledCm2": 47,
+            "pulledMm": 92,
+            "buriedMm": 0
+          },
+          "seated front": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 16,
+            "pulledMm": 97,
+            "buriedMm": 16
+          },
+          "seated front, head left": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 16,
+            "pulledMm": 97,
+            "buriedMm": 16
+          },
+          "seated front, head right": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 16,
+            "pulledMm": 97,
+            "buriedMm": 16
+          },
+          "seated rear": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 9,
+            "pulledMm": 96,
+            "buriedMm": 11
+          },
+          "seated rear, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 9,
+            "pulledMm": 96,
+            "buriedMm": 11
+          },
+          "seated rear, head right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 9,
+            "pulledMm": 96,
+            "buriedMm": 11
+          },
+          "seated rearRight": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 7,
+            "pulledMm": 96,
+            "buriedMm": 11
+          },
+          "seated rearRight, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 7,
+            "pulledMm": 96,
+            "buriedMm": 11
+          },
+          "seated rearRight, head right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 7,
+            "pulledMm": 96,
+            "buriedMm": 11
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 5,
+            "crumpledCm2": 1,
+            "pulledMm": 73,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 5,
+            "crumpledCm2": 1,
+            "pulledMm": 73,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 5,
+            "crumpledCm2": 1,
+            "pulledMm": 73,
+            "buriedMm": 0
+          },
+          "idle": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 7,
+            "buriedMm": 0,
+            "forearmShare": 0.79,
+            "wristAt": 0.472,
+            "armsDiffer": 0
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 42,
+            "buriedMm": 0
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 28,
+            "buriedMm": 0
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 8,
+            "pulledMm": 26,
+            "buriedMm": 0
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 0,
+            "pulledMm": 54,
+            "buriedMm": 0
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 1,
+            "pulledMm": 41,
+            "buriedMm": 0
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 27,
+            "buriedMm": 0
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 0,
+            "pulledMm": 26,
+            "buriedMm": 0
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 55,
+            "buriedMm": 0
+          },
+          "waitSway 1/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 38,
+            "pulledMm": 39,
+            "buriedMm": 0
+          },
+          "waitSway 2/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 40,
+            "pulledMm": 41,
+            "buriedMm": 0
+          },
+          "waitSway 3/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 43,
+            "pulledMm": 43,
+            "buriedMm": 0
+          },
+          "waitSway 4/8": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 42,
+            "pulledMm": 43,
+            "buriedMm": 0
+          },
+          "waitSway 5/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 42,
+            "pulledMm": 43,
+            "buriedMm": 0
+          },
+          "waitSway 6/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 42,
+            "pulledMm": 42,
+            "buriedMm": 0
+          },
+          "waitSway 7/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 39,
+            "pulledMm": 40,
+            "buriedMm": 0
+          },
+          "waitSway 8/8": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 36,
+            "pulledMm": 39,
+            "buriedMm": 0
+          }
+        }
+      }
+    },
+    "driver-upperlip-1914": {
+      "id": "driver-upperlip-1914",
+      "spec": "tools/assets/specs/driver-upperlip-1914.json",
+      "output": "public/models/driver-upperlip-1914.glb",
+      "triangles": 10748,
+      "bytes": 626788,
+      "sha256": "a274d986aac65e0d946767af8bac352987ec2db1ed8d0204a513ac60f179e8b2",
+      "boundsMin": [
+        -0.2385,
+        0.0,
+        -0.2169
+      ],
+      "boundsMax": [
+        0.231,
+        1.72,
+        0.1341
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 10748
+      },
+      "blender": "5.3.1",
+      "bones": 60,
+      "animations": [
+        "grip",
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "waitFolded",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {
+          "standing": {
+            "shin_L": 578,
+            "shin_R": 562
+          },
+          "seated": {
+            "shin_L": 2454,
+            "shin_R": 2280,
+            "thigh_L": 1673,
+            "thigh_R": 1663,
+            "knee_R": 886,
+            "knee_L": 802,
+            "hips": 749,
+            "seat_R": 349,
+            "seat_L": 349
+          }
+        },
+        "lost": {},
+        "poses": {
+          "at the wheel": {
+            "ok": true,
+            "insideCm2": 14,
+            "crumpledCm2": 34,
+            "pulledMm": 67,
+            "buriedMm": 0
+          },
+          "wheel hard left": {
+            "ok": true,
+            "insideCm2": 14,
+            "crumpledCm2": 34,
+            "pulledMm": 68,
+            "buriedMm": 0
+          },
+          "wheel hard right": {
+            "ok": true,
+            "insideCm2": 14,
+            "crumpledCm2": 34,
+            "pulledMm": 65,
+            "buriedMm": 0
+          },
+          "seated front": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 20,
+            "pulledMm": 68,
+            "buriedMm": 0
+          },
+          "seated front, head left": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 20,
+            "pulledMm": 68,
+            "buriedMm": 0
+          },
+          "seated front, head right": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 20,
+            "pulledMm": 68,
+            "buriedMm": 0
+          },
+          "seated rear": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 2,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rear, head left": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 1,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rear, head right": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 2,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rearRight": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 18,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rearRight, head left": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 18,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rearRight, head right": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 18,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 15,
+            "pulledMm": 49,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 14,
+            "pulledMm": 49,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 14,
+            "pulledMm": 49,
+            "buriedMm": 0
+          },
+          "idle": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 7,
+            "buriedMm": 0,
+            "forearmShare": 0.81,
+            "wristAt": 0.46,
+            "armsDiffer": 0
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 28,
+            "crumpledCm2": 48,
+            "pulledMm": 58,
+            "buriedMm": 0
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 29,
+            "crumpledCm2": 25,
+            "pulledMm": 49,
+            "buriedMm": 0
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 31,
+            "crumpledCm2": 2,
+            "pulledMm": 25,
+            "buriedMm": 0
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 17,
+            "crumpledCm2": 6,
+            "pulledMm": 51,
+            "buriedMm": 0
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 29,
+            "crumpledCm2": 9,
+            "pulledMm": 59,
+            "buriedMm": 0
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 30,
+            "crumpledCm2": 8,
+            "pulledMm": 49,
+            "buriedMm": 0
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 30,
+            "crumpledCm2": 2,
+            "pulledMm": 22,
+            "buriedMm": 0
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 15,
+            "crumpledCm2": 51,
+            "pulledMm": 48,
+            "buriedMm": 0
+          },
+          "waitFolded 1/2": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 6,
+            "pulledMm": 25,
+            "buriedMm": 0
+          },
+          "waitFolded 2/2": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 6,
+            "pulledMm": 25,
+            "buriedMm": 0
+          }
+        }
+      }
+    },
     "driver-arthur-1914": {
       "id": "driver-arthur-1914",
       "spec": "tools/assets/specs/driver-arthur-1914.json",
