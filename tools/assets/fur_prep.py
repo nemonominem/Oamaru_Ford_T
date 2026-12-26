@@ -40,6 +40,7 @@ COATS = {
 FACE = (0.17, 0.23)  # distance from the nose tip: all face inside the first, all coat beyond the second
 FACE_COLOUR = (0.24, 0.32)  # the same for the colours
 BROW = (0.08, 0.11)  # height above the nose tip where the face gives way to the hair on the skull
+MUZZLE = 0.13  # from the nose tip back to the eyes
 FACE_TRIS = 0.22  # share of the triangles spent on the face
 DARK = (0.10, 0.24)  # brightness of eyes and nose: wholly below the first, not at all above the second
 TOES = (0.04, 0.07)  # no tufts below the first height
@@ -185,7 +186,23 @@ def _iron(me, rounds: int) -> None:
     me.update()
 
 
-def groom(me, img, coat: dict, head: float):
+def _draw_muzzle(co, nose, reach: float, longer: float, slimmer: float):
+    """A longer, more pointed muzzle. Everything ahead of the eyes, `reach` behind the nose tip, moves forward along the head's own
+    line, the nose tip by `longer` x `reach`, and closes in on that line by up to `slimmer`; the nose itself by half of that."""
+    d = co - nose
+    near = np.linalg.norm(d, axis=1) < 2 * reach
+    along = np.array([*(nose - co[near].mean(0))[:2], 0.0])
+    along /= np.linalg.norm(along)
+    back = -(d @ along)
+    ahead = 1 - _ramp(back, 0.0, reach)
+    ahead = (ahead * ahead * (3 - 2 * ahead) * (1 - _ramp(np.linalg.norm(d, axis=1), 1.4 * reach, 1.9 * reach)))[:, None]
+    # The line runs level through the middle of the muzzle, a little under the nose tip.
+    across = d + back[:, None] * along + np.array([0.0, 0.0, 0.15 * reach])
+    tip = (0.5 + 0.5 * _ramp(back, 0.0, 0.3 * reach))[:, None]
+    return (co + ahead * (longer * reach * along - slimmer * tip * across)).astype(np.float32)
+
+
+def groom(me, img, coat: dict, head: float, muzzle: list[float]):
     s = Surface(me)
     zmin, h = s.co[:, 2].min(), float(np.ptp(s.co[:, 2]))
     f = h * head
@@ -207,6 +224,8 @@ def groom(me, img, coat: dict, head: float):
         fur = (1 - face) * _ramp(co[:, 2] - zmin, TOES[0] * h, TOES[1] * h)
         co = co + up * (coat["lift"] * h * (crown - 0.5) * fur)[:, None]
         colour = colour * (1 - coat["crease"] * (1 - crown) * fur)[:, None]
+    if any(muzzle):
+        co = _draw_muzzle(co, nose, MUZZLE * f, *muzzle)
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
     a = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
@@ -222,6 +241,8 @@ def main():
     ap.add_argument("--forward", default="-Y", choices=sorted(FORWARD_TO_ROT))
     ap.add_argument("--head", type=float, default=1.0,
                     help="size of the head against the dog's height, 1 for a poodle; a short-legged dog has a larger one")
+    ap.add_argument("--muzzle", type=float, nargs=2, default=[0.0, 0.0], metavar=("LONGER", "SLIMMER"),
+                    help="draw the muzzle out by a share of its length and slim it by a share of its girth")
     ap.add_argument("--tris", type=int, default=11000)
     ap.add_argument("--generator", required=True)
     ap.add_argument("--licence", required=True)
@@ -248,7 +269,7 @@ def main():
     img = bsdf.inputs["Base Color"].links[0].from_node.image
 
     turned = _straighten(obj.data)
-    face = groom(obj.data, img, COATS[a.coat], a.head)
+    face = groom(obj.data, img, COATS[a.coat], a.head, a.muzzle)
     _reduce(obj, face, a.tris)
     _iron(obj.data, COATS[a.coat]["iron"])
     me = obj.data
@@ -277,7 +298,7 @@ def main():
         "id": a.id, "generator": a.generator, "licence": a.licence,
         "raw": {"file": raw.name, "bytes": raw.stat().st_size,
                 "sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), "triangles": raw_tris, "texture": list(img.size)},
-        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], "head": a.head, "forward": a.forward,
+        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
                  "straightenedDegrees": round(turned, 2),
                  "triangles": len(me.polygons), "blender": bpy.app.version_string},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},

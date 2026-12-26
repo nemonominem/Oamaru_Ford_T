@@ -83,6 +83,7 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    Animals with fur go through `fur_prep.py` instead (`--coat poodle|curly|long`, a row in its `COATS`): the generator carves fur as
    hard ridges that read as scales. It stands the animal straight, smooths the ridges, raises soft tufts and keeps a share of the
    triangles for the face. `--head 2` widens the stretch around eyes and nose for a dog whose head is large for its body.
+   `--muzzle 0.26 0.26` draws the muzzle out and slims it, by shares of its own length and girth, when the generator made it too blunt.
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
    `gestures` names per-character clips from the registry in `figure.add_clips` (e.g. `sitCheer` for Tommy);
