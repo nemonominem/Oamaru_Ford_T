@@ -1,5 +1,5 @@
 {
- "commit": "main 81889e1",
+ "commit": "main bbe11e7",
  "objects": [
   {
    "id": "ford",
@@ -1457,8 +1457,8 @@
     {
      "what": "veranda posts, apart",
      "real": 1.85,
-     "game": 1.928,
-     "off_percent": 4,
+     "game": 1.91,
+     "off_percent": 3,
      "sure": 0.4,
      "unit": "m",
      "right": true
