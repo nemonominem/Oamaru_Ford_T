@@ -6,6 +6,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | Asset | Builder | In the game |
 |---|---|---|
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
+| `memorial-statues-1905` | `memorial_statues` | Lion, trooper and trophy of the Troopers' Memorial (C-228), one node each, carved by `carving.py` from the lists in `memorial_lion.py`, `memorial_trooper.py`, `memorial_trophy.py`; placed by `CARVING_PLACES` in `src/sim/troopersMemorialModel.ts` |
 | `driver-arthur-1914` | `organic` (skinned, colours from a picture, clips also sitPoint and wave) | Arthur in all his places (U-085): at the wheel and stepping out of the car (`modelTGeometry.ts`), at the garage and as a passenger (`passengers.ts`) |
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
 | `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-180) |

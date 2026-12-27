@@ -1,11 +1,13 @@
-// The Troopers' Memorial alone, under plain light (C-221). Served by the Vite dev server: /tools/visual/memorialbench/
+// The Troopers' Memorial alone, under plain light (C-228). Served by the Vite dev server: /tools/visual/memorialbench/
 //   eye=x,y,z&look=x,y,z&fov=30   from anywhere; its front, with the lion, is +z, heights from the road
 //   solved=x,y,z,yaw,pitch,roll,focal&size=w,h&scale=2   the camera of a photograph (joint in tools/measure/solid/troopers-memorial.json)
 //   sun=x,y,z    where the light comes from, as in the photograph
 // window.__benchReady when drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { buildMemorialLitGlass, buildTroopersMemorial } from '../../../src/sim/troopersMemorialModel';
+import { loadModel } from '../../../src/sim/assetModels';
+import { letterAtlas } from '../../../src/sim/render/storeLetters';
+import { buildMemorialInscription, buildMemorialLitGlass, buildTroopersMemorial, memorialLettering } from '../../../src/sim/troopersMemorialModel';
 
 const q = new URLSearchParams(location.search);
 const list = (name: string) => q.get(name)?.split(',').map(Number);
@@ -15,6 +17,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.36; // white marble keeps its folds
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb9c0bf);
@@ -46,11 +49,16 @@ if (solved) {
 }
 camera.updateProjectionMatrix();
 const keep = <T,>(thing: T) => thing;
-const { stone, lion } = buildTroopersMemorial(keep);
+const { stone, carving } = buildTroopersMemorial(keep);
 const glass = buildMemorialLitGlass(keep, new THREE.MeshStandardMaterial({ color: 0xd8dcd6, roughness: 0.3 }));
-for (const mesh of [stone, lion, glass]) {
+carving.setFar(q.has('far'));
+for (const mesh of [stone, carving.mesh, glass]) {
   mesh.castShadow = mesh.receiveShadow = true;
   scene.add(mesh);
 }
+const letters = letterAtlas([memorialLettering()]);
+scene.add(buildMemorialInscription(keep, letters.cell(memorialLettering()), new THREE.MeshStandardMaterial({ map: letters.map, roughness: 0.9, transparent: true, alphaTest: 0.01, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
+await loadModel('memorial-statues-1905').catch(console.error);
+await new Promise((done) => setTimeout(done, 50));
 renderer.render(scene, camera);
 Object.assign(window, { __benchReady: true });

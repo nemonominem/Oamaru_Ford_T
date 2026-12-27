@@ -10,10 +10,17 @@ Guess: his back, bottle and haversack, how far the rifle stands out in front, th
 from __future__ import annotations
 
 import math
-import random
 
-from . import carving
 from .carving import block, egg, limb, smooth_line
+
+HEIGHTS = ((0, 0), (0.18, 0.18), (0.44, 0.5), (0.88, 1.03), (1.0, 1.15), (1.17, 1.28), (1.4, 1.5), (1.55, 1.6), (1.8, 1.84), (2.0, 2.0), (3, 3))
+
+
+def height(y: float) -> float:
+    for (a, to_a), (b, to_b) in zip(HEIGHTS, HEIGHTS[1:]):
+        if a <= y <= b:
+            return to_a + (y - a) / (b - a) * (to_b - to_a)
+    return y
 
 
 def lumps() -> list[dict]:
@@ -36,8 +43,8 @@ def lumps() -> list[dict]:
         C += [
             limb(
                 [
-                    (x0, 1.1, -0.02, 0.14),
-                    (x0 + 0.0, 0.85, 0.0, 0.135),
+                    (x0, 1.1, -0.02, 0.13),
+                    (x0, 0.85, 0.0, 0.118),
                     (x1, 0.66, 0.02, 0.112),
                     (x1, 0.56, 0.02, 0.098),
                     (x1, 0.5, 0.01, 0.078),
@@ -204,9 +211,7 @@ def lumps() -> list[dict]:
     ]
     C += [block(R(0.97, 0.045), (0.012, 0.014, 0.006), (0, yaw, roll), 0.003, 0.003)]
     for t in (0.66, 0.88):
-        C.append(
-            limb([(*R(t - 0.004, 0.012), 0.034 - 0.02 * (t - 0.6)), (*R(t + 0.004, 0.012), 0.034 - 0.02 * (t - 0.6))], 0.004)
-        )
+        C.append(limb([(*R(t - 0.004, 0.012), 0.034 - 0.02 * (t - 0.6)), (*R(t + 0.004, 0.012), 0.034 - 0.02 * (t - 0.6))], 0.004))
     # left hand closed round the fore-end
     C += [egg(R(0.505, -0.03, -0.01), (0.065, 0.04, 0.045), (0, yaw, roll), 0.015)]
     for i in range(4):
@@ -283,11 +288,7 @@ def lumps() -> list[dict]:
         for i in range(25):
             a = i * math.pi / 12
             x, z = math.cos(a), math.sin(a)
-            dy = (
-                -0.035 * (rr - 0.1) / 0.072 * (x < 0) * (-x)
-                + 0.05 * ((rr - 0.1) / 0.072) ** 1.3 * (x > 0) * x
-                - 0.012 * (rr - 0.1) / 0.072
-            )
+            dy = -0.035 * (rr - 0.1) / 0.072 * (x < 0) * (-x) + 0.05 * ((rr - 0.1) / 0.072) ** 1.3 * (x > 0) * x - 0.012 * (rr - 0.1) / 0.072
             pts.append(
                 (
                     hx - 0.015 + x * rr * (1.0 if x < 0 else 0.93),
@@ -329,9 +330,9 @@ def lumps() -> list[dict]:
             l["at"] = m(l["at"])
             l["r"] = [v * K for v in l["r"]]
     C += H
+    # Heights as they come out when the statue is seen through the photograph's solved camera: first reading -> where it belongs.
+    for lump in C:
+        for p in lump["points"] if "points" in lump else [lump["at"]]:
+            p[1] = height(p[1])
     C += [block((0, -0.5, 0), (1, 0.5, 1), round=0.0, blend=0.002, cut=True)]
     return C
-
-
-def build(spec: dict):
-    return carving.build({**spec, "carving": lumps()})

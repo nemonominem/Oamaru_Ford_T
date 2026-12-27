@@ -15,6 +15,7 @@ import { CAT_SPOTS } from './streetCats';
 import { DOG_SPOTS } from './streetDogs';
 import { GOOSE_SPOTS } from './streetGeese';
 import { ROAD_OBSTRUCTIONS } from './terrain';
+import { TROOPERS_MEMORIAL } from './troopersMemorial';
 
 type Place = { x: number; z: number };
 
@@ -57,6 +58,7 @@ export const FIRST_SEEN: Record<ModelId, readonly Place[] | 'night'> = {
   'wagon-nzr-l-wool-1914': train,
   'wagon-nzr-l-grain-1914': train,
   'wagon-nzr-l-coal-1914': train,
+  'memorial-statues-1905': [TROOPERS_MEMORIAL],
   'wheelbarrow-1914': ROAD_OBSTRUCTIONS.filter((o) => o.kind === 'wheelbarrow'),
   'kiwi-brown': 'night',
 };

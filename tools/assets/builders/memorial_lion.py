@@ -10,16 +10,13 @@ from __future__ import annotations
 import math
 import random
 
-from . import carving
 from .carving import block, egg, limb, smooth_line
 
 
 def lumps() -> list[dict]:
     C = []
     # body: from the chest down to the loins, then the near haunch
-    C += [
-        limb([[-0.62, 0.46, -0.02, 0.27], [-0.25, 0.42, -0.05, 0.25], [0.15, 0.33, -0.08, 0.22], [0.5, 0.27, -0.08, 0.21]], 0.06)
-    ]
+    C += [limb([[-0.62, 0.46, -0.02, 0.27], [-0.25, 0.42, -0.05, 0.25], [0.15, 0.33, -0.08, 0.22], [0.5, 0.27, -0.08, 0.21]], 0.06)]
     C += [egg([0.62, 0.33, 0.06], [0.29, 0.19, 0.17], (0, 0, -24), 0.05)]  # thigh, knee forward and up
     C += [limb([[0.46, 0.42, 0.1, 0.1], [0.7, 0.36, 0.14, 0.12], [0.92, 0.2, 0.15, 0.085]], 0.05)]
     C += [
@@ -58,11 +55,11 @@ def lumps() -> list[dict]:
         egg([-0.74, 0.6, 0.02], [0.2, 0.36, 0.23], (0, 0, 4), 0.06),
     ]
     # head, turned to the front and a little to his left: F forward, S to his right (viewer's left), in the plan
-    S = 1.25
+    S = 1.17
     a = math.radians(38)  # 0 looks to the right of the picture, 90 to the viewer
     f = (math.cos(a), math.sin(a))
     s = (math.sin(a), -math.cos(a))
-    H = (-0.585, 0.955, 0.13)
+    H = (-0.63, 0.95, 0.12)
 
     def h(fw, up, sd):
         return [
@@ -82,8 +79,7 @@ def lumps() -> list[dict]:
     C += [egg(h(0, 0.02, 0), r(0.15, 0.155, 0.15), T(), 0.03)]
     C += [egg(h(0.08, 0.075, 0), r(0.1, 0.065, 0.105), T(), 0.03)]
     C += [
-        limb([h(0.09, 0.085, sd) + r(0.055), h(0.2, 0.05, sd * 0.9) + r(0.045), h(0.3, -0.025, sd * 0.8) + r(0.042)], 0.03)
-        for sd in (-0.032, 0.032)
+        limb([h(0.09, 0.085, sd) + r(0.055), h(0.2, 0.05, sd * 0.9) + r(0.045), h(0.3, -0.025, sd * 0.8) + r(0.042)], 0.03) for sd in (-0.032, 0.032)
     ]
     C += [egg(h(0.09, -0.045, sd), r(0.1, 0.09, 0.045), T(), 0.07) for sd in (-0.085, 0.085)]
     C += [egg(h(0.2, -0.055, sd), r(0.1, 0.062, 0.04), T(), 0.05) for sd in (-0.055, 0.055)]
@@ -109,8 +105,7 @@ def lumps() -> list[dict]:
     C += [egg(h(0.178, 0.04, sd), r(0.036, 0.024, 0.03), T(), 0.02, cut=True) for sd in (-0.088, 0.088)]
     C += [egg(h(0.158, 0.038, sd), r(0.024, 0.018, 0.022), T(), 0.004) for sd in (-0.08, 0.08)]
     C += [
-        limb([h(0.2, 0.075, sd * 0.5) + r(0.018), h(0.18, 0.078, sd) + r(0.02), h(0.12, 0.055, sd * 1.35) + r(0.014)], 0.02)
-        for sd in (-0.08, 0.08)
+        limb([h(0.2, 0.075, sd * 0.5) + r(0.018), h(0.18, 0.078, sd) + r(0.02), h(0.12, 0.055, sd * 1.35) + r(0.014)], 0.02) for sd in (-0.08, 0.08)
     ]
     C += [egg(h(0.366, -0.04, sd), [0.012, 0.01, 0.014], T(), 0.006, cut=True) for sd in (-0.022, 0.022)]
     C += [
@@ -148,8 +143,8 @@ def lumps() -> list[dict]:
     # The mane parts on the crown and falls round the head. Rows from the face outwards; each lock [angle round the head, start, end].
     def ring(ang, y, out):
         # the mane's own outline in plan: an oval round the neck, wider low down
-        cx, cz = -0.72 + 0.06 * (y - 0.7), 0.0
-        return (round(cx + math.cos(ang) * out * 1.02, 4), y, round(cz + math.sin(ang) * out, 4))
+        cx, cz = -0.695 + 0.06 * (y - 0.7), 0.0
+        return (round(cx + math.cos(ang) * out * 0.95, 4), y, round(cz + math.sin(ang) * out, 4))
 
     def fall(deg, y0, y1, o0, o1, r, w=0.075):
         a0 = math.radians(deg)
@@ -193,7 +188,3 @@ def lumps() -> list[dict]:
         lock([(x, 0.79, z - 0.02), (x - 0.012, 0.7, z + 0.01), (x + 0.01, 0.6, z), (x, 0.79 - l, z - 0.03)], 0.036)
     C += [block(at=[0.0, 0.05, 0.02], half=[1.27, 0.05, 0.36], round=0.012, blend=0.004)]
     return C
-
-
-def build(spec: dict):
-    return carving.build({**spec, "carving": lumps()})

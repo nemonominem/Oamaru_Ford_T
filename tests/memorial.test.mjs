@@ -33,23 +33,46 @@ test('C-065: it stands in the middle of the carriageway with road on both sides,
   assert.ok(SIDE_STREET_BLOCKADES.every((b) => Math.hypot(b.x - M.x, b.z - M.z) > 15));
 });
 
-test('C-065: the drawn memorial fills the solid block, is 12.34 m high and stays two cheap meshes', async () => {
+test('C-065, C-228: the drawn memorial fills the solid block, is 12.34 m high and stays two cheap meshes', async () => {
   const THREE = await import('three');
-  const { buildTroopersMemorial } = await import('../src/sim/troopersMemorialModel.ts');
-  const { stone: mesh, lion } = buildTroopersMemorial((t) => t);
+  const { buildTroopersMemorial, placeCarving } = await import('../src/sim/troopersMemorialModel.ts');
+  const { loadGlb } = await import('./loadGlb.mjs');
+  const { stone: mesh, carving } = buildTroopersMemorial((t) => t);
   const box = new THREE.Box3().setFromObject(mesh);
-  const tris = (mesh.geometry.attributes.position.count + lion.geometry.attributes.position.count) / 3;
-  console.log(`# C-065 model: ${tris} triangles, ${(box.max.y).toFixed(2)} m high`);
-  assert.ok(mesh.isMesh && lion.isMesh && lion.material === mesh.material, 'two draw calls, one material');
+  const tris = (mesh.geometry.attributes.position.count + carving.mesh.geometry.attributes.position.count) / 3;
+  console.log(`# C-065 model: ${tris} triangles in code`);
+  assert.ok(mesh.isMesh && carving.mesh.isMesh && carving.mesh.material === mesh.material, 'two draw calls, one material');
   assert.ok(tris < 6000, `${tris} triangles`);
-  assert.ok(Math.abs(box.max.y - M.heightM) < 0.02, `${box.max.y} m high`);
   assert.ok(box.min.y < -0.2, 'goes down into the road');
   for (const v of [box.max.x, -box.min.x, box.max.z, -box.min.z]) assert.ok(Math.abs(v - M.half) < 0.01, `foot at ${v}, solid at ${M.half}`);
-  // The lion lies on its plinth in front of the dark block, inside the solid part.
-  const beast = new THREE.Box3().setFromObject(lion);
-  assert.ok(Math.abs(beast.min.y - S.block.foot) < 0.01 && Math.abs(beast.max.y - S.block.foot - S.lion.high) < 0.01, `lion from ${beast.min.y} to ${beast.max.y} m`);
-  assert.ok(beast.min.z > S.block.half - 0.1 && beast.max.z < S.lion.front, `lion from z ${beast.min.z} to ${beast.max.z}`);
   assert.ok(mesh.geometry.attributes.normal && [...mesh.geometry.attributes.position.array].every(Number.isFinite));
+  // Stand-in and carved model alike: the trooper reaches the written height, the lion fills its measured place before the dark block.
+  const carved = placeCarving((await loadGlb('public/models/memorial-statues-1905.glb')).scene);
+  for (const [who, geo] of [['stand-in', carving.mesh.geometry], ['model', carved]]) {
+    geo.computeBoundingBox();
+    assert.ok(Math.abs(geo.boundingBox.max.y - M.heightM) < 0.03, `${who}: ${geo.boundingBox.max.y} m high`);
+    const beast = new THREE.Box3();
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) < S.block.top) beast.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
+    assert.ok(Math.abs(beast.min.y - S.block.foot) < 0.02, `${who}: lion from ${beast.min.y} m`);
+    assert.ok(beast.min.z > S.block.half - 0.1 && beast.max.z < S.lion.front, `${who}: lion from z ${beast.min.z} to ${beast.max.z}`);
+    if (who === 'stand-in') continue;
+    assert.ok(Math.abs(beast.max.y - S.block.foot - S.lion.high) < 0.03, `lion ${beast.max.y - S.block.foot} m high`);
+    assert.ok(Math.abs(beast.max.x - beast.min.x - S.lion.half * 2) < 0.1, `lion ${beast.max.x - beast.min.x} m long`);
+  }
+});
+
+test('C-228: the inscription is the one printed on 8 February 1905: sixteen names on the front slab, inside it', async () => {
+  const { MEMORIAL_INSCRIPTION: T } = await import('../src/sim/troopersMemorial.ts');
+  const { memorialLettering, buildMemorialInscription } = await import('../src/sim/troopersMemorialModel.ts');
+  assert.equal(T.names.length, 16); // the mayor's speech: "16 brave lads whose names were engraven on the memorial"
+  assert.ok(T.first + (T.head.length + T.names.length - 1) * T.step < 0.95, 'the last name is on the slab');
+  const l = memorialLettering();
+  const sheet = buildMemorialInscription((t) => t, { u0: 0.1, u1: 0.4, v0: 0.2, v1: 0.9 }, null);
+  sheet.geometry.computeBoundingBox();
+  const { min, max } = sheet.geometry.boundingBox;
+  assert.ok(Math.abs(max.y - S.order.top) < 1e-6 && Math.abs(min.y - S.pedestal.top) < 1e-6 && max.x <= S.order.panelHalf && Math.abs(l.w - 2 * S.order.panelHalf) < 1e-9);
+  assert.ok(min.z > S.order.half - 0.06 && min.z < S.order.half, 'just before the slab, behind the columns');
 });
 
 test('C-065: a lamp stands on a pier at each corner inside the solid block; two of the four burn (H-064)', async () => {

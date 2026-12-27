@@ -3535,53 +3535,30 @@
         }
       }
     },
-    "memorial-lion-1905": {
-      "id": "memorial-lion-1905",
-      "spec": "tools/assets/specs/memorial-lion-1905.json",
-      "output": "public/models/memorial-lion-1905.glb",
-      "triangles": 9000,
-      "bytes": 73956,
-      "sha256": "fc137f27fbdf58c2e0449d1335f49d7483d7f82db4b594ebf8ee59ab3dd24c3b",
+    "memorial-statues-1905": {
+      "id": "memorial-statues-1905",
+      "spec": "tools/assets/specs/memorial-statues-1905.json",
+      "output": "public/models/memorial-statues-1905.glb",
+      "triangles": 15487,
+      "bytes": 124868,
+      "sha256": "15fb08aef64ae3e37bcfa79df65f4c2ca9880b19ccf070ed4850dd204f633f3c",
       "boundsMin": [
-        -1.3421,
-        -0.005,
+        -1.3424,
+        -0.1772,
         -0.34
       ],
       "boundsMax": [
-        1.2996,
-        1.2842,
-        0.4729
+        1.3012,
+        2.4456,
+        0.5137
       ],
       "materials": [
-        "stone"
+        "marble"
       ],
       "nodes": {
-        "memorial-lion-1905": 9000
-      },
-      "blender": "5.3.1"
-    },
-    "memorial-trooper-1905": {
-      "id": "memorial-trooper-1905",
-      "spec": "tools/assets/specs/memorial-trooper-1905.json",
-      "output": "public/models/memorial-trooper-1905.glb",
-      "triangles": 7000,
-      "bytes": 56504,
-      "sha256": "af3a6cdc8de64eef07ea303f17ba4132b913d7c592773f2387f62f50f9b0f850",
-      "boundsMin": [
-        -0.529,
-        -0.0002,
-        -0.2389
-      ],
-      "boundsMax": [
-        0.8046,
-        2.4465,
-        0.5146
-      ],
-      "materials": [
-        "stone"
-      ],
-      "nodes": {
-        "memorial-trooper-1905": 6998
+        "lion": 6499,
+        "trooper": 5000,
+        "trophy": 3988
       },
       "blender": "5.3.1"
     }

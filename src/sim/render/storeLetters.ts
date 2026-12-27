@@ -7,9 +7,22 @@ import type { Motif } from '../frontMeasures';
 import type { LetterStyle } from '../fronts/kit';
 import { WORM, wormPicture } from './reliefPicture';
 
+/** An inscription: lines across the middle, then names below each other with a rank before some. Places as shares of the slab. */
+export interface SlabLines {
+  head: readonly string[];
+  names: readonly (readonly [rank: string, name: string])[];
+  first: number;
+  step: number;
+  namesFrom: number;
+  capital: number;
+}
 export interface Lettering {
   text: string;
-  style: LetterStyle;
+  /** `gilt`: many lines cut into a slab and gilded (the Troopers' Memorial), with `lines`. */
+  style: LetterStyle | 'gilt';
+  lines?: SlabLines;
+  /** Points to a metre, where small letters are read from close by. */
+  pxPerM?: number;
   /** Carving instead of letters. */
   motif?: Motif;
   /** How much higher the middle stands than the ends, as a share of the height. */
@@ -128,7 +141,7 @@ function pack(list: readonly Lettering[]): { cells: Map<string, { x: number; y: 
   const cells = new Map<string, { x: number; y: number; w: number; h: number; l: Lettering }>();
   for (const l of list) {
     if (cells.has(keyOf(l))) continue;
-    const scale = Math.min(PX_PER_M, (WIDE - 2 * GAP) / l.w);
+    const scale = Math.min(l.pxPerM ?? PX_PER_M, (WIDE - 2 * GAP) / l.w);
     const [w, h] = l.motif ? CARVED[l.motif].size : [Math.round(l.w * scale), Math.round(l.h * scale)];
     cells.set(keyOf(l), { x: 0, y: 0, w, h, l });
   }
@@ -140,6 +153,39 @@ function pack(list: readonly Lettering[]): { cells: Map<string, { x: number; y: 
     row = Math.max(row, c.h);
   }
   return { cells, high: y + row + GAP };
+}
+
+/** Letters cut into dark stone and gilded: capitals and small capitals, their upper edge in the shade of the cut. */
+function writeSlab(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: SlabLines): void {
+  const cap = h * t.step * t.capital;
+  const line = (text: string, i: number, at: number, anchor: 'middle' | 'start' | 'end') => {
+    // Small capitals: the first letter of a word is full height, the others four fifths.
+    const runs = [...text.matchAll(/[A-Z0-9.\-& ]+|[a-z]+/g)].map(([run]) => ({ run: run.toUpperCase(), size: (/[a-z]/.test(run) ? 0.8 : 1) * (cap / 0.72) }));
+    const font = (size: number) => { ctx.font = `bold ${size}px Georgia, "Times New Roman", serif`; };
+    const wide = runs.map(({ run, size }) => (font(size), ctx.measureText(run).width));
+    const sum = wide.reduce((a, b) => a + b, 0);
+    const fit = Math.min(1, (w * 0.94) / sum);
+    ctx.save();
+    ctx.translate(x + w * at - (anchor === 'middle' ? 0.5 : anchor === 'end' ? 1 : 0) * sum * fit, y + h * (t.first + i * t.step) + cap / 2);
+    ctx.scale(fit, 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    for (const [dy, colour] of [[-0.09, 'rgb(12,12,10)'], [0, '#c39a4e']] as const) {
+      let from = 0;
+      runs.forEach(({ run, size }, k) => {
+        font(size);
+        ctx.fillStyle = colour;
+        ctx.fillText(run, from, dy * cap);
+        from += wide[k];
+      });
+    }
+    ctx.restore();
+  };
+  t.head.forEach((text, i) => line(text, i, 0.5, 'middle'));
+  t.names.forEach(([rank, name], k) => {
+    if (rank) line(rank, t.head.length + k, t.namesFrom - 0.03, 'end');
+    line(name, t.head.length + k, t.namesFrom, 'start');
+  });
 }
 
 /** One line of letters across a cell, on a line that rises to the middle by `bow`. */
@@ -215,6 +261,11 @@ export function letterAtlas(list: readonly Lettering[]): { map: THREE.CanvasText
       const picture = ctx.createImageData(WORM.w, WORM.h);
       picture.data.set(wormPicture(c.l.motif === 'deep worm'));
       ctx.putImageData(picture, c.x, c.y);
+      ctx.restore();
+      continue;
+    }
+    if (c.l.style === 'gilt') {
+      if (c.l.lines) writeSlab(ctx, c.x, c.y, c.w, c.h, c.l.lines);
       ctx.restore();
       continue;
     }

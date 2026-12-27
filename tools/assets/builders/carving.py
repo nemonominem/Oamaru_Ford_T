@@ -14,6 +14,7 @@ darkened by how deep it lies, as dust and shade do on marble.
 
 from __future__ import annotations
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -40,8 +41,13 @@ def smooth_line(p, n):
         a, b, c, d = q[i - 1], q[i], q[i + 1], q[i + 2]
         for k in range(n):
             t = k / n
-            out.append([0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t
-                               + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t**3) for j in range(3)])
+            out.append(
+                [
+                    0.5
+                    * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t**3)
+                    for j in range(3)
+                ]
+            )
     return out + [list(p[-1])]
 
 
@@ -136,7 +142,10 @@ def field(lumps, step):
         blend = lump.get("blend", 0.01)
         a, b = _extent(lump)
         # Only the part of the grid that the lump can reach.
-        cut = [slice(max(0, int((a[i] - 3 * blend - 4 * step - lo[i]) / step)), max(0, int((b[i] + 3 * blend + 4 * step - lo[i]) / step) + 2)) for i in range(3)]
+        cut = [
+            slice(max(0, int((a[i] - 3 * blend - 4 * step - lo[i]) / step)), max(0, int((b[i] + 3 * blend + 4 * step - lo[i]) / step) + 2))
+            for i in range(3)
+        ]
         p = np.stack(np.meshgrid(*[axes[i][cut[i]] for i in range(3)], indexing="ij"), -1).astype(np.float32)
         if not p.size:
             continue
@@ -154,7 +163,12 @@ def field(lumps, step):
 def surface(grid, lo, step):
     """Corners and four-sided faces where the distance is nought (surface nets)."""
     inside = grid < 0
-    count = sum(inside[i : grid.shape[0] - 1 + i, j : grid.shape[1] - 1 + j, k : grid.shape[2] - 1 + k].astype(np.int8) for i in (0, 1) for j in (0, 1) for k in (0, 1))
+    count = sum(
+        inside[i : grid.shape[0] - 1 + i, j : grid.shape[1] - 1 + j, k : grid.shape[2] - 1 + k].astype(np.int8)
+        for i in (0, 1)
+        for j in (0, 1)
+        for k in (0, 1)
+    )
     cells = np.argwhere((count > 0) & (count < 8))
     number = np.full(count.shape, -1, np.int64)
     number[tuple(cells.T)] = np.arange(len(cells))
@@ -201,29 +215,36 @@ def depth_shade(points, normals, grid, lo, step, reach=0.09):
     return shade
 
 
-def build(spec: dict):
-    step = spec["step"]
-    grid, lo = field(spec["carving"], step)
+def carve(name: str, lumps: list[dict], step: float, triangles: int, material, colour: str):
+    """One carved piece as a Blender object: `lumps` on a grid of `step` metres, thinned to `triangles`, shaded in its folds."""
+    grid, lo = field(lumps, step)
     verts, faces = surface(grid, lo, step)
-    mesh = bpy.data.meshes.new(spec["id"])
+    mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([(x, -z, y) for x, y, z in verts], [], faces.tolist())
-    obj = bpy.data.objects.new(spec["id"], mesh)
+    obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
     thin = obj.modifiers.new("thin", "DECIMATE")
-    thin.ratio = spec["triangles"] / (2 * len(faces))
+    thin.ratio = triangles / (2 * len(faces))
     thin.use_collapse_triangulate = True
     done = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     obj.modifiers.clear()
     obj.data = done
+    # Thinning leaves a few triangles without area: the packer would drop them, and the manifest would be wrong.
+    clean = bmesh.new()
+    clean.from_mesh(done)
+    bmesh.ops.dissolve_degenerate(clean, dist=1e-4, edges=clean.edges)
+    bmesh.ops.triangulate(clean, faces=clean.faces)
+    clean.to_mesh(done)
+    clean.free()
+    done.validate()
     done.shade_smooth()
     points = np.array([(v.co.x, v.co.z, -v.co.y) for v in done.vertices])
     normals = np.array([(v.normal.x, v.normal.z, -v.normal.y) for v in done.vertices])
-    shade = depth_shade(points, normals, grid, lo, step)
-    name, stone = next(iter(spec["materials"].items()))
-    colour = np.array(srgb_hex_to_linear(stone["color"]))
+    shade = depth_shade(points, normals, grid, lo, step, reach=12 * step)
     layer = done.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
-    layer.data.foreach_set("color", np.concatenate([colour * shade[:, None], np.ones((len(shade), 1))], 1).astype(np.float32).ravel())
+    linear = np.array(srgb_hex_to_linear(colour))
+    layer.data.foreach_set("color", np.concatenate([linear * shade[:, None], np.ones((len(shade), 1))], 1).astype(np.float32).ravel())
     done.materials.clear()
-    done.materials.append(make_material(name, stone))
-    return [obj]
+    done.materials.append(material)
+    return obj

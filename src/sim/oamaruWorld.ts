@@ -50,7 +50,7 @@ import { trackWear, HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, M
 import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, TROOPERS_MEMORIAL } from './troopersMemorial';
-import { buildMemorialLitGlass, buildTroopersMemorial, MEMORIAL_GLASS } from './troopersMemorialModel';
+import { buildMemorialInscription, buildMemorialLitGlass, buildTroopersMemorial, MEMORIAL_GLASS, memorialLettering } from './troopersMemorialModel';
 
 /** U-059: one part of the shunting train as the car meets it. */
 export interface TrainObstacle {
@@ -1472,10 +1472,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   memorial.name = TROOPERS_MEMORIAL.id;
   memorial.userData.kind = 'street furniture';
   const memorialParts = buildTroopersMemorial(track);
-  memorial.add(memorialParts.stone, memorialParts.lion);
+  memorial.add(memorialParts.stone);
   const memorialPl = sampleFootprintGround(TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z, TROOPERS_MEMORIAL.half * 2, TROOPERS_MEMORIAL.half * 2, 0, 0.2);
   memorial.position.set(TROOPERS_MEMORIAL.x, memorialPl.floorY, TROOPERS_MEMORIAL.z);
   group.add(memorial);
+  // The marble carving changes its shape with the carved fronts (fineFronts), not with the figures of the street, so it hangs beside the group.
+  const memorialCarving = new THREE.Group();
+  memorialCarving.name = `${TROOPERS_MEMORIAL.id}-carving`;
+  memorialCarving.position.copy(memorial.position);
+  memorialCarving.add(memorialParts.carving.mesh);
+  group.add(memorialCarving);
   worldFootprintEntries.push({
     id: TROOPERS_MEMORIAL.id,
     title: "Troopers' Memorial",
@@ -3321,7 +3327,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a stretch of some 50 m, joined later on, so that a stretch out of view is not drawn.
   const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
-  const rowSigns = letterAtlas(rowSpecs.flatMap((b) => storeLetters(b).map((l) => l.lettering)));
+  const rowSigns = letterAtlas([...rowSpecs.flatMap((b) => storeLetters(b).map((l) => l.lettering)), memorialLettering()]);
   // See-through but for the letters: they lie on the stone and hide nothing behind them. Cut at almost nothing and drawn from both
   // sides, which costs nothing here, they use the shader program that the balustrades have already.
   const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.9, transparent: true, alphaTest: 0.01, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
@@ -3343,6 +3349,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
   const rowGroups = new Map<string, THREE.Group>();
   const fineFronts: { carving: THREE.Box3; setFar: (far: boolean) => void }[] = [];
+  memorial.add(buildMemorialInscription(track, rowSigns.cell(memorialLettering()), rowSignMat));
+  fineFronts.push({ carving: new THREE.Box3().setFromObject(memorialCarving), setFar: memorialParts.carving.setFar });
   const ornamentsAt = new Map<OrnamentShape | GasLight, THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks, and a place of the building's own frame in the world.

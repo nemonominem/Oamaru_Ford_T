@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { thinOut } from './render/drawBudget';
-import { throwSimpleShadow } from './render/shadowShape';
-import { MEMORIAL, MEMORIAL_LAMPS } from './troopersMemorial';
+import { loadModel, standInFor } from './assetModels';
+import { DRAW_RULES } from './render/drawBudget';
+import { bringIntoSight } from './render/outOfSight';
+import { coarserIndices } from './render/coarserSkin';
+import { setShadowShape, throwSimpleShadow } from './render/shadowShape';
+import type { LetterCell, Lettering } from './render/storeLetters';
+import { MEMORIAL, MEMORIAL_INSCRIPTION, MEMORIAL_LAMPS } from './troopersMemorial';
 
 /**
- * C-065, C-221: the South African War (Troopers') Memorial as one mesh (one draw call). Every size is in MEMORIAL
- * (troopersMemorial.ts), measured on photographs of 1905 and on the written sizes (H-158). Guesses: the depth of the
- * mouldings, the lion's and the trooper's own limbs, the back. The lines on the front slab are marks, not names.
+ * C-065, C-228: the South African War (Troopers') Memorial in two meshes of one material: the stonework, built here, and the
+ * marble carving, a generated model (tools/assets/builders/memorial_*.py). Every size is in MEMORIAL (troopersMemorial.ts),
+ * measured on photographs of 1905 and on the written sizes (H-158). Guesses: the depth of the mouldings, the back.
  *
  * Written in real metres, origin on the road, front (lion and tablet) at +z, which is south in the game.
  */
@@ -29,13 +33,19 @@ const STONE = {
   glass: MEMORIAL_GLASS,
 } as const;
 
+/** Upright joints in the four courses of the curved base, from the foot, as shares of the half width: read off Waitaki 100658; the other three sides are taken to be the same. */
+const SWEEP_JOINTS: readonly (readonly number[])[] = [[-0.62, -0.22, 0.2, 0.6], [-0.42, 0, 0.42], [-0.66, -0.28, 0.2, 0.62], [-0.5, -0.02, 0.48]];
+
 type V3 = readonly [number, number, number];
+type Track = <T extends { dispose: () => void }>(item: T) => T;
+/** The four slabs between the columns, from the middle. */
+const SLAB_HALF = MEMORIAL.order.half - 0.06;
 
 /** Glass of a corner lantern: six panes, wider at the top. Real metres, on the lamp's own axis. */
 const lanternGlass = () => new THREE.CylinderGeometry(0.25, 0.115, 0.42, 6, 1, true).translate(0, MEMORIAL_LAMPS.flameM, 0);
 
 /** The glass of the lamps that burn, for a material that glows with the street's lamps. */
-export function buildMemorialLitGlass(track: <T extends { dispose: () => void }>(item: T) => T, glow: THREE.Material): THREE.Mesh {
+export function buildMemorialLitGlass(track: Track, glow: THREE.Material): THREE.Mesh {
   const panes = MEMORIAL_LAMPS.lit.map(([x, z]) => lanternGlass().translate(x * MEMORIAL_LAMPS.at, 0, z * MEMORIAL_LAMPS.at));
   const merged = track(mergeGeometries(panes));
   panes.forEach((g) => g.dispose());
@@ -44,15 +54,61 @@ export function buildMemorialLitGlass(track: <T extends { dispose: () => void }>
   return mesh;
 }
 
-/**
- * The stonework with its lamps, and the lion with its basin as a mesh of its own, so that a carved model can take the
- * lion's place (C-065, ISSUES.md).
- */
-export function buildTroopersMemorial(track: <T extends { dispose: () => void }>(item: T) => T): { stone: THREE.Mesh; lion: THREE.Mesh } {
+/** The inscription as one cell of the letter picture that the stores' names are on (storeLetters.ts). */
+export const memorialLettering = (): Lettering => ({
+  text: 'memorial', style: 'gilt', bow: 0, w: MEMORIAL.order.panelHalf * 2, h: MEMORIAL.order.top - MEMORIAL.pedestal.top, lines: MEMORIAL_INSCRIPTION, pxPerM: 320,
+});
+/** Its sheet of letters, on the slab at the front. */
+export function buildMemorialInscription(track: Track, cell: LetterCell, sign: THREE.Material): THREE.Mesh {
+  const { w, h } = memorialLettering();
+  const g = track(new THREE.PlaneGeometry(w, h));
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? cell.u1 : cell.u0, uv.getY(i) ? cell.v1 : cell.v0);
+  const mesh = new THREE.Mesh(g.translate(0, MEMORIAL.pedestal.top + h / 2, SLAB_HALF + 0.004), sign);
+  mesh.name = 'troopers-memorial-inscription';
+  return mesh;
+}
+
+/** Share of a column that is fluted, and the radius of a capital's scroll, m: Waitaki 100061 and 100658. */
+const COLUMN_FLUTED = 0.47;
+const SCROLL = 0.068;
+
+const CARVING_MODEL = 'memorial-statues-1905';
+/** Where each carved piece of the model stands: x, y, z and how far it is turned. The trophy is on the front and on the rear. */
+export const CARVING_PLACES: readonly { piece: 'lion' | 'trooper' | 'trophy'; at: V3; turn: number }[] = [
+  { piece: 'lion', at: [0, MEMORIAL.block.foot, MEMORIAL.lionZ], turn: 0 },
+  { piece: 'trooper', at: [0, MEMORIAL.rock.top, 0], turn: 0 },
+  { piece: 'trophy', at: [0, MEMORIAL.cap.top, MEMORIAL.frieze.half], turn: 0 },
+  { piece: 'trophy', at: [0, MEMORIAL.cap.top, -MEMORIAL.frieze.half], turn: Math.PI },
+];
+
+/** The pieces of the loaded model, each in its place, as one shape for the mesh of the carving. */
+export function placeCarving(model: THREE.Object3D): THREE.BufferGeometry {
+  model.updateMatrixWorld(true);
+  const placed = CARVING_PLACES.map(({ piece, at, turn }) => {
+    const mesh = model.getObjectByName(piece) as THREE.Mesh | undefined;
+    if (!mesh?.isMesh) throw new Error(`memorial: no ${piece} in the model`);
+    // Packed corners are whole numbers in a small range: written out before they are moved.
+    const g = new THREE.BufferGeometry();
+    const index = mesh.geometry.index!;
+    g.setIndex(Array.from({ length: index.count }, (_, i) => index.getX(i)));
+    for (const name of ['position', 'normal', 'color'] as const) {
+      const from = mesh.geometry.getAttribute(name);
+      const to = new Float32Array(from.count * 3);
+      for (let i = 0; i < from.count; i++) to.set([from.getX(i), from.getY(i), from.getZ(i)], i * 3);
+      g.setAttribute(name, new THREE.BufferAttribute(to, 3));
+    }
+    return g.applyMatrix4(mesh.matrixWorld).rotateY(turn).translate(...at);
+  });
+  const joined = mergeGeometries(placed);
+  placed.forEach((g) => g.dispose());
+  return joined;
+}
+
+/** The stonework with its lamps, and the marble carving. `carving.setFar` changes it for its plainer shape, from the distance at which the carved fronts change. */
+export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carving: { mesh: THREE.Mesh; setFar: (far: boolean) => void } } {
   const stoneParts: THREE.BufferGeometry[] = [];
-  /** The trooper, drawn 2.42 m high from his own feet, then set on the rock and brought to the written height. */
-  const manParts: THREE.BufferGeometry[] = [];
-  const lionParts: THREE.BufferGeometry[] = [];
+  const standIn: THREE.BufferGeometry[] = [];
   let parts = stoneParts;
   const tint = new THREE.Color();
   const add = (geo: THREE.BufferGeometry, color: number, tone = 1) => {
@@ -147,18 +203,28 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
   const { footHalf, topHalf, foot, top } = M.sweep;
   const sweep = (y: number) => topHalf + (footHalf - topHalf) * Math.pow(Math.max(0, 1 - (y - foot) / (top - foot)), 2.1);
   masonry([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => foot + ((top - foot) * i) / 8), sweep, 4, STONE.greyGranite, 0.13);
-  // Bed joints of its three courses, as dark lines.
-  for (const i of [1, 2]) {
-    const y = foot + ((top - foot) * i) / 3;
-    slab(sweep(y) + 0.004, y - 0.007, y + 0.007, STONE.greyGranite, 0.55);
-  }
+  // Joints of its four courses, as dark lines: across, and between the stones of each course, on every side.
+  const course = (i: number) => foot + ((top - foot) * i) / 4;
+  for (const i of [1, 2, 3]) slab(sweep(course(i)) + 0.004, course(i) - 0.007, course(i) + 0.007, STONE.greyGranite, 0.55);
+  SWEEP_JOINTS.forEach((joints, i) => {
+    for (const u of joints)
+      for (let side = 0; side < 4; side++)
+        for (const [y0, y1] of [[course(i), course(i + 0.5)], [course(i + 0.5), course(i + 1)]]) {
+          const [z0, z1, h] = [sweep(y0) + 0.004, sweep(y1) + 0.004, 0.006];
+          const [x0, x1] = [u * z0, u * z1];
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute([x0 - h, y0, z0, x0 + h, y0, z0, x1 + h, y1, z1, x0 - h, y0, z0, x1 + h, y1, z1, x1 - h, y1, z1], 3));
+          g.computeVertexNormals();
+          add(g.rotateY((side * Math.PI) / 2), STONE.greyGranite, 0.55);
+        }
+  });
   slab(topHalf + 0.03, top, top + 0.06, STONE.greyGranite, 0.94);
   slab(M.cap.half, top + 0.06, M.cap.top, STONE.greyGranite, 1.08);
   slab(M.frieze.half, M.cap.top, M.frieze.top, STONE.marble, 0.97);
   // Socle and pedestal: a pier under each column, the middle lying back.
   slab(M.socle.half - 0.06, M.frieze.top, M.socle.top, STONE.greyGranite, 0.96);
   slab(M.pedestal.half - 0.07, M.socle.top, M.pedestal.top - 0.1, STONE.darkGranite, 0.85);
-  const pierHalf = 0.21;
+  const pierHalf = 0.175;
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
       const under = (half: number, w: number, y0: number, y1: number, color: number, tone: number) =>
@@ -168,31 +234,42 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
       under(M.pedestal.capHalf, pierHalf + 0.09, M.pedestal.top - 0.1, M.pedestal.top, STONE.darkGranite, 1.45);
     }
   slab(M.pedestal.capHalf - 0.07, M.pedestal.top - 0.1, M.pedestal.top - 0.005, STONE.darkGranite, 1.4);
+  // Each pier and the middle of the pedestal has a polished panel in a paler, axed border.
+  for (let side = 0; side < 4; side++)
+    for (const [x, half, out] of [[-1, 0.13, 0], [0, 0.375, -0.07], [1, 0.13, 0]] as const) {
+      const [y0, y1, z] = [M.socle.top + 0.07, M.pedestal.top - 0.17, M.pedestal.half + out + 0.003];
+      const at = x * (M.pedestal.half - pierHalf);
+      const face = (w: number, h: number, lift: number, tone: number) => add(new THREE.PlaneGeometry(w, h).translate(at, (y0 + y1) / 2, z + lift).rotateY((side * Math.PI) / 2), STONE.darkGranite, tone);
+      face(half * 2, y1 - y0, 0, 1.75);
+      face(half * 2 - 0.05, y1 - y0 - 0.05, 0.003, 0.62);
+    }
   // Four slabs, and a red column with an Ionic cap at each corner: fluted below, plain above.
   const { half: at, column: r, panelHalf, top: capTop } = M.order;
   const from = M.pedestal.top;
-  slab(at - 0.06, from, capTop, STONE.tablet);
+  slab(SLAB_HALF, from, capTop, STONE.tablet);
   for (const x of [-at, at])
     for (const z of [-at, at]) {
-      turned([[r * 1.35, 0], [r * 1.35, 0.05], [r * 1.05, 0.11], [r, 0.14], [r, 1.05]], STONE.redGranite, [x, from, z], 12, 0.86);
-      turned([[r * 1.04, 1.05], [r * 0.9, capTop - from - 0.14]], STONE.redGranite, [x, from, z], 12, 1.12);
-      box(r * 2.5, 0.05, r * 2.5, STONE.redGranite, [x, capTop - 0.025, z], [0, 0, 0], 1.25);
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const g = new THREE.CylinderGeometry(0.06, 0.06, r * 2.3, 8).rotateX(dx ? Math.PI / 2 : 0).rotateZ(dz ? Math.PI / 2 : 0);
-        add(g.translate(x + dx * r * 0.95, capTop - 0.09, z + dz * r * 0.95), STONE.redGranite, 1.15);
+      turned([[r * 1.3, 0], [r * 1.3, 0.05], [r * 1.12, 0.06], [r * 1.2, 0.1], [r * 1.02, 0.14]], STONE.redGranite, [x, from, z], 12, 0.86);
+      // Flutes up to a little over half way, a plain polished shaft above them.
+      const [y0, y1] = [from + 0.14, from + COLUMN_FLUTED * (capTop - from)];
+      for (let i = 0; i < 24; i++) {
+        const rib = (k: number) => { const q = k % 2 ? r * 0.86 : r; return [x + Math.sin((k * Math.PI) / 12) * q, z + Math.cos((k * Math.PI) / 12) * q]; };
+        const [[ax, az], [bx, bz]] = [rib(i), rib(i + 1)];
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az], 3));
+        g.computeVertexNormals();
+        add(g, STONE.redGranite, i % 2 ? 0.95 : 0.78);
+      }
+      turned([[0, y1 - from], [r * 1.04, y1 - from], [r * 0.9, capTop - from - 0.16]], STONE.redGranite, [x, from, z], 10, 1.12);
+      // Ionic capital: a slab, and scrolls that hang out over the corners.
+      box(r * 2.7, 0.045, r * 2.7, STONE.redGranite, [x, capTop - 0.0225, z], [0, 0, 0], 1.25);
+      turned([[r * 0.95, capTop - from - 0.17], [r * 1.2, capTop - from - 0.1], [r * 1.2, capTop - from - 0.045]], STONE.redGranite, [x, from, z], 10, 1.1);
+      for (const turn of [0, 1, 2, 3]) {
+        const a = Math.PI / 4 + (turn * Math.PI) / 2;
+        const scroll = new THREE.CylinderGeometry(SCROLL, SCROLL, 0.07, 10).rotateX(Math.PI / 2).rotateY(a + Math.PI / 2);
+        add(scroll.translate(x + Math.sin(a) * r * 1.85, capTop - 0.045 - SCROLL, z + Math.cos(a) * r * 1.85), STONE.redGranite, 1.2);
       }
     }
-  // Lettering on the front slab: rows of marks, widest at the top, where the dedication stands over the names.
-  const rows = [0.34, 0.08, 0.86, 0.92, 0.86, 0.4, 0.62, 0.6, 0.66, 0.36, 0.4, 0.62, 0.42, 0.62, 0.34, 0.36, 0.46, 0.4, 0.34, 0.32, 0.36, 0.34];
-  rows.forEach((w, i) => {
-    const y = capTop - 0.12 - i * 0.095;
-    const wide = w * panelHalf * 2;
-    const right = i > 5 ? panelHalf * 0.72 - wide / 2 : 0;
-    for (const [a, b] of i < 6 ? [[0, 0.46], [0.5, 1]] : [[0, 0.4], [0.5, 1]]) {
-      const g = new THREE.PlaneGeometry(wide * (b - a), 0.034);
-      add(g.translate(right + wide * ((a + b) / 2 - 0.5), y, at - 0.057), STONE.letters);
-    }
-  });
   // Entablature: architrave, frieze, stepped cornice, and a gable on each face against the attic.
   const E = M.entablature;
   slab(E.half, capTop, capTop + 0.09, STONE.marble, 0.92);
@@ -203,108 +280,36 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
   const gable = (half: number, high: number) => new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, high)]);
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
-    const field = new THREE.ExtrudeGeometry(gable(E.half * 0.72, E.gable - 0.05), { depth: E.corniceHalf - 0.1, bevelEnabled: false });
-    add(field.rotateY(a).translate(0, E.top, 0), STONE.marble, 0.94);
-    const slope = Math.atan2(E.gable, E.half * 0.8);
+    const field = new THREE.ExtrudeGeometry(gable(E.half * 0.62, E.gable - 0.05), { depth: E.corniceHalf - 0.1, bevelEnabled: false });
+    add(field.rotateY(a).translate(0, E.top, 0), STONE.marble, 0.84);
+    const slope = Math.atan2(E.gable, E.half * 0.68);
     for (const x of [-1, 1]) {
-      const long = Math.hypot(E.gable, E.half * 0.8);
-      const g = new THREE.BoxGeometry(long, 0.06, E.corniceHalf).rotateZ(-x * slope);
-      add(g.translate(x * E.half * 0.4, E.top + E.gable / 2, E.corniceHalf / 2).rotateY(a), STONE.marble, 1.02);
+      const long = Math.hypot(E.gable, E.half * 0.68);
+      const g = new THREE.BoxGeometry(long + 0.03, 0.085, E.corniceHalf).rotateZ(-x * slope);
+      add(g.translate(x * E.half * 0.34, E.top + E.gable / 2, E.corniceHalf / 2).rotateY(a), STONE.marble, 1.02);
     }
   }
-  slab(M.attic.half, E.top, M.attic.top, STONE.marble, 0.98);
-  // Rough rock under the trooper.
-  slab(M.rock.half - 0.03, M.attic.top, M.rock.top - 0.07, STONE.marble, 0.88);
-  for (const [x, z, a] of [[-0.24, 0.2, 0.4], [0.22, 0.22, 1.3], [0.2, -0.22, 2.2], [-0.2, -0.2, 0.9], [0, 0, 0.2]]) {
-    const g = new THREE.DodecahedronGeometry(1, 0);
-    add(g.scale(0.27, 0.15, 0.27).rotateY(a).translate(x, M.rock.top - 0.13, z), STONE.marble, 0.9 + 0.05 * a);
+  slab(M.attic.half, E.top, E.top + 0.31, STONE.marble, 0.97);
+  slab(M.attic.half - 0.035, E.top + 0.31, M.attic.top, STONE.marble, 1);
+  // Rock as the pick left it, under the trooper: a block whose faces go in and out.
+  const rock = new THREE.BoxGeometry(M.rock.half * 2, M.rock.top - M.attic.top, M.rock.half * 2, 5, 2, 5).toNonIndexed();
+  const lumpy = rock.attributes.position;
+  for (let i = 0; i < lumpy.count; i++) {
+    const [x, y, z] = [lumpy.getX(i), lumpy.getY(i), lumpy.getZ(i)];
+    const inwards = 0.045 * (0.5 + 0.5 * Math.sin(x * 23 + y * 31 + z * 41 + Math.sin(x * 57 - z * 37) * 2));
+    const middle = Math.hypot(x, z) < M.rock.half * 0.7; // where he stands it is level
+    const upper = y > 0.1 && !middle;
+    lumpy.setXYZ(i, x * (1 - inwards * 1.6), y - (upper ? inwards : 0), z * (1 - inwards * 1.6));
   }
+  rock.computeVertexNormals();
+  add(rock.translate(0, (M.rock.top + M.attic.top) / 2, 0), STONE.marble, 0.93);
 
-  // ---------------------------------------------------------------- the trophy, front and rear: rifles, shields, crown, leaves
-  for (const f of [-1, 1]) {
-    const z = f * (M.frieze.half + 0.02);
-    const y = (M.cap.top + M.frieze.top) / 2;
-    for (const s of [-1, 1]) {
-      limb([s * 0.86, y + 0.07, z], [s * 0.1, y - 0.1, z + f * 0.03], 0.022, 0.035, STONE.marbleShade, 1, 5);
-      for (let i = 0; i < 5; i++) lump([0.1, 0.06, 0.05], [s * (0.2 + i * 0.1), y - 0.05 + (i % 2) * 0.08, z], [0, 0, s * 0.6], 0.88, 6, 4);
-      lump([0.11, 0.13, 0.05], [s * 0.1, y - 0.03, z + f * 0.02], [0, 0, s * 0.2], 1, 8, 5);
-    }
-    lump([0.09, 0.08, 0.06], [0, y + 0.13, z + f * 0.01], [0, 0, 0], 1.02, 8, 5);
-  }
-
-  // ---------------------------------------------------------------- the lion, lying along the front with its head up
-  parts = lionParts;
-  // Seen from the front: head at the left (-x), hind quarters at the right, basin in the middle.
-  const L = 2.1; // z of its long axis, on the third step's front
-  box(3.0, 0.08, 0.6, STONE.marble, [0.02, 1.02, L], [0, 0, 0], 0.95);
-  lump([0.8, 0.3, 0.26], [0.22, 1.36, L - 0.03], [0, 0, -0.14], 0.97, 10, 7);
-  lump([0.42, 0.34, 0.27], [0.86, 1.32, L], [0, 0, -0.35], 1, 10, 7);
-  // Mane: one thick mass from the crown to the chest, with long locks hanging over it.
-  lump([0.4, 0.56, 0.3], [-0.8, 1.52, L], [0, 0, 0.12], 0.95, 11, 8);
-  lump([0.37, 0.4, 0.31], [-0.82, 1.92, L], [0, 0, 0.15], 0.96, 12, 8);
-  for (const [x, y, z, t, len] of [[-1.08, 1.8, 0.14, 0.12, 0.34], [-1.12, 1.45, 0.12, 0.06, 0.32], [-0.94, 1.62, 0.25, 0.05, 0.4], [-0.78, 1.38, 0.27, -0.05, 0.34], [-0.62, 1.5, 0.24, -0.15, 0.32], [-0.5, 1.36, 0.17, -0.25, 0.24]])
-    lump([0.085, len, 0.07], [x, y, L + z], [0, 0, t], 0.93, 6, 6);
-  // Head turned a little to the street: brow, long muzzle, nose, chin; the ears lie in the mane.
-  lump([0.23, 0.22, 0.2], [-0.62, 1.99, L + 0.12], [0, -0.3, 0], 1, 10, 7);
-  lump([0.15, 0.13, 0.14], [-0.49, 1.92, L + 0.18], [0, -0.3, -0.1], 1, 9, 6);
-  lump([0.045, 0.04, 0.06], [-0.355, 1.97, L + 0.23], [0, -0.3, 0], 0.72, 6, 4);
-  lump([0.13, 0.08, 0.11], [-0.5, 1.8, L + 0.17], [0, -0.3, -0.05], 0.88, 7, 5);
-  for (const z of [0.2, -0.12]) lump([0.05, 0.055, 0.05], [-0.8, 2.25, L + z], [0, 0, 0.3], 0.94, 6, 4);
-  // Fore paws to the left, a hind paw and the tail to the right.
-  for (const z of [0.18, -0.12]) {
-    limb([-0.8, 1.22, L + z], [-1.32, 1.13, L + z + 0.04], 0.12, 0.085, STONE.marble, 0.98);
-    lump([0.14, 0.075, 0.1], [-1.4, 1.12, L + z + 0.04], [0, 0, 0], 1, 8, 5);
-  }
-  limb([0.9, 1.2, L + 0.16], [1.3, 1.12, L + 0.2], 0.12, 0.07, STONE.marble, 0.98);
-  lump([0.16, 0.065, 0.09], [1.4, 1.12, L + 0.2], [0, 0, 0], 1, 8, 5);
-  limb([1.18, 1.3, L - 0.05], [1.5, 1.1, L + 0.02], 0.05, 0.03, STONE.marble, 0.92, 5);
-  // Fluted basin of the fountain, standing out in front of the body on a corbel. In the memorial's own frame, not the lion's.
-  parts = stoneParts;
+  // Fluted basin of the fountain, standing out in front of the lion on a corbel.
   const bowl = M.basin;
-  turned([[0, -0.64], [0.05, -0.62], [0.1, -0.54], [0.23, -0.45], [0.24, -0.41], [0.28, -0.41], [0.335, -0.33], [0.345, -0.25], [0.31, -0.14], [0.32, -0.07], [bowl.radius, -0.04], [bowl.radius, 0], [0.33, -0.03], [0, -0.08]], STONE.marble, [0, bowl.rim, front - 0.12], 16, 0.97);
+  turned([[0, -0.66], [0.05, -0.64], [0.09, -0.56], [0.2, -0.45], [0.21, -0.42], [0.29, -0.41], [0.345, -0.34], [0.355, -0.28], [0.32, -0.22], [0.315, -0.09], [bowl.radius, -0.045], [bowl.radius, 0], [0.33, -0.03], [0, -0.08]], STONE.marble, [0, bowl.rim, front - 0.12], 16, 0.97);
   // Flutes of its belly.
-  for (let i = -5; i <= 5; i++) lump([0.026, 0.09, 0.03], [Math.sin(i * 0.28) * 0.335, bowl.rim - 0.28, front - 0.12 + Math.cos(i * 0.28) * 0.335], [0, i * 0.28, 0], 1.03, 5, 4);
+  for (let i = -5; i <= 5; i++) lump([0.032, 0.06, 0.03], [Math.sin(i * 0.28) * 0.338, bowl.rim - 0.315, front - 0.12 + Math.cos(i * 0.28) * 0.338], [0, i * 0.28, 0], 1.03, 5, 4);
 
-  parts = manParts;
-  // ---------------------------------------------------------------- "Trooper Jack", about 2.35 m, facing the street
-  const Y = 9.73;
-  // Boots, puttees and breeches, feet apart; a tree stump behind the left leg holds the marble up.
-  for (const s of [-1, 1]) {
-    lump([0.09, 0.07, 0.17], [s * 0.19, Y + 0.05, 0.07], [0, s * 0.25, 0], 0.96, 7, 5);
-    limb([s * 0.19, Y + 0.05, 0], [s * 0.17, Y + 0.56, 0.02], 0.085, 0.105, STONE.marble, 0.95);
-    limb([s * 0.17, Y + 0.54, 0.02], [s * 0.11, Y + 1.12, 0], 0.115, 0.165, STONE.marble, 1);
-  }
-  limb([0.08, Y - 0.05, -0.17], [0.05, Y + 0.95, -0.13], 0.13, 0.09, STONE.marble, 0.82, 6);
-  // Tunic: skirt, belt, chest, collar.
-  turned([[0.27, 0], [0.235, 0.27], [0.24, 0.34], [0.275, 0.58], [0.2, 0.74], [0.09, 0.79], [0.085, 0.86]], STONE.marble, [0, Y + 0.9, 0], 11);
-  turned([[0.24, 0], [0.262, 0.02], [0.262, 0.07], [0.24, 0.09]], STONE.marbleShade, [0, Y + 1.15, 0], 11, 0.92);
-  // Bandolier from the left shoulder to the right hip.
-  for (let i = 0; i < 6; i++) {
-    const t = i / 5;
-    const x = 0.17 - t * 0.36;
-    box(0.1, 0.085, 0.06, STONE.marbleShade, [x, Y + 1.58 - t * 0.34, 0.255 - Math.abs(x) * 0.28], [0, x * 0.9, 0.72], 0.9);
-  }
-  // Right hand up on the bandolier, left hand under the rifle, which he holds across his body.
-  limb([-0.27, Y + 1.56, 0], [-0.44, Y + 1.24, 0.1], 0.095, 0.08);
-  limb([-0.44, Y + 1.24, 0.1], [-0.17, Y + 1.42, 0.3], 0.078, 0.055);
-  lump([0.065, 0.06, 0.06], [-0.15, Y + 1.43, 0.31], [0, 0, 0], 1, 7, 5);
-  limb([0.27, Y + 1.56, 0], [0.42, Y + 1.24, 0.12], 0.095, 0.08);
-  limb([0.42, Y + 1.24, 0.12], [0.24, Y + 1.25, 0.36], 0.078, 0.055);
-  lump([0.065, 0.06, 0.06], [0.22, Y + 1.26, 0.38], [0, 0, 0], 1, 7, 5);
-  limb([-0.42, Y + 1.0, 0.27], [-0.16, Y + 1.1, 0.33], 0.075, 0.04, STONE.marbleShade, 0.92, 5);
-  limb([-0.16, Y + 1.1, 0.33], [0.42, Y + 1.33, 0.4], 0.04, 0.032, STONE.marbleShade, 0.92, 5);
-  limb([0.42, Y + 1.33, 0.4], [0.82, Y + 1.49, 0.44], 0.018, 0.016, STONE.marbleShade, 0.92, 5);
-  // Head, turned to his left, under a felt hat with a plume at the side.
-  lump([0.105, 0.14, 0.12], [0.01, Y + 1.88, 0.02], [0, 0.35, 0], 1.02, 10, 7);
-  lump([0.024, 0.035, 0.03], [0.055, Y + 1.87, 0.135], [0, 0, 0], 1, 5, 4);
-  const hat = new THREE.LatheGeometry(
-    [[0, 0.235], [0.09, 0.225], [0.125, 0.17], [0.135, 0.04], [0.24, 0.0], [0.245, -0.015], [0.13, 0.01]].map(([r, y]) => new THREE.Vector2(r, y)),
-    13
-  );
-  add(hat.rotateZ(0.07).translate(0.01, Y + 1.97, 0.02), STONE.marble, 0.97);
-  lump([0.05, 0.13, 0.08], [-0.12, Y + 2.14, 0.04], [0, 0, 0.35], 0.9, 6, 5);
-
-  parts = stoneParts;
   // ---------------------------------------------------------------- the four corner lamps on their piers, and the side rails
   /** Bar without ends, for thin iron. */
   const bar = (a: V3, b: V3, r: number) => {
@@ -354,31 +359,49 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
     }
   }
 
-  // The trooper was drawn from 9.73 m; his plume's top was measured then at `drawnTop`.
-  const drawnTop = Math.max(...manParts.map((g) => (g.computeBoundingBox(), g.boundingBox!.max.y)));
-  const grow = (M.top - M.rock.top) / (drawnTop - 9.73);
-  for (const g of manParts) g.translate(0, -9.73, 0).scale(grow, grow, grow).translate(0, M.rock.top, 0);
-  // The lion was drawn on a step at 1 m with its long axis at L: set on the platform, at the measured length and height.
-  const box3 = new THREE.Box3();
-  for (const g of lionParts) box3.union((g.computeBoundingBox(), g.boundingBox!));
-  const size = box3.getSize(new THREE.Vector3());
-  const middle = box3.getCenter(new THREE.Vector3());
-  for (const g of lionParts)
-    g.translate(-middle.x, -box3.min.y, -L).scale((M.lion.half * 2) / size.x, M.lion.high / size.y, 1).translate(0, M.block.foot, 2.25);
+  // Plain shapes in the place of the carving, seen only if its model cannot be had.
+  parts = standIn;
+  const [feet, paws, L] = [M.rock.top, M.block.foot, M.lionZ];
+  box(M.lion.half * 2, 0.1, 0.7, STONE.marble, [0, paws + 0.05, L]);
+  lump([0.85, 0.25, 0.24], [0.1, paws + 0.35, L], [0, 0, -0.15]);
+  lump([0.3, 0.42, 0.28], [-0.7, paws + 0.7, L]);
+  lump([0.2, 0.2, 0.2], [-0.5, paws + 0.95, L + 0.16]);
+  for (const s of [-1, 1]) limb([s * 0.14, feet, 0], [s * 0.1, feet + 1, 0], 0.09, 0.14);
+  limb([0, feet + 0.95, 0], [0, feet + 1.85, 0], 0.22, 0.2);
+  limb([-0.47, feet + 1.17, 0.16], [0.79, feet + 1.42, 0.5], 0.03, 0.02, STONE.marble, 1, 5);
+  lump([0.11, 0.15, 0.12], [-0.03, feet + 2.05, 0]);
+  turned([[0.18, 0], [0.12, 0.03], [0.1, M.top - feet - 2.14], [0, M.top - feet - 2.14]], STONE.marble, [-0.03, feet + 2.14, 0], 9);
 
   const material = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }));
   const finish = (list: THREE.BufferGeometry[], name: string): THREE.Mesh => {
     const merged = track(mergeGeometries(list));
     list.forEach((g) => g.dispose());
-      merged.computeBoundingSphere();
-    // The lion only: on the stone, the raised letters and the statue's outline against the sky are the first to go, and that showed.
-    if (list === lionParts) thinOut(merged, track, 0.12);
+    merged.computeBoundingSphere();
     const mesh = new THREE.Mesh(merged, material);
     mesh.name = name;
-    if (list === lionParts) throwSimpleShadow(mesh);
-    else mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   };
-  return { stone: finish([...stoneParts, ...manParts], 'troopers-memorial'), lion: finish(lionParts, 'troopers-memorial-lion') };
+  const stone = finish(stoneParts, 'troopers-memorial');
+  const mesh = finish(standIn, 'troopers-memorial-carving');
+  let shapes = [mesh.geometry, mesh.geometry];
+  let isFar = false;
+  standInFor(CARVING_MODEL, mesh);
+  loadModel(CARVING_MODEL).then(({ scene }) => {
+    const near = track(placeCarving(scene));
+    const at = near.getAttribute('position').array;
+    const [shadow, far] = coarserIndices(at, near.index!.array, [DRAW_RULES.skinShadowErrorM, DRAW_RULES.tiers[0].outlineErrorM], near.getAttribute('color').array);
+    const plain = track(new THREE.BufferGeometry());
+    for (const name of ['position', 'normal', 'color']) plain.setAttribute(name, near.getAttribute(name));
+    plain.setIndex(far);
+    shapes = [near, plain];
+    for (const g of shapes) {
+      g.computeBoundingSphere();
+      setShadowShape(g, shadow);
+    }
+    mesh.geometry = shapes[isFar ? 1 : 0];
+    throwSimpleShadow(mesh);
+    bringIntoSight(mesh);
+  }).catch(() => undefined); // the stand-in stays
+  return { stone, carving: { mesh, setFar: (now) => { mesh.geometry = shapes[(isFar = now) ? 1 : 0]; } } };
 }
