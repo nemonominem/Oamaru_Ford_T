@@ -24,16 +24,18 @@ export const PARTS_IN_ALPHA = 16;
 /** How the hats of figure.ts sit on the heads of the street models, and the hair that closes the crown the model's own hat hid. */
 const GENTLEMAN_HAT: HatFit = {
   size: 1.24, up: -0.07, ahead: -0.043, tilt: 0.13,
+  skull: { from: 0.03, to: 0.11, z: -0.047, side: 0.083, front: 0.118 },
   hair: [
     { y: 0.02, z: -0.047, side: 0.078, front: 0.01, back: 0.075 },
-    { y: 0.05, z: -0.047, side: 0.09, front: 0.02, back: 0.112 },
-    { y: 0.08, z: -0.047, side: 0.093, front: 0.08, back: 0.11 },
-    { y: 0.12, z: -0.047, side: 0.09, front: 0.09, back: 0.105 },
+    { y: 0.05, z: -0.047, side: 0.088, front: 0.02, back: 0.105 },
+    { y: 0.08, z: -0.047, side: 0.086, front: 0.045, back: 0.098 },
+    { y: 0.105, z: -0.047, side: 0.083, front: 0.09, back: 0.094 },
     { y: 0.15, z: -0.047, side: 0.065, front: 0.07, back: 0.07 },
   ],
 };
 const WORKER_HAT: HatFit = {
   size: 1.22, up: -0.056, ahead: -0.03, tilt: 0.12,
+  skull: { from: 0.04, to: 0.12, z: -0.033, side: 0.08, front: 0.1 },
   hair: [
     { y: 0.03, z: -0.033, side: 0.07, front: 0.01, back: 0.08 },
     { y: 0.06, z: -0.033, side: 0.084, front: 0.03, back: 0.105 },
@@ -44,6 +46,7 @@ const WORKER_HAT: HatFit = {
 };
 const TOWNSWOMAN_HAT: HatFit = {
   size: 1.24, up: -0.052, ahead: 0.03, tilt: 0.08,
+  skull: { from: 0.03, to: 0.1, z: 0.027, side: 0.076, front: 0.09 },
   hair: [
     { y: -0.005, z: -0.02, side: 0.05, front: 0, back: 0.045 },
     { y: 0.02, z: -0.012, side: 0.088, front: 0, back: 0.077 },
@@ -186,8 +189,13 @@ export function bareheaded(m: BodyModel, { hairline, fit }: Pick<GeneratedHead, 
     const over = rings.findIndex((r) => r.y > head.positions[v * 3 + 1] - y0);
     if (over < 1) continue;
     const [a, b] = [rings[over - 1], rings[over]];
-    const back = lerp(a.z - a.back, b.z - b.back, (head.positions[v * 3 + 1] - y0 - a.y) / (b.y - a.y));
-    head.positions[v * 3 + 2] = Math.max(head.positions[v * 3 + 2], z0 + back);
+    const up = (head.positions[v * 3 + 1] - y0 - a.y) / (b.y - a.y);
+    const [middle, side, back] = [z0 + lerp(a.z, b.z, up), lerp(a.side, b.side, up), lerp(a.back, b.back, up)];
+    const [x, z] = [head.positions[v * 3], head.positions[v * 3 + 2] - middle];
+    const out = Math.hypot(x / side, z / back);
+    if (z >= 0 || out <= 1) continue;
+    head.positions[v * 3] = x / out;
+    head.positions[v * 3 + 2] = middle + z / out;
   }
   return head;
 }
