@@ -51,8 +51,8 @@ export const FORD = {
   /** guess: neither picture shows the back. */
   tailLamp: { x: -0.4, y: 1.02, z: -1.7 },
   generator: { x: 0.72, z: -0.23, lowerRadius: 0.058, lowerHeight: 0.19, upperRadius: 0.048, upperHeight: 0.155 },
-  /** A coiled tube beside the dash on the driver's side, its bell ahead. */
-  horn: { x: 0.45, bell: [0.95, 0.87] as ZY, bellX: 0.5, radius: 0.052, coil: [[0.66, 0.9], [0.74, 0.87], [0.79, 0.93], [0.8, 0.99], [0.85, 1.02], [0.9, 0.985], [0.9, 0.92], [0.885, 0.88], [0.9, 0.87]] as readonly ZY[] },
+  /** A coiled tube beside the dash on the driver's side, its bell ahead. guess: `bulb` and the tube to it from `bend`, [x, y, z]; no picture shows them. */
+  horn: { bend: [0.45, 0.98, 0.56], bulb: [0.482, 1.135, 0.4], bulbRadius: 0.042, tube: 0.0095, x: 0.45, bell: [0.95, 0.87] as ZY, bellX: 0.5, radius: 0.052, coil: [[0.66, 0.9], [0.74, 0.87], [0.79, 0.93], [0.8, 0.99], [0.85, 1.02], [0.9, 0.985], [0.9, 0.92], [0.885, 0.88], [0.9, 0.87]] as readonly ZY[] },
   /**
    * The hood folded down behind the back seat, seen from the side at its near end, `half` from the middle. The width settles how far
    * back it reaches in a picture taken from ahead: the bows are 53 in inside (a 1913 top measured by its owner, H-141), and both ends
