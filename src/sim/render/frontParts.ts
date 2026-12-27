@@ -145,9 +145,10 @@ export class Parts {
       const at = mesh.geometry.attributes.position;
       const colour = new Float32Array(at.count * 3);
       for (let i = 0; i < at.count; i++) {
-        const s = shade(at.getY(i)) * lit[i] ** 1.5;
-        // Dirt is brown: it takes more of the blue than of the red.
-        colour.set([s * tint[0] * dye[i * 3], s * (0.9 + 0.1 * s) * tint[1] * dye[i * 3 + 1], s * (0.76 + 0.24 * s) * tint[2] * dye[i * 3 + 2]], i * 3);
+        // Dirt is brown: it takes more of the blue than of the red. A hollow is only darker: browned as well, brackets looked gilded in the sun.
+        const dirt = shade(at.getY(i));
+        const s = dirt * lit[i] ** 1.5;
+        colour.set([s * tint[0] * dye[i * 3], s * (0.9 + 0.1 * dirt) * tint[1] * dye[i * 3 + 1], s * (0.76 + 0.24 * dirt) * tint[2] * dye[i * 3 + 2]], i * 3);
       }
       mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
     }
