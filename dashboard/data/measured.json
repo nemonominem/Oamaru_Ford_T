@@ -1,5 +1,5 @@
 {
- "commit": "main 0c45b13",
+ "commit": "main 7a15990",
  "objects": [
   {
    "id": "ford",
@@ -11,9 +11,9 @@
     "REF-020",
     "REF-019"
    ],
-   "state": "off",
+   "state": "right",
    "source": "H-136: two photographs solved apart (REF-020, REF-019): a restored car of 1913-14 seen from its left (project files: model-t-1914/gilles-reference-brass-touring.png) and the Falconers' car, Waitaki Archive 173619, from its right; wheelbase 100 in, track 56 in, tyres 30 in",
-   "note": "The first car has the wooden dash and gas lamps of the 1914 Touring sold in Oamaru, but American left-hand steering and a brass screen frame; the second has the steering on the right and the metal cowl of 1915. Taken here: what the two share, and the dash of the first. The bulb horn is a straight trumpet along the car; the one in the photograph is a coiled tube beside the dash. The mudguards are arcs; the real ones run nearly level over the wheel and then straight down to the board.",
+   "note": "The first car has the wooden dash and gas lamps of the 1914 Touring sold in Oamaru, but American left-hand steering and a brass screen frame; the second has the steering on the right and the metal cowl of 1915. Taken here: what the two share, and the dash of the first. Guesses, seen in neither: floor, seat pads, tail lamp, the raised hood. The upper bow of the folded hood starts higher in the photograph than an iron from the pivot would leave it.",
    "sizes": [
     {
      "what": "wheelbase",
@@ -45,155 +45,155 @@
     {
      "what": "radiator, width",
      "real": 0.46,
-     "game": 0.69,
-     "off_percent": 50,
+     "game": 0.47,
+     "off_percent": 2,
      "sure": 0.02,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "radiator, top",
      "real": 1.067,
-     "game": 1.13,
-     "off_percent": 6,
+     "game": 1.067,
+     "off_percent": 0,
      "sure": 0.012,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "bonnet, length",
      "real": 0.56,
-     "game": 1.074,
-     "off_percent": 92,
+     "game": 0.542,
+     "off_percent": 3,
      "sure": 0.04,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "windscreen bar, ahead of the middle",
      "real": 0.48,
-     "game": 0.21,
-     "off_percent": 11,
+     "game": 0.488,
+     "off_percent": 0,
      "sure": 0.03,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "windscreen, top",
      "real": 1.827,
-     "game": 1.635,
-     "off_percent": 11,
+     "game": 1.804,
+     "off_percent": 1,
      "sure": 0.015,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "windscreen, width",
      "real": 1,
-     "game": 0.9,
-     "off_percent": 10,
+     "game": 1.02,
+     "off_percent": 2,
      "sure": 0.02,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "head lamps, apart",
      "real": 0.72,
-     "game": 0.94,
-     "off_percent": 31,
+     "game": 0.72,
+     "off_percent": 0,
      "sure": 0.04,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "head lamps, height",
      "real": 0.834,
-     "game": 0.92,
-     "off_percent": 10,
+     "game": 0.834,
+     "off_percent": 0,
      "sure": 0.013,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "side lamps, apart",
      "real": 0.932,
-     "game": 1.17,
-     "off_percent": 26,
+     "game": 0.932,
+     "off_percent": 0,
      "sure": 0.03,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "side lamps, ahead of the middle",
      "real": 0.71,
-     "game": 0.245,
-     "off_percent": 18,
+     "game": 0.71,
+     "off_percent": 0,
      "sure": 0.02,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "body, width at the rail",
      "real": 1.14,
-     "game": 1.04,
-     "off_percent": 9,
+     "game": 1.14,
+     "off_percent": 0,
      "sure": 0.03,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "body, height of the rail",
      "real": 1.168,
-     "game": 0.99,
-     "off_percent": 15,
+     "game": 1.165,
+     "off_percent": 0,
      "sure": 0.015,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "body, back end",
-     "real": -1.56,
-     "game": -1.38,
-     "off_percent": 7,
-     "sure": 0.035,
+     "real": -1.64,
+     "game": -1.655,
+     "off_percent": 1,
+     "sure": 0.03,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "front door, front edge",
      "real": 0.457,
-     "game": 0.083,
-     "off_percent": 15,
+     "game": 0.445,
+     "off_percent": 0,
      "sure": 0.03,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "front door, rear edge",
      "real": 0.007,
-     "game": -0.403,
-     "off_percent": 16,
+     "game": 0,
+     "off_percent": 0,
      "sure": 0.03,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "running boards, width over both",
      "real": 1.648,
-     "game": 1.52,
-     "off_percent": 8,
+     "game": 1.67,
+     "off_percent": 1,
      "sure": 0.02,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "running board, front end",
      "real": 0.39,
-     "game": 0.72,
-     "off_percent": 13,
+     "game": 0.425,
+     "off_percent": 1,
      "sure": 0.02,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "running board, rear end",
@@ -207,8 +207,8 @@
     {
      "what": "running board, height",
      "real": 0.418,
-     "game": 0.407,
-     "off_percent": 3,
+     "game": 0.418,
+     "off_percent": 0,
      "sure": 0.012,
      "unit": "m",
      "right": true
@@ -216,11 +216,38 @@
     {
      "what": "steering wheel, height of its middle",
      "real": 1.4,
-     "game": 1.123,
-     "off_percent": 20,
+     "game": 1.393,
+     "off_percent": 0,
      "sure": 0.04,
      "unit": "m",
-     "right": false
+     "right": true
+    },
+    {
+     "what": "folded hood, back end",
+     "real": -2.04,
+     "game": -2.05,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "folded hood, width over the bows",
+     "real": 1.4,
+     "game": 1.38,
+     "off_percent": 1,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "driver's eye, height",
+     "real": 1.708,
+     "game": 1.72,
+     "off_percent": 1,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
     }
    ]
   },
@@ -371,7 +398,7 @@
    "refs": [
     "REF-028"
    ],
-   "state": "off",
+   "state": "right",
    "source": "REF-028: side view of 1911, scaled by 26 in tyres, read again for this register",
    "sizes": [
     {
@@ -404,11 +431,11 @@
     {
      "what": "grips, height",
      "real": 0.937,
-     "game": 0.885,
-     "off_percent": 6,
+     "game": 0.937,
+     "off_percent": 0,
      "sure": 0.02,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "tank, top",
@@ -432,52 +459,90 @@
   },
   {
    "id": "streetLamp",
-   "name": "Gas lamps",
+   "name": "Gas lamps and telegraph poles",
    "kind": "street",
    "basis": "photograph",
    "refs": [
     "H-137",
+    "H-140",
     "REF-045"
    ],
-   "state": "off",
-   "source": "H-137, REF-045: Thames Street, Burton Brothers 2854, about 1881 (Hocken 53277): scale from the high wheel standing beside the lamp, taken as 54 in",
-   "note": "The lamps of 1881; that the same stood in 1914 is assumed. The game's has a bar for the ladder, the photograph shows none. A postcard of the 1910s shows about six cross arms on a pole near the Itchen Street corner.",
+   "state": "accepted",
+   "source": "H-137, H-140, REF-045: Thames Street, Burton Brothers 2854, about 1881 (Hocken 53277): scale from the high wheel standing beside the lamp, taken as 54 in",
+   "note": "The lamps of 1881; that the same stood in 1914 is assumed. The pole is on the scale of the lamp beside it. A postcard of the 1910s shows about six cross arms on a pole near the Itchen Street corner. The number of insulators is a guess.",
+   "accepted": "Gilles, 27 Dec 2026",
    "sizes": [
     {
-     "what": "height to the tip",
+     "what": "lamp, height to the tip",
      "real": 4.35,
-     "game": 5.195,
-     "off_percent": 19,
-     "sure": 0.2,
+     "game": 4.35,
+     "off_percent": 0,
+     "sure": 0.3,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "lantern, share of the height",
      "real": 0.237,
-     "game": 0.138,
-     "off_percent": 42,
+     "game": 0.237,
+     "off_percent": 0,
      "sure": 0.01,
      "unit": "",
-     "right": false
+     "right": true
     },
     {
      "what": "lantern, width as a share of the height",
      "real": 0.132,
-     "game": 0.1,
-     "off_percent": 24,
+     "game": 0.133,
+     "off_percent": 1,
      "sure": 0.006,
      "unit": "",
-     "right": false
+     "right": true
+    },
+    {
+     "what": "plinth, width as a share of the height",
+     "real": 0.088,
+     "game": 0.089,
+     "off_percent": 1,
+     "sure": 0.004,
+     "unit": "",
+     "right": true
     },
     {
      "what": "telegraph poles: cross arms",
      "real": 4,
-     "game": 2,
-     "off_percent": 50,
+     "game": 4,
+     "off_percent": 0,
      "sure": 0,
      "unit": "",
-     "right": false
+     "right": true
+    },
+    {
+     "what": "telegraph poles: height",
+     "real": 8.5,
+     "game": 8.5,
+     "off_percent": 0,
+     "sure": 0.9,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "telegraph poles: length of an arm",
+     "real": 1.42,
+     "game": 1.42,
+     "off_percent": 0,
+     "sure": 0.15,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "telegraph poles: arms apart",
+     "real": 0.35,
+     "game": 0.35,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
     }
    ]
   },
