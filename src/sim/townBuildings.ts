@@ -17,7 +17,6 @@ export type ArchitecturalVariant =
   | 'greek-revival'
   | 'carriage-arch'
   | 'portico-palazzo'
-  | 'clocktower-civic'
   /** Its front is measured or a known pattern: `row.front` (harbourRows.ts, thamesRows.ts), drawn by render/rowStores.ts. */
   | 'row-store';
 
@@ -75,7 +74,7 @@ export const cornerReturn = (b: BuildingSpec): boolean =>
 export function isWorkingGrade(b: BuildingSpec, index: number): boolean {
   if (b.row || b.variant === 'grain-hoist' || b.variant === 'carriage-arch' || named(b, 'LOAN & MERCANTILE')) return true;
   if (named(b, 'STABLES', 'TIMBER', 'WOOL', 'GRAIN', 'PRODUCE', 'BOND', 'MILL', 'STORE', 'FOUNDRY', 'DEPOT', 'ELEVATOR', 'CONNELL')) return true;
-  const civic = b.variant === 'clocktower-civic' || b.variant === 'corinthian-temple' || named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD');
+  const civic = b.variant === 'corinthian-temple' || named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD');
   return !civic && index % 2 === 1;
 }
 
@@ -127,20 +126,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   ...thamesRows(),
   // Extended Thames–Severn Civic Block
-  {
-    x: onThamesFront('west', 17),
-    z: -20,
-    w: 20,
-    d: 17,
-    floors: 2,
-    facing: 'east',
-    variant: 'clocktower-civic',
-    use: 'post office',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Chief Post Office',
-    subtitle: 'Oamaru Postal & Telegraph · 1884',
-    signBg: '#2b201b',
-  },
   {
     x: onThamesFront('west', 17),
     z: 18,
@@ -240,9 +225,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   {
     x: behindKerb('west', 12),
-    z: -48,
+    z: -51,
     w: 17,
-    d: 20,
+    d: 14,
     floors: 2,
     facing: 'north',
     variant: 'greek-revival',

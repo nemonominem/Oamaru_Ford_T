@@ -1,4 +1,6 @@
 // The measured fronts of Thames Street (A-031, C-211). What is said of every place and size: kit.ts.
+import { EMPIRE_HOTEL } from './empireHotel';
+import { POST_OFFICE } from './postOffice';
 import { along, block, each, frame, keys, letters, many, moulding, opening, openings, ornament, over, pilasters, teeth, wide, type Breaks, type FrontPart, type MeasuredFront, type Parts, type ProfileName, type Span } from './kit';
 
 /**
@@ -225,4 +227,4 @@ const NATIONAL_BANK: MeasuredFront = (() => {
   };
 })();
 
-export const THAMES_STREET: Readonly<Record<string, MeasuredFront>> = { 'bank-nsw': BANK_NSW, 'national-bank': NATIONAL_BANK };
+export const THAMES_STREET: Readonly<Record<string, MeasuredFront>> = { 'bank-nsw': BANK_NSW, 'national-bank': NATIONAL_BANK, 'empire-hotel': EMPIRE_HOTEL, 'post-office': POST_OFFICE };

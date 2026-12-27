@@ -28,6 +28,16 @@ const ROWS: readonly ThamesRow[] = [
     id: 'bank-nsw', side: BANK_FORECOURT.side, from: BANK_FORECOURT.zMin, front: BANK_FORECOURT.zMax - BANK_FORECOURT.zMin, setBack: BANK_FORECOURT.back, depth: 17, floors: 2, use: 'bank', basis: 'stands',
     roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Bank of New South Wales', subtitle: 'Thames Street · 1883',
   },
+  {
+    // It adjoins the National Bank; here it stands across the stable lane from it, where the street has room.
+    id: 'empire-hotel', side: 'east', from: 43, front: 10, depth: 20, floors: 2, use: 'hotel', basis: 'stands',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Empire Hotel', subtitle: 'Thames Street · Private hotel', chimneys: 2,
+  },
+  {
+    // Its outermost plane stands on the line of the fronts: the wall lies behind it on all sides (fronts/postOffice.ts).
+    id: 'post-office', side: 'west', from: -43.4 + 0.83, front: 32.6 - 2 * 0.83, setBack: 0.83, depth: 13.3, floors: 2, use: 'post office', basis: 'stands',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Chief Post Office', subtitle: 'Oamaru Postal & Telegraph · 1884',
+  },
 ];
 
 export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, ...look }) => ({

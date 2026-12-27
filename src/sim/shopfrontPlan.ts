@@ -85,11 +85,11 @@ export const SHOP_BODY = {
 
 export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
   { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8 },
-  { id: 'E1a', side: 'east', zMin: 44, zMax: 53, depthM: 8 },
+  { id: 'E1c', side: 'east', zMin: 53, zMax: 60, depthM: 8 },
+  { id: 'E1a', side: 'east', zMin: 60, zMax: 67.2, depthM: 8, abutsPrevious: true },
   { id: 'E2', side: 'east', zMin: 36.5, zMax: 42.5, depthM: 8 },
   { id: 'E3', side: 'east', zMin: 67.5, zMax: 75.5, depthM: 8 },
   { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8 },
-  { id: 'W1', side: 'west', zMin: -37.5, zMax: -30.5, depthM: 8 },
   { id: 'W2', side: 'west', zMin: 30.8, zMax: 41.5, depthM: 8 },
   { id: 'W3', side: 'west', zMin: 62.5, zMax: 71.2, depthM: 8 },
   { id: 'W4', side: 'west', zMin: 94.5, zMax: 104.8, depthM: 8 },
@@ -102,7 +102,7 @@ export const SHOP_OCCUPANTS: Readonly<Record<string, ShopOccupant>> = {
   E2: { name: "Thorne's", trade: 'Confectioner', room: 'confectioner', joinery: 'joinery.red', roof: 'iron.galvanised' },
   E3: { name: 'F. G. Marshall', trade: 'Jeweller', room: 'jeweller', joinery: 'joinery.green', roof: 'iron.redOxide' },
   E4: { name: "Perks'", trade: 'Fishmonger', room: 'fishmonger', joinery: 'joinery.green', roof: 'iron.galvanised' },
-  W1: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', room: 'saddler', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  E1c: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', room: 'saddler', joinery: 'joinery.red', roof: 'iron.galvanised' },
   W2: { name: 'Opera Hairdressing Saloon', trade: 'Tonsorial Artist', room: 'hairdresser', joinery: 'joinery.green', roof: 'iron.redOxide' },
   W3: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', room: 'furniture shop', joinery: 'joinery.red', roof: 'iron.galvanised' },
   W4: { name: "M'Kenzie's", trade: 'Cycles', room: 'cycle shop', joinery: 'joinery.green', roof: 'iron.redOxide' },

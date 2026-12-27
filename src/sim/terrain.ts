@@ -157,7 +157,7 @@ export const OAMARU_LANDMARKS: Landmark[] = [
     name: 'Bank of New South Wales',
     subtitle: 'Corinthian Portico · Thames & Itchen',
     x: -104,
-    z: -48,
+    z: -28,
     radius: 22,
   },
   {

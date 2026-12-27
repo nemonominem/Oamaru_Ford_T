@@ -19,6 +19,8 @@ export interface OpeningPart {
   storey?: number;
   /** How far the hole in the wall reaches left and right below the arch, where it is wider than the opening. */
   recess?: Span;
+  /** How far before the wall's face it lies, m: in a part that stands forward. Left out: as deep in the wall as `reveal` says. */
+  fore?: number;
 }
 /** What is carved, drawn in render/storeLetters.ts. */
 export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm' | 'deep worm';
@@ -51,7 +53,7 @@ export type StonePart =
   | { is: 'teeth'; box: Box; every: number; out: number; ring?: number; from?: number; breaks?: Breaks; rake?: number }
   /** Level joints cut in a flat wall, one `every` so much from the foot of the box up. They stop at the arches: outer edge of each from its spring up, and
    *  below that at the jambs, `ring` further in. */
-  | { is: 'joints'; box: Box; every: number; arches: readonly Box[]; ring: number }
+  | { is: 'joints'; box: Box; every: number; arches: readonly Box[]; ring: number; /** On a wall that stands forward: how far, m. */ out?: number }
   /** A flat pier with all that belongs to it, in shares of the front: `foot` a plain block, `base` its moulding, `cap` the moulding on top or a `capital`
    *  modelled once. The shaft is plain, has `flutes`, or is laid in `courses` of cut stones, `split`: every other course of two. `on`: the wall it stands on, m. */
   | { is: 'pilaster'; box: Box; out: number; on?: number; foot?: number; base?: number; cap?: number; capProfile?: ProfileName; capital?: OrnamentShape; wide?: number; /** A plain block over the cap. */ head?: number; flutes?: number; courses?: number; split?: true; /** Every other course is a panelled block that stands forward, the rest plain. */ alternate?: true; margin?: number }
@@ -83,6 +85,14 @@ export type StonePart =
   | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number; breaks?: Breaks; rake?: number }
   /** Cast-iron railing on a low wall: two rails on uprights, one `every` so much, every other one with a spear head over the upper rail (the top of the box). */
   | { is: 'railing'; box: Box; every: number; out: number }
+  /** A window that is seen from far below only: dark glass in a frame, its head level or `rise` high. `out`: how far before the wall, m. */
+  | { is: 'pane'; box: Box; rise?: number; out: number }
+  /** The dark behind a row of balusters that stand against solid stone. */
+  | { is: 'shade'; box: Box; out: number }
+  /** A clock's dial with its hands, which go by the game's hour, in a moulded ring that is as wide as `ring`. */
+  | { is: 'clock'; box: Box; ring: number; from: number }
+  /** One side of a steep roof of slates: `box` is its foot and its height, `top` its width up there, `in` how far it leans back, m. */
+  | { is: 'slope'; box: Box; top: number; in: number; from: number }
   /** Foot, turned balusters and coping, both as high as M.baluster says unless they are measured. */
   | { is: 'balustrade'; box: Box; n: number; foot?: number; coping?: number; /** Radius of a belly, share of a baluster's height; left out: 0.18. */ belly?: number }
   /** The moulded ring over an opening; `box` is its outer edge from the spring up. */
@@ -95,7 +105,9 @@ export type StonePart =
   /** A pediment: with a `profile` only its raking moulding, `rim` wide. */
   | { is: 'triangle'; box: Box; rim: number; out: number; profile?: ProfileName }
   /** A parapet's own outline, from left to right, closed along its foot. `back`: how deep the solid is, m; left out: a parapet's thickness. */
-  | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number; back?: number }
+  | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number; back?: number; /** How far before the wall its face lies, with a `back`, m. */ out?: number }
+  /** A flat stone of any outline before the wall, closed from its last point to its first: `out`, and `back` how far behind the wall's face it goes, m. */
+  | { is: 'plate'; points: readonly (readonly [u: number, v: number])[]; out: number; back?: number }
   /** `ball` is a low dome on a coping, `globe` a round stone on a short neck. */
   | { is: 'urn' | 'ball' | 'globe'; box: Box }
   | { is: 'leaf'; box: Box; out?: number }
@@ -122,6 +134,12 @@ export interface MeasuredFront {
   /** What stands before the wall on columns: `by` is how far, a share like all places (read from two standpoints), and `parts` are placed on the plane
    *  so far out. The building's depth includes it. `over`: what lies on the columns, where its face is another plane than the pedestals'. */
   portico?: { by: number; parts: Readonly<Record<string, FrontPart>>; over?: { by: number; parts: Readonly<Record<string, FrontPart>> } };
+  /** How far the plane that was measured, of the outermost piers, stands before the wall, a share like all places. */
+  before?: number;
+  /** Walls round the corner that are as rich as the front, on the same measure: u 0 is the front's outermost plane, so that a left wall lies at u below 0. */
+  sides?: { left?: Readonly<Record<string, FrontPart>> };
+  /** A square tower over the roof, all four sides alike. `half`: half its width, `front`: how far its face stands before the wall, m. u runs from its middle. */
+  tower?: { mid: number; half: number; front: number; /** Its solid body: foot, top, and how far it lies behind the faces, m. */ foot: number; top: number; core: number; parts: Readonly<Record<string, FrontPart>> };
   /** The building stands free: mouldings, teeth and rows that run the whole length of its wall go round its other sides too. */
   free?: true;
   /** The measure is of one bay; a wide front has several side by side. */

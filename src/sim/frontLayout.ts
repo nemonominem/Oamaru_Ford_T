@@ -22,6 +22,16 @@ export interface Placed<P extends FrontPart = FrontPart> {
   /** How far before the wall its plane lies, m: the depth of the portico, or none. */
   fore: number;
 }
+/** Another upright plane of the building with parts of its own: a wall round the corner, or a side of its tower. */
+export interface FrontFace {
+  name: string;
+  parts: readonly Placed[];
+  /** The axis it is turned round, in the building's frame without its portico, quarter turns against the clock seen from above, and how far the plane lies from the axis, m. */
+  axis: readonly [x: number, z: number];
+  turn: number;
+  half: number;
+  voids: FrontLayout['voids'];
+}
 export interface FrontLayout {
   measured: boolean;
   /** Height of each floor and, last, of the top of the wall, m. */
@@ -32,11 +42,16 @@ export interface FrontLayout {
   zero: number;
   /** Depth of the portico before the wall, m, and whether the wall's mouldings go round the building. */
   fore: number;
+  /** How far the measured plane stands before the building's front line, m. */
+  before: number;
   free: boolean;
   bands?: { to: number; ends: number; every?: number; plinth?: number };
   /** How deep the openings lie behind the wall's face, m, and the holes cut for them (frontMeasures.ts). */
   reveal: number;
   voids: readonly { box: Box; arch?: readonly [x0: number, x1: number, top: number] }[];
+  faces: readonly FrontFace[];
+  /** The body of the tower, m: middle and half width, foot and top. */
+  tower?: { x: number; z: number; half: number; foot: number; top: number };
 }
 
 /** Of a front that is gone: the wall over the top windows, cornice, parapet. */
@@ -77,9 +92,41 @@ function place(front: Pick<MeasuredFront, 'parts' | 'bay' | 'wall' | 'portico'>,
     const at = (u: number, v: number): [number, number] => [(bay * (to - from) + u - from) * unit - w / 2, v * unit];
     const box: Box = part.is === 'outline'
       ? [...at(part.points[0][0], part.foot), ...at(part.points[part.points.length - 1][0], Math.max(...part.points.map((p) => p[1])))]
-      : [...at(part.box[0], part.box[1]), ...at(part.box[2], part.box[3])];
+      : part.is === 'plate'
+        ? [...at(Math.min(...part.points.map((p) => p[0])), Math.min(...part.points.map((p) => p[1]))), ...at(Math.max(...part.points.map((p) => p[0])), Math.max(...part.points.map((p) => p[1])))]
+        : [...at(part.box[0], part.box[1]), ...at(part.box[2], part.box[3])];
     return { name, part, box, unit, at, bay, fore };
   })).flat();
+}
+
+/** Holes for the panes that lie in the wall; those in a part that stands forward need none. */
+const holes = (parts: readonly Placed[]): FrontLayout['voids'] => parts.filter(isOpening).filter(({ part }) => part.fore === undefined).map(({ part, box: [x0, y0, x1, y1], unit }) => {
+  const rise = (part.rise ?? 0) * unit;
+  // Two lights with a column between share one recess below their arches.
+  const shift = x0 - part.box[0] * unit;
+  const [a, b] = part.recess ? part.recess.map((u) => u * unit + shift) : [x0, x1];
+  return { box: [a, y0, b, y1 - rise] as Box, arch: rise ? ([x0, x1, y1] as const) : undefined };
+});
+
+/** Parts of another plane, whose place `zero` lies at 0. */
+const placeFace = (parts: Readonly<Record<string, FrontPart>>, unit: number, zero: number, shift: number): Placed[] => place({ parts, wall: [zero, zero + 1] }, unit).map((p) => {
+  const move = ([a, b, c, d]: Box): Box => [a + unit / 2 + shift, b, c + unit / 2 + shift, d];
+  return { ...p, box: move(p.box), at: (u, v) => { const [x, y] = p.at(u, v); return [x + unit / 2 + shift, y]; } };
+});
+/** Further planes of a building `w` wide and `d` deep. */
+function facesOf(front: MeasuredFront, unit: number, zero: number, w: number, d: number): Pick<FrontLayout, 'faces' | 'tower'> {
+  const faces: FrontFace[] = [];
+  const wallAt = front.wall?.[0] ?? 0;
+  if (front.sides?.left) {
+    // The front's wall lies as far behind its outermost plane as the side's does.
+    const parts = placeFace(front.sides.left, unit, -wallAt, d / 2);
+    faces.push({ name: 'left', parts, axis: [0, 0], turn: -1, half: w / 2, voids: holes(parts) });
+  }
+  if (!front.tower) return { faces };
+  const { mid, half, front: out, foot, top, core, parts } = front.tower;
+  const tower = { x: mid * unit + zero, z: d / 2 + out - half * unit, half: half * unit - core, foot: foot * unit, top: top * unit };
+  for (const turn of [0, 1, 2, 3]) faces.push({ name: `tower ${turn}`, parts: placeFace(parts, unit, 0, 0), axis: [tower.x, tower.z], turn, half: half * unit, voids: [] });
+  return { faces, tower };
 }
 
 const isOpening = (p: Placed): p is Placed<OpeningPart> => p.part.is === 'opening';
@@ -97,23 +144,18 @@ export function frontLayout(b: BuildingSpec): FrontLayout {
     // Holes as the table gives them, else the openings' own outlines in every bay.
     const cut = front.voids
       ? Object.values(front.voids).map(({ box: [u0, v0, u1, v1], arch }) => ({ box: [x(u0), v0 * unit, x(u1), v1 * unit] as Box, arch: arch && ([x(arch[0]), x(arch[1]), arch[2] * unit] as const) }))
-      : parts.filter(isOpening).map(({ part, box: [x0, y0, x1, y1] }) => {
-        const rise = (part.rise ?? 0) * unit;
-        // Two lights with a column between share one recess below their arches.
-        const shift = x0 - part.box[0] * unit;
-        const [a, b] = part.recess ? part.recess.map((u) => u * unit + shift) : [x0, x1];
-        return { box: [a, y0, b, y1 - rise] as Box, arch: rise ? ([x0, x1, y1] as const) : undefined };
-      });
+      : holes(parts);
     const voids = front.reveal ? cut : [];
-    out = { unit, zero, fore: (front.portico?.by ?? 0) * unit, free: front.free ?? false, reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit, every: front.bands.every && front.bands.every * unit, plinth: front.bands.plinth && front.bands.plinth * unit } };
+    out = { ...facesOf(front, unit, zero, b.w, b.d - (front.portico?.by ?? 0) * unit), unit, zero, fore: (front.portico?.by ?? 0) * unit, before: (front.before ?? 0) * unit, free: front.free ?? false, reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit, every: front.bands.every && front.bands.every * unit, plinth: front.bands.plinth && front.bands.plinth * unit } };
     cache.set(b, out);
   }
   return out;
 }
 
 /** Doors and windows of the front, or of a back wall that is known. */
-export function frontOpenings(b: BuildingSpec, wall: 'front' | 'back'): Placed<OpeningPart>[] | undefined {
+export function frontOpenings(b: BuildingSpec, wall: 'front' | 'back' | 'left' | 'right'): Placed<OpeningPart>[] | undefined {
   if (wall === 'front') return frontLayout(b).parts.filter(isOpening);
+  if (wall !== 'back') return frontLayout(b).faces.find((f) => f.name === wall)?.parts.filter(isOpening);
   const back = b.row!.through ? MEASURED_BACKS[b.row!.id] : undefined;
   return back && place(back, b.w).filter(isOpening);
 }

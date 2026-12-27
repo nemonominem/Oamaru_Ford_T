@@ -15,6 +15,9 @@ const M = {
   frameGreen: [0.028, 0.085, 0.058],
   /** How light painted iron is beside the stone. */
   iron: 0.2,
+  /** Glass that is seen from far below, and slates that have gone green. */
+  pane: [0.05, 0.06, 0.07],
+  slates: [0.13, 0.2, 0.16],
   pilaster: { cap: 0.3, foot: 0.4 },
   /** Joints every `everyM` over a plinth, heavy blocks at both ends; the skin of dressed stone stands `out` before the wall. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, joint: 0.045, round: 0.5 },
@@ -306,6 +309,8 @@ export interface FrontStone {
   root?: number;
   /** Takes the things that are modelled once for all fronts (ornaments.ts), each with its place in the building. */
   ornaments?: { shape: OrnamentShape | 'lantern'; at: THREE.Matrix4 }[];
+  /** Takes the dials, whose hands go: where each lies and its radius, m. */
+  clocks?: { at: THREE.Matrix4; r: number }[];
 }
 
 /** Outlines of the wedge stones round an arch, against the clock. */
@@ -443,6 +448,12 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     into.add(g.setIndex(keep).toNonIndexed().translate(0, 0, zf + from));
   };
   const far = to.far ?? false;
+  /** In another colour than the stone's. */
+  const dyed = (g: THREE.BufferGeometry, colour: readonly number[]) => {
+    const flat = g.index ? g.toNonIndexed() : g;
+    flat.setAttribute('dye', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count }, () => colour).flat(), 3));
+    relief.add(flat);
+  };
   const reveal = to.reveal ?? 0;
   const stone = (outline: Point[], out: number, margin: number) => relief.add(dressedStone(outline, zf, out, margin, SUNK, far || margin === 0).stone);
   const bed = (outline: Point[], out: number = Infinity) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + Math.min(BED, out - 0.03)));
@@ -480,9 +491,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       break;
     case 'timber': {
       if (far) break;
-      const rail = new THREE.BoxGeometry(w, y1 - y0, 0.1).toNonIndexed().translate(mid, (y0 + y1) / 2, zf + p.out - 0.05);
-      rail.setAttribute('dye', new THREE.Float32BufferAttribute(Array.from({ length: rail.attributes.position.count }, () => M.frameGreen).flat(), 3));
-      relief.add(rail);
+      dyed(new THREE.BoxGeometry(w, y1 - y0, 0.1).translate(mid, (y0 + y1) / 2, zf + p.out - 0.05), M.frameGreen);
       break;
     }
     case 'frame': {
@@ -504,6 +513,13 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       const n = far ? 10 : 22;
       const outline: Point[] = [[x0, y0], ...cuts.flatMap(({ c, r }): Point[] => [...(c[1] > y0 + 0.01 ? [[c[0] - r, y0] as Point] : []), ...Array.from({ length: n + 1 }, (_, i): Point => [c[0] - Math.cos((Math.PI * i) / n) * r, c[1] + Math.sin((Math.PI * i) / n) * r]), ...(c[1] > y0 + 0.01 ? [[c[0] + r, y0] as Point] : [])]), [x1, y0], [x1, y1], [x0, y1]];
       const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.out + (p.back ?? 0), bevelEnabled: false }).translate(0, 0, zf - (p.back ?? 0));
+      metresUv(g);
+      faces.add(g);
+      break;
+    }
+    case 'plate': {
+      const back = p.back ?? 0;
+      const g = new THREE.ExtrudeGeometry(shapeOf(p.points.map(([u, v]) => at(u, v))), { depth: p.out + back, bevelEnabled: false }).translate(0, 0, zf - back);
       metresUv(g);
       faces.add(g);
       break;
@@ -542,6 +558,42 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
         const slant = new THREE.Matrix4().set(1, 0, 0, 0, lean, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
         to.ornaments?.push({ shape: p.shape, at: new THREE.Matrix4().makeTranslation(c, y0 + up, zf + p.from + breakAt(p.breaks, c)).multiply(slant).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
       }
+      break;
+    }
+    case 'pane': {
+      const rise = (p.rise ?? 0) * unit;
+      const z = zf + p.out;
+      const outline: Point[] = [[x0, y0], [x1, y0], ...(rise ? archPoints(x0, x1, y1 - rise, y1, 0, 12).reverse() : [[x1, y1], [x0, y1]] as Point[])];
+      dyed(new THREE.ShapeGeometry(shapeOf(outline)).translate(0, 0, z), M.pane);
+      if (!far) for (const [cx, cy, bw, bh] of [[mid, (y0 + y1) / 2, 0.05, h], [mid, (y0 + y1) / 2, w, 0.06], [mid, y0 + 0.04, w, 0.08]]) dyed(new THREE.PlaneGeometry(bw, bh).translate(cx, cy, z + 0.02), M.frameGreen);
+      break;
+    }
+    case 'shade':
+      joint.add(new THREE.PlaneGeometry(w, h).translate(mid, (y0 + y1) / 2, zf + p.out + 0.006));
+      break;
+    case 'clock': {
+      const [r, ring] = [w / 2, p.ring * unit];
+      const n = far ? 16 : 36;
+      const path = Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - (Math.PI * 2 * i) / n; return { p: [mid + Math.cos(a) * r, (y0 + y1) / 2 + Math.sin(a) * r] as Point, n: [Math.cos(a), Math.sin(a)] as Point }; });
+      relief.add(archMoulding('archivolt', path, ring, zf + p.from, 0.16, far));
+      to.clocks?.push({ at: new THREE.Matrix4().makeTranslation(mid, (y0 + y1) / 2, zf + p.from), r });
+      break;
+    }
+    case 'slope': {
+      const half = (p.top * unit) / 2;
+      const [z0, z1] = [zf + p.from, zf + p.from - p.in];
+      const rows = far ? 1 : 9;
+      const g = new Skin();
+      // Rows of slates: each lies a little over the next one below.
+      for (let i = 0; i < rows; i++) {
+        const [s, t] = [i / rows, (i + 1) / rows];
+        const [a, b] = [w / 2 + (half - w / 2) * s, w / 2 + (half - w / 2) * t];
+        const lap = far ? 0 : 0.05;
+        const z = (q: number) => z0 + (z1 - z0) * q;
+        g.flat([[mid - a, y0 + h * s, z(s) + lap], [mid + a, y0 + h * s, z(s) + lap], [mid + b, y0 + h * t, z(t)], [mid - b, y0 + h * t, z(t)]], [1, 1, 0.8, 0.8]);
+        if (lap) g.flat([[mid - a, y0 + h * s, z(s)], [mid + a, y0 + h * s, z(s)], [mid + a, y0 + h * s, z(s) + lap], [mid - a, y0 + h * s, z(s) + lap]], [0.45, 0.45, 0.45, 0.45]);
+      }
+      dyed(g.geometry(), M.slates);
       break;
     }
     case 'railing': {
@@ -668,7 +720,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       const outline: Point[] = [[x0, y0], ...points, [x1, y0]];
       if (p.back === undefined) extrude(wall, outline, 0);
       else {
-        const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.back, bevelEnabled: false }).translate(0, 0, zf - p.back);
+        const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.back + (p.out ?? 0), bevelEnabled: false }).translate(0, 0, zf - p.back);
         metresUv(g);
         faces.add(g);
       }
@@ -742,7 +794,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       const cuts = p.arches.map(([a, b, c, d]) => ({ mid: at((a + c) / 2, 0)[0], half: ((c - a) / 2) * unit, spring: b * unit, rise: (d - b) * unit })).sort((a, b) => a.mid - b.mid);
       for (let y = y0; y < y1; y += p.every * unit) {
         let x = x0;
-        const line = (to: number) => { if (to - x > 0.05) joint.add(new THREE.PlaneGeometry(to - x, 0.035).translate((x + to) / 2, y, zf + 0.008)); };
+        const line = (to: number) => { if (to - x > 0.05) joint.add(new THREE.PlaneGeometry(to - x, 0.035).translate((x + to) / 2, y, zf + (p.out ?? 0) + 0.008)); };
         for (const c of cuts) {
           const up = y - c.spring;
           if (up >= c.rise) continue;

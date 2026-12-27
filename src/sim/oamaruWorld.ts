@@ -85,6 +85,7 @@ import { ORNAMENTS, ornamentShapes, type OrnamentShape } from './render/ornament
 import { STREET_LAMP, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
 import { joinStillParts } from './render/joinStill';
 import { buildRowStore, buildYardFences, storeLetters } from './render/rowStores';
+import { buildTownClock, type TownClock } from './render/townClock';
 import { urnGeometry } from './render/frontParts';
 import { letterAtlas } from './render/storeLetters';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
@@ -2476,7 +2477,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   triWinPedGeo.scale(0.18, 1, 1);
 
   const cornerLanternGlowMats: THREE.MeshStandardMaterial[] = [];
-  const clockHands: { hour: THREE.Group; minute: THREE.Group; faceMat: THREE.MeshStandardMaterial }[] = [];
+  // The Post Office's dials, lit by gas after dark.
+  const clockFaceMat = track(new THREE.MeshStandardMaterial({ map: textures.clockFace, roughness: 0.35, emissive: new THREE.Color(0xffdfa3), emissiveIntensity: 0.15 }));
+  const townClocks: TownClock[] = [];
   let buildingSeedIdx = 0;
   const chimneys: Chimney[] = [];
 
@@ -2568,7 +2571,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       isOperaHouse ||
       isBankNSW ||
       isUnion ||
-      spec.variant === 'clocktower-civic' ||
       spec.variant === 'corinthian-temple';
     const isWorkingGrade = workingGrade(spec, buildingSeedIdx);
 
@@ -2803,23 +2805,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(mesh);
     }
 
-    if (spec.variant !== 'clocktower-civic') {
-      [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
-        const cz = -spec.d * 0.22;
-        const roofY = roofHeightAt(roof, spec.w, spec.d, cx, cz);
-        const stackTop = facadeTopY + Math.max(3.12, roofY + ROOF.stackClear);
-        const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, stackTop - facadeTopY, 1.12)), rusticatedMat);
-        chimney.position.set(cx, (stackTop + facadeTopY) / 2, cz);
-        chimney.castShadow = true;
-        const capRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.2, 1.3)), trimStoneMat);
-        capRing.position.set(cx, stackTop, cz);
-        const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
-        pot.position.set(cx, stackTop + 0.33, cz);
-        bGroup.add(chimney, capRing, pot);
-        const top = new THREE.Vector3(cx, stackTop + 0.62, cz).applyEuler(bGroup.rotation).add(bGroup.position);
-        chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
-      });
-    }
+    [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
+      const cz = -spec.d * 0.22;
+      const roofY = roofHeightAt(roof, spec.w, spec.d, cx, cz);
+      const stackTop = facadeTopY + Math.max(3.12, roofY + ROOF.stackClear);
+      const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, stackTop - facadeTopY, 1.12)), rusticatedMat);
+      chimney.position.set(cx, (stackTop + facadeTopY) / 2, cz);
+      chimney.castShadow = true;
+      const capRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.2, 1.3)), trimStoneMat);
+      capRing.position.set(cx, stackTop, cz);
+      const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
+      pot.position.set(cx, stackTop + 0.33, cz);
+      bGroup.add(chimney, capRing, pot);
+      const top = new THREE.Vector3(cx, stackTop + 0.62, cz).applyEuler(bGroup.rotation).add(bGroup.position);
+      chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
+    });
 
     // Pilasters / Fluted Corinthian Columns (11-bay cadence for Criterion, classical bays elsewhere)
     const cols = bayCount(spec);
@@ -2894,64 +2894,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // -------------------------------------------------------------------------
     // Landmark-Specific Historical Features
     // -------------------------------------------------------------------------
-    if (spec.variant === 'clocktower-civic') {
-      // Chief Post Office (1884): Multi-stage limestone clocktower with illuminated Roman dial & live hands
-      const tower = new THREE.Mesh(track(new THREE.BoxGeometry(4.6, 7.6, 4.6)), limestoneMat);
-      tower.position.set(0, facadeTopY + 3.8, frontZ - 3.6);
-      tower.castShadow = true;
-      const towerBelt = new THREE.Mesh(track(new THREE.BoxGeometry(5.1, 0.35, 5.1)), trimStoneMat);
-      towerBelt.position.set(0, facadeTopY + 3.1, frontZ - 3.6);
-      const towerCornice = new THREE.Mesh(track(new THREE.BoxGeometry(5.3, 0.42, 5.3)), trimStoneMat);
-      towerCornice.position.set(0, facadeTopY + 7.55, frontZ - 3.6);
-
-      const faceMat = track(
-        new THREE.MeshStandardMaterial({
-          map: textures.clockFace,
-          roughness: 0.35,
-          emissive: new THREE.Color(0xffdfa3),
-          emissiveIntensity: 0.15,
-        })
-      );
-      const clockRim = new THREE.Mesh(
-        track(new THREE.TorusGeometry(1.22, 0.12, 8, 24)),
-        trimStoneMat
-      );
-      clockRim.position.set(0, facadeTopY + 5.35, frontZ - 1.24);
-      const clockDial = new THREE.Mesh(track(new THREE.CircleGeometry(1.16, 24)), faceMat);
-      clockDial.position.set(0, facadeTopY + 5.35, frontZ - 1.22);
-
-      // Live rotating hour & minute clock hands (each >= 4.5 cm proud of previous layer)
-      const hourPivot = new THREE.Group();
-      hourPivot.position.set(0, facadeTopY + 5.35, frontZ - 1.16);
-      const hourBlade = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 0.62, 0.03)), wroughtIronMat);
-      hourBlade.position.y = 0.26;
-      hourPivot.add(hourBlade);
-
-      const minutePivot = new THREE.Group();
-      minutePivot.position.set(0, facadeTopY + 5.35, frontZ - 1.10);
-      const minuteBlade = new THREE.Mesh(track(new THREE.BoxGeometry(0.075, 0.92, 0.03)), wroughtIronMat);
-      minuteBlade.position.y = 0.40;
-      minutePivot.add(minuteBlade);
-
-      hourPivot.userData.moves = minutePivot.userData.moves = true; // never joined to the tower (joinStill.ts)
-      clockHands.push({ hour: hourPivot, minute: minutePivot, faceMat });
-
-      const spire = new THREE.Mesh(track(new THREE.ConeGeometry(3.45, 3.8, 4)), ironRoofMat);
-      spire.rotation.y = Math.PI / 4;
-      spire.position.set(0, facadeTopY + 9.5, frontZ - 3.6);
-
-      // 4 Tower corner pinnacles
-      const pinGeo = track(new THREE.CylinderGeometry(0.14, 0.24, 0.95, 8));
-      [-2.1, 2.1].forEach((px) => {
-        [-2.1, 2.1].forEach((pz) => {
-          const pin = new THREE.Mesh(pinGeo, trimStoneMat);
-          pin.position.set(px, facadeTopY + 8.15, frontZ - 3.6 + pz);
-          bGroup.add(pin);
-        });
-      });
-      bGroup.add(tower, towerBelt, towerCornice, clockRim, clockDial, hourPivot, minutePivot, spire);
-    }
-
     if (isOperaHouse) {
       // Oamaru Opera House (1907): Edwardian Baroque curved central pediment + sheltered street verandah
       const archCurve = new THREE.Shape();
@@ -3321,7 +3263,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
 
     // Civic Handbill / Playbill Noticeboards near Opera House, Post Office & Harbour Board (clear of round columns; poster +5 cm proud of frame)
-    if (isOperaHouse || spec.variant === 'clocktower-civic' || isUnion) {
+    if (isOperaHouse || isUnion) {
       const kioskX = spec.w * 0.28;
       const kioskZ = frontZ + 0.78;
       const kioskY = localGroundY(kioskX, kioskZ);
@@ -3429,6 +3371,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
       heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
       at.add(heap);
+    }
+    if (store.clocks.length) {
+      const clock = buildTownClock(store.clocks, clockFaceMat, wroughtIronMat);
+      clock.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+      townClocks.push(clock);
+      at.add(clock.group);
     }
     at.updateMatrixWorld(true);
     for (const o of store.ornaments) (ornamentsAt.get(o.shape) ?? ornamentsAt.set(o.shape, []).get(o.shape)!).push(o.at.premultiply(at.matrixWorld));
@@ -4256,13 +4204,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         puff.scale.set(sc * 1.15, sc, 1);
       }
 
-      // Rotate Chief Post Office clock hands cleanly to current Oamaru hour
-      const hourAngle = -((timeHour % 12) / 12) * Math.PI * 2;
-      const minAngle = -((timeHour % 1) * Math.PI * 2);
-      for (let i = 0; i < clockHands.length; i++) {
-        clockHands[i].hour.rotation.z = hourAngle;
-        clockHands[i].minute.rotation.z = minAngle;
-      }
+      for (const clock of townClocks) clock.show(timeHour);
 
       // U-059: the shunter works the harbour line at walking pace, easing to a stop at each end
       // (yard to the Sumpter Wharf buffer; in a Race it keeps to the yard, off the circuit).
@@ -4397,9 +4339,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       }
       hillStreet.setAtmosphere(snowClamped, winFactor, overrides?.dayOfYear ?? 1);
       openings.setLight({ sky: skyColor, toSun: sunDir, sunColour: sunColor, sun: overrides?.sun ?? 2.1, night: nightFactor, lamps: winFactor });
-      for (let i = 0; i < clockHands.length; i++) {
-        clockHands[i].faceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;
-      }
+      clockFaceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;
       const poolIntensity = gasFactor * 14.0 * gasFlicker;
       for (let i = 0; i < streetPointLights.length; i++) {
         streetPointLights[i].intensity = poolIntensity;

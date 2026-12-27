@@ -827,22 +827,29 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   clkCtx.arc(128, 128, 122, 0, Math.PI * 2);
   clkCtx.fill();
   clkCtx.strokeStyle = '#2d241b';
-  clkCtx.lineWidth = 7;
-  clkCtx.beginPath();
-  clkCtx.arc(128, 128, 114, 0, Math.PI * 2);
-  clkCtx.stroke();
-  clkCtx.lineWidth = 2;
-  clkCtx.beginPath();
-  clkCtx.arc(128, 128, 96, 0, Math.PI * 2);
-  clkCtx.stroke();
+  // Two rings with the minutes between, and Roman figures that stand on the inner one, their feet to the pin.
+  for (const [r, width] of [[121, 6], [82, 5]]) {
+    clkCtx.lineWidth = width;
+    clkCtx.beginPath();
+    clkCtx.arc(128, 128, r, 0, Math.PI * 2);
+    clkCtx.stroke();
+  }
   const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   clkCtx.fillStyle = '#1e1914';
-  clkCtx.font = 'bold 20px Georgia, serif';
+  clkCtx.font = 'bold 42px Georgia, serif';
   clkCtx.textAlign = 'center';
   clkCtx.textBaseline = 'middle';
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-    clkCtx.fillText(numerals[i], 128 + Math.cos(a) * 82, 128 + Math.sin(a) * 82);
+  for (let i = 0; i < 60; i++) {
+    clkCtx.save();
+    clkCtx.translate(128, 128);
+    clkCtx.rotate((i / 60) * Math.PI * 2);
+    clkCtx.fillRect(i % 5 ? -1 : -2.5, -120, i % 5 ? 2 : 5, i % 5 ? 6 : 8);
+    if (i % 5 === 0) {
+      clkCtx.translate(0, -98);
+      clkCtx.scale(0.78, 1);
+      clkCtx.fillText(numerals[i / 5], 0, 1);
+    }
+    clkCtx.restore();
   }
   const clockFace = configureTexture(clkCanvas, 1, 1, maxAnisotropy, true);
   clockFace.wrapS = THREE.ClampToEdgeWrapping;

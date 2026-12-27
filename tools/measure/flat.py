@@ -54,7 +54,10 @@ def _square_to_wall(view):
     f, pitch = view["camera"]["focal"], math.radians(view["camera"]["pitch"])
     centre = np.array([[1, 0, -w / 2], [0, -1, h / 2], [0, 0, f]], float)
     tilt = np.array([[1, 0, 0], [0, math.cos(pitch), math.sin(pitch)], [0, -math.sin(pitch), math.cos(pitch)]])
-    upright = tilt @ centre
+    # A picture that hangs askew: `roll`, degrees, turns it back with the clock.
+    roll = math.radians(view["camera"].get("roll", 0))
+    level = np.array([[math.cos(roll), math.sin(roll), 0], [-math.sin(roll), math.cos(roll), 0], [0, 0, 1]])
+    upright = tilt @ level @ centre
     turn = math.radians(view["camera"]["turn"]) if "turn" in view["camera"] else _turn(*(upright @ [*p, 1] for p in view["level"]))
     return np.array([[math.cos(turn), 0, -math.sin(turn)], [0, 1, 0], [math.sin(turn), 0, math.cos(turn)]]) @ upright
 

@@ -103,6 +103,21 @@ test('C-196: the stone is drawn where the pictures show it', () => {
   }
 });
 
+test('C-200: a side wall with a picture of its own keeps what was read on it', () => {
+  for (const { b } of fronts) for (const face of frontLayout(b).faces ?? []) {
+    const file = new URL(`../tools/measure/${MEASURED[b.row.id].record}-side.json`, import.meta.url);
+    if (face.name !== 'left' || !existsSync(file)) continue;
+    const { unit } = frontLayout(b).parts[0];
+    // Place 0 is the corner towards the street, where the longest moulding ends.
+    const corner = Math.max(...face.parts.filter((p) => p.part.is === 'moulding').map((p) => p.box[2]));
+    for (const [name, m] of Object.entries(JSON.parse(readFileSync(file)).marks)) {
+      const placed = face.parts.find((p) => p.name === name);
+      assert.ok(placed, `${b.row.id}, side: ${name} is measured and not built`);
+      placed.box.forEach((v, k) => near((k % 2 ? v : v - corner) / unit, m[k], `${b.row.id}, side: ${name}`));
+    }
+  }
+});
+
 test('C-196: every part of the table is measured, read off the pictures, or named as assumed', () => {
   for (const [id, front] of Object.entries(MEASURED)) {
     const { marks } = record(front.record);

@@ -1602,7 +1602,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       cx: behindKerb('east', 1.3),
       rope: 'east',
-      cz: -36,
+      cz: -28,
       label: 'Bank of NSW Steps',
       members: [
         { dx: 0, dz: -2.8, yaw: -Math.PI / 2, style: 'lady', mode: 'cheering' },
@@ -1683,11 +1683,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 0.0, dz: 2.1, yaw: Math.PI / 2, style: 'constable', mode: 'watching' },
       ],
     },
-    // Queen's Hotel & National Bank Window Shoppers (Thames St East)
+    // Window shoppers on the east side, at the saddler's and the tailor's
     {
       cx: behindKerb('east', 1.3),
       cz: 58,
-      label: "Queen's Hotel Steps",
+      label: 'Shops by the Empire Hotel',
       members: [
         { dx: 0.1, dz: -2.4, yaw: -Math.PI / 2, style: 'lady', mode: 'watching' },
         { dx: -0.1, dz: -1.3, yaw: -Math.PI / 2 + 0.5, style: 'lady', mode: 'discussing' },

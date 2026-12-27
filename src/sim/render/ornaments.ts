@@ -110,6 +110,13 @@ const both = (g: THREE.BufferGeometry, thick: number): THREE.BufferGeometry[] =>
   return [g, back];
 };
 
+/** A ring standing upright, open in the middle, with its front at 1 and its back at 0. */
+function openRing(sides: number): THREE.BufferGeometry[] {
+  const [inner, outer] = [0.29, 0.5];
+  const tube = (r: number, inside: boolean): THREE.BufferGeometry => net(sides, 1, (t, s) => { const a = t * Math.PI * 2 * (inside ? 1 : -1); return [Math.cos(a) * r, 0.5 + Math.sin(a) * r, s]; }, () => (inside ? 0.7 : 0.8));
+  const face = (z: number, turned: boolean): THREE.BufferGeometry => { const g = new THREE.RingGeometry(inner, outer, sides); return (turned ? g.rotateY(Math.PI) : g).translate(0, 0.5, z); };
+  return [face(1, false), face(0, true), tube(inner, true), tube(outer, false)];
+}
 /** Seven petals round a foot, like a shell. */
 const shell = (r: number, high: number, n: number, spread: number): THREE.BufferGeometry[] =>
   Array.from({ length: n }, (_, k) => {
@@ -219,6 +226,15 @@ export const ORNAMENTS = {
     },
     far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.5, 0.027], [0.345, 0.055], [0.335, 0.38], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
   },
+  /** A round column with a plain shaft, on the foot of the fluted one (Post Office). */
+  plainColumn: {
+    deep: 1, shadow: true,
+    near: () => [
+      levelMoulding('plain', -0.5, 0.5, 0, 0.03, 0.5, 0, [], false, false, 1),
+      new THREE.LatheGeometry(([[0.5, 0.03], [0.5, 0.045], [0.42, 0.052], [0.4, 0.06], [0.43, 0.07], [0.36, 0.08], [0.335, 0.1], [0.332, 0.4], [0.288, 0.955], [0.33, 0.965], [0.33, 0.98], [0.29, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 16),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.335, 0.09], [0.332, 0.4], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 6).translate(0, 0, 0.5)],
+  },
   /** A bracket under the cornice: head block with its own cap, a long foot that eases back to the wall, two grooves down its face. */
   console: {
     deep: 1.1, shadow: true,
@@ -308,6 +324,35 @@ export const ORNAMENTS = {
     deep: 1, shadow: true,
     near: () => [new THREE.LatheGeometry(([[0.42, 0], [0.42, 0.06], [0.3, 0.08], [0.33, 0.13], [0.24, 0.17], [0.42, 0.24], [0.5, 0.34], [0.46, 0.46], [0.3, 0.6], [0.21, 0.74], [0.21, 0.82], [0.32, 0.85], [0.26, 0.89], [0.42, 0.94], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
     far: () => [new THREE.LatheGeometry(([[0.4, 0], [0.5, 0.34], [0.21, 0.78], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 4).translate(0, 0, 0.5)],
+  },
+  /** A lion's head between two garlands of fruit that hang from the corners (Post Office). */
+  lionSwag: {
+    deep: 0.3, shadow: false,
+    near: () => [
+      // Mane, brow, cheeks, muzzle.
+      ...Array.from({ length: 9 }, (_, k) => { const a = -0.7 + (k * (Math.PI + 1.4)) / 8; return move(leaf(0.16, 0.26, 0.12, 0.05, 1), Math.cos(a) * 0.07, 0.62 + Math.sin(a) * 0.17, 0.28, a - Math.PI / 2); }),
+      ...([[0, 0.64, 0.3, 0.13], [-0.045, 0.55, 0.42, 0.065], [0.045, 0.55, 0.42, 0.065], [0, 0.61, 0.5, 0.045], [0, 0.45, 0.4, 0.05]] as const).map(([x, y, z, r]) => knob(x * 0.68, y, z, r).scale(1, 1.25, 1).translate(0, -y * 0.25, 0)),
+      ...([-1, 1] as const).flatMap((e) => [
+        cord(swing([e * 0.09, 0.55], [e * 0.2, 0.1], [e * 0.31, 0.72], 7), 0.13, 0.7, 0.4),
+        ...([[0.14, 0.38], [0.2, 0.33], [0.26, 0.42]] as const).map(([x, y]) => knob(e * x, y, 0.3, 0.05)),
+        move(leaf(0.09, 0.42, 0.1, 0.1, 2), e * 0.32, 0.74, 0.1, Math.PI),
+        // A scroll stands against each end of the panel, its larger turn below.
+        cord([...spiral(e * 0.435, 0.2, 0.15, e < 0 ? 1 : -1, 0.25, 1.3, 10)].reverse(), 0.07, 1, 0.3), cord(swing([e * 0.44, 0.34], [e * 0.36, 0.6], [e * 0.4, 0.95], 4), 0.08, 0.7, 0.3), knob(e * 0.4, 0.9, 0.1, 0.045),
+      ]),
+    ],
+    far: null,
+  },
+  /** The front half of one that stands against solid stone (Post Office). */
+  halfBaluster: {
+    deep: 0.5, shadow: false,
+    near: () => [new THREE.LatheGeometry(([[0.42, 0], [0.42, 0.06], [0.26, 0.1], [0.24, 0.17], [0.5, 0.34], [0.46, 0.46], [0.21, 0.76], [0.3, 0.87], [0.42, 0.94], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 4, -Math.PI / 2, Math.PI).scale(1, 1, 2)],
+    far: null,
+  },
+  /** A flat stone ring, one of a row that touch each other in an open parapet (Empire Hotel). */
+  ring: {
+    deep: 0.35, shadow: false,
+    near: () => openRing(16),
+    far: () => openRing(8),
   },
   /** The square block of a cornice, hollowed below: many stand side by side, so it is only a few faces. */
   modillion: {

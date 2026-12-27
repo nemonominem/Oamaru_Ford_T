@@ -11,6 +11,7 @@ import {
 } from '../src/sim/shopfrontPlan.ts';
 import { STATIC_PROP_COLLIDERS, WORLD_COLLIDERS } from '../src/sim/terrain.ts';
 import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
+const { TOWN_BUILDINGS } = await import('../src/sim/townBuildings.ts');
 const { behindKerb } = await import('../src/sim/thamesStreet.ts');
 
 const history = readLedger('HISTORY.md');
@@ -34,9 +35,9 @@ test("C-122: J. M'Diarmid stands opposite the Post Office (H-062), the only plac
   const layouts = layoutShopfronts();
   const m = layouts.find((l) => l.occupant.name === "J. M'Diarmid");
   assert.ok(m, "M'Diarmid has a shop");
-  // Chief Post Office: x -126, z -20, facing east across Thames St.
   assert.equal(m.slot.side, 'east');
-  assert.ok(m.slot.zMin <= -20 && m.slot.zMax >= -20, `M'Diarmid slot ${m.slot.zMin}..${m.slot.zMax} faces z -20`);
+  const post = TOWN_BUILDINGS.find((b) => b.title === 'Chief Post Office');
+  assert.ok(m.slot.zMin >= post.z - post.w / 2 - 1 && m.slot.zMax <= post.z + post.w / 2 + 1, `M'Diarmid ${m.slot.zMin}..${m.slot.zMax} faces the Post Office`);
 });
 
 test('C-122: verandas stay on the footpath and the shop bodies inside the solid blocks', () => {

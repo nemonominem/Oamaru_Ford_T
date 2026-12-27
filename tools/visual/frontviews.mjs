@@ -23,7 +23,7 @@ print(json.dumps([dict(name=v['name'], file=v['file'], size=v['size'], stand=[fl
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of process.argv.slice(2)) {
   const b = TOWN_BUILDINGS.find((q) => q.row?.id === id);
-  const { unit, zero } = frontLayout(b);
+  const { unit, zero, before } = frontLayout(b);
   const look = b.facing === 'east' ? 1 : -1;
   for (const v of viewsOf(b.row.front.record ?? id)) {
     const page = await browser.newPage({ viewport: { width: v.size[0], height: v.size[1] } });
@@ -32,7 +32,7 @@ for (const id of process.argv.slice(2)) {
     await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 150000 });
     const [u, up, away] = v.stand;
     const along = u * unit + zero;
-    const spec = { x: b.x + look * (b.d / 2 + away * unit), z: b.z - look * along, height: 0, full: true, yaw: (look > 0 ? -Math.PI / 2 : Math.PI / 2) + (v.turn * Math.PI) / 180, pitch: (v.pitch * Math.PI) / 180, fov: (2 * Math.atan(v.size[1] / 2 / v.focal) * 180) / Math.PI };
+    const spec = { x: b.x + look * (b.d / 2 + before + away * unit), z: b.z - look * along, height: 0, full: true, yaw: (look > 0 ? -Math.PI / 2 : Math.PI / 2) + (v.turn * Math.PI) / 180, pitch: (v.pitch * Math.PI) / 180, fov: (2 * Math.atan(v.size[1] / 2 / v.focal) * 180) / Math.PI };
     const picture = await page.evaluate(async ({ spec, id, up, car }) => {
       const q = window.__oamaruQa;
       await q.loadScenario('criterion-wall');
