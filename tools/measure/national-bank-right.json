@@ -1,0 +1,51 @@
+{
+ "id": "national-bank-right",
+ "source": "Burton Brothers plate 2879, Te Papa object 22854 (docs/history/buildings/national-bank-1880s-burton-tepapa-22854.jpg)",
+ "of": "width of the portico, as in national-bank.json",
+ "note": "The side towards the Bank of New South Wales, seen at a sharp angle through the camera found for the front (view burton of national-bank.json). 0 is the front's wall, the measure runs back along the side. The wall's plane lies at 1.361 of the front. What stands out of the wall reads too far back by about four times as much; the surrounds are corrected by 0.035. The main block ended at 0.90 (7.9 m), a lower wing ran on behind it. The two floors' windows agree within 0.01.",
+ "box": [
+  0,
+  0,
+  0.95,
+  1.05
+ ],
+ "views": [],
+ "marks": {
+  "window 1": [
+   0.116,
+   0.147,
+   0.284,
+   0.44
+  ],
+  "upper window 1": [
+   0.14,
+   0.55,
+   0.26,
+   0.79
+  ],
+  "window 2": [
+   0.361,
+   0.147,
+   0.529,
+   0.44
+  ],
+  "upper window 2": [
+   0.385,
+   0.55,
+   0.505,
+   0.79
+  ],
+  "window 3": [
+   0.606,
+   0.147,
+   0.774,
+   0.44
+  ],
+  "upper window 3": [
+   0.63,
+   0.55,
+   0.75,
+   0.79
+  ]
+ }
+}

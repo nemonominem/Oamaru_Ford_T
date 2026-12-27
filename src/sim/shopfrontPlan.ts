@@ -36,8 +36,6 @@ export interface ShopfrontSlot {
   /** True when the previous slot ends where this one starts (shared corner post). */
   abutsPrevious?: boolean;
   veranda: VerandaKind;
-  /** Only the veranda: the building behind it is drawn elsewhere (thamesRows.ts). */
-  verandaOnly?: boolean;
 }
 
 export interface ShopOccupant {

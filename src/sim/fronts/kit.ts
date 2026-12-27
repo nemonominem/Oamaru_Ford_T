@@ -147,8 +147,9 @@ export interface MeasuredFront {
   portico?: { by: number; parts: Readonly<Record<string, FrontPart>>; over?: { by: number; parts: Readonly<Record<string, FrontPart>> } };
   /** How far the plane that was measured, of the outermost piers, stands before the wall, a share like all places. */
   before?: number;
-  /** Walls round the corner that are as rich as the front, on the same measure: u 0 is the front's outermost plane, so that a left wall lies at u below 0. */
-  sides?: { left?: Readonly<Record<string, FrontPart>> };
+  /** Walls round the corner that are as rich as the front, on the same measure: u 0 is the front's outermost plane, so that a left wall lies at u below 0,
+   *  a right one above it. */
+  sides?: { left?: Readonly<Record<string, FrontPart>>; right?: Readonly<Record<string, FrontPart>> };
   /** The outline of a building that is no rectangle, from the front's right end round to its left end: each wall, where it ends (u along the front, and
    *  how far behind it), and what is on it, on the front's measure with u from the wall's own left end. A wall without parts is plain: no picture shows it.
    *  The front itself runs from 0 to 1; what it leaves of the building's width belongs to the walls that come forward to it (planShape.ts). */

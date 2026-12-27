@@ -142,16 +142,28 @@ const NATIONAL_BANK: MeasuredFront = (() => {
   };
   const under = (half: number, down: number) => P.top - down - P.rake * half;
   /** Stones at a corner of the building, a long one and a short one in turn. */
-  const quoins = (name: string, v0: number, v1: number, n: number, short: number, face: 'worm' | 'plain'): Parts => Object.assign({}, ...Array.from({ length: n }, (_, i): Parts => {
+  const quoins = (name: string, v0: number, v1: number, n: number, short: number, face: 'worm' | 'plain', ends: Span = WALL): Parts => Object.assign({}, ...Array.from({ length: n }, (_, i): Parts => {
     const [foot, head] = [v0 + ((v1 - v0) * i) / n + 0.002, v0 + ((v1 - v0) * (i + 1)) / n - 0.002];
     const long = i % 2 ? short : 0.054;
     const make = (u0: number): FrontPart => ({ is: 'stone', box: [u0, foot, u0 + long, head], out: 0.06, face, margin: face === 'worm' ? 0.006 : 0 });
-    return { [`${name} left ${i + 1}`]: make(WALL[0]), [`${name} right ${i + 1}`]: make(WALL[1] - long) };
+    return { [`${name} left ${i + 1}`]: make(ends[0]), [`${name} right ${i + 1}`]: make(ends[1] - long) };
   }));
+  /** The side towards the Bank of New South Wales, u from the front's wall: three windows on each floor, and stones where the main block ended (REF-078). */
+  const beside = [0.2, 0.445, 0.69];
   const lowWalls: readonly Span[] = [[-0.31, -0.002], [0.124, 0.2885], [0.706, 0.876], [1.002, 1.31], [1.587, 1.65]];
   return {
     record: 'national-bank', read: true, levels: [0, 0.52, 1.049], wall: WALL, free: true, reveal: 0.024,
-    assumed: 'the gilding of the name, the doors, the steps at the door, the gate post at the left end (there the wall ran on to the hotel next door), the side walls behind the first three windows',
+    assumed: 'the gilding of the name, the doors, the steps at the door, the gate post at the left end (there the wall ran on to the hotel next door), the side towards the hotel, and the side towards the Bank of New South Wales behind the main block, which ended 7.9 m back',
+    sides: {
+      right: {
+        ...openings('window', 'plate sash', 0, beside, 0.15, 0.147, 0.447, true), ...openings('upper window', 'plate sash', 1, beside, 0.118, 0.568, 0.805),
+        ...keys('arch key', beside, 0.031, 0.44, 0.48, 0.13, false),
+        ...many('sill', beside, (c) => moulding('cap', wide(c, 0.18, 0.13, 0.147), 0.1)),
+        ...many('upper surround', beside, (c) => ({ is: 'surround', box: [c - 0.0855, 0.54, c + 0.0855, 0.831], ring: 0.0265, profile: 'architrave', out: 0.08 })),
+        ...many('upper sill', beside, (c) => moulding('cap', wide(c, 0.118, 0.551, 0.568), 0.06, { turned: undefined })),
+        ...quoins('ground stone', 0.107, 0.518, 11, 0.034, 'worm', [0, 0.9]), ...quoins('upper stone', 0.54, 0.868, 9, 0.054, 'plain', [0, 0.9]),
+      },
+    },
     portico: {
       by: 0.335,
       parts: {
@@ -191,8 +203,8 @@ const NATIONAL_BANK: MeasuredFront = (() => {
           ...entablature(PORTICO),
           modillions: { is: 'row', shape: 'modillion', box: [-0.025, 1.003, 1.021, 1.021], every: 0.0615, wide: 0.022, from: 0.1, deep: 0.44 },
           cornice: along('cap', 1.02, 1.04, 0.57, undefined, PORTICO, { shadow: true, back: 2.9 }),
-          // Painted, not cut: its shade is as wide at the far end as at the near one (REF-076).
-          letters: letters('shaded', 'NATIONAL BANK OF NEW ZEALAND.', [0.046, 0.9125, 0.9705, 0.9575], { out: 0.012 }), 'letters below': letters('painted', 'LIMITED', [0.479, 0.8735, 0.541, 0.8835], { out: 0.1 }),
+          // Painted, not cut: its shade is as wide at the far end as at the near one (REF-078).
+          letters: letters('shaded', 'NATIONAL BANK', [0.046, 0.9125, 0.491, 0.9575], { out: 0.012 }), 'letters of': letters('shaded', 'OF', [0.498, 0.9125, 0.565, 0.95], { out: 0.012 }), 'letters 2': letters('shaded', 'NEW ZEALAND.', [0.576, 0.9125, 0.973, 0.9575], { out: 0.012 }), 'letters below': letters('painted', 'LIMITED', [0.479, 0.8735, 0.541, 0.8835], { out: 0.1 }),
           pediment: { is: 'outline', points: [[-0.03, 1.043], [P.mid, P.top - 0.004], [1.026, 1.043]], foot: 1.04, back: 2.9 },
           'raking cornice': raking('crown', 0, 0.034, 0.66),
           'raking modillion wall': raking('plain', 0.033, 0.052, 0.13), 'raking modillion bed': raking('impost', 0.0505, 0.061, 0.22),

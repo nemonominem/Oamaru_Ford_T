@@ -42,7 +42,7 @@ export const EMPIRE_HOTEL: MeasuredFront = (() => {
     record: 'empire-hotel', read: true, levels: [0, 0.5, 0.9225], reveal: 0.013,
     assumed: 'three of the four arches of the ground floor and the first word of the name (the plate shows the last bay), whether they still stood in 1914; no veranda, as on the plate; the sides and the back',
     parts: {
-      // Ground floor of the 1880s (REF-076). The plate shows its right bay: the house door in a moulded arch, and the end of the name; the three arches beside it are assumed.
+      // Ground floor of the 1880s (REF-078). The plate shows its right bay: the house door in a moulded arch, and the end of the name; the three arches beside it are assumed.
       ...many('ground window', bays.slice(0, 3), (c) => opening('arched window', 0, c - 0.078, 0.115, c + 0.078, 0.394, 0.078)), 'house door': opening('arched doorway', 0, bays[3] - 0.078, 0.025, bays[3] + 0.078, 0.394, 0.078),
       'house door bar': { is: 'block', box: [bays[3] - 0.078, 0.281, bays[3] + 0.078, 0.311], out: -0.02, back: 0.12 }, ...many('ground window sill', bays.slice(0, 3), (c) => moulding('cap', wide(c, 0.17, 0.1, 0.115), 0.08)),
       ...many('ground pier', grounds, ([a, b]) => block(a, 0, b, 0.316, 0.07)), ...many('ground pier foot', grounds, ([a, b]) => moulding('plinth', [a, 0, b, 0.031], 0.1, { on: 0.07 })), ...many('ground pier cap', grounds, ([a, b]) => moulding('impost', [a, 0.286, b, 0.316], 0.12, { on: 0.07 })),

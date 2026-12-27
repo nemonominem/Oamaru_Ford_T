@@ -1,18 +1,23 @@
-// Cast and wrought iron before the fronts of Thames Street, read off a Burton Brothers plate of the 1880s (REF-076): railings on low walls and the
+// Cast and wrought iron before the fronts of Thames Street, read off a Burton Brothers plate of the 1880s (REF-078): railings on low walls and the
 // gates between them. Everything is made of bars, rings, balls and points in one plane: x along the front, y up, z 0 in the middle of the iron.
 import * as THREE from 'three';
 
 type Iron = THREE.BufferGeometry[];
+/** Triangles of its own, as the stone beside it has. */
+const loose = (g: THREE.BufferGeometry): THREE.BufferGeometry => (g.index ? g.toNonIndexed() : g);
+/** The ends of a bar lie in another piece, or are a thumb's breadth across: left out. */
 const bar = (x0: number, y0: number, x1: number, y1: number, thick: number): THREE.BufferGeometry => {
   const [dx, dy] = [x1 - x0, y1 - y0];
-  return new THREE.BoxGeometry(Math.hypot(dx, dy), thick, thick).rotateZ(Math.atan2(dy, dx)).translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  const g = new THREE.BoxGeometry(Math.hypot(dx, dy), thick, thick);
+  g.setIndex(Array.from(g.index!.array).slice(12));
+  return loose(g).rotateZ(Math.atan2(dy, dx)).translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
 };
 const upright = (x: number, y0: number, y1: number, thick: number) => bar(x, y0, x, y1, thick);
-const point = (x: number, y: number, r: number, high: number, turn = 0) => new THREE.ConeGeometry(r, high, 4).translate(0, high / 2, 0).rotateZ(turn).translate(x, y, 0);
-const ball = (x: number, y: number, r: number) => new THREE.OctahedronGeometry(r, 1).translate(x, y, 0);
+const point = (x: number, y: number, r: number, high: number, turn = 0) => loose(new THREE.ConeGeometry(r, high, 4, 1, true)).translate(0, high / 2, 0).rotateZ(turn).translate(x, y, 0);
+const ball = (x: number, y: number, r: number) => loose(new THREE.SphereGeometry(r, 6, 3)).translate(x, y, 0);
 /** Part of a ring: `from` and `sweep` in turns, against the clock from the right. */
 const curl = (x: number, y: number, r: number, from: number, sweep: number, thick = 0.011) =>
-  new THREE.TorusGeometry(r, thick, 3, Math.max(4, Math.round(sweep * 10)), sweep * Math.PI * 2).rotateZ(from * Math.PI * 2).translate(x, y, 0);
+  loose(new THREE.TorusGeometry(r, thick, 3, Math.max(4, Math.round(sweep * 8)), sweep * Math.PI * 2)).rotateZ(from * Math.PI * 2).translate(x, y, 0);
 
 /** Heads of a railing: `ball` as at the National Bank, `lily` as at the Bank of New South Wales. `h` is the height of the upper rail over the wall. */
 export type RailHead = 'ball' | 'lily';

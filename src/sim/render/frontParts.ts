@@ -43,7 +43,7 @@ const SUNK = 0.012;
 /** The joint round a dressed stone, and how far before the wall its ground lies, m. */
 const [JOINT, BED] = [0.012, 0.132];
 /** Pieces to a half round where a moulding is seen from near. */
-const ARC_FINE = 26;
+const ARC_FINE = 20;
 /** Circle through both ends of an arch and its crown. */
 export function archCircle(half: number, rise: number): { r: number; drop: number } {
   const r = (half * half + rise * rise) / (2 * rise);
@@ -628,7 +628,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
       for (const g of pieces) {
         // A leaf that stands open hangs on the left end of its box and goes back from there.
         if (p.is === 'gate' && p.open) g.translate(p.open / 2, 0, 0).rotateY(Math.PI / 2).translate(-w / 2, 0, 0);
-        const flat = g.translate(mid, y0, zf + p.out).toNonIndexed();
+        const flat = g.translate(mid, y0, zf + p.out);
         flat.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(flat.attributes.position.count).fill(M.iron), 1));
         relief.add(flat);
       }

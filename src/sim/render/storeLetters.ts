@@ -1,6 +1,6 @@
 // The lettering of the stores (C-196): every name of the rows on one picture, see-through but for the letters. Letters raised in the stone
 // are drawn as stone: a face a little paler than the wall, light on their upper edges and shade under them. Painted ones are dark and worn,
-// shaded ones gilt with a black block shade to the right and below, as on the National Bank (REF-076; that the paint was gold is a guess).
+// shaded ones gilt with a black block shade to the right and below, as on the National Bank (REF-078; that the paint was gold is a guess).
 // Carving in low relief (capitals, fans over windows, the cartouche of the Harbour Board) is drawn the same way, one cell a motif.
 import * as THREE from 'three';
 import type { Motif } from '../frontMeasures';
