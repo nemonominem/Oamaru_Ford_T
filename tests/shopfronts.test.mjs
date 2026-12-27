@@ -8,6 +8,7 @@ import {
   THAMES_CARRIAGEWAY_X,
   VERANDA,
   layoutShopfronts,
+  verandaFrame,
 } from '../src/sim/shopfrontPlan.ts';
 import { STATIC_PROP_COLLIDERS, WORLD_COLLIDERS } from '../src/sim/terrain.ts';
 import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
@@ -86,6 +87,24 @@ test('C-220: the footpath of the east side is covered without a break from Thorn
     assert.ok(v.roofAtWallM > v.roofAtEdgeM && v.roofAtWallM + v.bulgeM < 5.1, 'falls to the street and starts under the parapet');
   }
   assert.ok(new Set(east.map((l) => l.slot.veranda)).size === 3, 'roofs that step from shop to shop');
+});
+
+test('C-220: every beam of a veranda rests at both ends, on the plate at the wall and over a post at the kerb, under the roof', () => {
+  const into = (a, b) => Math.min(Math.max(a.x0, a.x1), Math.max(b.x0, b.x1)) - Math.max(Math.min(a.x0, a.x1), Math.min(b.x0, b.x1));
+  const level = (a, b) => Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  for (const l of layoutShopfronts()) {
+    const { plate, beams, corbels, board } = verandaFrame(l);
+    const wall = { x0: l.frontX, x1: l.frontX - l.outward };
+    assert.ok(into(plate, wall) > 0.04 && plate.thick === l.slot.zMax - l.slot.zMin, `${l.slot.id}: the plate is let into the wall`);
+    assert.equal(beams.length, l.posts.length);
+    beams.forEach((b, i) => {
+      assert.ok(into(b, plate) > 0.05 && level(b, plate) > 0.1, `${l.slot.id}: beam ${i} ends short of the wall`);
+      assert.ok(into(b, board) > 0.02 && level(b, board) > 0.1, `${l.slot.id}: beam ${i} ends short of the kerb`);
+      assert.ok(Math.abs(b.z - l.posts[i].z) < 1e-9 && b.y0 - l.veranda.eaveBottomM < 0.03, `${l.slot.id}: beam ${i} lies over its post`);
+      assert.ok(b.y1 < l.veranda.roofAtEdgeM, `${l.slot.id}: beam ${i} pokes through the roof`);
+      assert.ok(into(corbels[i], wall) > 0.04 && corbels[i].y1 === plate.y0, `${l.slot.id}: corbel ${i} carries the plate`);
+    });
+  }
 });
 
 test('C-122: no veranda post stands in a tree guard or telegraph pole', () => {

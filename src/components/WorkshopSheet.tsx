@@ -47,7 +47,8 @@ import {
 } from '../sim/errands';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { PASSENGERS, PassengerHudState } from '../sim/passengers';
-import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, partnerOf, type DriverId } from '../sim/roster';
+import { briefOf } from '../help/whosWho';
+import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, partnerOf, type DriverId } from '../sim/roster';
 import {
   CameraMode,
   ControlMode,
@@ -681,7 +682,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                           ? `Aboard: ${passengerHud.onboardName} → ${passengerHud.dropoffLabel}`
                           : companyAboard.length > 0
                             ? `Along for the ride: ${companyAboard.map((id) => companyRow(id).name).join(', ')}`
-                            : 'Pick up one passenger with an errand of their own, and friends and dogs for company.'}
+                            : 'Pick up one passenger with an errand of their own, and other people and dogs for company.'}
                     </span>
                     {(passengerHud.onboardId || passengerHud.nearbyWaitingId || companyAboard.length > 0) && (
                       <button
@@ -706,9 +707,11 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       return (
                         <div key={c.id} data-testid={`company-${c.id}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-[#F6F1E7]">{c.name}</div>
+                            <div className="truncate text-xs font-semibold text-[#F6F1E7]">
+                              {c.name} <span className="font-normal text-[#CFC5B4]">· {briefOf(c.id)}</span>
+                            </div>
                             <p className="text-[11px] text-[#CFC5B4] truncate">
-                              {partner ? 'Always goes where you go' : aboard ? 'Along for the ride' : `${c.street.label} · ${dist} m`}
+                              {partner ? `Always travels with ${driverRow(driver).name}` : aboard ? 'Along for the ride' : `${c.street.label} · ${dist} m`}
                             </p>
                           </div>
                           {choosesSeat && (

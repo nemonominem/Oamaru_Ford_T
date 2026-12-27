@@ -58,10 +58,12 @@ function buildRound(pieces: RoundPiece[]): BreweryRound {
   };
 }
 
-/** Where it drives in Thames Street, from the middle: beside the trees (THAMES_AVENUE), and beside the memorial, where the road is narrower in the Race. */
-const [BESIDE_TREES, BESIDE_MEMORIAL] = [5.6, 4.2];
+/** Where it drives in Thames Street, from the middle: beside the trees (THAMES_AVENUE), and 1.8 m off the memorial's lowest step. */
+const [BESIDE_TREES, BESIDE_MEMORIAL] = [5.6, TROOPERS_MEMORIAL.half + 1.8];
 const [EAST, WEST] = [THAMES_CENTRE_X + BESIDE_TREES, THAMES_CENTRE_X - BESIDE_TREES];
 const HALF_TURN = BESIDE_TREES * Math.PI;
+/** Middles of the two bends at the north corner, coming round it (11 m) and going back (5 m). */
+const [CORNER_IN, CORNER_OUT] = [THAMES_CENTRE_X + BESIDE_MEMORIAL - 11, THAMES_CENTRE_X - BESIDE_MEMORIAL - 5];
 /** The dray keeps left on both rounds: 3 m from the middle in the other streets. */
 export const BREWERY_ROUNDS: Record<TrialMode, BreweryRound> = {
   // Thames Street north (z -122), its corner with Itchen Street (z -68), the railway yards (70, -68). C-065: it turns round
@@ -76,11 +78,11 @@ export const BREWERY_ROUNDS: Record<TrialMode, BreweryRound> = {
     { kind: 'straight', x1: WEST, z1: -76, x2: WEST, z2: -122, len: 46, yaw: Math.PI },
     { kind: 'arc', cx: THAMES_CENTRE_X, cz: -122, r: BESIDE_TREES, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: HALF_TURN },
   ]),
-  // Severn Street (-146, -148), the corner (-104, -148), Thames Street (-104, -78): clear of the Itchen Street barricade. C-065: 4.2 m
-  // from the middle beside the memorial, easing out to the trees before the level crossing.
+  // Severn Street (-146, -148), the corner (-104, -148), Thames Street (-104, -78): clear of the Itchen Street barricade. C-065: close
+  // beside the memorial, easing out to the trees before the level crossing.
   race: buildRound([
-    { kind: 'straight', x1: -146, z1: -151, x2: -110.8, z2: -151, len: 35.2, yaw: Math.PI / 2 },
-    { kind: 'arc', cx: -110.8, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: -146, z1: -151, x2: CORNER_IN, z2: -151, len: CORNER_IN + 146, yaw: Math.PI / 2 },
+    { kind: 'arc', cx: CORNER_IN, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
     { kind: 'straight', x1: THAMES_CENTRE_X + BESIDE_MEMORIAL, z1: -140, x2: THAMES_CENTRE_X + BESIDE_MEMORIAL, z2: -132, len: 8, yaw: 0 },
     { kind: 'ease', x1: THAMES_CENTRE_X + BESIDE_MEMORIAL, z1: -132, x2: EAST, z2: -121, len: 11 },
     { kind: 'straight', x1: EAST, z1: -121, x2: EAST, z2: -78, len: 43, yaw: 0 },
@@ -88,8 +90,8 @@ export const BREWERY_ROUNDS: Record<TrialMode, BreweryRound> = {
     { kind: 'straight', x1: WEST, z1: -78, x2: WEST, z2: -121, len: 43, yaw: Math.PI },
     { kind: 'ease', x1: WEST, z1: -121, x2: THAMES_CENTRE_X - BESIDE_MEMORIAL, z2: -132, len: 11 },
     { kind: 'straight', x1: THAMES_CENTRE_X - BESIDE_MEMORIAL, z1: -132, x2: THAMES_CENTRE_X - BESIDE_MEMORIAL, z2: -140, len: 8, yaw: Math.PI },
-    { kind: 'arc', cx: -113.2, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -113.2, z1: -145, x2: -146, z2: -145, len: 32.8, yaw: -Math.PI / 2 },
+    { kind: 'arc', cx: CORNER_OUT, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: CORNER_OUT, z1: -145, x2: -146, z2: -145, len: CORNER_OUT + 146, yaw: -Math.PI / 2 },
     { kind: 'arc', cx: -146, cz: -148, r: 3.0, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
   ]),
 };

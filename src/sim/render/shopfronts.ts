@@ -15,7 +15,7 @@ import { PALETTE, SIGNWRITING, hexToCss, type MaterialToken } from './palette';
 import type { OpeningsMaterial } from './openingsMaterial';
 import { openingPanes } from './openingsMesh';
 import { layoutShop } from '../openings';
-import { SHOP_BODY, layoutShopfronts, type ShopLayout, type VerandaShape } from '../shopfrontPlan';
+import { SHOP_BODY, layoutShopfronts, verandaFrame, type VerandaTimber, type ShopLayout, type VerandaShape } from '../shopfrontPlan';
 
 export interface ShopfrontFootprint {
   id: string;
@@ -136,8 +136,10 @@ export function buildVerandaShopfronts(opts: {
     list.push(geo);
   };
   // Axis-aligned box in world coordinates (x across the street, z along it).
-  const box = (key: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => {
+  // `buried` names faces that lie inside another piece and are left out: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
+  const box = (key: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, buried: readonly number[] = []) => {
     const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
+    if (buried.length) g.setIndex(Array.from(g.index!.array).filter((_, i) => !buried.includes(Math.floor(i / 6))));
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     add(key, g);
   };
@@ -150,6 +152,8 @@ export function buildVerandaShopfronts(opts: {
     const zMid = (slot.zMin + slot.zMax) / 2;
     block = zMid < 0 ? 'north' : 'south';
     const width = slot.zMax - slot.zMin;
+    /** The faces of a box that look at the wall and at the street, by their numbers in `box()`. */
+    const [towardsWall, towardsStreet] = outward === 1 ? [1, 0] : [0, 1];
     // Footpath level at the shop door; the body reaches below the lowest corner so it never floats.
     const g = groundAt(frontX + outward * 0.6, zMid);
     const corners = [
@@ -176,14 +180,14 @@ export function buildVerandaShopfronts(opts: {
 
       // Shopfront: pilasters and stallboards; the two display windows and the recessed door are openings.
       const faceX = frontX + outward * 0.06;
-        const [px0, px1] = span(frontX, frontX + outward * 0.14);
+      const [px0, px1] = span(frontX, frontX + outward * 0.14);
       const pil = SHOP_BODY.pilasterW;
-      box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, z0, z0 + pil);
-      box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, z1 - pil, z1);
+      box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, slot.zMin, z0 + pil);
+      box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, z1 - pil, slot.zMax);
       const dHalf = SHOP_BODY.doorW / 2;
       const winSpans: [number, number][] = [
-        [z0 + pil + 0.08, zMid - dHalf - 0.14],
-        [zMid + dHalf + 0.14, z1 - pil - 0.08],
+        [z0 + pil + 0.04, zMid - dHalf - 0.14],
+        [zMid + dHalf + 0.14, z1 - pil - 0.04],
       ];
       const [sx0, sx1] = span(frontX, faceX + outward * 0.05);
       for (const [wa, wb] of winSpans) {
@@ -192,6 +196,8 @@ export function buildVerandaShopfronts(opts: {
         // Transom rail above the glass.
         box(occupant.joinery, sx0, sx1, g + SHOP_BODY.windowTopM, g + SHOP_BODY.windowTopM + 0.14, wa, wb);
       }
+      // A strip over the joints of each window's frame with the door's and with the pilaster.
+      for (const joint of winSpans.flat()) box(occupant.joinery, sx0, sx1, g - 0.05, g + SHOP_BODY.windowTopM + 0.14, joint - 0.05, joint + 0.05, [towardsWall, 2, 3]);
       add('openings', openingPanes(layoutShop(l, g, row), openings.table, occupant.joinery === 'joinery.red'));
       // A dressed stone step before the door.
       const [st0, st1] = span(frontX, frontX + outward * 0.42);
@@ -202,26 +208,25 @@ export function buildVerandaShopfronts(opts: {
     const v = l.veranda;
     const edgeX = l.verandaEdgeX;
     const run = Math.abs(edgeX - frontX) - 0.06;
-    const bends = v.bulgeM > 0 ? 6 : 1;
-    const roofAt = (t: number): [number, number] => [frontX + outward * run * t, g + v.roofAtWallM + (v.roofAtEdgeM - v.roofAtWallM) * t + v.bulgeM * 4 * t * (1 - t)];
-    for (let k = 0; k < bends; k++) {
-      const [xa, ya] = roofAt(k / bends);
-      const [xb, yb] = roofAt((k + 1) / bends);
-      const sheet = new THREE.BoxGeometry(Math.hypot(xb - xa, yb - ya) + (bends > 1 ? 0.03 : 0), 0.05, width - 0.04);
-      sheet.rotateZ(Math.atan((yb - ya) / (xb - xa)));
-      sheet.translate((xa + xb) / 2, (ya + yb) / 2, zMid);
-      add(occupant.roof, sheet);
-    }
-    // The beams under it, from the wall to every post.
-    for (const p of l.posts) {
-      const beam = new THREE.BoxGeometry(run + 0.1, 0.14, 0.07);
-      beam.translate(frontX + outward * (run / 2 - 0.05), g + v.eaveBottomM + 0.09, p.z);
-      add(occupant.joinery, beam);
-    }
+    // One skin: joints between separate sheets let the light through.
+    const bends = v.bulgeM > 0 ? 8 : 1;
+    const roof = Array.from({ length: bends + 1 }, (_, k): [number, number] => {
+      const t = k / bends;
+      return [outward * run * t, v.roofAtWallM + (v.roofAtEdgeM - v.roofAtWallM) * t + v.bulgeM * 4 * t * (1 - t)];
+    });
+    const outline = new THREE.Shape([...roof.map(([x, y]) => new THREE.Vector2(x, y + 0.025)), ...roof.map(([x, y]) => new THREE.Vector2(x, y - 0.025)).reverse()]);
+    const skin = new THREE.ExtrudeGeometry(outline, { depth: width, bevelEnabled: false });
+    skin.setIndex(Array.from({ length: skin.attributes.position.count }, (_, i) => i));
+    add(occupant.roof, skin.translate(frontX, g, slot.zMin));
+    const frame = verandaFrame(l);
+    const timber = (t: VerandaTimber, buried: readonly number[]) => box(occupant.joinery, ...span(t.x0, t.x1), g + t.y0, g + t.y1, t.z - t.thick / 2, t.z + t.thick / 2, buried);
+    timber(frame.plate, [towardsWall]);
+    timber(frame.board, []);
+    for (const beam of frame.beams) timber(beam, [towardsWall, towardsStreet]);
+    for (const corbel of frame.corbels) timber(corbel, [towardsWall, 2]);
 
-    // The board or beam along the kerb, and the name: signwritten from the shared atlas, on that board or on one that stands on the roof.
-    const [fx0, fx1] = span(edgeX - outward * 0.07, edgeX - outward * 0.005);
-    box(occupant.joinery, fx0, fx1, g + v.eaveBottomM, g + v.eaveTopM, slot.zMin, slot.zMax);
+    // The name: signwritten from the shared atlas, on the board along the kerb or on one that stands on the roof.
+    const [fx0, fx1] = span(frame.board.x0, frame.board.x1);
     // A moulding along its top.
     box(occupant.joinery, ...span(edgeX - outward * 0.09, edgeX + outward * 0.03), g + v.eaveTopM - 0.05, g + v.eaveTopM + 0.03, slot.zMin, slot.zMax);
     const standing = v.board.bottomM >= v.eaveTopM;
