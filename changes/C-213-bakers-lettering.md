@@ -1,0 +1,3 @@
+2026-12-27 The baker's board has its three groups of letters
+The photograph shows three groups, the middle one larger under the raised top; the game had one straight line. `CART_SIGNS` in `src/sim/cartKinds.ts` can now hold words in groups, each with its measured place and size. The words, FAMILY BREAD BAKER, are a guess: the photograph's can't be read (H-146). Found on the way: every side board and cross board of the carts was inside out, so that one saw its far face, 2 to 3 cm too deep, and the pale line round the baker's board stayed dark; mended in `board()` of `src/sim/cartGeometry.ts`, held by `tests/cartKinds.test.mjs`. Left: the small crest under the middle group.
+Measured: bakers-cart
