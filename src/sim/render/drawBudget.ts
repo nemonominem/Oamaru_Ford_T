@@ -65,9 +65,21 @@ export const DRAW_RULES = {
    * The generated street people (people/generatedBody.ts), at the distances of skinTiers: what joining their triangles may cost in all,
    * movement of the surface and change of colour together, the head reckoned 2.6 times its size, so the numbers are larger than above.
    * Measured on the finished figures in a picture 600 pixels high: at most 5 pixels of a person 49 m away change by more than 24 of 255.
-   * Against the light grass (C-174) 0.016 put two ladies 50 m off on the limit: 20 changed in one block of 16 x 16 (allowed: 20). The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
+   * The picture check (tools/visual/refshots.mjs) holds the whole street: at most 20 changed in one block of 16 x 16. A person of body, head and built hat has some 2,150
+   * triangles from 24 to 125 m, no more than one built from rings, so a new body costs a street nothing (27 Dec 2026). `shadow`: number of the shape that throws the shadow.
+   * `builtOn`: the same distances for the hat, throat and things in the hand, which are built (people/figure.ts).
    */
-  generatedPeople: { errorM: [0.012, 0.013, 0.013, 0.035, 0.12], shadow: 5 },
+  generatedPeople: {
+    errorM: [0.018, 0.023, 0.023, 0.035, 0.12],
+    shadow: 5,
+    builtOn: [
+      { outlineErrorM: 0.0055, hiddenRadiusM: 0.004 },
+      { outlineErrorM: 0.0055, hiddenRadiusM: 0.004 },
+      { outlineErrorM: 0.008, hiddenRadiusM: 0.012 },
+      { outlineErrorM: 0.018, hiddenRadiusM: 0.035 },
+      { outlineErrorM: 0.03, hiddenRadiusM: 0.055 },
+    ],
+  },
   /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them. The chase camera is 6 m away, so a dog on the back seat is drawn whole and whoever sits in front is not (C-200: with the street 40 m wide there is more in the picture, and the dogs' share of what may change was the largest). */
   ridingCountsAs: 1.7,
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
