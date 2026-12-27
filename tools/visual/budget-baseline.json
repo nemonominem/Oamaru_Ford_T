@@ -1,13 +1,13 @@
 {
-  "note": "Reference-shot budget, checked by budgetCheck.mjs; why, and what each device was timed at, in docs/TECHNICAL.md §4.1. `views`: what CI measured on 27 Dec 2026 (f4c72e0). `limits`: `triangles` is a ceiling that follows from frame time (C-210: the Mac, timed on Harbour Street, at 20 frames a second and better; PROVISIONAL until a phone has run ?bench=1); it goes up only with a device timing beside it. `drawCalls` cost the main thread and never go up. `textures` keeps a crowd from bringing back a bone texture each (C-164). `shares`: triangles for each kind of thing on a street, close above what it draws, so that a lost saving fails at once although the ceiling is far away. When a share is full, measure with __oamaruQa.renderBreakdown() and find what to leave out.",
+  "note": "Reference-shot budget, checked by budgetCheck.mjs; why, and what each device was timed at, in docs/TECHNICAL.md §4.1. `views`: what CI measured on 28 Dec 2026 NZ (6269ecc). `limits`: `triangles` is a ceiling that follows from frame time (C-210: the Mac, timed on Harbour Street, at 20 frames a second and better; PROVISIONAL until a phone has run ?bench=1); it goes up only with a device timing beside it. `drawCalls` cost the main thread and never go up. `textures` keeps a crowd from bringing back a bone texture each (C-164). `shares`: triangles for each kind of thing on a street, close above what it draws, so that a lost saving fails at once although the ceiling is far away. When a share is full, measure with __oamaruQa.renderBreakdown() and find what to leave out.",
   "views": {
-    "thames-n-0900": { "drawCalls": 585, "triangles": 229654, "programs": 55, "textures": 81 },
-    "thames-n-1300": { "drawCalls": 565, "triangles": 221904, "programs": 56, "textures": 93 },
-    "thames-n-1900": { "drawCalls": 558, "triangles": 222830, "programs": 56, "textures": 96 },
-    "thames-rain-1500": { "drawCalls": 570, "triangles": 221790, "programs": 56, "textures": 98 },
-    "harbour-1700": { "drawCalls": 305, "triangles": 121827, "programs": 56, "textures": 105 },
-    "harbour-w-1400": { "drawCalls": 1491, "triangles": 517435, "programs": 56, "textures": 150 },
-    "thames-n-1300-riders": { "drawCalls": 569, "triangles": 233926, "programs": 56, "textures": 152 }
+    "thames-n-0900": { "drawCalls": 529, "triangles": 441697, "programs": 57, "textures": 71 },
+    "thames-n-1300": { "drawCalls": 528, "triangles": 444175, "programs": 58, "textures": 82 },
+    "thames-n-1900": { "drawCalls": 520, "triangles": 419769, "programs": 58, "textures": 85 },
+    "thames-rain-1500": { "drawCalls": 534, "triangles": 446355, "programs": 58, "textures": 87 },
+    "harbour-1700": { "drawCalls": 310, "triangles": 148113, "programs": 58, "textures": 94 },
+    "harbour-w-1400": { "drawCalls": 1284, "triangles": 762950, "programs": 58, "textures": 120 },
+    "thames-n-1300-riders": { "drawCalls": 532, "triangles": 464809, "programs": 58, "textures": 122 }
   },
   "limits": {
     "thames-n-0900": { "drawCalls": 750, "triangles": 500000, "programs": 58, "textures": 150, "shares": "thames" },
