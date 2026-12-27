@@ -154,6 +154,19 @@ async function bakersCart() {
   };
 }
 
+async function breweryDray() {
+  const { CART_KINDS } = await import('../../src/sim/cartKinds.ts');
+  const { wheel, axle, pieces } = CART_KINDS.brewery;
+  const casks = pieces.filter((p) => p.k === 'turned');
+  const [cask] = casks;
+  const rail = pieces.filter((p) => p.k === 'bar' && p.both && p.from[0] > 0.7).flatMap((p) => [p.from[1], p.to[1]]);
+  return {
+    wheelAcross: wheel.radius * 2, track: wheel.x * 2, deckUp: cask.at[1], casks: casks.length, caskHigh: cask.profile.at(-3)[1],
+    caskBelly: Math.max(...cask.profile.map(([r]) => r)) * 2, caskHead: cask.profile[0][0] * 2, firstCask: Math.max(...casks.map((c) => c.at[2])) - axle.z,
+    railUp: Math.max(...rail),
+  };
+}
+
 async function harbour() {
   const { HARBOUR_WORKS, lineLength, BREAKWATER_LIGHT } = await import('../../src/sim/harbour1914.ts');
   const out = { light: BREAKWATER_LIGHT.heightM };
@@ -178,7 +191,7 @@ async function road() {
 
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
-  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, harbour, memorial, goods, road, streetLamp,
+  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, 'brewery-dray': breweryDray, harbour, memorial, goods, road, streetLamp,
   loco: () => modelBox('loco-nzr-f-1914'),
   wagon: () => modelBox('wagon-nzr-l-coal-1914'),
 };

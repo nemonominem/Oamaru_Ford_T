@@ -1,0 +1,26 @@
+{
+ "id":"brewery-dray",
+ "note":"\"Beer carts\", Speight's drays drawn up in Dunedin: Te Ara 23453, 660 px wide; date and rights not known, so the picture is not in this repository. The nearest dray, from its left front corner. The wheel is taken as 1.50 m across: the casks then hold 54 gallons and the man beside it stands 1.70 m in his hat; every size is a share of it. A wheel of the row behind, on the same ground, settles the height of the camera. The distance between the wheels (1.62) is that of delivery-cart.json for this wheel. Six casks, three rows of two: only the rims of the two rows behind the front one show, and the side of the last. They are taken to touch.",
+ "size":[660,397],
+ "eye":[7.9,3.4,17],
+ "markPx":1,
+ "unknowns":{"rowX":-11,"rowZ":-13.5,"rowTurn":0.92,"front":0.95,"head":0.31,"belly":0.36,"deck":1.06,"half":0.45},
+ "rows":{"second":["front","-belly","-belly"],"third":["second","-belly","-belly"],"middle":["deck","half"],"top":["middle","half"]},
+ "tyres":[
+  {"name":"near tyre","at":[0.81,0.75,0],"radius":0.75,"tube":0.035,"box":[517.7,231.7,560.6,330.7],"markPx":0.8},
+  {"name":"wheel in the row behind","at":["rowX",0.75,"rowZ"],"radius":0.75,"tube":0.035,"steer":"rowTurn","box":[335.3,163.7,355,214.7]}
+ ],
+ "rings":[
+  {"name":"left front cask, rim","at":["belly","top","front"],"radius":"head","box":[465.5,199.5,510.5,204.7],"markPx":1},
+  {"name":"left front cask, belly","at":["belly","middle","front"],"radius":"belly","box":[461,null,null,null],"markPx":1.2},
+  {"name":"right front cask, rim","at":["-belly","top","front"],"radius":"head","box":[424.5,null,null,201.2],"markPx":1},
+  {"name":"right front cask, belly","at":["-belly","middle","front"],"radius":"belly","box":[420.8,null,null,null],"markPx":1},
+  {"name":"left middle cask, rim","at":["belly","top","second"],"radius":"head","box":[null,null,526,null],"markPx":2.5},
+  {"name":"left middle cask, foot","at":["belly","deck","second"],"radius":"head","box":[null,null,null,262.5],"markPx":1.5},
+  {"name":"left last cask, rim","at":["belly","top","third"],"radius":"head","box":[null,null,546,199.8],"markPx":1},
+  {"name":"left last cask, belly","at":["belly","middle","third"],"radius":"belly","box":[null,null,550,null],"markPx":1}
+ ],
+ "points":[
+  {"name":"near nave","at":[0.92,0.75,0],"px":[549,282.5],"markPx":2}
+ ]
+}
