@@ -1,11 +1,11 @@
 // The Empire Hotel, 13 Thames Street, next to the National Bank. What is said of every place and size: kit.ts.
-import { along, block, frame, many, moulding, opening, ornament, wide, type Box, type FrontPart, type MeasuredFront, type Parts, type Span } from './kit';
+import { along, block, frame, letters, many, moulding, opening, ornament, wide, type Box, type FrontPart, type MeasuredFront, type Parts, type Span } from './kit';
 
 type Spot = readonly [u: number, v: number];
 
 /**
- * 0 and 1 are the outer edges of the end pilasters, 10 m apart. Read on one photograph and two closer ones from the same stand (tools/measure/empire-hotel.json).
- * Under the iron veranda of today the ground floor is read as it stands; how old its timber fronts are is not known.
+ * 0 and 1 are the outer edges of the end pilasters, 8.1 m apart. The upper floor is read on one street view and two closer ones from the same stand
+ * (tools/measure/empire-hotel.json). The ground floor is not today's, whose timber fronts are of no known age: it is that of the Burton plate of the 1880s.
  */
 export const EMPIRE_HOTEL: MeasuredFront = (() => {
   const bays = [0.166, 0.3885, 0.6115, 0.834];
@@ -34,21 +34,21 @@ export const EMPIRE_HOTEL: MeasuredFront = (() => {
   const pedestals: Span[] = [[-0.008, 0.0795], ...piers.map((c) => [c - 0.0325, c + 0.0325] as const), [0.9205, 1.008]];
   /** Pedestals of the parapet, a hand's breadth behind the piers. */
   const posts: Span[] = [[0.0075, 0.0785], ...piers.map((c) => [c - 0.0255, c + 0.0255] as const), [0.9215, 0.9925]];
+  const grounds: Span[] = [[0, 0.088], [0.244, 0.3105], [0.4665, 0.5335], [0.6895, 0.756], [0.912, 1]];
   const rings = posts.slice(1).map(([b], i): Span => [posts[i][1], b]);
   const window = (c: number, half: number, v0: number, v1: number): Box => [c - half, v0, c + half, v1];
 
   return {
     record: 'empire-hotel', read: true, levels: [0, 0.5, 0.9225], reveal: 0.013,
-    assumed: 'the age of the timber fronts on the ground floor; the wall behind today\'s veranda, which itself is left out; the sides and the back',
+    assumed: 'three of the four arches of the ground floor and the first word of the name (the plate shows the last bay), whether they still stood in 1914; no veranda, as on the plate; the sides and the back',
     parts: {
-      // Ground floor: a shop front with its door set between two windows, and the door of the house.
-      'shop window 1': opening('shop window', 0, 0.083, 0.079, 0.3, 0.3), 'shop door': opening('shop doorway', 0, 0.324, 0.02, 0.447, 0.3), 'shop window 2': opening('shop window', 0, 0.471, 0.079, 0.687, 0.3), 'house door': opening('narrow doorway', 0, 0.775, 0.012, 0.893, 0.315),
-      'house door light': { is: 'timber', box: [0.775, 0.282, 0.893, 0.291], out: -0.02 },
-      ...many('shop post', [0.083, 0.294, 0.324, 0.441, 0.471, 0.681], (u) => ({ is: 'timber', box: [u, u > 0.32 && u < 0.45 ? 0.02 : 0.079, u + 0.006, 0.3], out: 0.03 })),
-      ...many('shop head', [[0.083, 0.3], [0.324, 0.447], [0.471, 0.687]] as const, ([a, b]) => ({ is: 'timber', box: [a, 0.292, b, 0.3], out: 0.03 })), ...many('shop bar', [[0.083, 0.3], [0.324, 0.447], [0.471, 0.687]] as const, ([a, b]) => ({ is: 'timber', box: [a, 0.246, b, 0.253], out: 0.02 })),
-      ...many('riser', [[0.083, 0.3], [0.471, 0.687]] as const, ([a, b]) => frame([a + 0.012, 0.022, b - 0.012, 0.068], 0.005, 0, 0.03)), ...many('shop sill', [[0.079, 0.304], [0.467, 0.691]] as const, ([a, b]) => moulding('cap', [a, 0.07, b, 0.079], 0.07)),
-      ...many('ground pier', [[0, 0.0755], [0.694, 0.767], [0.901, 1]] as const, ([a, b]) => block(a, 0, b, 0.318, 0.07)), ...many('ground pier foot', [[0, 0.0755], [0.694, 0.767], [0.901, 1]] as const, ([a, b]) => moulding('plinth', [a, 0, b, 0.03], 0.1, { on: 0.07 })),
-      fascia: along('impost', 0.318, 0.333, 0.16), 'fascia board': block(0, 0.333, 1, 0.372, 0.05), 'fascia cap': along('cap', 0.372, 0.383, 0.15),
+      // Ground floor of the 1880s (REF-076). The plate shows its right bay: the house door in a moulded arch, and the end of the name; the three arches beside it are assumed.
+      ...many('ground window', bays.slice(0, 3), (c) => opening('arched window', 0, c - 0.078, 0.115, c + 0.078, 0.394, 0.078)), 'house door': opening('arched doorway', 0, bays[3] - 0.078, 0.025, bays[3] + 0.078, 0.394, 0.078),
+      'house door bar': { is: 'block', box: [bays[3] - 0.078, 0.281, bays[3] + 0.078, 0.311], out: -0.02, back: 0.12 }, ...many('ground window sill', bays.slice(0, 3), (c) => moulding('cap', wide(c, 0.17, 0.1, 0.115), 0.08)),
+      ...many('ground pier', grounds, ([a, b]) => block(a, 0, b, 0.316, 0.07)), ...many('ground pier foot', grounds, ([a, b]) => moulding('plinth', [a, 0, b, 0.031], 0.1, { on: 0.07 })), ...many('ground pier cap', grounds, ([a, b]) => moulding('impost', [a, 0.286, b, 0.316], 0.12, { on: 0.07 })),
+      ...many('ground arch', bays, (c) => ({ is: 'arch moulding', profile: 'archivolt', box: [c - 0.111, 0.316, c + 0.111, 0.429], ring: 0.033, out: 0.1 })),
+      ...many('ground key', bays, (c) => ({ is: 'key', box: wide(c, 0.041, 0.392, 0.457), foot: 0.62, out: 0.15, face: 'plain' })),
+      fascia: block(0, 0.457, 1, 0.462, 0.06), letters: letters('raised', 'EMPIRE HOTEL.', [0.3, 0.4655, 0.958, 0.496], { out: 0.085 }),
       // The storey's own base: string course, panelled dado, sills that run through and break forward over the piers.
       'string wall': block(-0.008, 0.46, 1.008, 0.5055, 0.08), 'string course': along('crown', 0.505, 0.5345, 0.37, undefined, [-0.008, 1.008], { on: 0.08, back: 0.08, shadow: true }),
       'dado wall': block(0, 0.5345, 1, 0.596, 0.055), ...many('pedestal', pedestals, ([a, b]) => block(a, 0.5345, b, 0.6, 0.2)), ...many('pedestal foot', pedestals, ([a, b]) => moulding('plinth', [a - 0.003, 0.5345, b + 0.003, 0.5625], 0.25, { on: 0.2 })),

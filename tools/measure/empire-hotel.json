@@ -2,7 +2,7 @@
  "id": "empire-hotel",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
- "note": "0 and 1 are the outer edges of the end pilasters. One stand, with two closer pictures from it, turned and zoomed; the scale was taken where the end pilasters show against the sky, because the foot of the wall on the right is hidden by the bank next door. Sizes are good to about 0.003; how far things stand out is judged by the shadows. The ground floor lies in the shade of a veranda of a later day: its openings to about 0.006. The marks were typed in after the table, from the same readings; the overlay (tools/visual/frontviews.mjs) checks them.",
+ "note": "0 and 1 are the outer edges of the end pilasters. One stand, with two closer pictures from it, turned and zoomed; the scale was taken where the end pilasters show against the sky, because the foot of the wall on the right is hidden by the bank next door. Sizes are good to about 0.003; how far things stand out is judged by the shadows. The ground floor lies in the shade of a veranda of a later day: its openings to about 0.006. The marks were typed in after the table, from the same readings; the overlay (tools/visual/frontviews.mjs) checks them. The front is 8.1 m wide: the street view's camera stands 0.303 of the width over the ground, and 2.45 m in the measures of both banks. House door, last pier, its arch and key are read on the Burton plate (docs/history/buildings/national-bank-1880s-burton-tepapa-22854.jpg) in the National Bank's measure, camera in national-bank.json, on the plane of its pedestals; good to about 0.01. Of the name the plate shows OTEL and a stop. Ground windows 1 to 3 are not read: they repeat the arch of the door under the other bays of the upper floor.",
  "box": [
   -0.05,
   -0.03,
@@ -78,48 +78,6 @@
   }
  ],
  "marks": {
-  "shop window 1": [
-   0.083,
-   0.079,
-   0.3,
-   0.3
-  ],
-  "shop door": [
-   0.324,
-   0.02,
-   0.447,
-   0.3
-  ],
-  "shop window 2": [
-   0.471,
-   0.079,
-   0.687,
-   0.3
-  ],
-  "house door": [
-   0.775,
-   0.012,
-   0.893,
-   0.315
-  ],
-  "ground pier 1": [
-   0,
-   0,
-   0.0755,
-   0.318
-  ],
-  "ground pier 2": [
-   0.694,
-   0,
-   0.767,
-   0.318
-  ],
-  "ground pier 3": [
-   0.901,
-   0,
-   1,
-   0.318
-  ],
   "string course": [
    -0.008,
    0.505,
@@ -275,6 +233,95 @@
    0.944,
    0.9925,
    1.003
+  ],
+  "house door": [
+   0.756,
+   0.025,
+   0.912,
+   0.394
+  ],
+  "ground pier 5": [
+   0.912,
+   0,
+   1,
+   0.316
+  ],
+  "ground arch 4": [
+   0.723,
+   0.316,
+   0.945,
+   0.43
+  ],
+  "ground key 4": [
+   0.8135,
+   0.392,
+   0.8545,
+   0.457
+  ],
+  "ground window 1": [
+   0.088,
+   0.115,
+   0.244,
+   0.394
+  ],
+  "ground window 2": [
+   0.3105,
+   0.115,
+   0.4665,
+   0.394
+  ],
+  "ground window 3": [
+   0.5335,
+   0.115,
+   0.6895,
+   0.394
   ]
+ },
+ "today": {
+  "why": "the ground floor under today's veranda, of no known age; the game has that of the 1880s",
+  "marks": {
+   "shop window 1": [
+    0.083,
+    0.079,
+    0.3,
+    0.3
+   ],
+   "shop door": [
+    0.324,
+    0.02,
+    0.447,
+    0.3
+   ],
+   "shop window 2": [
+    0.471,
+    0.079,
+    0.687,
+    0.3
+   ],
+   "ground pier 1": [
+    0,
+    0,
+    0.0755,
+    0.318
+   ],
+   "ground pier 2": [
+    0.694,
+    0,
+    0.767,
+    0.318
+   ],
+   "ground pier 3": [
+    0.901,
+    0,
+    1,
+    0.318
+   ],
+   "house door": [
+    0.775,
+    0.012,
+    0.893,
+    0.315
+   ]
+  }
  }
 }

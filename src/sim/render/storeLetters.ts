@@ -1,13 +1,15 @@
 // The lettering of the stores (C-196): every name of the rows on one picture, see-through but for the letters. Letters raised in the stone
-// are drawn as stone: a face a little paler than the wall, light on their upper edges and shade under them. Painted ones are dark and worn.
+// are drawn as stone: a face a little paler than the wall, light on their upper edges and shade under them. Painted ones are dark and worn,
+// shaded ones gilt with a black block shade to the right and below, as on the National Bank (REF-076; that the paint was gold is a guess).
 // Carving in low relief (capitals, fans over windows, the cartouche of the Harbour Board) is drawn the same way, one cell a motif.
 import * as THREE from 'three';
 import type { Motif } from '../frontMeasures';
+import type { LetterStyle } from '../fronts/kit';
 import { WORM, wormPicture } from './reliefPicture';
 
 export interface Lettering {
   text: string;
-  style: 'raised' | 'painted';
+  style: LetterStyle;
   /** Carving instead of letters. */
   motif?: Motif;
   /** How much higher the middle stands than the ends, as a share of the height. */
@@ -182,6 +184,9 @@ function write(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
       for (const [d, a] of [[0.15, 0.36], [0.11, 0.55], [0.07, 0.8]] as const) put(d * 0.7, d, `rgba(48,38,27,${a})`);
       put(-0.03, -0.035, 'rgba(255,250,234,0.95)');
       put(0, 0, '#d8cdb4');
+    } else if (l.style === 'shaded') {
+      for (let d = 0.08; d > 0; d -= 0.02) put(d, d, 'rgb(34,28,24)');
+      put(0, 0, '#a8854a');
     } else put(0, 0, 'rgba(40,31,24,0.84)');
     ctx.restore();
   });
@@ -217,7 +222,7 @@ export function letterAtlas(list: readonly Lettering[]): { map: THREE.CanvasText
     else write(ctx, c.x, c.y, c.w, c.h, c.l);
     // Rain has taken some of the paint, and a little of the stone.
     ctx.globalCompositeOperation = 'destination-out';
-    const n = (c.w * c.h) / (c.l.style === 'painted' ? 260 : 900);
+    const n = (c.w * c.h) / ({ painted: 260, raised: 900, shaded: 600 }[c.l.style]);
     for (let k = 0; k < n; k++) {
       ctx.fillStyle = `rgba(0,0,0,${0.15 + 0.4 * dice()})`;
       ctx.fillRect(c.x + dice() * c.w, c.y + dice() * c.h, 1 + dice() * 7, 1 + dice() * 1.2);

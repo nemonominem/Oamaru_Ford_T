@@ -2,7 +2,7 @@
  "id": "bank-nsw",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
- "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 13 m apart: both cameras were settled together on points found in both pictures, and each part was read on its own plane, the columns' on 0 and the wall behind them on -0.178 (shares of the width; 2.7 m). Repeated parts were read on every copy; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs.",
+ "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 13 m apart: both cameras were settled together on points found in both pictures, and each part was read on its own plane, the columns' on 0 and the wall behind them on -0.178 (shares of the width; 2.7 m). Repeated parts were read on every copy; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs. Yard wall, its pillar and railing, and the worm-eaten stones on the pedestals are read on the Burton plate of the 1880s (camera in national-bank.json, on a plane 2.87 m behind that bank's pedestals).",
  "box": [-0.1, -0.03, 1.1, 1.0],
  "views": [
   {
@@ -108,6 +108,10 @@
   "pilaster 5": [0.5667, 0.15, 0.6168, 0.643],
   "pilaster 6": [0.7502, 0.15, 0.8003, 0.643],
   "pilaster 7": [0.9337, 0.15, 0.9838, 0.643],
-  "pilaster 8": [1.022, 0.15, 1.072, 0.643]
+  "pilaster 8": [1.022, 0.15, 1.072, 0.643],
+  "yard wall": [-0.141, 0, 0, 0.036],
+  "yard railing": [-0.139, 0.041, 0, 0.0765],
+  "yard pillar": [-0.165, 0, -0.141, 0.1],
+  "pedestal 1 stone": [0.0238, 0.0535, 0.0588, 0.0885]
  }
 }

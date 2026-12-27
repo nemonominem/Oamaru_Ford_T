@@ -74,10 +74,15 @@ test('C-122: slots on one side never overlap, and every veranda has posts at a s
   }
 });
 
-test('C-220: the footpath of the east side is covered without a break from Thorne to Marshall, over its whole width, as in REF-059', () => {
+test('C-220: the footpath of the east side is covered from Thorne to Marshall but for the Empire Hotel, over its whole width, as in REF-059', () => {
   const east = layoutShopfronts().filter((l) => l.slot.side === 'east' && l.slot.zMin >= 36 && l.slot.zMax <= 76).sort((a, b) => a.slot.zMin - b.slot.zMin);
-  assert.ok(east.length >= 6 && east[0].slot.zMin === 36.5 && east.at(-1).slot.zMax === 75.5);
-  for (let i = 1; i < east.length; i++) assert.equal(east[i].slot.zMin, east[i - 1].slot.zMax, `gap before ${east[i].slot.id}`);
+  assert.ok(east.length >= 5 && east[0].slot.zMin === 36.5 && east.at(-1).slot.zMax === 75.5);
+  // The hotel had none on the plate of the 1880s (REF-076), where its name is carved at the height a roof would take.
+  const hotel = TOWN_BUILDINGS.find((b) => b.row?.id === 'empire-hotel');
+  for (let i = 1; i < east.length; i++) {
+    const [from, to] = [east[i - 1].slot.zMax, east[i].slot.zMin];
+    if (from !== to) assert.deepEqual([from, to], [hotel.z - hotel.w / 2, hotel.z + hotel.w / 2], `gap before ${east[i].slot.id}`);
+  }
   for (const l of layoutShopfronts()) {
     const v = l.veranda;
     const depth = Math.abs(l.verandaEdgeX - l.frontX);

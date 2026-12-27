@@ -112,12 +112,11 @@ export const SHOP_BODY = {
 
 export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
   { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8, veranda: 'panelled' },
-  { id: 'E1c', side: 'east', zMin: 53, zMax: 58.6, depthM: 8, abutsPrevious: true, veranda: 'plain' },
+  { id: 'E1c', side: 'east', zMin: 51.1, zMax: 58.6, depthM: 8, abutsPrevious: true, veranda: 'plain' },
   { id: 'E1a', side: 'east', zMin: 58.6, zMax: 64.2, depthM: 8, abutsPrevious: true, veranda: 'plain' },
   { id: 'E5', side: 'east', zMin: 64.2, zMax: 69.8, depthM: 8, abutsPrevious: true, veranda: 'panelled' },
   { id: 'E3', side: 'east', zMin: 69.8, zMax: 75.5, depthM: 8, abutsPrevious: true, veranda: 'curved' },
   { id: 'E2', side: 'east', zMin: 36.5, zMax: 43, depthM: 8, veranda: 'curved' },
-  { id: 'empire-hotel', side: 'east', zMin: 43, zMax: 53, depthM: 0, abutsPrevious: true, veranda: 'panelled', verandaOnly: true },
   { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8, veranda: 'plain' },
   { id: 'W4', side: 'west', zMin: 94.5, zMax: 99.6, depthM: 8, veranda: 'plain' },
   { id: 'W2', side: 'west', zMin: 99.6, zMax: 104.8, depthM: 8, abutsPrevious: true, veranda: 'panelled' },

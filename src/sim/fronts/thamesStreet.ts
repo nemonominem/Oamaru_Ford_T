@@ -44,7 +44,7 @@ const BANK_NSW: MeasuredFront = (() => {
         'floor': { is: 'block', box: [0.449, 0, 0.551, 0.03], out: -0.7, back: 2.6 }, 'step 1': { is: 'block', box: [0.449, 0, 0.551, 0.01], out: 0.05, back: 0.8 }, 'step 2': { is: 'block', box: [0.449, 0, 0.551, 0.02], out: -0.33, back: 0.8 },
         ...Object.assign({}, ...spread(0.04).map((s, i) => {
           const p = pedestal(`pedestal ${i + 1}`, s, 1.1, 0.13);
-          return { ...p, [`pedestal ${i + 1}`]: { is: 'block', box: [s[0], 0, s[1], 0.138], out: 0.13, back: 1.1 }, [`pedestal ${i + 1} head`]: { is: 'block', box: [s[0] + 0.002, 0.138, s[1] - 0.002, 0.1455], out: 0.1, back: 1.07 }, [`pedestal ${i + 1} panel`]: frame([s[0] + 0.0145, 0.046, s[1] - 0.0145, 0.098], 0.004, 0.13, 0.03) };
+          return { ...p, [`pedestal ${i + 1}`]: { is: 'block', box: [s[0], 0, s[1], 0.138], out: 0.13, back: 1.1 }, [`pedestal ${i + 1} head`]: { is: 'block', box: [s[0] + 0.002, 0.138, s[1] - 0.002, 0.1455], out: 0.1, back: 1.07 }, [`pedestal ${i + 1} panel`]: frame([s[0] + 0.0145, 0.046, s[1] - 0.0145, 0.098], 0.004, 0.13, 0.03), [`pedestal ${i + 1} stone`]: { is: 'stone', box: [s[0] + 0.0225, 0.0535, s[1] - 0.0225, 0.0885], out: 0.16, face: 'worm', margin: 0.0025 } };
         })),
         ...many('column', columns, (c) => ornament('flutedColumn', wide(c, 0.0745, 0.1455, 0.573), 0.0745 * 15.12, -1.03)),
         ...many('capital', columns, (c) => ornament('roundCapital', wide(c, 0.0755, 0.572, 0.643), 0.0755 * 15.12, -1.04)),
@@ -60,6 +60,11 @@ const BANK_NSW: MeasuredFront = (() => {
             ...many(`${n} upright cap`, [0.315, 0.685], (at) => moulding('cap', wide(a + at * (b - a), 0.0175, 0.064, 0.0685), -0.2, { on: -0.24, back: 0.34 })),
           };
         })),
+        // Towards the bank next door the foot of the pedestals runs on as a low wall with a railing, to a pillar.
+        'yard wall': { is: 'block', box: [-0.141, 0, 0, 0.036], out: 0.05, back: 0.42 }, 'yard wall coping': moulding('plinth', [-0.141, 0.018, 0, 0.041], 0.1, { on: 0.05, back: 0.42, turned: undefined }),
+        'yard railing': { is: 'railing', box: [-0.139, 0.041, 0, 0.0765], every: 0.0131, out: -0.16, head: 'lily' },
+        'yard pillar': { is: 'block', box: [-0.165, 0, -0.141, 0.1], out: 0.05, back: 0.42 }, 'yard pillar foot': moulding('plinth', [-0.168, 0, -0.138, 0.041], 0.1, { on: 0.05, back: 0.42 }),
+        'yard pillar ring': moulding('neck', [-0.165, 0.0785, -0.141, 0.0825], 0.09, { on: 0.05, back: 0.42 }), 'yard pillar cap': moulding('cap', [-0.165, 0.092, -0.141, 0.1025], 0.14, { on: 0.05, back: 0.42 }), 'yard pillar head': { is: 'block', box: [-0.163, 0.1, -0.143, 0.1105], out: 0.03, back: 0.38 },
         ceiling: { is: 'block', box: [0.0175, 0.664, 0.9825, 0.755], back: 2.7 },
         beam: { is: 'block', box: [0.0175, 0.643, 0.9825, 0.666], back: 0.72 }, 'beam 1': { is: 'block', box: [0.0175, 0.643, 0.065, 0.666], back: 2.7 }, 'beam 2': { is: 'block', box: [0.935, 0.643, 0.9825, 0.666], back: 2.7 },
         ...entablature([0.0175, 0.9825]),
@@ -143,10 +148,10 @@ const NATIONAL_BANK: MeasuredFront = (() => {
     const make = (u0: number): FrontPart => ({ is: 'stone', box: [u0, foot, u0 + long, head], out: 0.06, face, margin: face === 'worm' ? 0.006 : 0 });
     return { [`${name} left ${i + 1}`]: make(WALL[0]), [`${name} right ${i + 1}`]: make(WALL[1] - long) };
   }));
-  const lowWalls: readonly Span[] = [[-0.31, -0.002], [0.124, 0.2885], [0.706, 0.876], [1.002, 1.31]];
+  const lowWalls: readonly Span[] = [[-0.31, -0.002], [0.124, 0.2885], [0.706, 0.876], [1.002, 1.31], [1.587, 1.65]];
   return {
     record: 'national-bank', read: true, levels: [0, 0.52, 1.049], wall: WALL, free: true, reveal: 0.024,
-    assumed: 'the name on the frieze (today that of the bank\'s successor), the doors, the steps, the wall and gate post left of the portico, the side walls',
+    assumed: 'the gilding of the name, the doors, the steps at the door, the gate post at the left end (there the wall ran on to the hotel next door), the side walls behind the first three windows',
     portico: {
       by: 0.335,
       parts: {
@@ -161,17 +166,21 @@ const NATIONAL_BANK: MeasuredFront = (() => {
         ...many('column', columns, (c) => ornament('flutedColumn', wide(c, 0.129, 0.119, 0.757), 0.129 * 8.71, -1.11)),
         ...many('capital', columns, (c) => ornament('roundCapital', wide(c, 0.126, 0.757, 0.868), 0.126 * 8.71, -1.1)),
         'floor 1': { is: 'block', box: [0.01, 0, 0.4145, 0.065], out: -0.3, back: 2.9 }, 'floor 2': { is: 'block', box: [0.58, 0, 0.99, 0.065], out: -0.3, back: 2.9 },
-        'floor 3': { is: 'block', box: [0.4145, 0, 0.58, 0.065], out: -1, back: 2.9 }, 'step 1': { is: 'block', box: [0.4145, 0, 0.58, 0.01625], out: -0.1, back: 1 }, 'step 2': { is: 'block', box: [0.4145, 0, 0.58, 0.0325], out: -0.4, back: 1 }, 'step 3': { is: 'block', box: [0.4145, 0, 0.58, 0.04875], out: -0.7, back: 1 },
+        // One low step, a level passage between the two raised floors, and the steps at the door itself.
+        'floor 3': { is: 'block', box: [0.4145, 0, 0.58, 0.028], out: -0.12, back: 2.9 }, 'step 1': { is: 'block', box: [0.4145, 0, 0.58, 0.0465], out: -1.75, back: 1.25 }, 'step 2': { is: 'block', box: [0.4145, 0, 0.58, 0.065], out: -2.1, back: 0.9 },
+        // The iron gate stands open into the passage, hung on the second pedestal.
+        'entrance gate': { is: 'gate', box: [0.418, 0.034, 0.576, 0.17], out: -0.5, open: 1.36 },
         // Low walls with a cast-iron railing run between the pedestals and on to both ends of the bank.
         ...Object.assign({}, ...lowWalls.map(([a, b], i): Parts => ({
           [`low wall ${i + 1}`]: { is: 'block', box: [a, 0, b, 0.08], out: -0.12, back: 0.42 },
           [`low wall ${i + 1} coping`]: moulding('cap', [a, 0.077, b, 0.0885], -0.06, { on: -0.12, back: 0.3, turned: undefined }),
-          [`railing ${i + 1}`]: { is: 'railing', box: [a, 0.0885, b, 0.117], every: 0.0415, out: -0.27 },
+          [`railing ${i + 1}`]: { is: 'railing', box: [a, 0.0885, b, 0.1195], every: 0.0375, out: -0.27 },
         }))),
-        ...Object.assign({}, ...[[-0.387, -0.31], [1.31, 1.387]].map(([a, b], i): Parts => ({
+        ...Object.assign({}, ...[[-0.387, -0.31], [1.31, 1.387], [1.509, 1.587]].map(([a, b], i): Parts => ({
           [`gate post ${i + 1}`]: { is: 'block', box: [a + 0.004, 0, b - 0.004, 0.168], out: 0, back: 0.6 },
           [`gate post ${i + 1} foot`]: moulding('plinth', [a, 0, b, 0.045], 0.05, { on: 0, back: 0.6 }), [`gate post ${i + 1} cap`]: moulding('cap', [a + 0.004, 0.162, b - 0.004, 0.18], 0.06, { on: 0, back: 0.6 }),
         }))),
+        'side sill': { is: 'block', box: [1.387, 0, 1.509, 0.028], out: -0.05, back: 0.5 }, 'side gate': { is: 'gate', box: [1.387, 0.031, 1.509, 0.17], out: -0.27 },
       },
       // What lies on the columns stands 0.02 of the width behind the pedestals' faces.
       over: {
@@ -182,7 +191,8 @@ const NATIONAL_BANK: MeasuredFront = (() => {
           ...entablature(PORTICO),
           modillions: { is: 'row', shape: 'modillion', box: [-0.025, 1.003, 1.021, 1.021], every: 0.0615, wide: 0.022, from: 0.1, deep: 0.44 },
           cornice: along('cap', 1.02, 1.04, 0.57, undefined, PORTICO, { shadow: true, back: 2.9 }),
-          letters: letters('raised', 'NATIONAL BANK', [0.24, 0.924, 0.756, 0.957], { out: 0.03 }),
+          // Painted, not cut: its shade is as wide at the far end as at the near one (REF-076).
+          letters: letters('shaded', 'NATIONAL BANK OF NEW ZEALAND.', [0.046, 0.9125, 0.9705, 0.9575], { out: 0.012 }), 'letters below': letters('painted', 'LIMITED', [0.479, 0.8735, 0.541, 0.8835], { out: 0.1 }),
           pediment: { is: 'outline', points: [[-0.03, 1.043], [P.mid, P.top - 0.004], [1.026, 1.043]], foot: 1.04, back: 2.9 },
           'raking cornice': raking('crown', 0, 0.034, 0.66),
           'raking modillion wall': raking('plain', 0.033, 0.052, 0.13), 'raking modillion bed': raking('impost', 0.0505, 0.061, 0.22),

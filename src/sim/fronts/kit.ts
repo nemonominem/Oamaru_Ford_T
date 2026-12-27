@@ -29,6 +29,8 @@ export type PlanWallName = 'corner' | 'right' | 'back' | 'left rear' | 'step' | 
 /** What is carved, drawn in render/storeLetters.ts. */
 export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm' | 'deep worm';
 export type ProfileName = keyof typeof import('../render/mouldings').PROFILES;
+/** How a name stands on a wall (render/storeLetters.ts). */
+export type LetterStyle = 'raised' | 'painted' | 'shaded';
 export type OrnamentShape = keyof typeof import('../render/ornaments').ORNAMENTS;
 /** Where a moulding breaks forward: from, to, by how much, m. */
 export type Breaks = readonly (readonly [u0: number, u1: number, more: number])[];
@@ -90,8 +92,10 @@ export type StonePart =
   | { is: 'block'; box: Box; out?: number; /** A solid that goes back this far behind its plane, m: a pedestal, the attic of a portico. */ back?: number }
   /** One ornament again and again under a cornice, one `every` so much (modillions). `from` and `deep` as in an ornament, `breaks` and `rake` as in teeth. */
   | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number; breaks?: Breaks; rake?: number }
-  /** Cast-iron railing on a low wall: two rails on uprights, one `every` so much, every other one with a spear head over the upper rail (the top of the box). */
-  | { is: 'railing'; box: Box; every: number; out: number }
+  /** Cast-iron railing on a low wall (render/ironwork.ts): `box` ends at its upper rail, the heads stand over it. One upright `every` so much. */
+  | { is: 'railing'; box: Box; every: number; out: number; head?: 'ball' | 'lily' }
+  /** An iron gate between two posts, up to the top of its arch. `open`: width of the leaf, m, that hangs on the left end of the box and stands back from there. */
+  | { is: 'gate'; box: Box; out: number; open?: number }
   /** A window that is seen from far below only: dark glass in a frame, its head level or `rise` high. `out`: how far before the wall, m. */
   | { is: 'pane'; box: Box; rise?: number; out: number }
   /** The dark behind a row of balusters that stand against solid stone. */
@@ -120,8 +124,8 @@ export type StonePart =
   | { is: 'leaf'; box: Box; out?: number }
   /** Falls away from the middle of the front. */
   | { is: 'scroll'; box: Box; side: 1 | -1 }
-  /** Raised in the stone or painted on it. `bow`: how much higher the middle stands than the ends, as a share of the box. */
-  | { is: 'letters'; box: Box; text: string; style: 'raised' | 'painted'; bow?: number; out?: number; /** Of a front of several bays, in this one alone. */ only?: number };
+  /** Raised in the stone, or painted on it (`shaded`: gilt with a black shade). `bow`: how much higher the middle stands than the ends, as a share of the box. */
+  | { is: 'letters'; box: Box; text: string; style: LetterStyle; bow?: number; out?: number; /** Of a front of several bays, in this one alone. */ only?: number };
 export type FrontPart = OpeningPart | StonePart;
 
 export interface MeasuredFront {
@@ -179,7 +183,7 @@ export const balustrades = (from: readonly (readonly [u0: number, u1: number, n:
 export const course = (v0: number, v1: number, out: number, u0 = 0, u1 = 1): StonePart => ({ is: 'course', box: [u0, v0, u1, v1], out });
 export const cornice = (v0: number, v1: number, out: number, blocks?: number): StonePart => ({ is: 'cornice', box: [0, v0, 1, v1], out, blocks });
 export const block = (u0: number, v0: number, u1: number, v1: number, out?: number): StonePart => ({ is: 'block', box: [u0, v0, u1, v1], out });
-export const letters = (style: 'raised' | 'painted', text: string, box: Box, more: { bow?: number; out?: number; only?: number } = {}): StonePart => ({ is: 'letters', style, text, box, ...more });
+export const letters = (style: LetterStyle, text: string, box: Box, more: { bow?: number; out?: number; only?: number } = {}): StonePart => ({ is: 'letters', style, text, box, ...more });
 /** One thing at several places: middles along the front, width, foot and top. */
 export const each = (name: string, is: 'urn' | 'leaf' | 'ball' | 'globe', middles: readonly number[], width: number, v0: number, v1: number): Record<string, StonePart> =>
   Object.fromEntries(middles.map((m, i) => [`${name} ${i + 1}`, { is, box: [m - width / 2, v0, m + width / 2, v1] }]));
