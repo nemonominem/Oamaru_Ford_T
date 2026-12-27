@@ -101,7 +101,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <header><div class="w"><h1>Oamaru 1914: project dashboard</h1><p id="built"></p></div></header>
 <nav class="tabs"><div class="w" role="tablist" aria-label="Dashboard" id="tabs"></div></nav>
 <main class="w">
-<section id="tab-for-you" role="tabpanel"><h2>For your eye</h2><p class="mute">Only things a person has to judge: looks, sounds, old photos. Every ask has a number that never changes: answer with it in the project chat, or in a comment here, in a word or two (“A15.2 yes” answers question 2 of A15). No look check holds up the game.</p><div class="cards look" id="looks"></div><div class="cards" id="todo"></div><div class="block" id="answered"></div></section>
+<section id="tab-for-you" role="tabpanel"><h2>For your eyes and ears</h2><p class="mute">Only what a person has to judge or do. Every ask has a number that never changes: answer with it in the project chat, or in a comment here, in a word or two (“A.s.1.2 yes” answers question 2 of A.s.1). No ask holds up the game.</p><div id="asks"></div><div class="block" id="answered"></div></section>
 
 <section id="tab-research" role="tabpanel"><h2>Research</h2><p class="mute" id="rsum"></p>
 <div class="sub" role="tablist" aria-label="Research" id="sub"></div>
@@ -155,13 +155,12 @@ $("built").textContent=`Built ${nz(D.built)} from branch qa and ${D.main}.`;
 
 /* For you */
 const open=D.tasks.filter(t=>t.status!=="done"),done=D.tasks.filter(t=>t.status==="done");
-/* The number of an ask is its task number: T-015 is A15. Nothing else is stored, so it never moves or repeats. */
-const ask=t=>"A"+Number(t.id.slice(2));
-const task=t=>`<div class="card" id="${ask(t).toLowerCase()}"><h3><span class="num">${ask(t)}</span> ${esc(t.title)}</h3>${t.img?`<button class="pic" type="button" data-task="${esc(t.id)}"><img src="${t.img}" alt="${esc(t.title)}"></button>`:""}${t.questions?`<ol>${t.questions.map(q=>`<li>${rich(q)}</li>`).join("")}</ol>`:""}${t.steps?`<ol>${t.steps.map(x=>`<li>${rich(x)}</li>`).join("")}</ol>`:""}${t.questions?`<details><summary class="mute">Background</summary><p class="mute">${rich(t.detail)}</p></details>`:`<p>${rich(t.detail)}</p>`}${t.reference?`<p class="mute">${rich(t.reference)}</p>`:""}</div>`;
-const looks=open.filter(t=>t.questions);
-$("looks").innerHTML=looks.map(task).join("")||"<p>Nothing to judge right now.</p>";
-$("todo").innerHTML=open.filter(t=>!t.questions).map(task).join("");
-$("answered").innerHTML=`<details class="fold"><summary>Done (${done.length})</summary><ul>${done.reverse().map(t=>`<li><b>${ask(t)}</b> ${esc(t.title)}</li>`).join("")}</ul></details>`;
+/* The number of an ask is stored with it (tasks.json, ask): A, its section, its place in the section. */
+const num=t=>t.ask?`<span class="num">${esc(t.ask)}</span> `:"";
+const task=t=>`<div class="card"><h3>${num(t)}${esc(t.title)}</h3>${t.img?`<button class="pic" type="button" data-task="${esc(t.id)}"><img src="${t.img}" alt="${esc(t.title)}"></button>`:""}${t.questions?`<ol>${t.questions.map(q=>`<li>${rich(q)}</li>`).join("")}</ol>`:""}${t.steps?`<ol>${t.steps.map(x=>`<li>${rich(x)}</li>`).join("")}</ol>`:""}${t.questions?`<details><summary class="mute">Background</summary><p class="mute">${rich(t.detail)}</p></details>`:`<p>${rich(t.detail)}</p>`}${t.reference?`<p class="mute">${rich(t.reference)}</p>`:""}</div>`;
+const nth=t=>+t.ask.split(".")[2];
+$("asks").innerHTML=Object.entries(D.sections).map(([k,name])=>[k,name,open.filter(t=>t.ask.split(".")[1]===k).sort((a,b)=>nth(a)-nth(b))]).filter(x=>x[2].length).map(([k,name,ts])=>`<div class="block"><h3>${esc(name)} <span class="mute">A.${k}</span></h3><div class="cards look">${ts.map(task).join("")}</div></div>`).join("")||"<p>Nothing to judge right now.</p>";
+$("answered").innerHTML=`<details class="fold"><summary>Done (${done.length})</summary><ul>${done.reverse().map(t=>`<li>${num(t)}${esc(t.title)}</li>`).join("")}</ul></details>`;
 
 /* Research */
 const USE={built:"Used in the game",later:"Kept for later",rejected:"Left out on purpose",none:"Not used yet"};
@@ -293,7 +292,7 @@ const asBig=x=>{const r=R.get(x.id);return{src:"pictures/"+x.p.full,what:r.what,
 const asShot=x=>({src:isClip(x)?"progress/packs/"+x.large:packed(x.large,x.key),clip:isClip(x),what:x.title,cap:`<p><b>${day(x.made,{day:"numeric",month:"long"})}, ${esc(x.series)}: ${esc(x.title)}</b></p>${x.shows?`<p>${esc(x.shows)}</p>`:""}<p>${said(x)}${x.pr?` · ${prs(x)}`:""}</p>${x.note?`<p>${esc(x.note)}</p>`:""}${x.others?`<p>Holds ${esc(x.others)}: for this private page only.</p>`:""}`});
 document.addEventListener("click",e=>{const b=e.target.closest?.("button.pic");if(!b)return;
   if(b.dataset.shot){const all=[...b.closest(".steps,.wall").querySelectorAll("[data-shot]")];set=all.map(a=>P.sheets.find(x=>x.id===a.dataset.shot));at=all.indexOf(b);show();box.showModal();return}
-  if(b.dataset.task){const t=open.find(t=>t.id===b.dataset.task);set=[{src:t.img,what:t.title,cap:`<p><b>${ask(t)} ${esc(t.title)}</b></p>`}];at=0}
+  if(b.dataset.task){const t=open.find(t=>t.id===b.dataset.task);set=[{src:t.img,what:t.title,cap:`<p><b>${esc(t.ask)} ${esc(t.title)}</b></p>`}];at=0}
   else{const f=b.closest(".f"),all=f?picsOf(F.get(f.id.toUpperCase())):shots;set=all.map(asBig);at=all.findIndex(x=>x.id===b.dataset.ref&&x.i==b.dataset.i)}
   show();box.showModal()});
 $("bprev").addEventListener("click",()=>step(-1));$("bnext").addEventListener("click",()=>step(1));$("bclose").addEventListener("click",()=>box.close());box.addEventListener("close",()=>$("bvid").pause());

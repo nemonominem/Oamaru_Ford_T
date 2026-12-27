@@ -6,7 +6,8 @@ Sources (edit these, never dashboard/dashboard.html):
   dashboard/data/decisions.json  standing decisions, newest last
   dashboard/data/reviews.json    peer reviews and the state of their points
   dashboard/data/research.json   research notes (pointers + one-line summaries)
-    Gilles quotes the ids (T-015, shown as A15; N7): a new entry takes the next free number, an id is never reused.
+    Gilles quotes the numbers: "ask" in tasks.json (A.s.1: A, section, place; sections in SECTIONS below), "id" in
+    research.json (N7). A new entry takes the next free number, done ones counted; a number is never reused.
   dashboard/data/pictures.json   previews published for the Research tab (scripts/history_pictures.py)
   dashboard/data/measured.json   the game's objects measured, last snapshot (scripts/measured_snapshot.py)
   dashboard/data/places.json     words behind the Research tab's place filter
@@ -73,19 +74,23 @@ def issues(text):
     return rows
 
 
-def load_numbered(name, pattern):
-    """The entries of a data file whose ids Gilles quotes: every one has an id of its own, or the build stops."""
+# Sections of Gilles's asks (his words, 27 Dec 2026: "eyes and ears. Actually group by section"), in page order.
+SECTIONS = {"s": "Sound", "g": "Graphics", "p": "Playing", "h": "History"}
+
+
+def load_numbered(name, pattern, key="id", needed=lambda x: True):
+    """The entries of a data file whose numbers Gilles quotes: each has one of its own, or the build stops."""
     out = load(name)
-    ids = [x.get("id", "") for x in out]
+    ids = [x.get(key, "") for x in out if key in x or needed(x)]
     wrong = sorted({i or "(none)" for i in ids if not re.fullmatch(pattern, i) or ids.count(i) > 1})
-    assert not wrong, f"dashboard/data/{name}: missing, malformed or repeated id: {', '.join(wrong)}"
+    assert not wrong, f"dashboard/data/{name}: missing, malformed or repeated {key}: {', '.join(wrong)}"
     return out
 
 
 def tasks_with_thumbs():
     """Look checks carry an `image` (dashboard/thumbs/*.jpg) inlined as a data URL, so the page stays one file."""
     import base64
-    out = load_numbered("tasks.json", r"T-\d{3}")
+    out = load_numbered("tasks.json", rf"A\.[{''.join(SECTIONS)}]\.[1-9]\d*", "ask", lambda t: t["status"] != "done")
     for t in out:
         if t.get("image") and t["status"] != "done":
             p = D / t["image"]
@@ -101,6 +106,7 @@ def main():
         "main": label,
         "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tasks": tasks_with_thumbs(),
+        "sections": SECTIONS,
         "decisions": load("decisions.json"),
         "reviews": load("reviews.json"),
         "notes": load_numbered("research.json", r"N[1-9]\d*"),

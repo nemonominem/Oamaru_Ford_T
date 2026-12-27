@@ -8,10 +8,16 @@
  },
  {
   "id": "T-002",
+  "ask": "A.h.1",
   "title": "Go through old photos of Oamaru with Claude",
   "status": "open",
   "added": "2026-12-10",
-  "detail": "After T-001. Questions, in order: (1) How wide is Thames Street, kerb to kerb and building to building (H-049)? Decides A-031. (2) At what angles do Harbour, Tyne, Itchen, Thames and Severn Streets meet? The game draws them all square. (3) Did the Star and Garter have a veranda or balcony in 1914 (H-044)? (4) What did the Cape Wanbrow signal hut look like (H-045)? Start with VR-001 (https://collection.culturewaitaki.org.nz/objects/100651) and VR-004 (https://collection.culturewaitaki.org.nz/objects/100646). Claude records findings in VISUAL_REF.md and HISTORY.md. Added 15 Dec (Gilles offered): (5) street dress by type of person and season (men's hats, women's hats and skirts, aprons outdoors or not, children's boots or bare feet, carters and wharf men). Start with Culture Waitaki 'Thames Street Looking South Oamaru. JMB 13', c. 1915. Notes or images can go in this chat or in claude-player-qa/research/dress/. Claude files them in HISTORY.md and MOOD.md 2.1, 2.5 and 4.2."
+  "detail": "Start with VR-001 (https://collection.culturewaitaki.org.nz/objects/100651) and VR-004 (https://collection.culturewaitaki.org.nz/objects/100646); for dress, Culture Waitaki 'Thames Street Looking South Oamaru. JMB 13', c. 1915. Put notes or images in the project chat; Claude files them in HISTORY.md and MOOD.md 2.1, 2.5 and 4.2. Two questions of 10 Dec have dropped out: the width of Thames Street is settled (40.2 m, H-049), and the directions of the streets are being worked out from the plan of 1911 in the thread on the building shapes.",
+  "questions": [
+   "Did the Star and Garter have a veranda or balcony in 1914 (H-044)?",
+   "What did the Cape Wanbrow signal hut look like (H-045)?",
+   "How did people dress in the street, by type of person and season: men's hats, women's hats and skirts, aprons outdoors or not, children's boots or bare feet, carters and wharf men?"
+  ]
  },
  {
   "id": "T-003",
@@ -127,10 +133,11 @@
  },
  {
   "id": "T-013",
-  "title": "Run four Flow pictures through Meshy, and give the page links of four community models",
+  "ask": "A.g.1",
+  "title": "Run four Flow pictures through Meshy",
   "status": "open",
   "added": "2026-12-22",
-  "detail": "Asked 22 Dec in the thread 'Replace toy-robot people and animals'. (1) In Meshy, Image to 3D with Texture on, Licence Private, standard resolution, for haybale-1, woolbale-2, flowerbox-2 and flowers-2 (download them full size from Flow); save the GLBs in the meshy folder. (2) Paste the Meshy page links of the goose (Gans), the tabby cat, the dog and the kiwi already in that folder: they are needed for the credits. Waiting on it: those props and animals."
+  "detail": "Asked 22 Dec in the thread 'Replace toy-robot people and animals'. In Meshy, Image to 3D with Texture on, Licence Private, standard resolution, for haybale-1, woolbale-2, flowerbox-2 and flowers-2 (download them full size from Flow); save the GLBs in the meshy folder. Waiting on it: those props. The four community models need nothing more from you: their pages and licences (all CC0) were found on 26 Dec."
  },
  {
   "id": "T-014",
@@ -141,6 +148,7 @@
  },
  {
   "id": "T-015",
+  "ask": "A.s.1",
   "title": "Listen to the new engine and bulb horn (in the game from Wed 23 Dec evening)",
   "status": "open",
   "added": "2026-12-23",
@@ -165,6 +173,7 @@
  },
  {
   "id": "T-017",
+  "ask": "A.s.2",
   "title": "Listen to the street (in the game from Thu 24 Dec evening)",
   "status": "open",
   "added": "2026-12-24",
@@ -179,6 +188,7 @@
  },
  {
   "id": "T-018",
+  "ask": "A.s.3",
   "title": "Listen to the sea, the gulls and the far dogs (in the game from Thu 24 Dec evening)",
   "status": "open",
   "added": "2026-12-24",
@@ -193,10 +203,18 @@
  },
  {
   "id": "T-019",
+  "ask": "A.g.2",
   "title": "Look at the new carts, people, houses and street goods (in the game from Fri 25 Dec evening)",
   "status": "open",
   "added": "2026-12-25",
-  "detail": "After tonight's republish, a few minutes in the game: (1) do the houses beyond the fence read as Victorian Oamaru; (2) does anything in the street still look like a cardboard box; (3) is the bonnet smooth from the driver's seat, and the driver's head right from outside; (4) do the people before the race look like townspeople going about their business; (5) do the four men on the carts sit and drive like carters. A word on each in the project chat is enough. Known and next: the driver's elbows and the street cat's own model wait for Blender."
+  "detail": "A few minutes in the game; a word on each is enough. Since this was asked, the driver's arms, the cats and the carts have been rebuilt and accepted in part, so judge what is there now.",
+  "questions": [
+   "Do the houses beyond the fence read as Victorian Oamaru?",
+   "Does anything in the street still look like a cardboard box?",
+   "Is the bonnet smooth from the driver's seat, and the driver's head right from outside?",
+   "Do the people before the race look like townspeople going about their business?",
+   "Do the four men on the carts sit and drive like carters?"
+  ]
  },
  {
   "id": "T-020",
@@ -207,6 +225,7 @@
  },
  {
   "id": "T-021",
+  "ask": "A.g.3",
   "title": "Look into the doors and windows (in the game from Sat 26 Dec evening)",
   "status": "open",
   "added": "2026-12-26",
@@ -220,6 +239,7 @@
  },
  {
   "id": "T-022",
+  "ask": "A.p.1",
   "title": "15 minutes at the keys: tyres check (0D) and a rival crash",
   "status": "open",
   "added": "2026-12-26",
@@ -227,6 +247,7 @@
  },
  {
   "id": "T-023",
+  "ask": "A.s.4",
   "title": "iPhone, one minute: do people in the game have a voice?",
   "status": "open",
   "added": "2026-12-26",
@@ -239,6 +260,7 @@
  },
  {
   "id": "T-024",
+  "ask": "A.h.2",
   "title": "Find 1914 photographs of the north mole and the light tower",
   "status": "open",
   "added": "2026-12-27",
