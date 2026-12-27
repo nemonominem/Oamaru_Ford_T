@@ -49,7 +49,7 @@ The game on `main` can be played after each. A step that is meant to change noth
    | | What | Size | Proof |
    |---|---|---|---|
    | 3a | **One switch.** `town.ts` picks the layout once, at the start. `ROAD_RIBBON_SPECS`, `FOOTPATH_RECTS`, `CIRCUIT_LOOP_POINTS`, the lots and the checkpoints of the new town are made from `townPlan.ts`, with a frame for Thames Street and all that leaves it | medium | old town: same traffic fingerprint, same pictures; new: `townPlan.test.mjs` compares roads with the plan |
-   | 3b | **The ground north**: `WORLD_EDGE`, `GROUND_MESH` and the fence to z -900 on the sea side (the station) and -720 elsewhere; level ground for the town (`computeBaseDatumHeight` rises beyond z -160); far ground joined | medium | no step in the road over 2 cm, no hole at the edge |
+   | 3b | **The ground north**: `WORLD_EDGE`, `GROUND_MESH` and the fence to z -900 (the station, and Thames Street as far as Ribble Street); level ground for the town (`computeBaseDatumHeight` rises beyond z -160); far ground joined | medium | no step in the road over 2 cm, no hole at the edge |
    | 3c | **Railway and creek**: main line by `PLAN_RAILWAY`, crossing 41 m north of Itchen Street with keeper and hut; the bridge, banks, water and the timber railway bridge (below) | large | train, crossing and crash tests on both layouts |
    | 3d | **The measured buildings at their places**, turned with the street: Bank of New South Wales, National Bank, Empire Hotel, Post Office, Opera House, court, Athenaeum; St Luke's place kept free on its corner. `ThamesRow` gets its place from `PLAN_PLOTS`. Street things (trees, gutter, crossing, rails, verandas, carts, cars) are laid in the frame | large | fronts against their records; ceilings |
    | 3e | **All other plots as plain buildings** (below) | medium | `PLAN_PLOTS`: right width, depth, storeys; ceilings |
@@ -85,7 +85,7 @@ What it looked like is H-164 (REF-080 to REF-084): a slow, dark, smooth pool bet
 
 ## The station and the way there
 
-For the farewell of August 1914 (its own thread). The station lies 235 m to the sea side and 825 m north of the corner (H-165, inferred), in the game about x 241, z -853. The way: Thames Street to the memorial (x -35, z -571), Coquet Street to Humber Street (x 147, z -565), then 300 m north. Step 3b makes the ground wide enough; Humber Street and the station itself belong to the farewell and are not needed for the change-over.
+For the farewell of August 1914 (its own thread). The station lies 235 m to the sea side and 825 m north of the corner (H-165, inferred), in the game about x 241, z -853. The way of the troops is known (North Otago Times, 18 August 1914): from the drill hall along Thames Street, then "the Ribble street corner to the station". Ribble Street meets Thames Street 768 m from Itchen Street, 260 m beyond the memorial. So Thames Street goes on past the memorial one day: the road's north end stays open, nothing solid is built across it. Step 3b makes the ground wide enough; that end of Thames Street, Ribble Street and the station itself belong to the farewell and are not needed for the change-over.
 
 ## Arthur in Thames Street: draft lines
 
