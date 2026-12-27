@@ -162,6 +162,13 @@
    "full": "ref-016-260c076e.jpg",
    "w": 786,
    "h": 580
+  },
+  {
+   "source": "docs/history/motor-bus/searle-bus-c1914-waitaki-105714-large.jpg",
+   "small": "ref-016-659eae96-s.jpg",
+   "full": "ref-016-659eae96.jpg",
+   "w": 1200,
+   "h": 880
   }
  ],
  "REF-018": [
@@ -693,6 +700,15 @@
    "full": "ref-075-c38d0cad.jpg",
    "w": 1200,
    "h": 686
+  }
+ ],
+ "REF-078": [
+  {
+   "source": "docs/history/buildings/national-bank-1880s-burton-tepapa-22854.jpg",
+   "small": "ref-078-e7265da6-s.jpg",
+   "full": "ref-078-e7265da6.jpg",
+   "w": 2000,
+   "h": 1537
   }
  ]
 }
