@@ -1,0 +1,124 @@
+{
+ "id": "bank-nz-wing",
+ "source": "Google Street View, July 2025, and a visitor's round view, September 2022 (by link only); Culture Waitaki 100142, no known copyright restrictions (REF-057)",
+ "of": "front width",
+ "note": "Metres turned into shares of the length named. The one-storey wing on Thames Street, from the same two pictures as bank-nz.",
+ "box": [
+  -0.05,
+  -0.05,
+  1.05,
+  1.5
+ ],
+ "views": [
+  {
+   "name": "visitor",
+   "file": "bnz-w.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10195,170.96885&heading=80&pitch=14&fov=80",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 517.2,
+    "pitch": 13.14,
+    "turn": 21.83,
+    "roll": -0.18
+   },
+   "places": [
+    [
+     [
+      691.9,
+      478.2
+     ],
+     [
+      0.3077,
+      0.9615
+     ]
+    ],
+    [
+     [
+      757.4,
+      545.2
+     ],
+     [
+      0.8846,
+      0.3846
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "old photograph",
+   "file": "docs/history/buildings/colonial-bank-itchen-street-1880s-waitaki-100142.jpg",
+   "link": "https://collection.culturewaitaki.org.nz/objects/100142",
+   "size": [
+    1200,
+    857
+   ],
+   "camera": {
+    "focal": 1882.9,
+    "pitch": 0.0,
+    "turn": 22.46,
+    "roll": -0.9,
+    "shift": [
+     0.0,
+     188.2
+    ]
+   },
+   "places": [
+    [
+     [
+      110.0,
+      532.7
+     ],
+     [
+      0.3077,
+      0.9615
+     ]
+    ],
+    [
+     [
+      197.3,
+      640.4
+     ],
+     [
+      0.8846,
+      0.3846
+     ]
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "window 1": [
+   0.2827,
+   0.2423,
+   0.5288,
+   0.8954
+  ],
+  "door 1": [
+   0.7558,
+   0.0,
+   1.0019,
+   0.8327
+  ],
+  "string course": [
+   0,
+   1.1308,
+   1.0,
+   1.1692
+  ],
+  "architrave": [
+   0,
+   1.0,
+   1.0,
+   1.0481
+  ],
+  "string coping": [
+   0,
+   1.35,
+   1.0,
+   1.4
+  ]
+ }
+}

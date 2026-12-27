@@ -635,14 +635,16 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
           const n = child.geometry.getAttribute('normal');
           // A front with a wall that is pierced has its openings that far behind its face (C-211): it is measured from there.
           // Behind a portico the wall itself stands further back (C-200).
-          const { reveal, fore = 0, faces = [] } = layouts.find((l) => entry.id.endsWith(`-${l.id}`)) ?? {};
+          const { reveal, fore = 0, faces = [], plan } = layouts.find((l) => entry.id.endsWith(`-${l.id}`)) ?? {};
           const back = reveal ? reveal + fore + PANE_AIR_M : 0;
           const sides = { '-1': 'left', 1: 'right' };
           for (let i = 0; i < at.count; i++) {
             const [nx, nz] = [n.getX(i), n.getZ(i)];
             // A side wall as rich as the front is pierced as deep.
             const rich = nx && faces.some((f) => f.name === sides[Math.round(nx)]);
-            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW - (rich ? back : 0) : frontZ - back);
+            // A building that is no rectangle is measured from its own outline (planShape.ts): the wall with this normal that lies nearest.
+            const outline = (plan ?? []).filter((p) => p.n[0] * nx + p.n[1] * nz > 0.999).map((p) => (at.getX(i) - p.from[0]) * nx + (at.getZ(i) - p.from[1]) * nz + (reveal ?? 0) + PANE_AIR_M);
+            const proud = plan ? Math.min(...outline.filter((d) => d > -0.5)) : at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW - (rich ? back : 0) : frontZ - back);
             if (proud < DEPTH_STEP_250M * 1.5) violations.push(`${entry.id}: opening proud ${proud.toFixed(4)}m < 1.5*depthStep`);
           }
         }

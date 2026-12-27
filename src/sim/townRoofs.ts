@@ -16,7 +16,9 @@ export type RoofKind =
   /** One gable open to the street. */
   | 'open gable'
   /** A steep skirt with dormers under a low top. */
-  | 'mansard';
+  | 'mansard'
+  /** One slope over any outline, falling from the street front to the back: the wedge-shaped offices by the railway. */
+  | 'lean';
 
 export interface RoofSpec {
   kind: RoofKind;
@@ -35,7 +37,7 @@ export interface RoofSpec {
 }
 
 /** Slopes in degrees: read by eye off the photograph from the clock tower (H-126), but for the open gable, measured on Maude's store (tools/measure/darling-3.json). */
-export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 32.3, mansard: 14 };
+export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 32.3, mansard: 14, lean: 5 };
 
 /** All in metres. `gutter` is the walk between a parapet and the roof; `lip` what a gutter hangs down at the eaves. */
 export const ROOF = {
@@ -45,6 +47,8 @@ export const ROOF = {
   lip: 0.14,
   /** Top of the cornice, on which a roof inside a parapet stands. */
   corniceTop: 0.62,
+  /** Lowest edge of a single slope over the wall's top. */
+  leanFoot: 0.1,
   lantern: { width: 1.7, rise: 0.75, share: 0.5, cap: 0.35 },
   /** Measured on the grain elevator, whose roof is the only one of its kind (H-126, tools/measure/elevator.json). `eave`: how far its foot lies inside the wall. */
   mansard: { rise: 4.4, inset: 1.7, eave: 0.12, dormerW: 1.3, dormerH: 2.2, everyM: 6.6, vent: { w: 0.55, h: 1 } },
@@ -76,6 +80,21 @@ function plan(roof: RoofSpec, w: number, d: number) {
   return { x0: -w / 2 - ROOF.eave, x1: w / 2 + ROOF.eave, z0: -d / 2 - ROOF.eave, z1: d / 2 - front, y: 0.04 };
 }
 
+const depthOf = (at: readonly Spot[]) => Math.min(...at.map((q) => q[1]));
+/** One slope behind the parapet, its foot along the deepest point of the outline; what the slope leaves open at the sides is wall. */
+function lean(roof: RoofSpec, corners: readonly Spot[]): RoofShape {
+  const out: RoofShape = { iron: [], wall: [], pale: [], glass: [] };
+  const z0 = depthOf(corners);
+  const over = ([x, z]: Spot): P3 => [x, ROOF.leanFoot + (z - z0) * slope(roof), z];
+  const edge = insetPlan(corners, corners.map((_, i) => (i ? 0 : ROOF.parapetThick)));
+  for (let k = 1; k < edge.length - 1; k++) out.iron.push(over(edge[0]), over(edge[k]), over(edge[k + 1]));
+  for (let i = 1; i < edge.length; i++) {
+    const [a, b] = [edge[i], edge[(i + 1) % edge.length]];
+    out.wall.push([a[0], 0, a[1]], [b[0], 0, b[1]], over(b), [a[0], 0, a[1]], over(b), over(a));
+  }
+  return out;
+}
+
 function spans(roof: RoofSpec, w: number, d: number): { list: Span[]; y: number } {
   const p = plan(roof, w, d);
   if (roof.kind === 'mansard') {
@@ -92,6 +111,7 @@ function spans(roof: RoofSpec, w: number, d: number): { list: Span[]; y: number 
 
 /** Height of the roof over a point of the plan, from the top of the front wall. Outside the roof: its lower edge. */
 export function roofHeightAt(roof: RoofSpec, w: number, d: number, x: number, z: number): number {
+  if (roof.kind === 'lean') return ROOF.leanFoot + (z + d / 2) * slope(roof);
   const { list, y } = spans(roof, w, d);
   let run = 0;
   for (const s of list) {
@@ -106,6 +126,7 @@ export function roofHeightAt(roof: RoofSpec, w: number, d: number, x: number, z:
 
 /** Highest point of the roof without its lantern. */
 export const ridgeHeight = (roof: RoofSpec, w: number, d: number): number => {
+  if (roof.kind === 'lean') return roofHeightAt(roof, w, d, 0, d / 2);
   const { list, y } = spans(roof, w, d);
   const s = list[0];
   const half = s.hipFront && s.hipBack ? Math.min(s.x1 - s.x0, s.z1 - s.z0) / 2 : (s.x1 - s.x0) / 2;
@@ -122,7 +143,7 @@ export interface RoofShape {
   glass: P3[];
 }
 
-/** A wall under a mansard roof: where it begins, and whether plain dormers stand over it. */
+/** A wall under a mansard or a single slope: where it begins, and whether plain dormers stand over it. */
 export interface Eave {
   from: Spot;
   dormers: boolean;
@@ -188,6 +209,7 @@ function mansard(roof: RoofSpec, eaves: readonly Eave[]): RoofShape {
 /** Everything above the wall top but the parapet and the chimneys. `eaves`: the walls of a building that is no rectangle. */
 export function roofShape(roof: RoofSpec, w: number, d: number, eaves?: readonly Eave[]): RoofShape {
   if (roof.kind === 'mansard') return mansard(roof, eaves ?? ([[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]] as const).map((from) => ({ from, dormers: true })));
+  if (roof.kind === 'lean') return lean(roof, eaves?.map((e) => e.from) ?? [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]]);
   const out: RoofShape = { iron: [], wall: [], pale: [], glass: [] };
   const face = (to: P3[], ...p: P3[]) => {
     for (let k = 1; k < p.length - 1; k++) to.push(p[0], p[k], p[k + 1]);

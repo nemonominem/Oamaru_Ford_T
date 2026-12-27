@@ -57,7 +57,7 @@ test('C-196: doors and windows are where the pictures show them, and no others',
       const own = `${front.record}-${name}`;
       if (!existsSync(new URL(`../tools/measure/${own}.json`, import.meta.url))) continue;
       const { marks } = record(own);
-      check(openings.filter((o) => o.wall === name).filter((o) => o.y1 / frontLayout(b).unit < 1.16), marks, frontLayout(b).unit, own, 1, -length / 2);
+      check(openings.filter((o) => o.wall === name).filter((o) => o.y1 / frontLayout(b).unit < 1.16), pick(marks, front.plan.find((p) => p.wall === name)?.parts ?? {}), frontLayout(b).unit, own, 1, -length / 2);
     }
     const back = b.row.through && MEASURED_BACKS[b.row.id];
     if (back) check(openings.filter((o) => o.wall === 'back'), pick(record(back.record).marks, back.parts), b.w, `${b.row.id}, back`);

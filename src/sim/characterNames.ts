@@ -47,6 +47,7 @@ export const REAL_NAMES: readonly string[] = [
   'Henry', 'Ford', 'Thomas', 'Forrester', 'Lawson', 'Carlo', 'Bergamini', 'Reid', 'David', 'Mickle', 'Jack', 'Plunket',
   'Hood', "M'Diarmid", 'Thorne', 'Marshall', 'Perks', 'Dimick', 'Simpson', "M'Kenzie", 'Maude', 'Flett', 'Neill',
   'Connell', 'Clowes', 'Dalgety', 'Rattray', 'Lizzie', 'Walter', 'Searle', 'Dewar', 'Cowan', 'Brown',
+  'Newton', 'Borton',
 ];
 
 export const nameWords = (row: CharacterName): string[] =>

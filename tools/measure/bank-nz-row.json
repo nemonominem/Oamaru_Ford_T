@@ -1,0 +1,168 @@
+{
+  "id": "bank-nz-row",
+  "source": "Google Street View, July 2025, and a visitor's round view, September 2022 (by link only); Culture Waitaki 100142, no known copyright restrictions (REF-057)",
+  "of": "front width",
+  "note": "Metres turned into shares of the length named. The one-storey offices on Itchen Street, 26.35 m. The two street views stand 29.8 m apart, which gave the scale; no point is off by more than 3 points.",
+  "box": [
+    -0.02,
+    -0.02,
+    1.02,
+    0.32
+  ],
+  "views": [
+    {
+      "name": "west part",
+      "file": "bnz-s1.jpg",
+      "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1021857,170.9690971&heading=20&pitch=14&fov=80",
+      "size": [
+        1389,
+        868
+      ],
+      "camera": {
+        "focal": 517.2,
+        "pitch": 13.78,
+        "turn": -8.44,
+        "roll": -0.21
+      },
+      "places": [
+        [
+          [
+            964.4,
+            459.5
+          ],
+          [
+            0.1006,
+            0.1898
+          ]
+        ],
+        [
+          [
+            1248.7,
+            469.3
+          ],
+          [
+            0.4421,
+            0.1898
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "east part",
+      "file": "bnz-s2.jpg",
+      "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1022297,170.9694706&heading=350&pitch=10&fov=80",
+      "size": [
+        1389,
+        868
+      ],
+      "camera": {
+        "focal": 517.2,
+        "pitch": 8.25,
+        "turn": 20.29,
+        "roll": 0.22
+      },
+      "places": [
+        [
+          [
+            355.6,
+            430.1
+          ],
+          [
+            0.2524,
+            0.1898
+          ]
+        ],
+        [
+          [
+            846.7,
+            391.6
+          ],
+          [
+            0.8596,
+            0.1898
+          ]
+        ]
+      ]
+    }
+  ],
+  "marks": {
+    "window 1": [
+      0.1009,
+      0.0478,
+      0.1495,
+      0.1767
+    ],
+    "window 2": [
+      0.2178,
+      0.0478,
+      0.2664,
+      0.1767
+    ],
+    "window 3": [
+      0.414,
+      0.0478,
+      0.4626,
+      0.1767
+    ],
+    "window 4": [
+      0.5123,
+      0.0478,
+      0.5609,
+      0.1767
+    ],
+    "door 1": [
+      0.3154,
+      0.0,
+      0.3639,
+      0.1767
+    ],
+    "gate": [
+      0.003,
+      0.0,
+      0.0516,
+      0.1767
+    ],
+    "shop window 1": [
+      0.6262,
+      0.0285,
+      0.6983,
+      0.1879
+    ],
+    "shop window 2": [
+      0.8539,
+      0.0285,
+      0.9393,
+      0.1879
+    ],
+    "string course": [
+      0,
+      0.2231,
+      1.0,
+      0.2307
+    ],
+    "architrave": [
+      0,
+      0.1973,
+      1.0,
+      0.2068
+    ],
+    "string coping": [
+      0,
+      0.2664,
+      1.0,
+      0.2763
+    ],
+    "shop door 1": [
+      0.6981,
+      0.0019,
+      0.7588,
+      0.1879
+    ],
+    "shop door 2": [
+      0.7989,
+      0.0019,
+      0.8539,
+      0.1879
+    ]
+  }
+}

@@ -412,7 +412,7 @@ export const ORNAMENTS = {
   ionic: {
     deep: 1, shadow: true,
     near: () => [
-      levelMoulding('plain', -0.4, 0.4, 0, 0.8, 0, 0.62, [], true, false),
+      levelMoulding('plain', -0.4, 0.4, 0, 0.8, 0, 0.62, [], false, false),
       ...([-1, 1] as const).flatMap((e) => [
         cord([[e * 0.02, 0.78], [e * 0.2, 0.8], ...spiral(e * 0.39, 0.46, 0.33 * 0.42, e, 0.25, 1.7, 18).map(([x, y]): [number, number] => [x, 0.46 + (y - 0.46) * 2.3])], 0.09, 0.55, 0.2, 0.64),
         move(knob(0, 0, 0, 0.05).scale(1, 2, 2.4), e * 0.39, 0.46, 0.66),

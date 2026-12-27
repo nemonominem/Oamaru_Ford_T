@@ -3,7 +3,7 @@ import { along, balusters, block, keys, many, moulding, opening, ornament, pilas
 
 /**
  * The front still stands (Oamaru Repertory Theatre), but the fire of February 1915 took its roof, and its balustrade and urns came down later. What is left was
- * read off two street views of July 2025, the rest off the archive's photograph of the hotel (REF-056); the three pictures were solved together
+ * read off two street views of July 2025, the rest off the archive's photograph of the hotel (REF-070); the three pictures were solved together
  * (tools/measure/star-garter.json). Both halves are alike. The footpath lies 0.37 m higher today: the foot of the wall is the old picture's.
  */
 export const STAR_AND_GARTER: MeasuredFront = (() => {
@@ -66,6 +66,8 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
   });
 
   const gaps = both([]).concat([-15.15, -12.61, -7.43, -4.88, 2.32, 4.88, 10, 12.61]).map((x) => [x + 0.29, PIERS[PIERS.indexOf(x) + 1] - 0.29] as const);
+  /** Read on the old photograph: the other pedestals carry their cap alone. */
+  const URNS = [-16, -12.61, -7.43, 12.61, 16];
   const dormers = [3.6, 6.16, 11.3];
   const BACK = -0.9;
   return {
@@ -97,7 +99,7 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
       pediment: { is: 'triangle', profile: 'crown', box: mid(0, 5.95, 9.42, 11.02), rim: s(0.26), out: 0.68 },
       'pediment dentils': { is: 'teeth', box: box(-2.3, 9.44, 2.3, 9.53), every: s(0.125), out: 0.09, from: 0.18, rake: 0.545 },
       ...many('pedestal', PIERS, (x) => ({ is: 'block', box: mid(x, 0.54, 9.42, 10.46), out: 0.07, back: 0.36 })), ...many('pedestal cap', PIERS, (x) => moulding('cap', mid(x, 0.56, 10.43, 10.58), 0.14, { on: 0.07, back: 0.36 })),
-      ...many('urn', PIERS.filter((x) => Math.abs(x) !== 1.38), (x) => ({ is: 'ornament', shape: 'urn', box: mid(x, 0.42, 10.58, 11.55), from: -0.36, deep: 0.42 })),
+      ...many('urn', URNS, (x) => ({ is: 'ornament', shape: 'urn', box: mid(x, 0.42, 10.58, 11.55), from: -0.36, deep: 0.42 })),
       ...Object.assign({}, ...gaps.map(([a, b], i) => balusters(`balustrade ${i + 1}`, [u(a), u(b)], Math.round((b - a) / 0.245), v(9.42), v(10.46), s(0.33), s(0.32)))),
       ...many('corner parapet', [-15.58, 15.58], (x) => ({ is: 'block', box: mid(x, 0.4, 9.42, 10.3), out: 0, back: 0.3 })),
       ...crest('crest 1', -8.7), ...crest('crest 2', 8.7),

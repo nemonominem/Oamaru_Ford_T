@@ -51,7 +51,6 @@ test('C-116: the whitestone family stays pale and close in tone (no unrelated lo
 test('C-116: the proof-of-concept block covers the Thames St north reference view (car at -105, -26)', () => {
   assert.ok(isInOverhaulPocBlock(-105, -26));
   assert.ok(isInOverhaulPocBlock(-82, -48), 'Bank of New South Wales');
-  assert.ok(isInOverhaulPocBlock(-127, -48), 'Star & Garter');
   assert.ok(!isInOverhaulPocBlock(-49, -24), 'Union Bank stays outside');
   assert.ok(OVERHAUL_POC_BLOCK.xMin < OVERHAUL_POC_BLOCK.xMax && OVERHAUL_POC_BLOCK.zMin < OVERHAUL_POC_BLOCK.zMax);
 });

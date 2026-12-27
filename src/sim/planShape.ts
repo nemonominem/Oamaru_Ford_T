@@ -1,4 +1,4 @@
-// A building's outline on the ground, where it is no rectangle (C-215): plain numbers, no three.js. Corners run as one walks round the
+// A building's outline on the ground, where it is no rectangle (C-216): plain numbers, no three.js. Corners run as one walks round the
 // building with it on the left hand, beginning at the left end of the front: x along the front, z towards the street, m.
 export type Spot = readonly [x: number, z: number];
 

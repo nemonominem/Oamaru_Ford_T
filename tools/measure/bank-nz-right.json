@@ -1,0 +1,131 @@
+{
+ "id": "bank-nz-right",
+ "source": "Google Street View, July 2025, and a visitor's round view, September 2022 (by link only); Culture Waitaki 100142, no known copyright restrictions (REF-057)",
+ "of": "front width",
+ "note": "Metres turned into shares of the length named. Wall of the corner on Itchen Street, 13.35 m, in shares of the Thames Street front.",
+ "box": [
+  -0.05,
+  -0.03,
+  1,
+  0.98
+ ],
+ "views": [
+  {
+   "name": "west part",
+   "file": "bnz-s1.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1021857,170.9690971&heading=20&pitch=14&fov=80",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 517.2,
+    "pitch": 13.78,
+    "turn": -8.44,
+    "roll": -0.21
+   },
+   "places": [
+    [
+     [
+      398.2,
+      440.0
+     ],
+     [
+      0.1429,
+      0.3571
+     ]
+    ],
+    [
+     [
+      782.2,
+      453.3
+     ],
+     [
+      0.7857,
+      0.3571
+     ]
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "window 1": [
+   0.1257,
+   0.09,
+   0.2171,
+   0.3326
+  ],
+  "window 2": [
+   0.3243,
+   0.09,
+   0.4157,
+   0.3326
+  ],
+  "window 3": [
+   0.5243,
+   0.09,
+   0.6157,
+   0.3326
+  ],
+  "door 1": [
+   0.7271,
+   0.0,
+   0.8186,
+   0.3326
+  ],
+  "upper window 1": [
+   0.1257,
+   0.5093,
+   0.2171,
+   0.7336
+  ],
+  "upper window 2": [
+   0.3243,
+   0.5093,
+   0.4157,
+   0.7336
+  ],
+  "upper window 3": [
+   0.5243,
+   0.5093,
+   0.6157,
+   0.7336
+  ],
+  "upper window 4": [
+   0.7271,
+   0.5093,
+   0.8186,
+   0.7336
+  ],
+  "string course": [
+   0,
+   0.42,
+   0.9536,
+   0.4343
+  ],
+  "architrave": [
+   0,
+   0.3714,
+   0.9536,
+   0.3893
+  ],
+  "string coping": [
+   0,
+   0.5014,
+   0.9536,
+   0.52
+  ],
+  "cornice": [
+   0,
+   0.8279,
+   0.9536,
+   0.8471
+  ],
+  "upper architrave": [
+   0,
+   0.7807,
+   0.9536,
+   0.7893
+  ]
+ }
+}

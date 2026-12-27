@@ -407,6 +407,8 @@ render/rowStores.ts         wall, roof, steps, and all of it joined
 - **The check** of such a front is `tools/visual/frontviews.mjs`: the game from the very stand of the photograph, laid over it as it was taken. It takes the hour at which the sun lights that side of the street, a day before the street trees, and leaves out what stands in front (`WITHOUT`).
 - **Fine repeats flicker.** What repeats finer than about four pixels (flutes) needs a third shape between near and far (`mid`, with its own `madeForM`): the same pattern as faint stripes on a smooth body. A row of them changes together, by the distance of its middle. Check it in motion, frame by frame.
 - **Rows.** Where a building of Thames Street stands is a row in `thamesRows.ts` (side, north end, length of the front); how it looks is its table, by the id.
+- **Outlines.** `plan` says where each wall of a building that is no rectangle ends, from the front's right end round (`planShape.ts`, plain numbers). Each wall is drawn as a front is and turned into its place; mouldings of one name on two walls that meet run on round the corner in a mitre. A building of parts with different heights is several rows that touch, put together from the same words (`fronts/bankOfNewZealand.ts`).
+- **Old plates.** A photographer of the time kept the camera level and slid the lens: the horizon then lies off the picture's middle while upright lines stay upright. `shift` in the camera of a record says by how much; solve such a plate together with a view of today, over the same marks.
 - **Trap.** A pane needs air before the wall behind it (`PANE_AIR_M`), or the wall flickers through it from afar. A column between two lights stands on that same wall, not at a fixed depth.
 
 ## 5. Verification and review

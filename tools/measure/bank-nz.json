@@ -1,0 +1,166 @@
+{
+ "id": "bank-nz",
+ "source": "Google Street View, July 2025, and a visitor's round view, September 2022 (by link only); Culture Waitaki 100142, no known copyright restrictions (REF-057)",
+ "of": "front width",
+ "note": "Metres turned into shares of the length named. Wall on Thames Street, 14.0 m (46 ft in the record). The two pictures were solved together: the middles of the openings and the heights of their heads, and the heights of the Itchen Street wall. The porch stands about 0.95 m forward: read from how far its piers are shifted between the two stands.",
+ "box": [
+  -0.05,
+  -0.03,
+  1.05,
+  0.98
+ ],
+ "views": [
+  {
+   "name": "visitor",
+   "file": "bnz-w.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10195,170.96885&heading=80&pitch=14&fov=80",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 517.2,
+    "pitch": 13.14,
+    "turn": 21.83,
+    "roll": -0.18
+   },
+   "places": [
+    [
+     [
+      826.1,
+      470.8
+     ],
+     [
+      0.1714,
+      0.3571
+     ]
+    ],
+    [
+     [
+      1087.6,
+      456.5
+     ],
+     [
+      0.8143,
+      0.3571
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "old photograph",
+   "file": "docs/history/buildings/colonial-bank-itchen-street-1880s-waitaki-100142.jpg",
+   "link": "https://collection.culturewaitaki.org.nz/objects/100142",
+   "size": [
+    1200,
+    857
+   ],
+   "camera": {
+    "focal": 1882.9,
+    "pitch": 0.0,
+    "turn": 22.46,
+    "roll": -0.9,
+    "shift": [
+     0.0,
+     188.2
+    ]
+   },
+   "places": [
+    [
+     [
+      292.1,
+      532.1
+     ],
+     [
+      0.1714,
+      0.3571
+     ]
+    ],
+    [
+     [
+      598.1,
+      531.2
+     ],
+     [
+      0.8143,
+      0.3571
+     ]
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "window 1": [
+   0.1393,
+   0.09,
+   0.2307,
+   0.3326
+  ],
+  "window 2": [
+   0.7686,
+   0.09,
+   0.86,
+   0.3326
+  ],
+  "door 1": [
+   0.4521,
+   0.0,
+   0.5436,
+   0.3093
+  ],
+  "upper window 1": [
+   0.1393,
+   0.5093,
+   0.2307,
+   0.7336
+  ],
+  "upper window 2": [
+   0.4521,
+   0.5093,
+   0.5436,
+   0.7336
+  ],
+  "upper window 3": [
+   0.7686,
+   0.5093,
+   0.86,
+   0.7336
+  ],
+  "string course": [
+   0,
+   0.42,
+   1.0,
+   0.4343
+  ],
+  "architrave": [
+   0,
+   0.3714,
+   1.0,
+   0.3893
+  ],
+  "string coping": [
+   0,
+   0.5014,
+   1.0,
+   0.52
+  ],
+  "cornice": [
+   0,
+   0.8279,
+   1.0,
+   0.8471
+  ],
+  "upper architrave": [
+   0,
+   0.7807,
+   1.0,
+   0.7893
+  ],
+  "letters": [
+   0.3321,
+   0.7921,
+   0.6679,
+   0.8071
+  ]
+ }
+}

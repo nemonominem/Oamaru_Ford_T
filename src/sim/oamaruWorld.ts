@@ -2579,12 +2579,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         ? spec.title.includes('PRIVATE HOTEL') ||
           spec.title.includes('COASTAL RESIDENCE') ||
           spec.title.includes('A. H. Maude') ||
-          spec.title.includes('Oamaru Mail') ||
-          spec.title.includes('J. G. Flett')
+          spec.title.includes('Oamaru Mail')
           ? 'cream'
           : spec.title.includes('Queen’s Hotel') ||
-              spec.title.includes('Dalgety') ||
-              spec.title.includes('Star & Garter')
+              spec.title.includes('Dalgety')
             ? 'darkCream'
             : titleUpper.includes('STABLES') ||
                 titleUpper.includes('SAILORS') ||
