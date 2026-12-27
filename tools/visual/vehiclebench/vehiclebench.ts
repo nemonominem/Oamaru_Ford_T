@@ -1,7 +1,7 @@
 // A vehicle alone, under plain light (U-077). Served by the Vite dev server: /tools/visual/vehiclebench/?vehicle=searle-bus&cam=photo
 //   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
 //   eye=x,y,z&look=x,y,z&fov=30   from anywhere, in place of cam
-//   solved=x,y,z,yaw,pitch,roll,focal&size=w,h&scale=2   the camera that tools/measure/camera.py found: to lay over that photograph
+//   solved=x,y,z,yaw,pitch,roll,focal&size=w,h&scale=2&steer=rad   the camera (and turn of the front wheels) that tools/measure/camera.py found: to lay over that photograph
 //   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
 // vehicle=buick-25 is the other motorists' car (C-198), &coat=grey, &hood=up, &tier=1..3 for its shapes further off;
 //   cam=photo    the camera of the photograph its widths were solved from (REF in HISTORY.md, H-130)
@@ -54,6 +54,11 @@ let report = {};
 if (ford && rig) {
   rig.show(validVehicle(q.get('vehicle')));
   ford.driverRig.root.visible = false; // nobody in it
+  ford.setSky(scene.environment!);
+  ford.setTopUp(q.get('hood') === 'up');
+  // The front wheels as the photographed car's stood; the bus on its glass negative has them turned.
+  const steer = Number(q.get('steer') ?? (view === 'photo' && !solved ? 0.295 : 0));
+  for (const knuckle of ford.frontKnuckles) knuckle.rotation.y = steer;
   scene.add(ford.root);
   body = rig.body().group;
   wheel = rig.body().wheels[0];
@@ -94,7 +99,6 @@ if (isBuick && view === 'photo') {
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1.4 / 28));
   camera.lookAt(0, 1.0, -0.2);
 } else if (view === 'photo' && ford) {
-  for (const k of ford.frontKnuckles) k.rotation.y = 0.295;
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(PHOTO.size[1] / 2 / PHOTO.focal));
   camera.position.fromArray(PHOTO.at);
   // The solve ran with x along the car and z to its right; this turns its axes into the game's.
@@ -105,7 +109,7 @@ if (isBuick && view === 'photo') {
   const at = { left: [6.5, 1.7, 3.5], rear: [-3.6, 2.2, -7.5], front: [1.6, 1.6, 8], top: [-4, 6, -3], cab: [-3, 2, 1.2], card: [-6, 2, 7.6] }[view] ?? [6, 2, 4];
   camera.position.fromArray(at);
   camera.lookAt(0, view === 'cab' ? 1.2 : 1.05, view === 'cab' ? 0 : -0.4);
-  if (view === 'card') camera.fov = q.get('vehicle') === 'searle-bus' ? 27 : 23;
+  if (view === 'card') camera.fov = q.get('vehicle') === 'searle-bus' ? 27 : 25;
 }
 const point = (name: string) => q.get(name)?.split(',').map(Number) as [number, number, number] | undefined;
 const eye = point('eye');

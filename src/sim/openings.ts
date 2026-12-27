@@ -12,7 +12,7 @@
 //   4. Every opening that can be seen into has a room, and every use says what its rooms rest on (`basis`).
 //   5. Windows are upright, single or in pairs, set back in the wall; shops have wide windows at the street.
 // Sources: HISTORY.md H-104 (windows and doors of the stores, sashes set back, shop fronts), H-070, H-031 (colours).
-import { frontOpenings, storeyOf } from './frontLayout';
+import { frontLayout, frontOpenings, storeyOf } from './frontLayout';
 import { patternCells } from './frontPattern';
 import type { RoomKind } from './roomKinds';
 import { SHOP_BODY, type ShopLayout } from './shopfrontPlan';
@@ -22,9 +22,10 @@ export type BuildingUse =
   | 'grain store' | 'case store' | 'wool store' | 'bond store' | 'stable' | 'foundry' | 'newspaper' | 'ironmonger' | 'merchant' | 'bookseller'
   | 'hotel' | 'house' | 'bank' | 'post office' | 'office' | 'court' | 'library' | 'opera house' | 'hall';
 
-export type OpeningKind = 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window' | 'arched doorway' | 'arched window' | 'arched cart door' | 'arched loading door' | 'narrow doorway' | 'paired arch';
+export type OpeningKind = 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'plate sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window' | 'arched doorway' | 'arched window' | 'arched cart door' | 'arched loading door' | 'narrow doorway' | 'paired arch';
 /** What is in the opening: numbers the shader knows (openingsMaterial.ts). */
-export const JOINERY = { none: 0, sash: 1, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
+/** `plateSash`: two sashes of one large pane each; the shader draws them as a sash without the bar down its middle. */
+export const JOINERY = { none: 0, sash: 1, plateSash: 1.25, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
 
 interface KindSpec {
   w: number;
@@ -48,7 +49,10 @@ export const TRIMS = {
   /** Cut straight through a banded front (render/rowStores.ts), which stands proud of the pane: no surround. */
   cut: { jambM: 0.04, proudM: 0.06, sill: true, timber: false },
   timber: { jambM: 0.09, proudM: 0.09, sill: false, timber: true },
+  /** Nothing: the front is measured and brings its own stones (`bare`). */
+  none: { jambM: 0, proudM: 0, sill: false, timber: false },
 } as const;
+export const trimOf = (o: Pick<Opening, 'kind' | 'bare'>): (typeof TRIMS)[keyof typeof TRIMS] => TRIMS[o.bare ? 'none' : KINDS[o.kind].trim];
 export const KINDS: Record<OpeningKind, KindSpec> = {
   doorway: { w: 2.48, y0: 0.05, y1: 3.28, count: 1, gapM: 0, revealM: 0.26, joinery: 'none', trim: 'stone' },
   'shop doorway': { w: 1.2, y0: 0.07, y1: 2.82, count: 1, gapM: 0, revealM: 0.5, joinery: 'shopDoor', trim: 'timber' },
@@ -56,6 +60,8 @@ export const KINDS: Record<OpeningKind, KindSpec> = {
   'tall sash': { w: 1.36, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.09, joinery: 'sash', trim: 'stone' },
   'paired sash': { w: 1.1, y0: 0.72, y1: 3.24, count: 2, gapM: 0.24, revealM: 0.09, joinery: 'sash', trim: 'stone' },
   'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'sash', trim: 'stone' },
+  /** Read off the Harbour Board Office: two nearly square sashes, as H-104 has them for the town. */
+  'plate sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'plateSash', trim: 'stone' },
   'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.09, joinery: 'sash', trim: 'stone' },
   'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.12, joinery: 'store', trim: 'stone' },
   'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.18, joinery: 'boards', trim: 'stone' },
@@ -158,6 +164,8 @@ export interface Opening {
   storey: number;
   bay: number;
   kind: OpeningKind;
+  /** Set back in a measured front, without a surround or sill of its own. */
+  bare?: true;
   /** Middle, along the wall; sill and head above the wall's foot; width. */
   u: number;
   y0: number;
@@ -276,7 +284,9 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
   const bills = wallBills(b, index);
   const shadedStoreys = verandahStoreys(b);
   for (const [w, name] of (['front', 'left', 'right', 'back'] as const).entries()) {
-    const { frame, lengthM } = walls[name];
+    const { lengthM } = walls[name];
+    // In a measured front they may lie deep in the wall.
+    const frame = b.row && name === 'front' ? { ...walls[name].frame, z: walls[name].frame.z - frontLayout(b).reveal } : walls[name].frame;
     // A corner building carries its street front round to the sides.
     const rule = name === 'front' || (name !== 'back' && cornerReturn(b)) ? use.front : name === 'back' ? use.back : use.side;
     const air = airBefore(b, name, all);
@@ -331,9 +341,9 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
           if (bills.some((q) => q.wall === name && Math.abs(q.u - u) < (q.w + width) / 2 + 0.25 && q.y + q.h / 2 > y0 - 0.3 && q.y - q.h / 2 < y1 + 0.3)) continue;
           const r = dice(index, w, storey, bay);
           const [a, c, d, e] = [r(), r(), r(), r()];
-          const sash = k.joinery === 'sash';
+          const sash = k.joinery === 'sash' || k.joinery === 'plateSash';
           openings.push({
-            frame, wall: name, storey, bay, kind: kindName, u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
+            frame, wall: name, storey, bay, kind: kindName, ...(b.row && name === 'front' && frontLayout(b).reveal > 0 && { bare: true as const }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
             box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - 0.1), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + 0.1), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
             origin: own ? mid - 1.7 : mid - 1,
             open: isDoor ? (use.leaf === 'boards' ? 1 : 2) : k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,

@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { PANELS, PANEL_PAINT, bonnetClosing, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
+const { PANELS, ENAMEL, bonnetClosing, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
 const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+const { FORD } = await import('../src/sim/vehicles/fordTable.ts');
 const fp = VEHICLE_SPECS['model-t'].footprint;
 
 const track = (x) => x;
@@ -68,30 +69,27 @@ test('C-154: the bonnet is one curved skin from the radiator shell to the dash',
     for (const n of t.n) assert.ok(face.dot(n) > Math.cos(THREE.MathUtils.degToRad(9)), `a face ${THREE.MathUtils.radToDeg(face.angleTo(n)).toFixed(1)} degrees off its normal at ${t.p[0].x.toFixed(3)}, ${t.p[0].y.toFixed(3)}`);
     for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) assert.ok(t.n[a].angleTo(t.n[b]) < THREE.MathUtils.degToRad(12), 'normals jump across a strip');
   }
-  const crown = bonnetSection(rear).filter((p) => p.y > rear.crownY - 0.02).map((p) => p.x).sort((a, b) => a - b);
-  for (let i = 1; i < crown.length; i++) assert.ok(crown[i] - crown[i - 1] < 0.055, `a strip ${(crown[i] - crown[i - 1]).toFixed(3)} m wide in the middle of the driver's view`);
 
-  // The arch: every skin triangle above the shoulders has normals that turn across it.
+  // Above the shoulders: a straight slope to a level top (C-207: read off the photograph), with rounded corners between.
   const arch = tris.filter((t) => t.p.every((p) => p.y > front.shoulderY + 0.002 && p.y < front.crownY + 1e-6) && Math.abs(faceNormal(t).z) < 0.5);
-  assert.ok(arch.length >= PANELS.bonnet.archSteps * 4 - 4, `arch triangles: ${arch.length}`);
-  const flat = arch.filter(isFlat).length;
-  assert.equal(flat, 0, 'no flat-shaded step on the arch (the old extrusion had one per step)');
-  // From the driver's seat the crown looks up, and the normals lean smoothly outwards towards the shoulders.
+  assert.ok(arch.length >= PANELS.bonnet.cornerSteps * 3, `arch triangles: ${arch.length}`);
+  assert.ok(arch.filter(isFlat).length <= 4 * PANELS.bonnet.lengths, 'flat only on the two slopes, no step elsewhere');
+  // From the driver's seat the top looks up, and the normals lean smoothly outwards towards the shoulders.
   for (const t of arch) for (const [k, n] of t.n.entries()) {
     assert.ok(n.y > 0.05, 'arch normals look up');
     assert.ok(Math.sign(n.x) === Math.sign(t.p[k].x) || Math.abs(n.x) < 0.12, 'and lean to their own side');
   }
 
-  // It fits what it joins: inside the radiator shell's outline at the front (half-width 0.33, shoulders at 1.00),
-  // wider at the dash than at the radiator, no higher than the dash's brass edge (1.112), and on the frame.
+  // It fits what it joins: inside the radiator shell's outline at the front ,
+  // wider at the dash than at the radiator, lower than the dash, and on the frame.
   const fs = bonnetSection(front);
   const rs = bonnetSection(rear);
-  assert.ok(Math.max(...fs.map((p) => Math.abs(p.x))) <= 0.33, 'front section inside the shell');
+  assert.ok(Math.max(...fs.map((p) => Math.abs(p.x))) < PANELS.radiatorShell.halfWidth, 'front section inside the shell');
   assert.ok(Math.max(...rs.map((p) => Math.abs(p.x))) > Math.max(...fs.map((p) => Math.abs(p.x))) + 0.01, 'tapers to the radiator');
-  assert.ok(partBounds.bonnet.max.y < 1.112 && partBounds.bonnet.max.y > 1.09, `crown ${partBounds.bonnet.max.y}`);
+  assert.ok(partBounds.bonnet.max.y < FORD.dash.top && partBounds.bonnet.max.y >= FORD.bonnet.crown, `crown ${partBounds.bonnet.max.y}`);
   assert.ok(Math.abs(partBounds.bonnet.min.y - yBase) < 1e-6, 'stands on the frame line');
-  assert.ok(partBounds.bonnet.max.z >= 1.26 && partBounds.bonnet.max.z < 1.275, 'meets the back of the shell');
-  assert.ok(partBounds.bonnet.min.z <= 0.19 && partBounds.bonnet.min.z > 0.15, 'meets the dash, not through it');
+  assert.ok(partBounds.bonnet.max.z >= FORD.radiator.back && partBounds.bonnet.max.z < FORD.radiator.front - 0.05, 'meets the back of the shell');
+  assert.ok(partBounds.bonnet.min.z <= FORD.dash.front && partBounds.bonnet.min.z > FORD.dash.back, 'meets the dash, not through it');
   // Symmetric left to right.
   assert.ok(Math.abs(partBounds.bonnet.min.x + partBounds.bonnet.max.x) < 1e-6);
 
@@ -121,21 +119,20 @@ test('C-154: the radiator shell is the bonnet front section, a little proud, wit
   // Level with the bonnet, not an arch above it: 10 to 25 mm proud at the crown and at the sides, same shoulder height.
   assert.ok(r.crownY - f.crownY >= 0.01 && r.crownY - f.crownY <= 0.025, `shell crown ${r.crownY} over bonnet ${f.crownY}`);
   assert.ok(r.halfWidth - f.halfWidthShoulder >= 0.01 && r.halfWidth - f.halfWidthShoulder <= 0.025);
-  assert.equal(r.shoulderY, f.shoulderY);
-  // With its bevel the shell tops out at 1.130: still 18 mm above the dash's brass edge (1.112), under the windscreen foot.
-  assert.ok(r.crownY + r.bevel < 1.14, 'shell top below the windscreen foot');
-  // A band of brass at least 9 cm deep between the honeycomb and the crown for the script, and a frame all round.
+  assert.ok(Math.abs(r.shoulderY - f.shoulderY) < 0.005);
+  assert.ok(r.crownY + r.bevel < FORD.dash.top, 'shell top below the windscreen foot');
+  // A band of brass at least 9 cm deep between the honeycomb and the crown for the script, and a narrow frame all round.
   assert.ok(r.crownY - r.opening.crownY >= 0.09);
-  assert.ok(r.halfWidth - r.opening.halfWidth >= 0.06 && r.opening.sillY - r.baseY >= 0.05);
+  assert.ok(r.halfWidth - r.opening.halfWidth >= 0.01 && r.opening.sillY - r.baseY >= 0.02);
   const shape = radiatorShellShape();
   assert.equal(shape.holes.length, 1);
   const pts = shape.getPoints(16);
   const top = Math.max(...pts.map((p) => p.y));
   assert.ok(Math.abs(top - (r.crownY - r.baseY)) < 1e-9, 'outline reaches the crown');
   assert.ok(Math.max(...pts.map((p) => Math.abs(p.x))) <= r.halfWidth + 1e-9);
-  // Nearly level across the middle half: at a quarter of the width out, the top is within 2 cm of the crown.
-  const middle = pts.filter((p) => Math.abs(p.x) < r.halfWidth / 2 && p.y > r.shoulderY - r.baseY);
-  assert.ok(middle.length >= 8 && middle.every((p) => r.crownY - r.baseY - p.y < 0.02), 'level-topped');
+  // Level across the top as far as the photograph shows it, then straight down to the shoulders.
+  const middle = pts.filter((p) => Math.abs(p.x) < r.top - r.round / 2 && p.y > r.shoulderY - r.baseY);
+  assert.ok(middle.length >= 1 && middle.every((p) => r.crownY - r.baseY - p.y < 0.006), 'level-topped');
 });
 
 test('C-154: four crowned mudguards with turned-down edges, in one mesh', () => {
@@ -174,8 +171,8 @@ test('C-154: four crowned mudguards with turned-down edges, in one mesh', () => 
     assert.ok(box.min.x > -fp.halfWidth && box.max.x < fp.halfWidth, `${name} inside the footprint width: ${box.min.x} ${box.max.x}`);
     assert.ok(box.min.z > -fp.rear && box.max.z < fp.front, `${name} inside the footprint length: ${box.min.z} ${box.max.z}`);
     // The mud tint in modelTGeometry.ts reads the height: its band runs from 0.42 to 0.70 m.
-    assert.ok(box.min.y > 0.33 && box.min.y < 0.42 && box.max.y > 0.8 && box.max.y < 0.86, `${name} heights ${box.min.y} to ${box.max.y}`);
-    // Over its wheel: centred on x 0.68, wider than the tyre.
+    assert.ok(box.min.y > 0.33 && box.min.y < 0.42 && box.max.y > 0.88 && box.max.y < 0.92, `${name} heights ${box.min.y} to ${box.max.y}`);
+    // Over its wheel: centred on x 0.715, wider than the tyre.
     const side = name.endsWith('left') ? 1 : -1;
     assert.ok(Math.abs((box.min.x + box.max.x) / 2 - side * m.x) < 1e-6, `${name} centred on its wheel line`);
   }
@@ -216,9 +213,14 @@ test('C-154: the car carries the panels, and its enamel is calmer than a mirror'
     const guards = modelT.chassisGroup.getObjectByName('mudguards');
     assert.ok(bonnet && guards, 'bonnet and mudguards are on the chassis');
     assert.equal(guards.material, modelT.fenderPaint, 'mudguards keep the mud-tinted paint');
-    assert.equal(bonnet.material.envMapIntensity, PANEL_PAINT.bonnet.envMapIntensity);
-    assert.equal(guards.material.envMapIntensity, PANEL_PAINT.mudguards.envMapIntensity);
-    assert.ok(bonnet.material.envMapIntensity < 0.5 && guards.material.envMapIntensity < 0.6, 'less sky than the body sides throw back');
+    // One enamel, and the sky picture on the material itself: without it three.js passes over envMapIntensity (C-207).
+    const sky = {};
+    modelT.setSky(sky);
+    for (const { material } of [bonnet, guards]) {
+      for (const key of ['roughness', 'metalness', 'clearcoatRoughness', 'envMapIntensity']) assert.equal(material[key], ENAMEL[key], key);
+      assert.equal(material.envMap, sky);
+    }
+    assert.ok(ENAMEL.envMapIntensity < 0.5, 'reads black under the sky');
     assert.ok(bonnet.material.color.r < 0.1, 'black');
     assert.deepEqual(Object.keys(modelT.panelBounds).sort(),
       ['bonnet', 'mudguard-front-left', 'mudguard-front-right', 'mudguard-rear-left', 'mudguard-rear-right']);

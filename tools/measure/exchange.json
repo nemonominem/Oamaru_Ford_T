@@ -3,69 +3,389 @@
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
  "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
- "box": [-0.03, -0.03, 1.03, 0.7],
+ "deep": 0.0082,
+ "box": [
+  -0.03,
+  -0.03,
+  1.03,
+  0.7
+ ],
  "views": [
   {
    "name": "front",
    "file": "ty3.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=100&pitch=0&fov=90",
-   "size": [1389, 868],
+   "size": [
+    1389,
+    868
+   ],
    "camera": {
     "focal": 434,
     "pitch": 0,
     "turn": 0.8
    },
-   "places": [[[300, 577], [0.2364, 0]], [[884, 250], [0.9984, 0]]],
-   "shows": [-0.1, -0.1, 1.1, 1.2]
+   "places": [
+    [
+     [
+      300,
+      577
+     ],
+     [
+      0.2364,
+      0
+     ]
+    ],
+    [
+     [
+      884,
+      250
+     ],
+     [
+      0.9984,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    -0.1,
+    1.1,
+    1.2
+   ]
+  },
+  {
+   "name": "close 55/6",
+   "file": "ex-55-6.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=55&pitch=6&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 6,
+    "turn": 45.8
+   }
+  },
+  {
+   "name": "close 85/6",
+   "file": "ex-85-6.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=85&pitch=6&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 6,
+    "turn": 15.8
+   }
+  },
+  {
+   "name": "close 115/6",
+   "file": "ex-115-6.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=115&pitch=6&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 6,
+    "turn": -14.2
+   }
+  },
+  {
+   "name": "close 55/34",
+   "file": "ex-55-34.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=55&pitch=34&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 34,
+    "turn": 45.8
+   }
+  },
+  {
+   "name": "close 85/34",
+   "file": "ex-85-34.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=85&pitch=34&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 34,
+    "turn": 15.8
+   }
+  },
+  {
+   "name": "close 115/34",
+   "file": "ex-115-34.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1034,170.96976&heading=115&pitch=34&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 34,
+    "turn": -14.2
+   }
   }
  ],
  "proud": {
   "string course": {
-   "read": [0, 0.3, 1, 0.325],
+   "read": [
+    0,
+    0.3,
+    1,
+    0.325
+   ],
    "out": 0.015
   },
   "cornice": {
-   "read": [0, 0.545, 1, 0.565],
+   "read": [
+    0,
+    0.545,
+    1,
+    0.565
+   ],
    "out": 0.0241
   }
  },
  "marks": {
-  "window 1": [0.091, 0.075, 0.161, 0.232],
-  "window 2": [0.277, 0.075, 0.347, 0.232],
-  "window 3": [0.649, 0.075, 0.719, 0.232],
-  "window 4": [0.84, 0.075, 0.91, 0.232],
-  "door": [0.46, 0, 0.535, 0.232],
-  "upper window 1": [0.092, 0.333, 0.162, 0.462],
-  "upper window 2": [0.278, 0.333, 0.348, 0.462],
-  "upper window 3": [0.462, 0.333, 0.532, 0.462],
-  "upper window 4": [0.65, 0.333, 0.72, 0.462],
-  "upper window 5": [0.842, 0.333, 0.912, 0.462],
-  "pier 1": [0, 0, 0.033, 0.3],
-  "pier 2": [0.187, 0, 0.22, 0.3],
-  "pier 3": [0.387, 0, 0.42, 0.3],
-  "pier 4": [0.57, 0, 0.603, 0.3],
-  "pier 5": [0.765, 0, 0.798, 0.3],
-  "pier 6": [0.962, 0, 0.995, 0.3],
-  "upper pier 1": [0, 0.325, 0.033, 0.539],
-  "upper pier 2": [0.187, 0.325, 0.22, 0.539],
-  "upper pier 3": [0.387, 0.325, 0.42, 0.539],
-  "upper pier 4": [0.57, 0.325, 0.603, 0.539],
-  "upper pier 5": [0.765, 0.325, 0.798, 0.539],
-  "upper pier 6": [0.962, 0.325, 0.995, 0.539],
-  "string course": [0, 0.299, 1, 0.321],
-  "cornice": [0, 0.539, 1, 0.551],
-  "balustrade 1": [0, 0.551, 0.387, 0.638],
-  "balustrade 2": [0.603, 0.551, 1, 0.638],
-  "parapet pier 1": [0, 0.551, 0.033, 0.655],
-  "parapet pier 2": [0.187, 0.551, 0.22, 0.655],
-  "parapet pier 3": [0.765, 0.551, 0.798, 0.655],
-  "parapet pier 4": [0.962, 0.551, 0.995, 0.655],
-  "attic": [0.387, 0.551, 0.603, 0.705],
-  "attic pier 1": [0.387, 0.551, 0.42, 0.717],
-  "attic pier 2": [0.57, 0.551, 0.603, 0.717],
-  "scroll": [0.603, 0.638, 0.755, 0.68],
-  "scroll 2": [0.235, 0.638, 0.387, 0.68],
-  "letters 1": [0.45, 0.612, 0.542, 0.65],
-  "letters 2": [0.443, 0.589, 0.551, 0.607]
+  "window 1": [
+   0.091,
+   0.075,
+   0.161,
+   0.232
+  ],
+  "window 2": [
+   0.277,
+   0.075,
+   0.347,
+   0.232
+  ],
+  "window 3": [
+   0.649,
+   0.075,
+   0.719,
+   0.232
+  ],
+  "window 4": [
+   0.84,
+   0.075,
+   0.91,
+   0.232
+  ],
+  "door": [
+   0.46,
+   0,
+   0.535,
+   0.232
+  ],
+  "upper window 1": [
+   0.092,
+   0.333,
+   0.162,
+   0.462
+  ],
+  "upper window 2": [
+   0.278,
+   0.333,
+   0.348,
+   0.462
+  ],
+  "upper window 3": [
+   0.462,
+   0.333,
+   0.532,
+   0.462
+  ],
+  "upper window 4": [
+   0.65,
+   0.333,
+   0.72,
+   0.462
+  ],
+  "upper window 5": [
+   0.842,
+   0.333,
+   0.912,
+   0.462
+  ],
+  "pier 1": [
+   0,
+   0,
+   0.033,
+   0.3
+  ],
+  "pier 2": [
+   0.187,
+   0,
+   0.22,
+   0.3
+  ],
+  "pier 3": [
+   0.387,
+   0,
+   0.42,
+   0.3
+  ],
+  "pier 4": [
+   0.57,
+   0,
+   0.603,
+   0.3
+  ],
+  "pier 5": [
+   0.765,
+   0,
+   0.798,
+   0.3
+  ],
+  "pier 6": [
+   0.962,
+   0,
+   0.995,
+   0.3
+  ],
+  "upper pier 1": [
+   0,
+   0.325,
+   0.033,
+   0.539
+  ],
+  "upper pier 2": [
+   0.187,
+   0.325,
+   0.22,
+   0.539
+  ],
+  "upper pier 3": [
+   0.387,
+   0.325,
+   0.42,
+   0.539
+  ],
+  "upper pier 4": [
+   0.57,
+   0.325,
+   0.603,
+   0.539
+  ],
+  "upper pier 5": [
+   0.765,
+   0.325,
+   0.798,
+   0.539
+  ],
+  "upper pier 6": [
+   0.962,
+   0.325,
+   0.995,
+   0.539
+  ],
+  "string course": [
+   0,
+   0.299,
+   1,
+   0.321
+  ],
+  "cornice": [
+   0,
+   0.539,
+   1,
+   0.551
+  ],
+  "balustrade 1": [
+   0,
+   0.551,
+   0.387,
+   0.638
+  ],
+  "balustrade 2": [
+   0.603,
+   0.551,
+   1,
+   0.638
+  ],
+  "parapet pier 1": [
+   0,
+   0.551,
+   0.033,
+   0.655
+  ],
+  "parapet pier 2": [
+   0.187,
+   0.551,
+   0.22,
+   0.655
+  ],
+  "parapet pier 3": [
+   0.765,
+   0.551,
+   0.798,
+   0.655
+  ],
+  "parapet pier 4": [
+   0.962,
+   0.551,
+   0.995,
+   0.655
+  ],
+  "attic": [
+   0.387,
+   0.551,
+   0.603,
+   0.705
+  ],
+  "attic pier 1": [
+   0.387,
+   0.551,
+   0.42,
+   0.717
+  ],
+  "attic pier 2": [
+   0.57,
+   0.551,
+   0.603,
+   0.717
+  ],
+  "scroll": [
+   0.603,
+   0.638,
+   0.755,
+   0.68
+  ],
+  "scroll 2": [
+   0.235,
+   0.638,
+   0.387,
+   0.68
+  ],
+  "letters 1": [
+   0.45,
+   0.612,
+   0.542,
+   0.65
+  ],
+  "letters 2": [
+   0.443,
+   0.589,
+   0.551,
+   0.607
+  ]
  }
 }

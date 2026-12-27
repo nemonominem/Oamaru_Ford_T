@@ -19,28 +19,16 @@ async function ford() {
     const { buildFordModelT } = await import('../../src/sim/modelTGeometry.ts');
     const { PANELS } = await import('../../src/sim/modelTPanels.ts');
     const { FITTINGS } = await import('../../src/sim/modelTFittings.ts');
+    const { FORD } = await import('../../src/sim/vehicles/fordTable.ts');
     const { VEHICLE_SPECS } = await import('../../src/sim/vehicles/vehicleSpecs.ts');
+    const { DRIVER_POSTURE } = await import('../../src/sim/driverRig.ts');
     const car = buildFordModelT();
     car.setTopUp(false);
     car.root.updateMatrixWorld(true);
     const { cabMeshes } = car.getSeatAuditRefs();
     const box = (o) => new THREE.Box3().setFromObject(o, true);
     const pane = box(cabMeshes.wsGlass);
-    // The doors' outlines are the only tubes on the body: they say where the doors are.
-    const doors = [];
-    let rail = null;
-    car.chassisGroup.traverse((o) => {
-      if (!o.isMesh) return;
-      const b = box(o);
-      if (o.geometry.type === 'TubeGeometry' && b.min.x > 0.4) doors.push(b);
-      // The side of the body: the thin long upright board on the left.
-      if (o.geometry.type === 'BoxGeometry' && b.min.x > 0.4 && b.max.z - b.min.z > 1.2 && b.max.y - b.min.y > 0.3) rail = b;
-    });
-    doors.sort((a, b) => b.max.z - a.max.z);
-    let tail = Infinity;
-    car.chassisGroup.traverse((o) => {
-      if (o.isMesh && o.geometry.type === 'CylinderGeometry' && box(o).max.y < 1.01 && box(o).min.y > 0.45 && box(o).max.z < -1.2 && box(o).max.x > 0.5) tail = Math.min(tail, box(o).min.z);
-    });
+    const body = car.bodyBounds;
     const steering = box(car.root.getObjectByName('steering-rim'));
     const shell = PANELS.radiatorShell;
     const bounds = car.fittingBounds;
@@ -58,15 +46,18 @@ async function ford() {
       headLampHigh: FITTINGS.headLamp.y,
       sideLampsApart: FITTINGS.sideLamp.x * 2,
       sideLampAhead: FITTINGS.sideLamp.z,
-      bodyWide: rail.max.x * 2,
-      bodyTop: rail.max.y,
-      bodyTail: tail,
-      frontDoorAhead: doors[0].max.z,
-      frontDoorBack: doors[0].min.z,
+      bodyWide: body.body.max.x * 2,
+      bodyTop: body.body.max.y,
+      bodyTail: body.body.min.z,
+      frontDoorAhead: FORD.doors[0].front,
+      frontDoorBack: FORD.doors[0].rear,
       boardsWide: bounds['running-board'].max.x * 2,
       boardFront: FITTINGS.runningBoard.zFront,
       boardRear: FITTINGS.runningBoard.zRear,
       boardHigh: FITTINGS.runningBoard.top,
+      hoodRear: Math.min(...FORD.hoodDown.frontBow.map(([z]) => z)),
+      hoodWide: FORD.hoodDown.half * 2,
+      eyeHigh: FORD.cab[1] + DRIVER_POSTURE.eye.y,
       wheelHigh: (steering.min.y + steering.max.y) / 2,
     };
     car.dispose();
@@ -77,15 +68,17 @@ async function ford() {
 }
 
 async function streetLamp() {
-  // Its numbers stand in the middle of oamaruWorld.ts, not in a table: read there until they have one.
-  const { readFileSync } = await import('node:fs');
-  const text = readFileSync(new URL('../../src/sim/oamaruWorld.ts', import.meta.url), 'utf8');
-  const cylinder = (name) => new RegExp(`${name} = track\\(new THREE\\.C(?:ylinder|one)Geometry\\(([^)]*)\\)`).exec(text)[1].split(',').map(Number);
-  const at = (name) => Number(new RegExp(`dummy\\.position\\.set\\(lx, ly \\+ ([0-9.]+), lz\\);\\s*dummy\\.updateMatrix\\(\\);\\s*${name}\\.setMatrixAt`).exec(text)[1]);
-  const top = at('finialInst') + cylinder('lampFinialGeo')[2] / 2;
-  const lanternFoot = at('headInst') - cylinder('lampHeadGeo')[2] / 2;
-  const arms = Number(/teleArmGeo, whitePaintMat, poleSpecs\.length \* (\d)/.exec(text)[1]);
-  return { high: top, lanternShare: (top - lanternFoot) / top, lanternWideShare: (cylinder('lampCowlGeo')[0] * 2) / top, poleArms: arms };
+  const { STREET_LAMP, TELEGRAPH_POLE, lampShares, lampShapes, poleShapes } = await import('../../src/sim/streetLamp.ts');
+  // From the built shapes, so that a slip in the building shows too.
+  const [iron] = lampShapes().iron;
+  iron.computeBoundingBox();
+  const [arms] = poleShapes().arms;
+  arms.computeBoundingBox();
+  const high = iron.boundingBox.max.y;
+  return {
+    high, lanternShare: lampShares.lantern, lanternWideShare: lampShares.wideAsPhotographed, plinthShare: STREET_LAMP.post[0][1] * 2,
+    poleArms: TELEGRAPH_POLE.arms.count, poleHigh: TELEGRAPH_POLE.high, armLong: arms.boundingBox.max.x * 2, armsApart: TELEGRAPH_POLE.arms.apart,
+  };
 }
 
 async function bicycle() {

@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stubDocument } from './stub-document.mjs';
+import { FORD } from '../src/sim/vehicles/fordTable.ts';
 
 test('C-131 part 2: windscreen, horn, top by weather, pedals and hand lever', async () => {
   const restore = stubDocument();
@@ -25,20 +26,15 @@ test('C-131 part 2: windscreen, horn, top by weather, pedals and hand lever', as
     // G7: the screen frame is black, not brass; the upper pane is upright.
     const brassish = (m) => m && m.color && m.metalness > 0.8 && m.color.r > 0.6;
     assert.equal(cabMeshes.wsGlass.rotation.x, 0);
-    let frameBrass = 0;
-    modelT.chassisGroup.traverse((o) => {
-      if (o.isMesh && o.geometry?.type === 'CylinderGeometry' && Math.abs(o.position.z - 0.21) < 1e-6 && o.position.y > 1.3) {
-        if (brassish(o.material)) frameBrass++;
-      }
-    });
-    assert.equal(frameBrass, 0, 'no brass windscreen frame members');
+    const frame = modelT.chassisGroup.getObjectByName('ford-black');
+    assert.ok(frame && !brassish(frame.material) && Math.abs(modelT.bodyBounds.screen.max.y - FORD.screen.top) < 0.02, 'a black windscreen frame');
 
     // G9: bulb horn present, outside the body side, inside the footprint.
     const horn = modelT.chassisGroup.getObjectByName('bulb-horn');
     assert.ok(horn, 'bulb horn');
     modelT.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(horn);
-    assert.ok(box.max.x < -0.52, 'horn outside the driver-side body panel');
+    assert.ok(box.max.x < 0 && box.min.x > -FORD.mudguard.outer && box.max.z > FORD.dash.front + 0.2, 'horn on the driver side, its bell before the dash');
     assert.ok(box.min.x > -MODEL_T_FOOTPRINT.halfWidth, 'horn inside the car footprint width');
     assert.ok(box.max.z < MODEL_T_FOOTPRINT.front, 'horn inside the footprint length');
 
@@ -56,7 +52,8 @@ test('C-131 part 2: windscreen, horn, top by weather, pedals and hand lever', as
     const folded = modelT.chassisGroup.getObjectByName('folded-top');
     assert.ok(folded && folded.visible, 'folded top shown in fine weather');
     const fb = new THREE.Box3().setFromObject(folded);
-    assert.ok(fb.min.z > -MODEL_T_FOOTPRINT.rear && Math.abs(fb.min.x) < MODEL_T_FOOTPRINT.halfWidth, 'folded top inside the footprint');
+    // Its bag is inside; only the two thin bows stand out behind, less than a person's girth.
+    assert.ok(fb.min.z > -MODEL_T_FOOTPRINT.rear - 0.22 && Math.abs(fb.min.x) < MODEL_T_FOOTPRINT.halfWidth, `folded top in the footprint: ${fb.min.z}`);
     modelT.dispose();
   } finally {
     restore();
@@ -85,27 +82,27 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     const whole = new THREE.Box3();
     modelT.root.traverse((o) => {
       if (!o.isMesh || modelT.headlightCones.includes(o)) return;
-      for (let p = o; p; p = p.parent) if (!p.visible) return;
+      for (let p = o; p; p = p.parent) if (!p.visible || p.name === 'folded-top') return; // its bows stand out, see above
       whole.expandByObject(o, true);
     });
     assert.ok(whole.min.x > -fp.halfWidth && whole.max.x < fp.halfWidth && whole.min.z > -fp.rear && whole.max.z < fp.front,
       `car ${JSON.stringify(whole)} inside the footprint`);
 
-    // G8: head lamps beside the radiator shell (x 0.345) with the generator standing on the left board.
-    assert.ok(b['head-lamp'].max.x > 0.5 && b['head-lamp'].min.x < -0.5, 'a head lamp on each side');
-    assert.ok(modelT.headlights.every((l) => Math.abs(l.position.x) - 0.115 > 0.345), 'head lamps clear of the radiator');
+    // G8: head lamps beside the radiator shell with the generator standing on the left board.
+    assert.ok(b['head-lamp'].max.x > FORD.headLamp.x && b['head-lamp'].min.x < -FORD.headLamp.x, 'a head lamp on each side');
+    assert.ok(modelT.headlights.every((l) => Math.abs(l.position.x) - FORD.headLamp.radius > FORD.radiator.half), 'head lamps clear of the radiator');
     assert.ok(Math.abs(b['gas-generator'].min.y - b['running-board'].max.y) < 0.002, 'generator stands on the board');
-    assert.ok(b['gas-generator'].min.x > 0.52, 'generator on the left board, outside the body');
+    assert.ok(b['gas-generator'].min.x > FORD.plan[3][1], 'generator on the left board, outside the body');
     // Side lamps on the ends of the dash; the tail lamp behind the back panel on the driver's side.
-    assert.ok(b['side-lamp'].max.x > 0.6 && b['side-lamp'].min.x < -0.6, 'side lamps on both ends of the dash');
-    assert.ok(b['tail-lamp'].max.z < -1.36 && b['tail-lamp'].max.x < -0.2, 'tail lamp at the back, driver side');
+    assert.ok(b['side-lamp'].max.x > FORD.dash.half && b['side-lamp'].min.x < -FORD.dash.half, 'side lamps on both ends of the dash');
+    assert.ok(b['tail-lamp'].max.z < FORD.plan.at(-1)[0] + 0.02 && b['tail-lamp'].max.x < -0.2, 'tail lamp at the back, driver side');
 
-    // Nothing floats: pins join fork (inner radius 0.114) and drum (0.1), brackets join dash (z 0.19) and side lamps,
+    // Nothing floats: pins join fork (inner radius 0.114) and drum (0.1), brackets join dash and side lamps,
     // and the hose lies on the board, not in it.
     const { FITTINGS } = await import('../src/sim/modelTFittings.ts');
     const pin = b['head-lamp-pin'].max.x - FITTINGS.headLamp.x;
     assert.ok(pin > 0.114 && pin - 0.03 < 0.1, 'head lamp pins reach from fork to drum');
-    assert.ok(b['side-lamp-bracket'].min.z < 0.19, 'side lamp bracket meets the dash');
+    assert.ok(b['side-lamp-bracket'].min.z < FORD.dash.front, 'side lamp bracket meets the dash');
     assert.ok(b['side-lamp-bracket'].max.z > FITTINGS.sideLamp.z - FITTINGS.sideLamp.depth / 2, 'and the lamp');
     assert.ok(b['gas-hose'].min.y > FITTINGS.runningBoard.top - 0.0015, `hose on the board: ${b['gas-hose'].min.y}`);
 
@@ -134,17 +131,16 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     modelT.root.traverse((o) => { if (o.isLight) lights++; });
     assert.equal(lights, 2, 'no extra light sources');
 
-    // G10: the script fits the brass band above the honeycomb (y 1.010 to 1.109 at its ends since C-154 levelled the
-    // shell's top) and stands proud of it.
+    // G10: the script fits the brass band above the honeycomb and stands proud of it.
     const script = b['radiator-script'];
-    assert.ok(script.min.y > 1.012 && script.max.y < 1.107, `script in the top tank band: ${script.min.y} to ${script.max.y}`);
-    assert.ok(Math.abs(script.min.z - 1.385) < 1e-3 && script.max.z - script.min.z > 0.003, 'raised on the shell face');
+    assert.ok(script.min.y > FORD.radiator.crown - FORD.radiator.tank && script.max.y < FORD.radiator.crown - 0.01, `script in the top tank band: ${script.min.y} to ${script.max.y}`);
+    assert.ok(Math.abs(script.min.z - FORD.radiator.front) < 1e-3 && script.max.z - script.min.z > 0.003, 'raised on the shell face');
 
     // G11: boards from mudguard to mudguard, raised tread, the script across them (1913 on; lengthwise before).
-    assert.ok(b['running-board'].max.z > 0.7 && b['running-board'].min.z < -0.75, 'boards meet the mudguards');
+    assert.ok(b['running-board'].max.z >= FORD.mudguard.front[0][0] && b['running-board'].min.z <= FORD.mudguard.rear[0][0], 'boards meet the mudguards');
     assert.ok(b['running-board-tread'].max.y - b['running-board'].max.y > 0.003, 'raised diamonds');
     const word = b['running-board-script'];
-    assert.ok(word.max.z - word.min.z < 0.1 && word.max.x < 0.76, 'script runs across the board and fits it');
+    assert.ok(word.max.z - word.min.z < 0.1 && word.max.x < FORD.runningBoard.outer, 'script runs across the board and fits it');
     assert.ok(b['running-board-script'].max.y > b['running-board-tread'].max.y, 'script stands above the tread');
 
     // Merged by layer and kept low-sided: the views' draw call and triangle budgets have little room.

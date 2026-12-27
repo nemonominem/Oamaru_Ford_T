@@ -78,7 +78,11 @@ import type { Chimney } from './render/chimneySmoke';
 import { buildHarbourWorks } from './harbourModel';
 import { createStoneMaterial } from './render/stoneMaterial';
 import { trackBedGeometry } from './render/trackBed';
-import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
+import { DRAW_RULES, tileGround, tileInstances, type DrawFollower } from './render/drawBudget';
+import { repeatByDistance } from './render/repeatByDistance';
+import { PALETTE } from './render/palette';
+import { ORNAMENTS, ornamentShapes, type OrnamentShape } from './render/ornaments';
+import { STREET_LAMP, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
 import { joinStillParts } from './render/joinStill';
 import { buildRowStore, buildYardFences, storeLetters } from './render/rowStores';
 import { urnGeometry } from './render/frontParts';
@@ -99,6 +103,8 @@ export const FACADE_MIN_PROUD = 0.055;
 
 export interface OamaruWorldHandle {
   group: THREE.Group;
+  /** Lamps and poles, which take their shape from the camera's distance (render/repeatByDistance.ts). */
+  drawFollowers: readonly DrawFollower[];
   update: (elapsedTime: number, timeHour?: number) => void;
   /** Leaf by the day of the year, and shade where the shadow map does not reach (render/vegetationMesh.ts). */
   updateVegetation: Vegetation['update'];
@@ -133,7 +139,7 @@ export interface OamaruWorldHandle {
   /** Still things in the street with lighter shapes for the distance (thinOut): for DistanceTiers.addActors. */
   tiered: THREE.Group;
   getWalkableMeshes: () => readonly THREE.Object3D[];
-  /** C-117: each building's still parts become one mesh per material. Once, after everything that reads the parts one by one. */
+  /** C-117: each building's still parts become one mesh per material, C-209: the street's pieces one per square and material. Once, after everything that reads the parts one by one. */
   joinBuildingParts: () => void;
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;
@@ -155,6 +161,9 @@ export interface OamaruWorldHandle {
   };
   dispose: () => void;
 }
+
+/** What the pieces of roads, kerbs and footpaths are counted under, and joined by. One of them that moves or is hidden needs `userData.moves`. */
+const STREET_KIND = 'roads and footpaths';
 
 export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean): OamaruWorldHandle {
   const disposables: { dispose: () => void }[] = [];
@@ -742,6 +751,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const kerbY = (t: number) => (isEW ? getTerrainHeightAndSurface(xMin + w * t, kz, true) : getTerrainHeightAndSurface(kx, zMin + d * t, true)).height;
     const kerbSegs = fewestPieces(Math.max(1, Math.ceil(len / 2)), kerbY, 0.02);
     const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : 0.26, 0.34, isEW ? 0.26 : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
+    const under = kGeo.groups[3]; // it lies 0.3 m in the ground
+    kGeo.setIndex(Array.from(kGeo.index!.array).filter((_, i) => i < under.start || i >= under.start + under.count));
+    kGeo.clearGroups();
     const kp = kGeo.attributes.position;
     for (let i = 0; i < kp.count; i++) {
       const kh = isEW ? getTerrainHeightAndSurface(kx + kp.getX(i), kz, true).height : getTerrainHeightAndSurface(kx, kz + kp.getZ(i), true).height;
@@ -815,7 +827,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(phGroup);
   }
 
-  tagKind(group, 'roads and footpaths');
+  tagKind(group, STREET_KIND);
 
   // Occasional Small Road Obstructions (goods from streetGoods.ts, barrows, road repairs, milk churns, a dray's spilt load in town, branches on country roads only)
   const goods = track(createGoodsBuilder());
@@ -3382,10 +3394,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const rowMats = {
     rubble: rubble.material, rubbleMean: rubble.mean,
     wall: materialLibrary.get('whitestone.weathered'), base: materialLibrary.get('whitestone.rusticated'), trim: materialLibrary.get('whitestone.dressed'), sheet: sheetIronMat,
+    // The dressed stone again, for mouldings and ornament that bring the shade in their hollows with them.
+    carved: track(new THREE.MeshStandardMaterial({ color: PALETTE['whitestone.dressed'].color, vertexColors: true, roughness: 0.92 })),
     // Yard boards are never painted: thirty years of weather turn them grey.
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
+  const fineFronts: { x: number; z: number; setFar: (far: boolean) => void }[] = [];
+  const ornamentsAt = new Map<OrnamentShape | 'lantern', THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks along x: 1 towards the sea.
     const look = spec.facing === 'east' ? 1 : -1;
@@ -3402,6 +3418,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const plan = layoutOpenings(spec, index);
     const store = buildRowStore(spec, rowMats, rowSigns.cell, footY, groundAt, plan);
     at.add(store.group);
+    if (store.setFar) fineFronts.push({ x: spec.x + (look * spec.d) / 2, z: spec.z, setFar: store.setFar });
     hangBills(spec, index, at);
     const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
     doors.geometries.forEach(track);
@@ -3416,6 +3433,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       at.add(heap);
     }
     at.updateMatrixWorld(true);
+    for (const o of store.ornaments) (ornamentsAt.get(o.shape) ?? ornamentsAt.set(o.shape, []).get(o.shape)!).push(o.at.premultiply(at.matrixWorld));
     store.flues.forEach((f, flue) => {
       const top = at.localToWorld(f.clone());
       chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
@@ -3827,12 +3845,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // ---------------------------------------------------------------------------
   // 5. 1914 Gas Street Lanterns, Trees & Seasonal Snow/Wetness Materials (H-003, H-009)
   // ---------------------------------------------------------------------------
-  const lampBaseGeo = track(new THREE.CylinderGeometry(0.14, 0.23, 0.86, 8));
-  const lampPostGeo = track(new THREE.CylinderGeometry(0.055, 0.11, 4.25, 8));
-  const lampLadderBarGeo = track(new THREE.BoxGeometry(0.48, 0.045, 0.045));
-  const lampHeadGeo = track(new THREE.CylinderGeometry(0.21, 0.13, 0.44, 6));
-  const lampCowlGeo = track(new THREE.ConeGeometry(0.26, 0.20, 6));
-  const lampFinialGeo = track(new THREE.CylinderGeometry(0.032, 0.055, 0.11, 6));
   const lampGlowMat = track(
     new THREE.MeshStandardMaterial({
       color: 0xffdf9e,
@@ -3855,12 +3867,28 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     lampCoords.push([lx, 187.5]);
   }
 
-  const baseInst = new THREE.InstancedMesh(lampBaseGeo, wroughtIronMat, lampCoords.length);
-  const postInst = new THREE.InstancedMesh(lampPostGeo, wroughtIronMat, lampCoords.length);
-  const ladderBarInst = new THREE.InstancedMesh(lampLadderBarGeo, wroughtIronMat, lampCoords.length);
-  const headInst = new THREE.InstancedMesh(lampHeadGeo, lampGlowMat, lampCoords.length);
-  const cowlInst = new THREE.InstancedMesh(lampCowlGeo, wroughtIronMat, lampCoords.length);
-  const finialInst = new THREE.InstancedMesh(lampFinialGeo, wroughtIronMat, lampCoords.length);
+  /** What fits its shape to the camera's distance: for createDistanceTiers().follow(). */
+  const drawFollowers: DrawFollower[] = [];
+  const repeat = (...of: Parameters<typeof repeatByDistance>) => {
+    of[1].forEach((shape) => shape && track(shape));
+    const set = repeatByDistance(...of);
+    drawFollowers.push(set.follow);
+    group.add(set.group);
+    return set.group;
+  };
+  // C-211: the carved ornament of the stone fronts, one draw call a shape, and the fronts themselves plain from afar.
+  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow }).userData.kind = 'buildings';
+  {
+    const far = fineFronts.map(() => false);
+    drawFollowers.push((camera, zoom, full) => {
+      const e = camera.matrixWorld.elements;
+      fineFronts.forEach((f, i) => {
+        const d = Math.hypot(f.x - e[12], f.z - e[14]) * zoom;
+        const now = !full && d > DRAW_RULES.frontFineToM * (far[i] ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
+        if (now !== far[i]) f.setFar((far[i] = now));
+      });
+    });
+  }
 
   const haloCanvas = document.createElement('canvas');
   haloCanvas.width = 256;
@@ -3891,39 +3919,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   const lampHalos: THREE.Sprite[] = [];
-  lampCoords.forEach(([lx, lz], i) => {
+  const lampsAt: THREE.Matrix4[] = [];
+  lampCoords.forEach(([lx, lz]) => {
     const lampPl = sampleFootprintGround(lx, lz, 0.44, 0.44, 0, 0.25);
     const ly = lampPl.minGroundY;
-    const towardStreet = Math.abs(lz) > 2 && Math.abs(lz) < 20 ? (lz > 0 ? -Math.PI / 2 : Math.PI / 2) : lx > 0 ? Math.PI : 0;
-    dummy.rotation.set(0, towardStreet, 0);
-    dummy.scale.set(1, 1, 1);
-
-    dummy.position.set(lx, ly + 0.09, lz);
-    dummy.updateMatrix();
-    baseInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(lx, ly + 2.35, lz);
-    dummy.updateMatrix();
-    postInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(lx, ly + 4.30, lz);
-    dummy.updateMatrix();
-    ladderBarInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(lx, ly + 4.70, lz);
-    dummy.updateMatrix();
-    headInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(lx, ly + 5.01, lz);
-    dummy.updateMatrix();
-    cowlInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(lx, ly + 5.14, lz);
-    dummy.updateMatrix();
-    finialInst.setMatrixAt(i, dummy.matrix);
+    lampsAt.push(new THREE.Matrix4().makeTranslation(lx, ly, lz));
 
     const halo = new THREE.Sprite(haloMat);
-    halo.position.set(lx, ly + 4.72, lz);
+    halo.position.set(lx, ly + STREET_LAMP.high * STREET_LAMP.flame, lz);
     halo.scale.set(3.2, 3.2, 1);
     halo.visible = false;
     group.add(halo);
@@ -3974,14 +3977,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
     lamp.globe.getWorldPosition(lamp.at);
   }
-  postInst.castShadow = true;
-  baseInst.computeBoundingSphere();
-  postInst.computeBoundingSphere();
-  ladderBarInst.computeBoundingSphere();
-  headInst.computeBoundingSphere();
-  cowlInst.computeBoundingSphere();
-  finialInst.computeBoundingSphere();
-  group.add(baseInst, postInst, ladderBarInst, headInst, cowlInst, finialInst);
+  const lampShape = lampShapes();
+  // Cars and people meet the plinth; the lantern over their heads is wider.
+  repeat('gas-lamp', lampShape.iron, wroughtIronMat, lampsAt, { castShadow: true }).userData.postRadiusM = STREET_LAMP.post[0][1] * STREET_LAMP.high;
+  repeat('gas-lamp-glass', lampShape.glass, lampGlowMat, lampsAt);
+  const wallLantern = wallLanternShapes();
+  const wallLanternsAt = ornamentsAt.get('lantern') ?? [];
+  repeat('wall-lantern', wallLantern.iron, wroughtIronMat, wallLanternsAt, { castShadow: true });
+  repeat('wall-lantern-glass', wallLantern.glass, lampGlowMat, wallLanternsAt);
 
   const repairLampNow = new THREE.Vector3();
   const streetPointLights: THREE.PointLight[] = [];
@@ -4020,49 +4023,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // 1914 Timber Telegraph & Telephone Poles with Crossarms & Glass Insulators (H-003: no electric power lines)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
-  const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7));
-  const teleArmGeo = track(new THREE.BoxGeometry(1.75, 0.11, 0.11));
-  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 6, 1, true));
   const teleInsulatorMat = track(new THREE.MeshStandardMaterial({ color: 0x7cb8b0, roughness: 0.22, metalness: 0.06 }));
-  const telePoleInst = new THREE.InstancedMesh(telePoleGeo, trunkMat, poleSpecs.length);
-  const teleArmInst = new THREE.InstancedMesh(teleArmGeo, whitePaintMat, poleSpecs.length * 2);
-  const insulatorOffsets = [-0.72, -0.34, 0.34, 0.72];
-  const teleInsulatorInst = new THREE.InstancedMesh(
-    teleInsulatorGeo,
-    teleInsulatorMat,
-    poleSpecs.length * 2 * insulatorOffsets.length
+  const polePaintMat = track(new THREE.MeshStandardMaterial({ color: TELEGRAPH_POLE.color, roughness: 0.85 }));
+  const poleShape = poleShapes();
+  const polesAt = poleSpecs.map(([px, pz, rotY]) =>
+    new THREE.Matrix4().makeRotationY(rotY).setPosition(px, sampleFootprintGround(px, pz, 0.34, 0.34, rotY, 0.3).minGroundY, pz)
   );
-  let insIdx = 0;
-  poleSpecs.forEach(([px, pz, rotY], i) => {
-    const polePl = sampleFootprintGround(px, pz, 0.34, 0.34, rotY, 0.3);
-    const py = polePl.minGroundY;
-    dummy.position.set(px, py + 3.7, pz);
-    dummy.rotation.set(0, rotY, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    telePoleInst.setMatrixAt(i, dummy.matrix);
-
-    [7.25, 6.65].forEach((armY, armIdx) => {
-      dummy.position.set(px, py + armY, pz);
-      dummy.rotation.set(0, rotY, 0);
-      dummy.updateMatrix();
-      teleArmInst.setMatrixAt(i * 2 + armIdx, dummy.matrix);
-
-      const cosR = Math.cos(rotY);
-      const sinR = Math.sin(rotY);
-      insulatorOffsets.forEach((ox) => {
-        dummy.position.set(px + cosR * ox, py + armY + 0.095, pz - sinR * ox);
-        dummy.rotation.set(0, rotY, 0);
-        dummy.updateMatrix();
-        teleInsulatorInst.setMatrixAt(insIdx++, dummy.matrix);
-      });
-    });
-  });
-  telePoleInst.castShadow = true;
-  telePoleInst.computeBoundingSphere();
-  teleArmInst.computeBoundingSphere();
-  teleInsulatorInst.computeBoundingSphere();
-  group.add(telePoleInst, teleArmInst, teleInsulatorInst);
+  // Pale poles and darker arms: so on the photograph and on a postcard of Itchen Street from the 1910s (H-140).
+  repeat('telegraph-pole', poleShape.pole, polePaintMat, polesAt, { castShadow: true });
+  repeat('telegraph-arms', poleShape.arms, trunkMat, polesAt);
+  repeat('telegraph-insulators', poleShape.insulators, teleInsulatorMat, polesAt);
 
   // U-056: farm boundary fence along the land edges of the world (the car's WORLD_EDGE stop, physics.ts).
   group.add(buildBoundaryFence(track));
@@ -4070,7 +4040,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // Telegraph wires (13 Dec playtest: poles stood with bare insulators). One wire per insulator, strung to
   // the matching insulator of the next pole in the same line (same rotY and same x or z), with a slight sag.
   {
-    const insTop = 0.095 + 0.05;
     const runs = new Map<string, [number, number, number, number][]>();
     poleSpecs.forEach(([px, pz, rotY]) => {
       const alongZ = Math.abs(Math.sin(rotY)) < 0.5;
@@ -4092,14 +4061,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const sag = Math.min(0.9, span * 0.022);
         const cosR = Math.cos(aRot);
         const sinR = Math.sin(aRot);
-        [7.25, 6.65].forEach((armY) => {
-          insulatorOffsets.forEach((ox) => {
-            const sx0 = ax + cosR * ox;
-            const sz0 = az - sinR * ox;
-            const sy0 = ay + armY + insTop;
-            const ex0 = bx2 + cosR * ox;
-            const ez0 = bz2 - sinR * ox;
-            const ey0 = by + armY + insTop;
+        const front = TELEGRAPH_POLE.radiusTop + TELEGRAPH_POLE.arms.thick / 2; // the arms are bolted to the face of the pole
+        poleArmHeights.forEach((armY) => {
+          TELEGRAPH_POLE.insulators.at.forEach((ox) => {
+            const sx0 = ax + cosR * ox + sinR * front;
+            const sz0 = az - sinR * ox + cosR * front;
+            const sy0 = ay + armY + WIRE_ABOVE_ARM;
+            const ex0 = bx2 + cosR * ox + sinR * front;
+            const ez0 = bz2 - sinR * ox + cosR * front;
+            const ey0 = by + armY + WIRE_ABOVE_ARM;
             for (let k = 0; k < WIRE_SEGS; k++) {
               for (const t of [k / WIRE_SEGS, (k + 1) / WIRE_SEGS]) {
                 wirePts.push(
@@ -4115,7 +4085,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     });
     const wireGeo = track(new THREE.BufferGeometry());
     wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3));
-    const wireMat = track(new THREE.LineBasicMaterial({ color: 0x2b2a28, transparent: true, opacity: 0.85 }));
+    const wireMat = track(new THREE.LineBasicMaterial({ color: 0x2b2a28, transparent: true, opacity: 0.6 }));
     const wires = new THREE.LineSegments(wireGeo, wireMat);
     wires.name = 'telegraph-wires';
     group.add(wires);
@@ -4263,6 +4233,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   return {
     group,
+    drawFollowers,
     update: (elapsedTime: number, timeHour = 12) => {
       lastElapsedSec = elapsedTime;
       harbour.setTime(elapsedTime);
@@ -4454,6 +4425,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     getWalkableMeshes: () => walkableMeshes,
     joinBuildingParts: () => {
       for (const building of group.children) if (building.userData.kind === 'buildings') joinStillParts(building).forEach(track);
+      const street = new THREE.Group();
+      street.name = 'street-surfaces';
+      street.userData.kind = STREET_KIND;
+      street.add(...group.children.filter((o) => o.userData.kind === STREET_KIND));
+      group.add(street);
+      joinStillParts(street, { tileM: DRAW_RULES.streetTileM, walkedOn: true }).forEach(track);
     },
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,

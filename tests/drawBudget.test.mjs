@@ -3,6 +3,7 @@ import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { joinStillParts } from '../src/sim/render/joinStill.ts';
 
 const { DRAW_RULES, coarserRound, createDistanceTiers, setFarShapes, tileGround, tileInstances } = await import('../src/sim/render/drawBudget.ts');
 
@@ -159,6 +160,45 @@ test('C-139: a far figure loses its small parts and its extra corners, and gets 
   tiers.dispose();
   assert.equal(head.geometry, ROUND.sphere);
   assert.notEqual(eye.layers.mask, 0);
+});
+
+test('C-205: joined parts lose with the distance what they lost apart', () => {
+  const mat = new THREE.MeshBasicMaterial();
+  const petal = new THREE.SphereGeometry(0.045, 6, 4);
+  const bed = () => {
+    const root = new THREE.Group();
+    const place = (geo, x) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.x = x;
+      root.add(m);
+    };
+    [ROUND.sphere, petal, petal, ROUND.cylinder, new THREE.BoxGeometry(1, 1, 1), new THREE.SphereGeometry(0.02, 6, 4)].forEach((g, i) => place(g, i * 0.4));
+    return root;
+  };
+  const drawnAt = (root) => {
+    const group = new THREE.Group().add(root);
+    const tiers = createDistanceTiers();
+    tiers.addActors(group);
+    const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 500);
+    return [10, 60, 130, 200, 10].map((metres) => {
+      camera.position.set(0, 0, metres);
+      camera.updateMatrixWorld();
+      tiers.update(camera);
+      let n = 0;
+      root.traverse((m) => m.isMesh && m.layers.mask && (n += trianglesOf(m.geometry)));
+      return n;
+    });
+  };
+  const apart = drawnAt(bed());
+  const one = bed();
+  joinStillParts(one);
+  assert.equal(one.children.length, 1);
+  assert.deepEqual(drawnAt(one), apart);
+  assert.ok(apart[3] < apart[0] / 3);
+
+  const specks = new THREE.Group().add(new THREE.Mesh(petal, mat), new THREE.Mesh(petal, mat));
+  joinStillParts(specks);
+  assert.equal(drawnAt(specks)[3], 0, 'nothing left: not drawn');
 });
 
 test('C-140: a merged shape brings its own far versions, and gets the near one back', () => {

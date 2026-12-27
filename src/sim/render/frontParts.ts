@@ -2,13 +2,17 @@
 // from frontLayout.ts; nothing here knows a store. rowStores.ts joins what is gathered here into a handful of meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Placed } from '../frontLayout';
+import type { FrontLayout, Placed } from '../frontLayout';
 import type { Motif } from '../frontMeasures';
 import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
+import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding, squareMoulding } from './mouldings';
+import { ORNAMENTS, type OrnamentShape } from './ornaments';
 
 /** All in metres. */
 const M = {
+  /** The openings' own green (openingsMaterial.ts), over the light stone of the fronts. */
+  frameGreen: [0.028, 0.085, 0.058],
   pilaster: { cap: 0.3, foot: 0.4 },
   /** Joints every `everyM` over a plinth, heavy blocks at both ends; the skin of dressed stone stands `out` before the wall. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, joint: 0.045, round: 0.5 },
@@ -25,6 +29,12 @@ const ARC = 12;
 const ARC_SKY = 28;
 
 export type Point = [x: number, y: number];
+/** Between the smooth margin of a dressed stone and its worked face, m. */
+const SUNK = 0.012;
+/** The joint round a dressed stone, and how far before the wall its ground lies, m. */
+const [JOINT, BED] = [0.012, 0.132];
+/** Pieces to a half round where a moulding is seen from near. */
+const ARC_FINE = 26;
 /** Circle through both ends of an arch and its crown. */
 export function archCircle(half: number, rise: number): { r: number; drop: number } {
   const r = (half * half + rise * rise) / (2 * rise);
@@ -99,6 +109,10 @@ export class Parts {
   mesh(material: THREE.Material, name: string, shade?: (y: number) => number, tint: readonly number[] = [1, 1, 1]): THREE.Mesh | null {
     if (this.list.length === 0) return null;
     const flat = this.list.map((g) => (g.index ? g.toNonIndexed() : g));
+    // Mouldings bring the light in their hollows with them (mouldings.ts); all else sees the whole sky.
+    const lit = flat.flatMap((g) => (g.attributes.lit ? Array.from(g.attributes.lit.array) : new Array<number>(g.attributes.position.count).fill(1)));
+    const dye = flat.flatMap((g) => (g.attributes.dye ? Array.from(g.attributes.dye.array) : new Array<number>(g.attributes.position.count * 3).fill(1)));
+    for (const g of flat) { g.deleteAttribute('lit'); g.deleteAttribute('dye'); }
     const mesh = new THREE.Mesh(mergeGeometries(flat), material);
     for (const g of new Set([...this.list, ...flat])) g.dispose();
     mesh.name = name;
@@ -107,9 +121,9 @@ export class Parts {
       const at = mesh.geometry.attributes.position;
       const colour = new Float32Array(at.count * 3);
       for (let i = 0; i < at.count; i++) {
-        const s = shade(at.getY(i));
+        const s = shade(at.getY(i)) * lit[i] ** 1.5;
         // Dirt is brown: it takes more of the blue than of the red.
-        colour.set([s * tint[0], s * (0.9 + 0.1 * s) * tint[1], s * (0.76 + 0.24 * s) * tint[2]], i * 3);
+        colour.set([s * tint[0] * dye[i * 3], s * (0.9 + 0.1 * s) * tint[1] * dye[i * 3 + 1], s * (0.76 + 0.24 * s) * tint[2] * dye[i * 3 + 2]], i * 3);
       }
       mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
     }
@@ -162,8 +176,8 @@ const baluster = (h: number, every: number, belly = 0.18): THREE.BufferGeometry 
   new THREE.LatheGeometry([[0.1, 0], [belly, 0.3], [0.07, 0.78], [0.12, 1]].map(([r, y]) => new THREE.Vector2(r * Math.min(h, (every * 0.41) / belly), y * h)), 5);
 
 /** A wall cut in courses up to `top`, with a joint along each that breaks upwards round every arch, as in the photograph. */
-export function bandedWall(w: number, zf: number, openings: readonly Opening[], top: number, ends: number, stone: Parts, joint: Parts): void {
-  const P = M.band;
+export function bandedWall(w: number, zf: number, openings: readonly Opening[], top: number, ends: number, stone: Parts, joint: Parts, every: number = M.band.everyM, plinth: number = M.band.plinth): void {
+  const P = { ...M.band, everyM: every, plinth };
   const Q = M.quoin;
   const list = [...openings].sort((a, b) => a.u - b.u);
   const arches = list.map((o) => {
@@ -232,6 +246,46 @@ export function bandedWall(w: number, zf: number, openings: readonly Opening[], 
   }
 }
 
+/** Cuts a surface along level lines, so that light and dirt baked into its corners can change there. */
+function cutAt(g: THREE.BufferGeometry, ys: readonly number[]): THREE.BufferGeometry {
+  let faces: number[][][] = [];
+  const flat = g.index ? g.toNonIndexed() : g;
+  const [p, n] = [flat.attributes.position, flat.attributes.normal];
+  for (let i = 0; i < p.count; i += 3) faces.push([0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k), n.getX(i + k), n.getY(i + k), n.getZ(i + k)]));
+  for (const y of ys) {
+    faces = faces.flatMap((f) => {
+      const part = (above: boolean): number[][] => f.flatMap((a, k) => {
+        const b = f[(k + 1) % f.length];
+        const inside = (q: number[]) => (above ? q[1] >= y : q[1] <= y);
+        const cross = (a[1] - y) * (b[1] - y) < 0 ? [a.map((v, c) => (c === 1 ? y : v + ((b[c] - v) * (y - a[1])) / (b[1] - a[1])))] : [];
+        return [...(inside(a) ? [a] : []), ...cross];
+      });
+      return [part(false), part(true)].filter((q) => q.length > 2);
+    });
+  }
+  const corners = faces.flatMap((f) => Array.from({ length: f.length - 2 }, (_, k) => [f[0], f[k + 1], f[k + 2]]).flat());
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap((c) => c.slice(0, 3)), 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(corners.flatMap((c) => c.slice(3)), 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(corners.flatMap((c) => [(c[0] + c[2]) / STONE_M[0], c[1] / STONE_M[1]]), 2));
+  return out;
+}
+/** Lays the wall's picture of cut stone on a surface in metres. */
+export function metresUv(g: THREE.BufferGeometry): void {
+  const [p, uv] = [g.attributes.position, g.attributes.uv];
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) / STONE_M[0], p.getY(i) / STONE_M[1]);
+}
+const STONE_M = [8, 5.5] as const;
+/** The face of a wall whose openings lie `deep` behind it, with the holes cut for them: from its back at zf - deep to zf. */
+export function piercedWall(w: number, y0: number, y1: number, zf: number, deep: number, voids: FrontLayout['voids'], cuts: readonly number[]): THREE.BufferGeometry {
+  const holes = voids.map(({ box: [a, b, c, d], arch }): Point[] => [[a, b], [c, b], [c, d], ...(arch ? archPoints(arch[0], arch[1], d, arch[2], 0, ARC_FINE).reverse() : []), [a, d]]);
+  // A doorway is open at its foot: there the outline runs round it.
+  const doors = holes.filter((h) => h[0][1] <= 0.01).sort((a, b) => a[0][0] - b[0][0]);
+  const shape = shapeOf([[-w / 2, y0], ...doors.flatMap((h): Point[] => [[h[0][0], y0], ...[...h.slice(2)].reverse(), [h[1][0], y0]]), [w / 2, y0], [w / 2, y1], [-w / 2, y1]]);
+  for (const h of holes) if (!doors.includes(h)) shape.holes.push(new THREE.Path([...h].reverse().map(([x, y]) => new THREE.Vector2(x, y))));
+  return cutAt(new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }).translate(0, 0, zf - deep), cuts);
+}
+
 export interface FrontStone {
   /** Of the wall's own stone. */
   wall: Parts;
@@ -240,7 +294,34 @@ export interface FrontStone {
   relief: Parts;
   /** Shade in channels and cut lines. */
   joint: Parts;
+  /** Drawn for the distance: no margins, outlines of three lines. */
+  far?: boolean;
+  /** Where plain faces go that look the same near and far: a front of mouldings draws them once. Else they are `relief`. */
+  faces?: Parts;
+  /** How deep the openings lie: ends of mouldings go back that far. */
+  reveal?: number;
+  /** Takes the things that are modelled once for all fronts (ornaments.ts), each with its place in the building. */
+  ornaments?: { shape: OrnamentShape | 'lantern'; at: THREE.Matrix4 }[];
 }
+
+/** Outlines of the wedge stones round an arch, against the clock. */
+function wedgeOutlines(p: Extract<Placed['part'], { is: 'wedges' }>, mid: number, foot: number, unit: number): Point[][] {
+  const at = (deg: number, r: number, side: 1 | -1): Point => [mid + side * Math.cos((deg * Math.PI) / 180) * r * unit, foot + Math.sin((deg * Math.PI) / 180) * r * unit];
+  return p.joints.slice(1).flatMap((b, i) => {
+    const a = p.joints[i];
+    // A hair's breadth between two stones, where the joint shows.
+    const gap = 0.35;
+    // Back and belly of a stone are bent: one corner more in the middle of each.
+    const half = (a[0] + b[0]) / 2;
+    const right: Point[] = [at(a[0] + gap, a[1], 1), at(a[0] + gap, a[2], 1), at(half, (a[2] + b[2]) / 2, 1), at(b[0] - gap, b[2], 1), at(b[0] - gap, b[1], 1), at(half, (a[1] + b[1]) / 2, 1)];
+    return [right, right.map(([x, y]): Point => [2 * mid - x, y]).reverse()];
+  });
+}
+const rectangle = (x0: number, y0: number, x1: number, y1: number): Point[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const keyOutline = (p: Extract<Placed['part'], { is: 'key' }>, x0: number, y0: number, x1: number, y1: number): Point[] => {
+  const cut = ((x1 - x0) * (1 - p.foot)) / 2;
+  return [[x0 + cut, y0], [x1 - cut, y0], [x1, y1], [x0, y1]];
+};
 
 const LEAF_THICK = 0.24;
 /** Its face before the wall, m: flush with the block it stands on, or whoever looks up from the street sees only its tip. */
@@ -258,20 +339,88 @@ function roughStones(p: Extract<Placed['part'], { is: 'rough stones' }>, x0: num
 }
 
 /** Everything of a front that is carved in low relief, as pictures: middle, size, how far out, turn. */
-export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: number; y: number; w: number; h: number; out: number; turn: number }[] {
+export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: number; y: number; w: number; h: number; out: number; turn: number; /** Only this much of the picture, laid in metres. */ outline?: Point[] }[] {
+  const worked = (outline: Point[], out: number, margin: number): ReturnType<typeof frontCarvings>[number] => {
+    const field = insetOutline(outline, margin);
+    const [xs, ys] = [field.map((q) => q[0]), field.map((q) => q[1])];
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    return { motif: 'worm', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, out: out - SUNK + 0.004, turn: 0, outline: field };
+  };
   return parts.flatMap(({ part: p, box: [x0, y0, x1, y1], unit, at }): ReturnType<typeof frontCarvings> => {
     const [x, y, w, h] = [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
     if (p.is === 'carving') return [{ motif: p.motif, x, y, w, h, out: p.out ?? 0.03, turn: 0 }];
     if (p.is === 'leaf') return [{ motif: 'leaf', x, y, w, h, out: (p.out ?? LEAF_OUT) + 0.01, turn: 0 }];
     if (p.is === 'pier' && p.capital) return [{ motif: 'capital', x, y: y1 - p.capital * unit * 0.57, w: w + 0.12, h: p.capital * unit * 0.86, out: p.out + 0.07, turn: 0 }];
+    if (p.is === 'wedges' && p.face === 'worm') return wedgeOutlines(p, x, y0, unit).map((o) => worked(o, p.out, p.margin * unit));
+    if (p.is === 'key' && p.face === 'worm') return [worked(keyOutline(p, x0, y0, x1, y1), p.out, (p.margin ?? 0) * unit)];
+    if (p.is === 'stone' && p.face === 'worm') return [worked(rectangle(x0, y0, x1, y1), p.out, p.margin * unit)];
     if (p.is === 'rough stones') return roughStones(p, x0, x1, y1, at).map(([sx, sy, sw, sh, turn]) => ({ motif: 'pits', x: sx, y: sy, w: sw, h: sh, out: p.out + 0.01, turn }));
     return [];
   });
 }
 
+const arcPath = (cx: number, cy: number, r: number, n: number): { p: Point; n: Point }[] =>
+  Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - (Math.PI * i) / n; return { p: [cx + Math.cos(a) * r, cy + Math.sin(a) * r], n: [Math.cos(a), Math.sin(a)] }; });
+
+/** Front and sides of a pilaster from y0 to y1 with `n` hollows cut into its face; they end a little short of base and cap. */
+function flutedFace(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, n: number): THREE.BufferGeometry {
+  const g = new Skin();
+  const pitch = (x1 - x0) / (n + 0.4);
+  const half = pitch * 0.3;
+  const end = Math.min(half * 1.6, (y1 - y0) * 0.05);
+  const [a, b] = [y0 + end, y1 - end];
+  const across = (l: number, r: number, c: number, d: number) => g.flat([[l, c, z1], [r, c, z1], [r, d, z1], [l, d, z1]]);
+  g.flat([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [0.9, 0.5, 0.5, 0.9]);
+  g.flat([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [0.5, 0.9, 0.9, 0.5]);
+  across(x0, x1, y0, a);
+  across(x0, x1, b, y1);
+  let from = x0;
+  for (let i = 0; i < n; i++) {
+    const c = x0 + (i + 0.7) * pitch;
+    across(from, c - half, a, b);
+    from = c + half;
+    // The hollow: three faces, the middle one deepest and darkest.
+    const at: [number, number, number][] = [[c - half, z1, 0.8], [c - half * 0.5, z1 - half * 0.45, 0.66], [c + half * 0.5, z1 - half * 0.45, 0.66], [c + half, z1, 0.8]];
+    for (let k = 1; k < 4; k++) {
+      const [p, q] = [at[k - 1], at[k]];
+      g.flat([[p[0], a, p[1]], [q[0], a, q[1]], [q[0], b, q[1]], [p[0], b, p[1]]], [p[2], q[2], q[2], p[2]]);
+    }
+  }
+  across(from, x1, a, b);
+  return g.geometry();
+}
+/** A twisted roll along a line: strands of length `lay` lie aslant round it. `at(t)`: a point of its middle, and which way is outward there. */
+function rope(at: (t: number) => { c: readonly number[]; n: readonly number[] }, long: number, half: number, out: number, z: number, lay: number): THREE.BufferGeometry {
+  const g = new Skin();
+  const strands = Math.max(3, Math.round(long / lay));
+  const AROUND = 4;
+  // Seen from the street a strand is a bulge that runs from one edge of the roll to the other, a strand's length further on.
+  const point = (t: number, s: number, swell: number): number[] => {
+    const { c, n } = at(Math.min(1, Math.max(0, t)));
+    const a = Math.PI * s;
+    const r = swell;
+    return [c[0] - n[0] * Math.cos(a) * half * r, c[1] - n[1] * Math.cos(a) * half * r, z + Math.sin(a) * out * r];
+  };
+  const steps = [[0, 0.8, 0.4], [0.3, 1, 1], [0.7, 1, 1], [1, 0.8, 0.4]];
+  for (let i = -1; i < strands; i++) for (let k = 0; k < AROUND; k++) {
+    const [s0, s1] = [k / AROUND, (k + 1) / AROUND];
+    for (let m = 1; m < steps.length; m++) {
+      const [p, q] = [steps[m - 1], steps[m]];
+      const t = (f: number, s: number) => (i + f + s) / strands;
+      if (t(q[0], s1) <= 0 || t(p[0], s0) >= 1) continue;
+      // Along the line runs to the right: outward (s) is up.
+      g.flat([point(t(p[0], s0), s0, p[1]), point(t(q[0], s0), s0, q[1]), point(t(q[0], s1), s1, q[1]), point(t(p[0], s1), s1, p[1])], [p[2], q[2], q[2], p[2]]);
+    }
+  }
+  return g.geometry();
+}
+
+/** Where the board of a hanging sign has its middle: height, and how far along the arm. */
+export const hungBoard = (p: Extract<Placed['part'], { is: 'hung sign' }>, top: number, zf: number): [y: number, z: number] => [top - 0.12 - p.size[1] / 2, zf + p.reach - p.size[0] / 2 - 0.05];
+
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
 export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, zf: number, top: number, to: FrontStone): void {
-  const { wall, trim, relief, joint } = to;
+  const { wall, trim, relief, joint, faces = relief } = to;
   const [mid, w, h] = [(x0 + x1) / 2, x1 - x0, y1 - y0];
   const stands = y0 > top - 0.02;
   const back = stands ? ROOF.parapetThick : 0;
@@ -286,7 +435,83 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     const keep = Array.from({ length: at.count / 3 }, (_, i) => i * 3).filter((i) => at.getZ(i) + at.getZ(i + 1) + at.getZ(i + 2) > 1e-6).flatMap((i) => [i, i + 1, i + 2]);
     into.add(g.setIndex(keep).toNonIndexed().translate(0, 0, zf + from));
   };
+  const far = to.far ?? false;
+  const reveal = to.reveal ?? 0;
+  const stone = (outline: Point[], out: number, margin: number) => relief.add(dressedStone(outline, zf, out, margin, SUNK, far || margin === 0).stone);
+  const bed = (outline: Point[], out: number = Infinity) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + Math.min(BED, out - 0.03)));
   switch (p.is) {
+    case 'moulding':
+      (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (stands ? back : reveal)));
+      break;
+    case 'arch moulding': {
+      const ring = p.ring * unit;
+      const { r, drop } = archCircle((x1 - x0) / 2, h);
+      const [cy, inner] = [y0 - drop, r - ring];
+      const from = Math.asin(Math.max(-1, Math.min(1, drop / r)));
+      const n = Math.max(6, Math.round(((far ? 10 : ARC_FINE) * (Math.PI - 2 * from)) / Math.PI));
+      const path = Array.from({ length: n + 1 }, (_, i) => {
+        const a = Math.PI - from - ((Math.PI - 2 * from) * i) / n;
+        return { p: [mid + Math.cos(a) * inner, cy + Math.sin(a) * inner] as Point, n: [Math.cos(a), Math.sin(a)] as Point };
+      });
+      relief.add(archMoulding(p.profile, path, ring, zf + (p.base ?? 0), p.out, far));
+      break;
+    }
+    case 'wedges':
+      // The joints between them lie in the shade.
+      if (!far) for (const o of wedgeOutlines(p, mid, y0, unit)) bed(o, p.out);
+      for (const o of wedgeOutlines(p, mid, y0, unit)) stone(o, p.out, p.margin * unit);
+      break;
+    case 'key':
+      stone(keyOutline(p, x0, y0, x1, y1), p.out, (p.margin ?? 0) * unit);
+      break;
+    case 'stone':
+      if (!far) bed(rectangle(x0, y0, x1, y1), p.out);
+      stone(rectangle(x0, y0, x1, y1), p.out, p.margin * unit);
+      break;
+    case 'timber': {
+      if (far) break;
+      const rail = new THREE.BoxGeometry(w, y1 - y0, 0.1).toNonIndexed().translate(mid, (y0 + y1) / 2, zf + p.out - 0.05);
+      rail.setAttribute('dye', new THREE.Float32BufferAttribute(Array.from({ length: rail.attributes.position.count }, () => M.frameGreen).flat(), 3));
+      relief.add(rail);
+      break;
+    }
+    case 'frame': {
+      if (far) break;
+      // Four sides of a moulding that slopes to the panel, mitred.
+      const [o, i] = [rectangle(x0, y0, x1, y1), insetOutline(rectangle(x0, y0, x1, y1), p.rim * unit)];
+      const mean = insetOutline(o, p.rim * unit * 0.5);
+      const [z0, z1] = [zf + p.from, zf + p.from + p.out];
+      const g = new Skin();
+      for (let k = 0; k < 4; k++) {
+        const j = (k + 1) % 4;
+        for (const [a, za, b, zb] of [[o, z0, o, z1], [o, z1, mean, z1], [mean, z1, i, z0 + 0.002]] as const) g.flat([[...a[k], za], [...a[j], za], [...b[j], zb], [...b[k], zb]]);
+      }
+      relief.add(g.geometry());
+      break;
+    }
+    case 'forward wall': {
+      const cuts = p.arches.map(([u, v, r]) => ({ c: at(u, v), r: r * unit })).sort((a, b) => a.c[0] - b.c[0]);
+      const n = far ? 10 : 22;
+      const outline: Point[] = [[x0, y0], ...cuts.flatMap(({ c, r }) => Array.from({ length: n + 1 }, (_, i): Point => [c[0] - Math.cos((Math.PI * i) / n) * r, c[1] + Math.sin((Math.PI * i) / n) * r])), [x1, y0], [x1, y1], [x0, y1]];
+      const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.out, bevelEnabled: false }).translate(0, 0, zf);
+      metresUv(g);
+      faces.add(g);
+      break;
+    }
+    case 'ornament': {
+      const deep = p.deep ?? w * ORNAMENTS[p.shape].deep;
+      const turn = ((p.turn ?? 0) * Math.PI) / 180;
+      // A column between two lights stands half out of the wall behind them, however shallow the reveal is.
+      const engaged = to.reveal && (p.shape === 'column' || p.shape === 'capital' || p.shape === 'ionic');
+      const from = engaged ? Math.max(p.from ?? 0, 0.02 - to.reveal!) : p.from ?? 0;
+      const m = new THREE.Matrix4().makeTranslation(mid, turn ? (y0 + y1) / 2 : y0, zf + from);
+      if (turn) m.multiply(new THREE.Matrix4().makeRotationZ(turn)).multiply(new THREE.Matrix4().makeTranslation(0, -h / 2, 0));
+      to.ornaments?.push({ shape: p.shape, at: m.multiply(new THREE.Matrix4().makeScale(w, h, deep)) });
+      break;
+    }
+    case 'lantern':
+      to.ornaments?.push({ shape: 'lantern', at: new THREE.Matrix4().makeTranslation(mid, y0, zf + p.from).multiply(new THREE.Matrix4().makeScale(h, h, h)) });
+      break;
     case 'course':
       slab(relief, x0, x1, y0, y1, p.out);
       break;
@@ -298,8 +523,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       break;
     }
     case 'block':
-      if (stands && !p.out) slab(wall, x0, x1, y0, y1, 0);
-      else slab(stands ? trim : relief, x0, x1, y0, y1, p.out ?? 0.05);
+      // Set back from the wall's face, in a recess.
+      if (p.out && p.out < 0) faces.box(mid, y0, y1, zf + p.out - 0.1, w, 0.2);
+      else if (stands && !p.out) slab(wall, x0, x1, y0, y1, 0);
+      else slab(stands ? trim : faces, x0, x1, y0, y1, p.out ?? 0.05);
       break;
     case 'pier': {
       if (p.style === 'flat') {
@@ -384,6 +611,14 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     }
     case 'triangle': {
       const rim = p.rim * unit;
+      if (p.profile) {
+        // A raking moulding: both feet cut level, mitred at the top.
+        const long = Math.hypot(w / 2, h);
+        const [foot, top] = [(rim * long) / h, (rim * long) / (w / 2)];
+        const to = (inner: Point, outer: Point) => ({ p: inner, n: [(outer[0] - inner[0]) / rim, (outer[1] - inner[1]) / rim] as Point });
+        relief.add(archMoulding(p.profile, [to([x0 + foot, y0], [x0, y0]), to([mid, y1 - top], [mid, y1]), to([x1 - foot, y0], [x1, y0])], rim, zf, p.out, far));
+        break;
+      }
       extrude(relief, [[x0, y0], [x1, y0], [mid, y1]], p.out * 0.45);
       const e = rim * 1.3;
       for (const [a, b] of [[x0, mid], [x1, mid]]) extrude(trim, a < b ? [[a, y0], [a + e * 1.4, y0], [b, y1 - e], [b, y1]] : [[b, y1], [b, y1 - e], [a - e * 1.4, y0], [a, y0]], p.out);
@@ -414,6 +649,208 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'scroll': {
       const T = ROOF.parapetThick;
       scroll(p.side > 0 ? x0 : x1, y0, p.side, h / 2, w, T * 0.8, zf - T * 0.1, relief, joint);
+      break;
+    }
+    case 'teeth': {
+      // Teeth between shadow and light: from afar the cornice's own shade is all that is left of them.
+      if (far) break;
+      const step = p.every * unit;
+      if (p.ring) {
+        // Along an arch: each tooth stands on the way to its middle.
+        const { r, drop } = archCircle(w / 2, h);
+        const half = Math.asin(Math.min(1, w / 2 / r));
+        const n = Math.max(1, Math.round((2 * half * r) / step));
+        const inner = r - p.ring * unit;
+        const g = new Skin();
+        const [z0, z1] = [zf + (p.from ?? 0), zf + (p.from ?? 0) + p.out];
+        for (let i = 0; i < n; i++) {
+          const c = -half + ((i + 0.5) * 2 * half) / n;
+          const d = (half / n) * 0.58;
+          const on = (a: number, q: number, z: number) => [mid + Math.sin(a) * q, y0 - drop + Math.cos(a) * q, z];
+          const [a, b] = [c - d, c + d];
+          g.flat([on(a, inner, z1), on(b, inner, z1), on(b, r, z1), on(a, r, z1)], [0.95, 0.95, 0.8, 0.8]);
+          g.flat([on(b, inner, z1), on(b, inner, z0), on(b, r, z0), on(b, r, z1)], [0.7, 0.45, 0.4, 0.6]);
+          g.flat([on(a, inner, z0), on(a, inner, z1), on(a, r, z1), on(a, r, z0)], [0.45, 0.7, 0.6, 0.4]);
+          g.flat([on(a, inner, z0), on(b, inner, z0), on(b, inner, z1), on(a, inner, z1)], [0.5, 0.5, 0.6, 0.6]);
+        }
+        relief.add(g.geometry());
+        break;
+      }
+      const n = Math.max(1, Math.round(w / step));
+      const g = new Skin();
+      for (let i = 0; i < n; i++) {
+        const c = x0 + ((i + 0.5) * w) / n;
+        const more = p.breaks?.find(([a, b]) => c > at(a, 0)[0] && c < at(b, 0)[0])?.[2] ?? 0;
+        const [a, b, z0, z1] = [c - step * 0.29, c + step * 0.29, zf + (p.from ?? 0) + more, zf + (p.from ?? 0) + more + p.out];
+        g.flat([[a, y0, z1], [b, y0, z1], [b, y1, z1], [a, y1, z1]], [0.95, 0.95, 0.8, 0.8]);
+        g.flat([[b, y0, z1], [b, y0, z0], [b, y1, z0], [b, y1, z1]], [0.7, 0.45, 0.4, 0.6]);
+        g.flat([[a, y0, z0], [a, y0, z1], [a, y1, z1], [a, y1, z0]], [0.45, 0.7, 0.6, 0.4]);
+        g.flat([[a, y0, z0], [b, y0, z0], [b, y0, z1], [a, y0, z1]], [0.5, 0.5, 0.6, 0.6]);
+      }
+      relief.add(g.geometry());
+      break;
+    }
+    case 'joints': {
+      if (far) break;
+      const cuts = p.arches.map(([a, b, c, d]) => ({ mid: at((a + c) / 2, 0)[0], half: ((c - a) / 2) * unit, spring: b * unit, rise: (d - b) * unit })).sort((a, b) => a.mid - b.mid);
+      for (let y = y0; y < y1; y += p.every * unit) {
+        let x = x0;
+        const line = (to: number) => { if (to - x > 0.05) joint.add(new THREE.PlaneGeometry(to - x, 0.035).translate((x + to) / 2, y, zf + 0.008)); };
+        for (const c of cuts) {
+          const up = y - c.spring;
+          if (up >= c.rise) continue;
+          const { r, drop } = archCircle(c.half, c.rise);
+          const away = up <= 0 ? c.half - p.ring * unit : Math.sqrt(Math.max(0, r * r - (up + drop) ** 2));
+          line(c.mid - away);
+          x = c.mid + away;
+        }
+        line(x1);
+      }
+      break;
+    }
+    case 'pilaster': {
+      const on = p.on ?? 0;
+      const [foot, base, cap] = [(p.foot ?? 0) * unit, (p.base ?? 0) * unit, (p.cap ?? 0) * unit];
+      const over = Math.min(0.06, Math.max(0.03, w * 0.08));
+      const head = (p.head ?? 0) * unit;
+      const [a, b] = [y0 + foot + base, y1 - cap - head];
+      if (foot) stone(rectangle(x0 - over, y0, x1 + over, y0 + foot), p.out + over, 0);
+      if (base) relief.add(levelMoulding('base', x0, x1, y0 + foot, a, zf + p.out, over, [], true, far, p.out - on));
+      if (p.courses && !far) {
+        // The channels between its stones lie in the shade.
+        joint.stone(mid, a, b, zf, w - 0.05, p.out - 0.05);
+        const high = (b - a) / p.courses;
+        for (let i = 0; i < p.courses; i++) {
+          const [c, d] = [a + i * high + 0.018, a + (i + 1) * high - 0.018];
+          if (p.alternate) {
+            if (i % 2) stone(rectangle(x0, c - 0.018, x1, d + 0.018), p.out - 0.03, 0);
+            else relief.add(dressedStone(rectangle(x0 - 0.05, c, x1 + 0.05, d), zf + p.out - 0.06, 0.09, (p.margin ?? 0) * unit, SUNK, false).stone);
+            continue;
+          }
+          const cuts = p.split && i % 2 ? [[x0, mid - 0.018], [mid + 0.018, x1]] : [[x0, x1]];
+          for (const [l, r] of cuts) relief.add(dressedStone(rectangle(l, c, r, d), zf + p.out - 0.06, 0.06, (p.margin ?? 0) * unit, SUNK, !p.margin).stone);
+        }
+      } else if (p.flutes && !far) {
+        relief.add(flutedFace(x0, x1, a, b, zf + on, zf + p.out, p.flutes));
+      } else stone(rectangle(x0, a, x1, b), p.out, 0);
+      if (head) stone(rectangle(x0, b + cap, x1, y1), p.out, 0);
+      if (p.capital) {
+        const wide = (p.wide ?? 0) * unit || w * 1.5;
+        to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, zf + on).multiply(new THREE.Matrix4().makeScale(wide, cap, (p.out - on) * 1.9)) });
+      } else if (cap) relief.add(levelMoulding(p.capProfile ?? 'impost', x0, x1, b, b + cap, zf + p.out, Math.max(0.07, cap * 0.45), [], true, far, p.out - on));
+      break;
+    }
+    case 'surround': {
+      const ring = p.ring * unit;
+      const z = zf + (p.from ?? 0);
+      if (p.round) {
+        const r = w / 2;
+        const inner = r - ring;
+        const spring = y1 - r;
+        const n = far ? 8 : ARC_FINE;
+        const path = [{ p: [mid - inner, y0] as Point, n: [-1, 0] as Point }, ...Array.from({ length: n + 1 }, (_, i) => {
+          const a = Math.PI - (Math.PI * i) / n;
+          return { p: [mid + Math.cos(a) * inner, spring + Math.sin(a) * inner] as Point, n: [Math.cos(a), Math.sin(a)] as Point };
+        }), { p: [mid + inner, y0] as Point, n: [1, 0] as Point }];
+        relief.add(archMoulding(p.profile, path, ring, z, p.out, far));
+      } else if (p.rise) {
+        // Straight sides with a shoulder, then a flat arch: outer and inner arc about one middle.
+        const rise = p.rise * unit;
+        const { r } = archCircle(w / 2, rise);
+        const c = y1 - r;
+        const small = r - ring;
+        const [outer, inner] = [Math.asin(w / 2 / r), Math.asin((w / 2 - ring) / small)];
+        const n = far ? 4 : 10;
+        const to = (inn: Point, out: Point) => ({ p: inn, n: [(out[0] - inn[0]) / ring, (out[1] - inn[1]) / ring] as Point });
+        const arc = (t: number) => to([mid + small * Math.sin(inner * t), c + small * Math.cos(inner * t)], [mid + r * Math.sin(outer * t), c + r * Math.cos(outer * t)]);
+        relief.add(archMoulding(p.profile, [to([x0 + ring, y0], [x0, y0]), ...Array.from({ length: n + 1 }, (_, i) => arc((2 * i) / n - 1)), to([x1 - ring, y0], [x1, y0])], ring, z, p.out, far));
+      } else relief.add(squareMoulding(p.profile, x0, x1, y0, y1, ring, z, p.out, far));
+      break;
+    }
+    case 'rope': {
+      const z = zf + (p.from ?? 0);
+      const thick = p.ring ? p.ring * unit : h;
+      if (far) {
+        if (p.ring) relief.add(archMoulding('plain', arcPath(mid, y0, w / 2 - thick, 8), thick, z, p.out, true));
+        else relief.add(levelMoulding('neck', x0, x1, y0, y1, z, p.out, [], false, true));
+        break;
+      }
+      const R = w / 2 - thick / 2;
+      relief.add(rope(p.ring
+        ? (t) => { const a = Math.PI * (1 - t); return { c: [mid + Math.cos(a) * R, y0 + Math.sin(a) * R], n: [Math.cos(a), Math.sin(a)] }; }
+        : (t) => ({ c: [x0 + w * t, (y0 + y1) / 2], n: [0, 1] }), p.ring ? Math.PI * R : w, thick / 2, p.out, z, p.lay * unit));
+      break;
+    }
+    case 'niches': {
+      const [foot, head, step] = [y0 + p.foot * unit, y0 + p.head * unit, w / p.n];
+      const half = (step * p.wide) / 2;
+      const plate = shapeOf(rectangle(x0, y0, x1, y1));
+      for (let i = 0; i < p.n && !far; i++) {
+        const c = x0 + (i + 0.5) * step;
+        // Straight sides, a small shoulder, a round head.
+        const r = half * 0.78;
+        plate.holes.push(new THREE.Path([[c - half, foot], [c - half, head - half * 1.3], [c - r, head - r], ...Array.from({ length: 5 }, (_, k): Point => { const a = Math.PI * (1 - (k + 1) / 6); return [c + Math.cos(a) * r, head - r + Math.sin(a) * r]; }), [c + r, head - r], [c + half, head - half * 1.3], [c + half, foot]].map(([x, y]) => new THREE.Vector2(x, y))));
+      }
+      const deep = p.deep;
+      if (far) slab(relief, x0, x1, y0, y1, 0);
+      else {
+        relief.add(new THREE.ExtrudeGeometry(plate, { depth: deep, bevelEnabled: false }).translate(0, 0, zf - deep));
+        faces.box(mid, y0, y1, zf - (deep + back) / 2, w, back - deep);
+      }
+      break;
+    }
+    case 'fanlight': {
+      if (far) break;
+      // Dark timber: the shade baked into its corners paints it.
+      // Never behind the opening itself, whose glass and room begin at the back of the reveal.
+      const z = zf + Math.max(p.from, 0.02 - (to.reveal ?? 0));
+      const bar = (a: Point, b: Point, thick: number) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const [nx, ny] = [(-(b[1] - a[1]) / len) * thick / 2, ((b[0] - a[0]) / len) * thick / 2];
+        const g = new Skin();
+        const lit = [0.3, 0.3, 0.3, 0.3];
+        const c: Point[] = [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]];
+        g.flat(c.map((q) => [...q, z]), lit);
+        g.flat([[...c[1], z], [...c[0], z], [...c[0], z - 0.05], [...c[1], z - 0.05]], lit);
+        g.flat([[...c[3], z], [...c[2], z], [...c[2], z - 0.05], [...c[3], z - 0.05]], lit);
+        relief.add(g.geometry());
+      };
+      bar([x0, y0 + 0.07], [x1, y0 + 0.07], 0.14);
+      const { r, drop } = archCircle(w / 2, h);
+      if (p.upright) {
+        for (let i = 1; i <= p.bars; i++) {
+          const x = x0 + (w * i) / (p.bars + 1);
+          bar([x, y0 + 0.14], [x, y0 - drop + Math.sqrt(r * r - (x - mid) ** 2)], 0.055);
+        }
+        break;
+      }
+      for (let i = 1; i <= p.bars; i++) {
+        const a = Math.PI * (1 - i / (p.bars + 1));
+        const [dx, dy] = [Math.cos(a), Math.sin(a)];
+        // From the hub to the arch.
+        const far = -drop * dy + Math.sqrt(Math.max(0, r * r - drop * drop * dx * dx));
+        bar([mid + dx * 0.05, y0 + 0.14 + dy * 0.05], [mid + dx * far, y0 + dy * far], 0.055);
+      }
+      const hub = new THREE.CircleGeometry(0.17, 8, 0, Math.PI).translate(mid, y0 + 0.13, z + 0.01);
+      hub.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(hub.attributes.position.count).fill(0.3), 1));
+      relief.add(hub);
+      break;
+    }
+    case 'hung sign': {
+      const [reach, [bw, bh]] = [p.reach, p.size];
+      const iron = (g: THREE.BufferGeometry, lit = 0.22) => { const f = g.toNonIndexed(); f.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(f.attributes.position.count).fill(lit), 1)); relief.add(f); };
+      iron(new THREE.BoxGeometry(0.035, 0.05, reach).translate(mid, y1, zf + reach / 2));
+      iron(new THREE.BoxGeometry(0.05, 0.62, 0.03).translate(mid, y1 - 0.12, zf + 0.015));
+      if (!far) {
+        // The stay from the foot of the wall plate to the middle of the arm, bent in a bow.
+        const bow = Array.from({ length: 7 }, (_, i) => { const a = (Math.PI / 2) * (i / 6); return [0.03 + (1 - Math.cos(a)) * reach * 0.55, y1 - 0.38 + Math.sin(a) * 0.36] as Point; });
+        for (let i = 1; i < bow.length; i++) {
+          const [a, b] = [bow[i - 1], bow[i]];
+          iron(new THREE.BoxGeometry(0.02, 0.025, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.01).rotateX(-Math.atan2(b[1] - a[1], b[0] - a[0])).translate(mid, (a[1] + b[1]) / 2, zf + (a[0] + b[0]) / 2));
+        }
+        for (const s of [-1, 1]) iron(new THREE.BoxGeometry(0.015, 0.1, 0.015).translate(mid, y1 - 0.07, zf + reach - bw / 2 - 0.05 + s * bw * 0.4));
+      }
+      iron(new THREE.BoxGeometry(0.045, bh, bw).translate(mid, ...hungBoard(p, y1, zf)), 0.95);
       break;
     }
     case 'opening':

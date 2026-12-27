@@ -3,90 +3,398 @@
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
  "note": "One bay, middle of a pier to middle of the next: the store of 1883 has two of them, the one of 1882 one. Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
- "box": [-0.06, -0.03, 1.06, 1.05],
+ "deep": 0.0152,
+ "box": [
+  -0.06,
+  -0.03,
+  1.06,
+  1.05
+ ],
  "views": [
   {
    "name": "foot",
    "file": "loan-r.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1041,170.97&heading=100&pitch=0&fov=90",
-   "size": [1389, 868],
+   "size": [
+    1389,
+    868
+   ],
    "camera": {
     "focal": 434,
     "pitch": 0,
     "turn": 1.1
    },
-   "places": [[[780, 608], [0.6095, 0]], [[1292, 440], [1.0259, 0]]],
-   "shows": [-0.1, -0.1, 1.1, 0.33]
+   "places": [
+    [
+     [
+      780,
+      608
+     ],
+     [
+      0.6095,
+      0
+     ]
+    ],
+    [
+     [
+      1292,
+      440
+     ],
+     [
+      1.0259,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    -0.1,
+    1.1,
+    0.33
+   ]
   },
   {
    "name": "mid",
    "file": "loan-l.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.104,170.97005&heading=100&pitch=0&fov=90",
-   "size": [1389, 868],
+   "size": [
+    1389,
+    868
+   ],
    "camera": {
     "focal": 434,
     "pitch": 0,
     "turn": 1.3
    },
-   "places": [[[700, 610], [0.8752, 0]], [[1085, 440], [1.2024, 0]]],
-   "shows": [0, 0, 0, 0]
+   "places": [
+    [
+     [
+      700,
+      610
+     ],
+     [
+      0.8752,
+      0
+     ]
+    ],
+    [
+     [
+      1085,
+      440
+     ],
+     [
+      1.2024,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    0,
+    0,
+    0,
+    0
+   ]
   },
   {
    "name": "top",
    "file": "loan-top.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.104,170.97005&heading=100&pitch=38&fov=90",
-   "size": [1389, 868],
+   "size": [
+    1389,
+    868
+   ],
    "camera": {
     "focal": 434,
     "pitch": 38,
     "turn": 1.6
    },
-   "places": [[[900, 860], [0.9978, 0.1086]], [[640, 300], [0.7912, 0.1086]]],
-   "shows": [-0.1, 0.33, 1.1, 1.4]
+   "places": [
+    [
+     [
+      900,
+      860
+     ],
+     [
+      0.9978,
+      0.1086
+     ]
+    ],
+    [
+     [
+      640,
+      300
+     ],
+     [
+      0.7912,
+      0.1086
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    0.33,
+    1.1,
+    1.4
+   ]
+  },
+  {
+   "name": "close 70/8 foot",
+   "file": "lo-70-8.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1041,170.97&heading=70&pitch=8&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "foot",
+   "camera": {
+    "focal": 1376,
+    "pitch": 8,
+    "turn": 31.1
+   }
+  },
+  {
+   "name": "close 100/8 foot",
+   "file": "lo-100-8.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1041,170.97&heading=100&pitch=8&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "foot",
+   "camera": {
+    "focal": 1376,
+    "pitch": 8,
+    "turn": 1.1
+   }
+  },
+  {
+   "name": "close 130/8 foot",
+   "file": "lo-130-8.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1041,170.97&heading=130&pitch=8&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "foot",
+   "camera": {
+    "focal": 1376,
+    "pitch": 8,
+    "turn": -28.9
+   }
+  },
+  {
+   "name": "close 70/38 foot",
+   "file": "lo-70-38.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1041,170.97&heading=70&pitch=38&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "foot",
+   "camera": {
+    "focal": 1376,
+    "pitch": 38,
+    "turn": 31.1
+   }
+  },
+  {
+   "name": "close 100/38 foot",
+   "file": "lo-100-38.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1041,170.97&heading=100&pitch=38&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "foot",
+   "camera": {
+    "focal": 1376,
+    "pitch": 38,
+    "turn": 1.1
+   }
   }
  ],
  "proud": {
   "cornice 1 left": {
-   "read": [0, 0.385, 0.415, 0.405],
+   "read": [
+    0,
+    0.385,
+    0.415,
+    0.405
+   ],
    "out": 0.0122
   },
   "cornice 1 right": {
-   "read": [0.585, 0.385, 1, 0.405],
+   "read": [
+    0.585,
+    0.385,
+    1,
+    0.405
+   ],
    "out": 0.0122
   },
   "cornice 2": {
-   "read": [0, 0.637, 1, 0.69],
+   "read": [
+    0,
+    0.637,
+    1,
+    0.69
+   ],
    "out": 0.0183
   },
   "cornice": {
-   "read": [0, 0.935, 1, 1],
+   "read": [
+    0,
+    0.935,
+    1,
+    1
+   ],
    "out": 0.0335
   }
  },
  "marks": {
-  "window 1": [0.183, 0.075, 0.263, 0.235],
-  "window 2": [0.737, 0.075, 0.817, 0.235],
-  "cart door": [0.415, 0, 0.585, 0.28],
-  "left window first floor": [0.167, 0.405, 0.263, 0.547],
-  "right window first floor": [0.737, 0.405, 0.833, 0.547],
-  "loading door first floor": [0.442, 0.335, 0.56, 0.548],
-  "left window second floor": [0.167, 0.695, 0.263, 0.835],
-  "right window second floor": [0.737, 0.695, 0.833, 0.835],
-  "loading door second floor": [0.442, 0.695, 0.56, 0.855],
-  "cornice 2": [0, 0.628, 1, 0.664],
-  "cornice": [0, 0.907, 1, 0.924],
-  "blocking course": [0, 0.924, 1, 0.987],
-  "cornice 1 left": [0, 0.382, 0.415, 0.397],
-  "cornice 1 right": [0.585, 0.382, 1, 0.397],
-  "pier 1": [0, 0, 0.025, 0.907],
-  "pier 2": [0.975, 0, 1, 0.907],
-  "hood first floor 1": [0.155, 0.498, 0.275, 0.562],
-  "hood first floor 2": [0.725, 0.498, 0.845, 0.562],
-  "hood second floor 1": [0.155, 0.787, 0.275, 0.85],
-  "hood second floor 2": [0.725, 0.787, 0.845, 0.85],
-  "rough stones first floor": [0.41, 0.405, 0.597, 0.58],
-  "rough stones second floor": [0.41, 0.7, 0.597, 0.887],
-  "console 1": [0.408, 0.345, 0.432, 0.4],
-  "console 2": [0.57, 0.345, 0.594, 0.4]
+  "window 1": [
+   0.183,
+   0.075,
+   0.263,
+   0.235
+  ],
+  "window 2": [
+   0.737,
+   0.075,
+   0.817,
+   0.235
+  ],
+  "cart door": [
+   0.415,
+   0,
+   0.585,
+   0.28
+  ],
+  "left window first floor": [
+   0.167,
+   0.405,
+   0.263,
+   0.547
+  ],
+  "right window first floor": [
+   0.737,
+   0.405,
+   0.833,
+   0.547
+  ],
+  "loading door first floor": [
+   0.442,
+   0.335,
+   0.56,
+   0.548
+  ],
+  "left window second floor": [
+   0.167,
+   0.695,
+   0.263,
+   0.835
+  ],
+  "right window second floor": [
+   0.737,
+   0.695,
+   0.833,
+   0.835
+  ],
+  "loading door second floor": [
+   0.442,
+   0.695,
+   0.56,
+   0.855
+  ],
+  "cornice 2": [
+   0,
+   0.628,
+   1,
+   0.664
+  ],
+  "cornice": [
+   0,
+   0.907,
+   1,
+   0.924
+  ],
+  "blocking course": [
+   0,
+   0.924,
+   1,
+   0.987
+  ],
+  "cornice 1 left": [
+   0,
+   0.382,
+   0.415,
+   0.397
+  ],
+  "cornice 1 right": [
+   0.585,
+   0.382,
+   1,
+   0.397
+  ],
+  "pier 1": [
+   0,
+   0,
+   0.025,
+   0.907
+  ],
+  "pier 2": [
+   0.975,
+   0,
+   1,
+   0.907
+  ],
+  "hood first floor 1": [
+   0.155,
+   0.498,
+   0.275,
+   0.562
+  ],
+  "hood first floor 2": [
+   0.725,
+   0.498,
+   0.845,
+   0.562
+  ],
+  "hood second floor 1": [
+   0.155,
+   0.787,
+   0.275,
+   0.85
+  ],
+  "hood second floor 2": [
+   0.725,
+   0.787,
+   0.845,
+   0.85
+  ],
+  "rough stones first floor": [
+   0.41,
+   0.405,
+   0.597,
+   0.58
+  ],
+  "rough stones second floor": [
+   0.41,
+   0.7,
+   0.597,
+   0.887
+  ],
+  "console 1": [
+   0.408,
+   0.345,
+   0.432,
+   0.4
+  ],
+  "console 2": [
+   0.57,
+   0.345,
+   0.594,
+   0.4
+  ]
  }
 }

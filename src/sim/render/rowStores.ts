@@ -3,11 +3,12 @@
 // Party walls: nothing but the front reaches past the building's own width, so two neighbours never overlap.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { frontLayout } from '../frontLayout';
+import { PANE_AIR_M, frontLayout } from '../frontLayout';
 import type { BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { TRIMS, isDoorway, type Opening } from '../openings';
-import { Parts, bandedWall, breakForward, drawPart, frontCarvings } from './frontParts';
+import { Parts, bandedWall, breakForward, drawPart, frontCarvings, hungBoard, metresUv, piercedWall, type FrontStone, type Point } from './frontParts';
+import { WORM } from './reliefPicture';
 import type { LetterCell, Lettering } from './storeLetters';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
 import { ROOF, ironUv, openFront, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
@@ -22,6 +23,8 @@ const M = {
   /** Thirty years of coal smoke and rain on the whitestone; mouldings are washed cleaner. */
   worn: [0.9, 0.86, 0.79],
   wornTrim: [0.95, 0.92, 0.87],
+  /** The same stone as the mouldings, over the picture of cut blocks, which is darker. */
+  face: [1.1, 1.13, 1.17],
   /** The capping along an open gable: how far it stands out over the street and above the iron. */
   verge: { thick: 0.2, out: 0.16, back: 0.2, lift: 0.03 },
   step: { tread: 0.32, rise: 0.19 },
@@ -39,6 +42,8 @@ export interface RowMaterials {
   rubbleMean: number;
   base: THREE.Material;
   trim: THREE.Material;
+  /** `trim` with the light baked into the corners. */
+  carved: THREE.Material;
   iron: THREE.Material;
   glass: THREE.Material;
   sign: THREE.Material;
@@ -56,11 +61,19 @@ function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
 }
 
 /** All lettering of a store: its front's, and the name painted large on the wall along the wharf road. */
-export function storeLetters(b: BuildingSpec): { place: 'front' | 'side'; lettering: Lettering; x: number; y: number; out: number; turn?: number }[] {
+export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung'; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[] }[] {
   const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, box: [x0, y0, x1, y1] }) => part.is === 'letters'
     ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 }]
     : []);
   for (const { motif, w, h, ...at } of frontCarvings(frontLayout(b).parts)) list.push({ place: 'front', lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
+  // Two lines on both faces of a hanging board, the first one larger; x is how far they stand before the wall.
+  for (const { part, box: [x0, , x1, y1] } of frontLayout(b).parts) if (part.is === 'hung sign') {
+    const [y, z] = hungBoard(part, y1, 0);
+    const [w, h] = [part.size[0] * 0.88, part.size[1]];
+    for (const turn of [-1, 1]) for (const [text, up, high] of [[part.text, 0.17, 0.4], [part.second, -0.24, 0.26]] as const) {
+      list.push({ place: 'hung', lettering: { text, style: 'painted', bow: 0, w, h: h * high }, x: z, y: y + h * up, out: (x0 + x1) / 2 + turn * 0.026, turn });
+    }
+  }
   if (b.row!.sideName && b.row!.side) {
     const w = Math.min(11, b.d * 0.4);
     list.push({ place: 'side', lettering: { text: b.title.toUpperCase(), style: 'painted', bow: 0, w, h: Math.min(0.9, w / (b.title.length * 0.62)) }, x: Math.max(w / 2 + 1.2, b.d * 0.28), y: -1.05, out: 0.2 });
@@ -73,6 +86,10 @@ export interface RowStoreBuilt {
   /** Tops of the chimneys in the building's frame, one a flue. */
   flues: THREE.Vector3[];
   wallTop: number;
+  /** What is modelled once for all fronts and stands here too, in the building's frame. */
+  ornaments: NonNullable<FrontStone['ornaments']>;
+  /** Swaps a front of real mouldings for its plain shape and back. */
+  setFar?: (far: boolean) => void;
 }
 
 /**
@@ -92,12 +109,18 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   const age = 0.9 + 0.1 * Math.abs(Math.sin(b.x * 3.1 + b.z * 1.7));
   const [damp, dry, sooty] = [0.42, 1.25, top - 0.8];
   const shade = (y: number) => age * (y < dry ? 0.66 + 0.34 * Math.max(0, (y - 0.1) / (dry - 0.1)) : y > sooty && y <= top + 0.01 ? 1 - 0.16 * ((y - sooty) / (top - sooty)) : 1);
+  const { reveal, voids } = layout;
+  // The wall behind a pierced front: a hand's breadth behind the panes, which hide it, so that neither flickers through the other from afar.
+  const back = reveal && reveal + PANE_AIR_M;
   const rough = front.stone === 'rubble';
   const wallMat = rough ? mats.rubble : mats.wall;
   const tint = rough ? M.rubble.paint.map((c) => c / mats.rubbleMean) : M.worn;
   const stoneD = row.ironFrom ?? d;
   // A gable, on the street or at the back, begins 4 cm above the wall head: the wall goes up to meet it, or daylight shows between the two.
-  wall.shell(0, [damp, dry, sooty, top + 0.05], zf - stoneD / 2, w, stoneD);
+  // Where the openings lie deep in the wall, the wall proper ends behind them and its pierced face stands before it.
+  wall.shell(0, [damp, dry, sooty, top + 0.05], zf - back - (stoneD - back) / 2, w, stoneD - back);
+  const face = new Parts();
+  if (reveal) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, back, voids, [0.1, dry, sooty]));
   const sheet = new Parts();
   if (stoneD < d) {
     // A little into the gable, or daylight shows between the two.
@@ -108,16 +131,23 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     for (let i = 0; i < p.count; i += 3) ironUv(corner(i), corner(i + 1), corner(i + 2)).forEach(([u, v], k) => uv.setXY(i + k, u * IRON_UV[0], v * IRON_UV[1]));
     sheet.add(g);
   }
-  base.box(0, footY, 0.42, 0, w, d);
+  base.box(0, footY, 0.42, -back / 2, w, d - back);
 
   const street = openings.filter((o) => o.wall === 'front');
-  if (layout.bands) bandedWall(w, zf, street.filter((o) => o.storey === 0), layout.bands.to, layout.bands.ends, relief, joint);
-  const stone = { wall, trim, relief, joint };
-  for (const part of layout.parts) drawPart(part, zf, top, stone);
+  if (layout.bands) bandedWall(w, zf, street.filter((o) => o.storey === 0), layout.bands.to, layout.bands.ends, relief, joint, layout.bands.every, layout.bands.plinth);
+  const ornaments: RowStoreBuilt['ornaments'] = [];
+  // A front of real mouldings is drawn a second time, plainly, for the distance and for its shadow.
+  const fine = layout.parts.some(({ part }) => part.is === 'moulding');
+  const [farTrim, farRelief] = [new Parts(), new Parts()];
+  for (const part of layout.parts) {
+    // Its attic and pediment are of the same dressed stone as its mouldings.
+    drawPart(part, zf, top, { wall: fine ? face : wall, trim, relief, joint, ornaments, reveal, faces: fine ? face : undefined });
+    if (fine) drawPart(part, zf, top, { wall: new Parts(), trim: farTrim, relief: farRelief, joint: new Parts(), faces: new Parts(), far: true, reveal });
+  }
   const crown = layout.parts.find((q) => q.part.is === 'cornice' && q.box[1] > top - 0.02);
   if (crown) for (const q of layout.parts) if (q.part.is === 'pier' && q.part.style === 'blocks' && Math.abs(q.box[3] - top) < 0.05) breakForward(q, crown, zf, trim);
-  // Rough walls have dressed stones at the corners and beside the openings, bonded into them. Between two of them the rough wall shows.
-  if (rough) {
+  // Rough walls have dressed stones at the corners and beside the openings, bonded into them; a measured front has its own in its table. Between two of them the rough wall shows.
+  if (rough && !layout.measured) {
     const T = M.toothed;
     // All in the wall's courses: where a corner has its long stone, the opening beside it has its short one.
     const jamb = (x: number, side: 1 | -1, y0: number, y1: number, first: 0 | 1) => {
@@ -139,14 +169,14 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     const E = M.verge;
     const [foot, ridge] = [roofHeightAt(b.roof, w, d, w / 2, zf), ridgeHeight(b.roof, w, d)];
     const [slant, depth] = [Math.atan2(ridge - foot, w / 2), E.back + E.out];
-    for (const side of [-1, 1]) {
-      trim.add(new THREE.BoxGeometry(Math.hypot(w / 2, ridge - foot), E.thick, depth).rotateZ(-side * slant)
-        .translate((side * w) / 4, top + (ridge + foot) / 2 + E.lift - (E.thick / 2) / Math.cos(slant), zf + E.out - depth / 2));
-    }
+    // One piece from eaves to eaves, mitred at the ridge.
+    const [low, high, thick] = [top + foot + E.lift, top + ridge + E.lift, E.thick / Math.cos(slant)];
+    const line = [[-w / 2, low], [0, high], [w / 2, low], [w / 2, low - thick], [0, high - thick], [-w / 2, low - thick]] as const;
+    trim.add(new THREE.ExtrudeGeometry(new THREE.Shape(line.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false }).translate(0, 0, zf + E.out - depth));
   } else if (b.roof.parapetRound) {
     // The parapet goes round the other three sides, plain.
     const T = ROOF.parapetThick;
-    const high = Math.max(...layout.parts.filter((q) => q.part.is === 'balustrade').map((q) => q.box[3]));
+    const high = Math.max(...layout.parts.filter((q) => q.name.startsWith('balustrade')).map((q) => q.box[3]));
     wall.box(0, top, high, -zf + T / 2, w, T);
     for (const side of [-1, 1]) wall.box(side * (w / 2 - T / 2), top, high, 0, T, d - 2 * T);
   }
@@ -174,7 +204,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     const { x: fx, z: fz, nx, nz } = o.frame;
     // Along the wall u runs to the right as seen from outside.
     const [tx, tz] = [nz, -nx];
-    const place = (out: number): [number, number] => [fx + tx * o.u + nx * out, fz + tz * o.u + nz * out];
+    const deep = o.wall === 'front' ? reveal : 0;
+    const place = (out: number): [number, number] => [fx + tx * o.u + nx * (out + deep), fz + tz * o.u + nz * (out + deep)];
     const drop = -groundAt(...place(0.3));
     const steps = Math.ceil((drop - 0.05) / M.step.rise);
     for (let k = 0; k < steps; k++) {
@@ -184,7 +215,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     }
   }
 
-  for (const parts of [trim, relief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, footY, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf + 0.001)));
+  for (const parts of [trim, relief, farTrim, farRelief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, footY, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf - back + 0.001)));
 
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];
@@ -219,15 +250,26 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   }
 
   const boards: THREE.BufferGeometry[] = [];
-  for (const { place, lettering, x, y, out, turn } of storeLetters(b)) {
+  for (const { place, lettering, x, y, out, turn, outline } of storeLetters(b)) {
+    const c = cellOf(lettering);
+    if (outline) {
+      // A piece of the picture, laid in metres; another piece for every stone.
+      const face = new THREE.ShapeGeometry(new THREE.Shape(outline.map(([px, py]) => new THREE.Vector2(px, py))));
+      const [wide, high] = [WORM.w / WORM.perM, WORM.h / WORM.perM];
+      const [free, up] = [Math.max(0, wide - lettering.w), Math.max(0, high - lettering.h)];
+      const [du, dv] = [free * (0.5 + 0.5 * Math.sin(x * 37 + y * 11)), up * (0.5 + 0.5 * Math.sin(x * 23 + y * 41))];
+      const [at, uv] = [face.attributes.position, face.attributes.uv];
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, c.u0 + Math.min(1, (at.getX(i) - x + lettering.w / 2 + du) / wide) * (c.u1 - c.u0), c.v0 + Math.min(1, (at.getY(i) - y + lettering.h / 2 + dv) / high) * (c.v1 - c.v0));
+      boards.push(face.translate(0, 0, zf + out));
+      continue;
+    }
     const board = new THREE.PlaneGeometry(lettering.w, lettering.h);
-    if (turn) board.rotateZ(turn);
-    if (place === 'front') board.translate(x, y, zf + out);
+    if (place === 'hung') board.rotateY((turn! * Math.PI) / 2).translate(out, y, zf + x);
+    else if (place === 'front') board.rotateZ(turn ?? 0).translate(x, y, zf + out);
     else {
       const side = row.side!.wall === 'left' ? -1 : 1;
       board.rotateY((side * Math.PI) / 2).translate(side * (w / 2 + out), top + y, zf - x);
     }
-    const c = cellOf(lettering);
     const uv = board.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, c.u0 + uv.getX(i) * (c.u1 - c.u0), c.v0 + uv.getY(i) * (c.v1 - c.v0));
     boards.push(board);
@@ -238,12 +280,38 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     signs.name = 'sign';
     group.add(signs);
   }
+  if (fine) face.list.forEach(metresUv);
   const walls = wall.mesh(wallMat, 'walls', shade, tint);
   if (rough && walls) metreUv(walls.geometry, M.rubble.metres);
-  for (const mesh of [walls, base.mesh(mats.base, 'base', shade), trim.mesh(mats.trim, 'trim', shade, M.wornTrim), relief.mesh(mats.trim, 'relief', shade, M.wornTrim), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
+  for (const mesh of [walls, face.mesh(mats.wall, 'face', shade, M.face), base.mesh(mats.base, 'base', shade), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
+  let setFar: RowStoreBuilt['setFar'];
+  if (fine) {
+    const [near, plain, thrown] = [new Parts(), new Parts(), farTrim.corners()];
+    near.list.push(...trim.list, ...relief.list);
+    plain.list.push(...farTrim.list, ...farRelief.list);
+    const front = near.mesh(mats.carved, 'front', shade, M.wornTrim)!;
+    const far = plain.mesh(mats.carved, 'front', shade, M.wornTrim)!.geometry;
+    // Both shapes lie in one buffer, the near one first; what throws the shadow is the first part of the plain one.
+    const [a, b] = [front.geometry.attributes.position.count, far.attributes.position.count];
+    const both = mergeGeometries([front.geometry, far]);
+    const upTo = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i);
+    const shape = (from: number, n: number) => {
+      const g = new THREE.BufferGeometry();
+      for (const [name, at] of Object.entries(both.attributes)) g.setAttribute(name, at);
+      g.setIndex(upTo(from, n));
+      setShadowShape(g, upTo(a, thrown));
+      return g;
+    };
+    const shapes = [shape(0, a), shape(a, b)];
+    front.geometry = shapes[0];
+    front.userData.moves = true;
+    throwSimpleShadow(front);
+    group.add(front);
+    setFar = (now) => { front.geometry = shapes[now ? 1 : 0]; };
+  } else for (const mesh of [trim.mesh(mats.trim, 'trim', shade, M.wornTrim), relief.mesh(mats.trim, 'relief', shade, M.wornTrim)]) if (mesh) group.add(mesh);
   // Painted shade throws none.
   for (const mesh of group.children) if (mesh.name === 'joints' || mesh.name === 'relief') mesh.castShadow = false;
-  return { group, flues, wallTop: top };
+  return { group, flues, wallTop: top, ornaments, setFar };
 }
 
 /**

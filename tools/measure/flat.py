@@ -4,6 +4,7 @@ A record (tools/measure/<id>.json) says what is measured. Its flat parts are see
   corners   four picture points of a rectangle whose size is known: any picture
   points    four or more picture points whose places another view has measured already: an old photograph taken along the street
   camera    focal length and pitch are known (Street View): two points of one level line give the turn, two known places the scale
+A closer picture from the same spot needs none of these: `beside` names the view it was turned and zoomed from, `camera` says how.
 All end in one 3 x 3 matrix from picture points to (u, v): u to the right, v up from the ground, 1 = the main width.
 """
 import json
@@ -16,7 +17,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 
 def load(id_):
-    return json.loads((HERE / f"{id_}.json").read_text(encoding="utf-8"))
+    record = json.loads((HERE / f"{id_}.json").read_text(encoding="utf-8"))
+    for view in record.get("views", []):
+        if "beside" in view:
+            view["base"] = next(v for v in record["views"] if v["name"] == view["beside"])
+    return record
 
 
 def _homography(src, dst):
@@ -56,6 +61,8 @@ def _square_to_wall(view):
 
 def _from_camera(view):
     wall = _square_to_wall(view)
+    if "base" in view:
+        return matrix(view["base"]) @ np.linalg.inv(_square_to_wall(view["base"])) @ wall
     (p, (u0, v0)), (q, (u1, _)) = view["places"]
     p, q = (apply(wall, *at) for at in (p, q))
     s = (u1 - u0) / (q[0] - p[0])

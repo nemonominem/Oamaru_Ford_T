@@ -12,7 +12,7 @@ Measured: nothing visible
 
 First line: the day and a title. After it: which files changed, what holds it, what is known and left.
 
-From 28 December 2026 a line of its own starts with `Measured:` and names the rows of `tools/measure/register.json` that the change draws by (`Measured: ford, bus`), or says `no reference, <what was looked for>`, or `nothing visible` (`AGENTS.md` §3.7).
+From 28 December 2026 a line of its own starts with `Measured:` and names the rows of `tools/measure/register.json` that the change draws by (`Measured: ford, bus`), or says `no reference, <what was looked for>`, or `nothing visible` (`STANDARDS.md` §1).
 
 - `node tools/changelog.mjs` prints the log to come, newest first, and stops at a file that breaks these rules (`tests/changelog.test.mjs` does the same).
 - `node tools/changelog.mjs fold` moves the files into the newest version of `FIXES_AUDIT.md`. `node tools/changelog.mjs fold "v1.9.6 — Title"` opens a new version with them. Only whoever makes a version does this, on `main` with no other work in the commit.
