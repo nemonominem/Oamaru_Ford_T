@@ -1,0 +1,50 @@
+{
+ "thing": "The other motorists' Buicks",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "words": "It's beautiful"
+  },
+  {
+   "day": "2026-12-27",
+   "words": "Yes. Greatwork"
+  }
+ ],
+ "made": [
+  "src/sim/vehicles/buickTable.ts",
+  "src/sim/people/riding.ts"
+ ],
+ "register": [
+  "buick"
+ ],
+ "findings": [
+  "H-130",
+  "H-131"
+ ],
+ "guesses": [
+  {
+   "guess": "The exact blue and grey, and wheels of varnished wood",
+   "settle": "A colour card or a preserved car in its first paint; a description in a Dunedin advertisement",
+   "searched": "The maker's Canadian catalogue of 1914, which names blue and black or grey and black and shows no shade",
+   "state": "open"
+  },
+  {
+   "guess": "The height of the raised hood, the rear seat, the tail's rounding, the lamp at the back and the underside",
+   "settle": "A second photograph or a maker's drawing of the Model 25; an owners' club",
+   "searched": "The catalogue's side view and one photograph of a car of 1913",
+   "state": "open"
+  },
+  {
+   "guess": "A Buick was seen in Oamaru in 1914",
+   "settle": "A named owner: motor notes and accident reports in the Oamaru Mail and North Otago Times of 1912 to 1915, read on Papers Past in the Mac's browser (not in the DigitalNZ index)",
+   "searched": "Otago newspapers through DigitalNZ: sold in Dunedin and Balclutha, no owner named in Oamaru",
+   "state": "open"
+  },
+  {
+   "guess": "Dress and faces of the three drivers",
+   "settle": "A photograph of an Otago motorist at the wheel, 1912 to 1915",
+   "searched": "HISTORY.md and docs/history looked through: none held",
+   "state": "open"
+  }
+ ]
+}

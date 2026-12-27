@@ -1,0 +1,39 @@
+{
+ "thing": "Gas lamps and telegraph poles",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "The lamp and pole look great"
+  }
+ ],
+ "made": [
+  "src/sim/streetLamp.ts"
+ ],
+ "register": [
+  "streetLamp"
+ ],
+ "findings": [
+  "H-137",
+  "H-140"
+ ],
+ "guesses": [
+  {
+   "guess": "The lamps of about 1881 still stood in Thames Street in 1914, and with the same burner",
+   "settle": "A dated close photograph of a lamp, 1905 to 1918; council reports on new lamps and incandescent mantles",
+   "searched": "Burton Brothers 2854 of about 1881 (measured); a postcard of the 1910s, too far off to read the lamp",
+   "state": "open"
+  },
+  {
+   "guess": "Two insulators on each side of every arm, and four arms on every pole",
+   "settle": "A sharper picture of a pole; post office line records",
+   "searched": "The same two pictures: blurred spots, four arms about 1881, about six on one pole in the 1910s",
+   "state": "open"
+  },
+  {
+   "guess": "The shades of lamp and pole",
+   "settle": "A council tender or report that names the paint",
+   "searched": "Black and white photographs only: poles pale, arms darker",
+   "state": "open"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "thing": "Ropes and wool bales along the Race",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "reported": "yes to ropes and wool bales"
+  }
+ ],
+ "made": [
+  "src/sim/raceCourse.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-138"
+ ],
+ "guesses": [
+  {
+   "guess": "The crowd is held back by ropes and wool bales",
+   "settle": "A report or photograph of a New Zealand hill climb, beach race or cycle race on a public road, 1908 to 1916, that shows the edge of the course",
+   "searched": "Both Signal Hill meetings of 1913 in the Otago Daily Times: a large crowd, nothing on how it was held back",
+   "state": "open"
+  }
+ ]
+}

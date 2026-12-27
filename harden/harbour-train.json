@@ -1,0 +1,53 @@
+{
+ "thing": "The harbour train",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "Good enough for v2"
+  },
+  {
+   "day": "2026-12-27",
+   "words": "Yes."
+  }
+ ],
+ "made": [
+  "tools/assets/specs/loco-nzr-f-1914.json",
+  "src/sim/railStock.ts"
+ ],
+ "register": [
+  "loco",
+  "wagon"
+ ],
+ "findings": [
+  "H-080",
+  "H-155",
+  "H-156",
+  "H-157"
+ ],
+ "guesses": [
+  {
+   "guess": "An F class engine shunted at Oamaru harbour in 1914, plain black",
+   "settle": "The engine named in a report of 1910 to 1918, or the railways' lists of engines by station",
+   "searched": "H-080: at Oamaru from 1930 only; Waitaki 102732 (1876) and 102727 (about 1936); F 223 is lighter than black, its colour unknown",
+   "state": "open"
+  },
+  {
+   "guess": "The right side, the inside of the cab, and how far the cylinders stand out",
+   "settle": "The F class drawings in the Turnbull Library, 23128086 and 23041424; a preserved engine seen from its right",
+   "searched": "The drawings' host is blocked from the cloud: open them on the Mac",
+   "state": "open"
+  },
+  {
+   "guess": "The wagon's wheels stand 2.74 m apart",
+   "settle": "A drawing of the L class, or MOTAT's wagons measured",
+   "searched": "MOTAT 9545, 7002 and 8518 for length and width; the wagon behind F 223 is of iron, another type, and may have them 20 cm nearer together",
+   "state": "open"
+  },
+  {
+   "guess": "No cowcatcher in 1914",
+   "settle": "A dated picture of an engine on the harbour lines, 1905 to 1918",
+   "searched": "None on the two pictures from Oamaru, 1876 and about 1936 (H-157). Gilles chose \"Leave it off\"",
+   "state": "open"
+  }
+ ]
+}
