@@ -90,7 +90,7 @@
     {"what": "letters in the middle, length together", "game": "middleLong", "real": 0.335, "margin": 0.015},
     {"what": "letters in the middle, height", "game": "middleHigh", "real": 0.08, "margin": 0.007},
     {"what": "middle letters above the left ones", "game": "middleUp", "real": 0.059, "margin": 0.008}], "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: the words, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge."},
-{"id": "loco", "kind": "vehicle", "name": "Harbour engine, F class", "near": "often", "basis": "photograph", "source": "H-080 (length, wheels, wheelbase, written); H-155, REF-070; H-156, REF-024, REF-072", "sizes": [
+{"id": "loco", "kind": "vehicle", "name": "Harbour engine, F class", "near": "often", "basis": "photograph", "source": "H-080 (length, wheels, wheelbase, written); H-155, REF-073; H-156, REF-024, REF-072", "sizes": [
     {"what": "length", "game": "long", "real": 7.1, "margin": 0.05},
     {"what": "height to the chimney's rim", "game": "high", "real": 3.42, "margin": 0.06},
     {"what": "width over the running plate", "game": "wide", "real": 1.98, "margin": 0.05},
