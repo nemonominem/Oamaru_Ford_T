@@ -328,8 +328,8 @@ const bakerBody = (): CartPiece[] => {
  * tools/measure/solid/brewery-dray.json): a flat deck close under six hogsheads on end, three rows of two, an iron rail along each side
  * that passes over the wheel, no sides and no board with a name. The picture gives shares of the wheel. The casks hold 54 gallons and the
  * man beside the dray stands 1.70 m in his hat if the wheel is 1.50 m across, 5 % either way. Places along the dray are from the axle.
- * A dark box stands before the casks on the left half. Wheels are pale and shafts dark. Guesses: the front of the deck, the depth of
- * the sills, the drayman's sack and footboard, hues and the brewery's name at the tail.
+ * Wheels are pale and shafts dark. The horses hide what the drivers' boots stand on. Guesses: the front of the deck, the depth of the
+ * sills, the drayman's sack and footstool, hues and the brewery's name at the tail.
  */
 export const BREWERY_DRAY = {
   wheel: 0.75, track: 1.62,
@@ -339,11 +339,12 @@ export const BREWERY_DRAY = {
   load: { x: 0.349, rows: [0.97, 0.273, -0.424] },
   rail: [[1.45, 1.06], [1.42, 1.48], [1.1, 1.57], [-0.41, 1.585], [-0.69, 1.59], [-0.76, 1.37], [-0.77, 1.06]],
   tailBar: [[-0.47, 1.42], [-0.76, 1.38], [-1.02, 1.23], [-1.09, 1.06]],
-  footbox: { top: 1.46, from: 1.32, to: 1.53, left: 0.52, right: 0.02 },
+  /** The footstool on the deck before the casks, a guess (the dray without a driver on the photograph has none): top, middle of its top along the dray, length, and how thick its ends are. */
+  stool: { top: 1.55, at: 1.43, long: 0.66, end: 0.03 },
 } as const;
 const DRAY_AXLE_Z = -1.07;
 const breweryDrayBody = (): CartPiece[] => {
-  const { deck, cask, load, rail, tailBar, footbox } = BREWERY_DRAY;
+  const { deck, cask, load, rail, tailBar, stool } = BREWERY_DRAY;
   const A = DRAY_AXLE_Z;
   const [long, mid] = [deck.front - deck.tail, A + (deck.front + deck.tail) / 2];
   const railX = 0.75;
@@ -359,9 +360,9 @@ const breweryDrayBody = (): CartPiece[] => {
     ...bars(rail, 0.013), ...bars(tailBar, 0.011),
     ...load.rows.flatMap((z) => [1, -1].map((m): CartPiece => (
       { k: 'turned', at: [m * load.x, deck.top, A + z], profile: caskProfile(cask.bilge, cask.head, cask.height) }))),
-    // The drayman sits on the front casks, his feet on a board over the box before them.
-    ...footboard(SEATS.brewery.soles, 0.66, [footbox.top - 0.05, A + 1.3]),
-    { k: 'box', at: [(footbox.left + footbox.right) / 2, (deck.top + footbox.top) / 2, A + (footbox.from + footbox.to) / 2], size: [footbox.left - footbox.right, footbox.top - deck.top, footbox.to - footbox.from], paint: 'timber' },
+    // The drayman sits on the front casks, his feet on a stool of three boards that stands on the deck.
+    footplank(SEATS.brewery.soles, stool.long),
+    { k: 'box', at: [stool.long / 2 - 0.05, (deck.top + stool.top - 0.03) / 2, A + stool.at - 0.03], size: [stool.end, stool.top - 0.03 - deck.top, 0.17], paint: 'deck', both: true },
     { k: 'sack', at: [0, deck.top + cask.height + 0.005, SEATS.brewery.at[2] - 0.02], size: [0.7, 0.09, 0.42], paint: 'sack' },
     { k: 'box', at: [0, deck.top - 0.08, A + deck.tail - 0.012], size: [deck.half * 2, 0.16, 0.025], paint: 'breweryGreen' },
     { k: 'sign', sign: 'brewery', face: 'back', at: [0, deck.top - 0.08, A + deck.tail - 0.028] },
@@ -372,10 +373,13 @@ export const FOOTBOARD_SLOPE = 0.12;
  * Seats and footboards are placed for a grown man (people/driving.ts): the board lies 40 to 46 cm under the seat and 35 to 45 cm
  * ahead of its middle, so that his thighs lie on the seat and his soles on the board.
  */
+const footplank = ([y, z]: Footboard, width: number): CartPiece => (
+  { k: 'box', at: [0, y - 0.019, z - 0.03], size: [width, 0.03, 0.22], paint: 'deck', turnX: -FOOTBOARD_SLOPE });
+/** The same on two irons that run back to the cart's body. */
 const footboard = ([y, z]: Footboard, width: number, from: Footboard): CartPiece[] => {
   const x = width / 2 - 0.06;
   return [
-    { k: 'box', at: [0, y - 0.019, z - 0.03], size: [width, 0.03, 0.22], paint: 'deck', turnX: -FOOTBOARD_SLOPE },
+    footplank([y, z], width),
     { k: 'bar', from: [x, y - 0.03, z + 0.04], to: [x, ...from], r: 0.012, paint: 'iron', both: true },
   ];
 };
@@ -383,7 +387,7 @@ const footboard = ([y, z]: Footboard, width: number, from: Footboard): CartPiece
 const SEATS = {
   bread: { at: [0, BAKER_CART.seat, BAKER_AXLE_Z + 0.1], soles: [1.33, BAKER_AXLE_Z + 0.5] },
   grain: { at: [0, 1.57, -0.1], soles: [1.16, 0.29] },
-  brewery: { at: [0, BREWERY_DRAY.deck.top + BREWERY_DRAY.cask.height + 0.035, DRAY_AXLE_Z + 1.03], soles: [BREWERY_DRAY.footbox.top + 0.09, DRAY_AXLE_Z + 1.43] },
+  brewery: { at: [0, BREWERY_DRAY.deck.top + BREWERY_DRAY.cask.height + 0.035, DRAY_AXLE_Z + 1.03], soles: [BREWERY_DRAY.stool.top, DRAY_AXLE_Z + BREWERY_DRAY.stool.at] },
 } as const satisfies Record<string, { at: V3; soles: Footboard }>;
 
 // The float's body from the side: the rail rises to a hump over the axle, and a shaped board stands on it.
