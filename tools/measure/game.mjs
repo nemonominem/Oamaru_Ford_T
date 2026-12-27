@@ -1,5 +1,6 @@
 // What the game's things measure, read from what it builds, metres (C-203). One function per thing of register.json; a size there
 // names one of these numbers. Runs under tsx, as the tests do.
+import { readFileSync } from 'node:fs';
 import { stubDocument } from '../../tests/stub-document.mjs';
 import { loadGlb } from '../../tests/loadGlb.mjs';
 
@@ -199,9 +200,22 @@ async function road() {
   return { heapHigh: r.heap.height, lanternHigh: r.lantern.topY - r.lantern.bottomY };
 }
 
+/** The engine's parts are not separate in its model: they are read from the table that it is built from. Heights from the rail top. */
+async function loco() {
+  const { RAIL_FLANGE_DEPTH, F_CLASS_MOTION } = await import('../../src/sim/railStock.ts');
+  const { dimensions: d } = JSON.parse(readFileSync(new URL('../assets/specs/loco-nzr-f-1914.json', import.meta.url), 'utf8'));
+  const box = await modelBox('loco-nzr-f-1914');
+  const up = (y) => y - RAIL_FLANGE_DEPTH;
+  return {
+    ...box, high: up(box.high), plateTop: up(d.runningPlateY), eave: up(d.cab.eaveY), cabLong: d.cab.z1 - d.cab.z0,
+    tankLong: d.saddleTank.z1 - d.saddleTank.z0, tankWide: d.saddleTank.halfWidth * 2, tankTop: up(d.saddleTank.topY), domeTop: up(d.dome.topY),
+    frontAxle: F_CLASS_MOTION.axleZ[0], rearAxle: -F_CLASS_MOTION.axleZ[2],
+  };
+}
+
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
   ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, 'brewery-dray': breweryDray, harbour, memorial, goods, road, streetLamp,
-  loco: () => modelBox('loco-nzr-f-1914'),
+  loco,
   wagon: () => modelBox('wagon-nzr-l-coal-1914'),
 };
