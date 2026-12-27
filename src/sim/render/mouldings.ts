@@ -144,6 +144,23 @@ export function archMoulding(name: ProfileName, path: readonly { p: Point; n: Po
   return skin.geometry();
 }
 
+/** Up one side of a square opening, over its head and down the other, mitred at the corners; the box is its outer edge, `ring` its width. */
+export function squareMoulding(name: ProfileName, x0: number, x1: number, y0: number, y1: number, ring: number, z: number, out: number, far = false): THREE.BufferGeometry {
+  const o = outlineOf(name, far);
+  const lit = litOutline(o);
+  const skin = new Skin();
+  /** The line a point of the outline draws round the opening. */
+  const line = ([d, up]: readonly [number, number]): number[][] => {
+    const inset = ring * (1 - up);
+    return [[x0 + inset, y0], [x0 + inset, y1 - inset], [x1 - inset, y1 - inset], [x1 - inset, y0]].map((p) => [...p, z + d * out]);
+  };
+  for (let i = 1; i < o.length; i++) {
+    const [a, b] = [line(o[i - 1]), line(o[i])];
+    for (let k = 1; k < 4; k++) skin.flat([a[k - 1], a[k], b[k], b[k - 1]], [lit[i - 1], lit[i - 1], lit[i], lit[i]]);
+  }
+  return skin.geometry();
+}
+
 /** A dressed stone that stands out from the wall: its `outline` (against the clock) with a smooth margin round a sunk field. Returns the field's outline too. */
 export function dressedStone(outline: readonly Point[], z: number, out: number, margin: number, sunk: number, far = false): { stone: THREE.BufferGeometry; field: Point[] } {
   const skin = new Skin();

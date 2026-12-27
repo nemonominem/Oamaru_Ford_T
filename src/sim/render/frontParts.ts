@@ -6,7 +6,7 @@ import type { FrontLayout, Placed } from '../frontLayout';
 import type { Motif } from '../frontMeasures';
 import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
-import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding } from './mouldings';
+import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding, squareMoulding } from './mouldings';
 import { ORNAMENTS, type OrnamentShape } from './ornaments';
 
 /** All in metres. */
@@ -173,8 +173,8 @@ const baluster = (h: number, every: number, belly = 0.18): THREE.BufferGeometry 
   new THREE.LatheGeometry([[0.1, 0], [belly, 0.3], [0.07, 0.78], [0.12, 1]].map(([r, y]) => new THREE.Vector2(r * Math.min(h, (every * 0.41) / belly), y * h)), 5);
 
 /** A wall cut in courses up to `top`, with a joint along each that breaks upwards round every arch, as in the photograph. */
-export function bandedWall(w: number, zf: number, openings: readonly Opening[], top: number, ends: number, stone: Parts, joint: Parts): void {
-  const P = M.band;
+export function bandedWall(w: number, zf: number, openings: readonly Opening[], top: number, ends: number, stone: Parts, joint: Parts, every: number = M.band.everyM, plinth: number = M.band.plinth): void {
+  const P = { ...M.band, everyM: every, plinth };
   const Q = M.quoin;
   const list = [...openings].sort((a, b) => a.u - b.u);
   const arches = list.map((o) => {
@@ -356,6 +356,62 @@ export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: numb
   });
 }
 
+const arcPath = (cx: number, cy: number, r: number, n: number): { p: Point; n: Point }[] =>
+  Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - (Math.PI * i) / n; return { p: [cx + Math.cos(a) * r, cy + Math.sin(a) * r], n: [Math.cos(a), Math.sin(a)] }; });
+
+/** Front and sides of a pilaster from y0 to y1 with `n` hollows cut into its face; they end a little short of base and cap. */
+function flutedFace(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, n: number): THREE.BufferGeometry {
+  const g = new Skin();
+  const pitch = (x1 - x0) / (n + 0.4);
+  const half = pitch * 0.3;
+  const end = Math.min(half * 1.6, (y1 - y0) * 0.05);
+  const [a, b] = [y0 + end, y1 - end];
+  const across = (l: number, r: number, c: number, d: number) => g.flat([[l, c, z1], [r, c, z1], [r, d, z1], [l, d, z1]]);
+  g.flat([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [0.9, 0.5, 0.5, 0.9]);
+  g.flat([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [0.5, 0.9, 0.9, 0.5]);
+  across(x0, x1, y0, a);
+  across(x0, x1, b, y1);
+  let from = x0;
+  for (let i = 0; i < n; i++) {
+    const c = x0 + (i + 0.7) * pitch;
+    across(from, c - half, a, b);
+    from = c + half;
+    // The hollow: three faces, the middle one deepest and darkest.
+    const at: [number, number, number][] = [[c - half, z1, 0.8], [c - half * 0.5, z1 - half * 0.45, 0.66], [c + half * 0.5, z1 - half * 0.45, 0.66], [c + half, z1, 0.8]];
+    for (let k = 1; k < 4; k++) {
+      const [p, q] = [at[k - 1], at[k]];
+      g.flat([[p[0], a, p[1]], [q[0], a, q[1]], [q[0], b, q[1]], [p[0], b, p[1]]], [p[2], q[2], q[2], p[2]]);
+    }
+  }
+  across(from, x1, a, b);
+  return g.geometry();
+}
+/** A twisted roll along a line: strands of length `lay` lie aslant round it. `at(t)`: a point of its middle, and which way is outward there. */
+function rope(at: (t: number) => { c: readonly number[]; n: readonly number[] }, long: number, half: number, out: number, z: number, lay: number): THREE.BufferGeometry {
+  const g = new Skin();
+  const strands = Math.max(3, Math.round(long / lay));
+  const AROUND = 4;
+  // Seen from the street a strand is a bulge that runs from one edge of the roll to the other, a strand's length further on.
+  const point = (t: number, s: number, swell: number): number[] => {
+    const { c, n } = at(Math.min(1, Math.max(0, t)));
+    const a = Math.PI * s;
+    const r = swell;
+    return [c[0] - n[0] * Math.cos(a) * half * r, c[1] - n[1] * Math.cos(a) * half * r, z + Math.sin(a) * out * r];
+  };
+  const steps = [[0, 0.8, 0.4], [0.3, 1, 1], [0.7, 1, 1], [1, 0.8, 0.4]];
+  for (let i = -1; i < strands; i++) for (let k = 0; k < AROUND; k++) {
+    const [s0, s1] = [k / AROUND, (k + 1) / AROUND];
+    for (let m = 1; m < steps.length; m++) {
+      const [p, q] = [steps[m - 1], steps[m]];
+      const t = (f: number, s: number) => (i + f + s) / strands;
+      if (t(q[0], s1) <= 0 || t(p[0], s0) >= 1) continue;
+      // Along the line runs to the right: outward (s) is up.
+      g.flat([point(t(p[0], s0), s0, p[1]), point(t(q[0], s0), s0, q[1]), point(t(q[0], s1), s1, q[1]), point(t(p[0], s1), s1, p[1])], [p[2], q[2], q[2], p[2]]);
+    }
+  }
+  return g.geometry();
+}
+
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
 export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, zf: number, top: number, to: FrontStone): void {
   const { wall, trim, relief, joint, faces = relief } = to;
@@ -396,7 +452,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     }
     case 'wedges':
       // The joints between them lie in the shade.
-      if (!far) for (const o of wedgeOutlines(p, mid, y0, unit)) bed(o);
+      if (!far) for (const o of wedgeOutlines(p, mid, y0, unit)) bed(o, p.out);
       for (const o of wedgeOutlines(p, mid, y0, unit)) stone(o, p.out, p.margin * unit);
       break;
     case 'key':
@@ -539,6 +595,14 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     }
     case 'triangle': {
       const rim = p.rim * unit;
+      if (p.profile) {
+        // A raking moulding: both feet cut level, mitred at the top.
+        const long = Math.hypot(w / 2, h);
+        const [foot, top] = [(rim * long) / h, (rim * long) / (w / 2)];
+        const to = (inner: Point, outer: Point) => ({ p: inner, n: [(outer[0] - inner[0]) / rim, (outer[1] - inner[1]) / rim] as Point });
+        relief.add(archMoulding(p.profile, [to([x0 + foot, y0], [x0, y0]), to([mid, y1 - top], [mid, y1]), to([x1 - foot, y0], [x1, y0])], rim, zf, p.out, far));
+        break;
+      }
       extrude(relief, [[x0, y0], [x1, y0], [mid, y1]], p.out * 0.45);
       const e = rim * 1.3;
       for (const [a, b] of [[x0, mid], [x1, mid]]) extrude(trim, a < b ? [[a, y0], [a + e * 1.4, y0], [b, y1 - e], [b, y1]] : [[b, y1], [b, y1 - e], [a - e * 1.4, y0], [a, y0]], p.out);
@@ -569,6 +633,207 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'scroll': {
       const T = ROOF.parapetThick;
       scroll(p.side > 0 ? x0 : x1, y0, p.side, h / 2, w, T * 0.8, zf - T * 0.1, relief, joint);
+      break;
+    }
+    case 'teeth': {
+      // Teeth between shadow and light: from afar the cornice's own shade is all that is left of them.
+      if (far) break;
+      const step = p.every * unit;
+      if (p.ring) {
+        // Along an arch: each tooth stands on the way to its middle.
+        const { r, drop } = archCircle(w / 2, h);
+        const half = Math.asin(Math.min(1, w / 2 / r));
+        const n = Math.max(1, Math.round((2 * half * r) / step));
+        const inner = r - p.ring * unit;
+        const g = new Skin();
+        const [z0, z1] = [zf + (p.from ?? 0), zf + (p.from ?? 0) + p.out];
+        for (let i = 0; i < n; i++) {
+          const c = -half + ((i + 0.5) * 2 * half) / n;
+          const d = (half / n) * 0.58;
+          const on = (a: number, q: number, z: number) => [mid + Math.sin(a) * q, y0 - drop + Math.cos(a) * q, z];
+          const [a, b] = [c - d, c + d];
+          g.flat([on(a, inner, z1), on(b, inner, z1), on(b, r, z1), on(a, r, z1)], [0.95, 0.95, 0.8, 0.8]);
+          g.flat([on(b, inner, z1), on(b, inner, z0), on(b, r, z0), on(b, r, z1)], [0.7, 0.45, 0.4, 0.6]);
+          g.flat([on(a, inner, z0), on(a, inner, z1), on(a, r, z1), on(a, r, z0)], [0.45, 0.7, 0.6, 0.4]);
+          g.flat([on(a, inner, z0), on(b, inner, z0), on(b, inner, z1), on(a, inner, z1)], [0.5, 0.5, 0.6, 0.6]);
+        }
+        relief.add(g.geometry());
+        break;
+      }
+      const n = Math.max(1, Math.round(w / step));
+      const g = new Skin();
+      for (let i = 0; i < n; i++) {
+        const c = x0 + ((i + 0.5) * w) / n;
+        const more = p.breaks?.find(([a, b]) => c > at(a, 0)[0] && c < at(b, 0)[0])?.[2] ?? 0;
+        const [a, b, z0, z1] = [c - step * 0.29, c + step * 0.29, zf + (p.from ?? 0) + more, zf + (p.from ?? 0) + more + p.out];
+        g.flat([[a, y0, z1], [b, y0, z1], [b, y1, z1], [a, y1, z1]], [0.95, 0.95, 0.8, 0.8]);
+        g.flat([[b, y0, z1], [b, y0, z0], [b, y1, z0], [b, y1, z1]], [0.7, 0.45, 0.4, 0.6]);
+        g.flat([[a, y0, z0], [a, y0, z1], [a, y1, z1], [a, y1, z0]], [0.45, 0.7, 0.6, 0.4]);
+        g.flat([[a, y0, z0], [b, y0, z0], [b, y0, z1], [a, y0, z1]], [0.5, 0.5, 0.6, 0.6]);
+      }
+      relief.add(g.geometry());
+      break;
+    }
+    case 'joints': {
+      if (far) break;
+      const cuts = p.arches.map(([a, b, c, d]) => ({ mid: at((a + c) / 2, 0)[0], half: ((c - a) / 2) * unit, spring: b * unit, rise: (d - b) * unit })).sort((a, b) => a.mid - b.mid);
+      for (let y = y0; y < y1; y += p.every * unit) {
+        let x = x0;
+        const line = (to: number) => { if (to - x > 0.05) joint.add(new THREE.PlaneGeometry(to - x, 0.035).translate((x + to) / 2, y, zf + 0.008)); };
+        for (const c of cuts) {
+          const up = y - c.spring;
+          if (up >= c.rise) continue;
+          const { r, drop } = archCircle(c.half, c.rise);
+          const away = up <= 0 ? c.half - p.ring * unit : Math.sqrt(Math.max(0, r * r - (up + drop) ** 2));
+          line(c.mid - away);
+          x = c.mid + away;
+        }
+        line(x1);
+      }
+      break;
+    }
+    case 'pilaster': {
+      const on = p.on ?? 0;
+      const [foot, base, cap] = [(p.foot ?? 0) * unit, (p.base ?? 0) * unit, (p.cap ?? 0) * unit];
+      const over = Math.min(0.06, Math.max(0.03, w * 0.08));
+      const head = (p.head ?? 0) * unit;
+      const [a, b] = [y0 + foot + base, y1 - cap - head];
+      if (foot) stone(rectangle(x0 - over, y0, x1 + over, y0 + foot), p.out + over, 0);
+      if (base) relief.add(levelMoulding('base', x0, x1, y0 + foot, a, zf + p.out, over, [], true, far, p.out - on));
+      if (p.courses && !far) {
+        // The channels between its stones lie in the shade.
+        joint.stone(mid, a, b, zf, w - 0.05, p.out - 0.05);
+        const high = (b - a) / p.courses;
+        for (let i = 0; i < p.courses; i++) {
+          const [c, d] = [a + i * high + 0.018, a + (i + 1) * high - 0.018];
+          if (p.alternate) {
+            if (i % 2) stone(rectangle(x0, c - 0.018, x1, d + 0.018), p.out - 0.03, 0);
+            else relief.add(dressedStone(rectangle(x0 - 0.05, c, x1 + 0.05, d), zf + p.out - 0.06, 0.09, (p.margin ?? 0) * unit, SUNK, false).stone);
+            continue;
+          }
+          const cuts = p.split && i % 2 ? [[x0, mid - 0.018], [mid + 0.018, x1]] : [[x0, x1]];
+          for (const [l, r] of cuts) relief.add(dressedStone(rectangle(l, c, r, d), zf + p.out - 0.06, 0.06, (p.margin ?? 0) * unit, SUNK, !p.margin).stone);
+        }
+      } else if (p.flutes && !far) {
+        relief.add(flutedFace(x0, x1, a, b, zf + on, zf + p.out, p.flutes));
+      } else stone(rectangle(x0, a, x1, b), p.out, 0);
+      if (head) stone(rectangle(x0, b + cap, x1, y1), p.out, 0);
+      if (p.capital) {
+        const wide = (p.wide ?? 0) * unit || w * 1.5;
+        to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, zf + on).multiply(new THREE.Matrix4().makeScale(wide, cap, (p.out - on) * 1.9)) });
+      } else if (cap) relief.add(levelMoulding(p.capProfile ?? 'impost', x0, x1, b, b + cap, zf + p.out, Math.max(0.07, cap * 0.45), [], true, far, p.out - on));
+      break;
+    }
+    case 'surround': {
+      const ring = p.ring * unit;
+      const z = zf + (p.from ?? 0);
+      if (p.round) {
+        const r = w / 2;
+        const inner = r - ring;
+        const spring = y1 - r;
+        const n = far ? 8 : ARC_FINE;
+        const path = [{ p: [mid - inner, y0] as Point, n: [-1, 0] as Point }, ...Array.from({ length: n + 1 }, (_, i) => {
+          const a = Math.PI - (Math.PI * i) / n;
+          return { p: [mid + Math.cos(a) * inner, spring + Math.sin(a) * inner] as Point, n: [Math.cos(a), Math.sin(a)] as Point };
+        }), { p: [mid + inner, y0] as Point, n: [1, 0] as Point }];
+        relief.add(archMoulding(p.profile, path, ring, z, p.out, far));
+      } else if (p.rise) {
+        // Straight sides with a shoulder, then a flat arch: outer and inner arc about one middle.
+        const rise = p.rise * unit;
+        const { r } = archCircle(w / 2, rise);
+        const c = y1 - r;
+        const small = r - ring;
+        const [outer, inner] = [Math.asin(w / 2 / r), Math.asin((w / 2 - ring) / small)];
+        const n = far ? 4 : 10;
+        const to = (inn: Point, out: Point) => ({ p: inn, n: [(out[0] - inn[0]) / ring, (out[1] - inn[1]) / ring] as Point });
+        const arc = (t: number) => to([mid + small * Math.sin(inner * t), c + small * Math.cos(inner * t)], [mid + r * Math.sin(outer * t), c + r * Math.cos(outer * t)]);
+        relief.add(archMoulding(p.profile, [to([x0 + ring, y0], [x0, y0]), ...Array.from({ length: n + 1 }, (_, i) => arc((2 * i) / n - 1)), to([x1 - ring, y0], [x1, y0])], ring, z, p.out, far));
+      } else relief.add(squareMoulding(p.profile, x0, x1, y0, y1, ring, z, p.out, far));
+      break;
+    }
+    case 'rope': {
+      const z = zf + (p.from ?? 0);
+      const thick = p.ring ? p.ring * unit : h;
+      if (far) {
+        if (p.ring) relief.add(archMoulding('plain', arcPath(mid, y0, w / 2 - thick, 8), thick, z, p.out, true));
+        else relief.add(levelMoulding('neck', x0, x1, y0, y1, z, p.out, [], false, true));
+        break;
+      }
+      const R = w / 2 - thick / 2;
+      relief.add(rope(p.ring
+        ? (t) => { const a = Math.PI * (1 - t); return { c: [mid + Math.cos(a) * R, y0 + Math.sin(a) * R], n: [Math.cos(a), Math.sin(a)] }; }
+        : (t) => ({ c: [x0 + w * t, (y0 + y1) / 2], n: [0, 1] }), p.ring ? Math.PI * R : w, thick / 2, p.out, z, p.lay * unit));
+      break;
+    }
+    case 'niches': {
+      const [foot, head, step] = [y0 + p.foot * unit, y0 + p.head * unit, w / p.n];
+      const half = (step * p.wide) / 2;
+      const plate = shapeOf(rectangle(x0, y0, x1, y1));
+      for (let i = 0; i < p.n && !far; i++) {
+        const c = x0 + (i + 0.5) * step;
+        // Straight sides, a small shoulder, a round head.
+        const r = half * 0.78;
+        plate.holes.push(new THREE.Path([[c - half, foot], [c - half, head - half * 1.3], [c - r, head - r], ...Array.from({ length: 5 }, (_, k): Point => { const a = Math.PI * (1 - (k + 1) / 6); return [c + Math.cos(a) * r, head - r + Math.sin(a) * r]; }), [c + r, head - r], [c + half, head - half * 1.3], [c + half, foot]].map(([x, y]) => new THREE.Vector2(x, y))));
+      }
+      const deep = p.deep;
+      if (far) slab(relief, x0, x1, y0, y1, 0);
+      else {
+        relief.add(new THREE.ExtrudeGeometry(plate, { depth: deep, bevelEnabled: false }).translate(0, 0, zf - deep));
+        faces.box(mid, y0, y1, zf - (deep + back) / 2, w, back - deep);
+      }
+      break;
+    }
+    case 'fanlight': {
+      if (far) break;
+      // Dark timber: the shade baked into its corners paints it.
+      const z = zf + p.from;
+      const bar = (a: Point, b: Point, thick: number) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const [nx, ny] = [(-(b[1] - a[1]) / len) * thick / 2, ((b[0] - a[0]) / len) * thick / 2];
+        const g = new Skin();
+        const lit = [0.3, 0.3, 0.3, 0.3];
+        const c: Point[] = [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]];
+        g.flat(c.map((q) => [...q, z]), lit);
+        g.flat([[...c[1], z], [...c[0], z], [...c[0], z - 0.05], [...c[1], z - 0.05]], lit);
+        g.flat([[...c[3], z], [...c[2], z], [...c[2], z - 0.05], [...c[3], z - 0.05]], lit);
+        relief.add(g.geometry());
+      };
+      bar([x0, y0 + 0.07], [x1, y0 + 0.07], 0.14);
+      const { r, drop } = archCircle(w / 2, h);
+      if (p.upright) {
+        for (let i = 1; i <= p.bars; i++) {
+          const x = x0 + (w * i) / (p.bars + 1);
+          bar([x, y0 + 0.14], [x, y0 - drop + Math.sqrt(r * r - (x - mid) ** 2)], 0.055);
+        }
+        break;
+      }
+      for (let i = 1; i <= p.bars; i++) {
+        const a = Math.PI * (1 - i / (p.bars + 1));
+        const [dx, dy] = [Math.cos(a), Math.sin(a)];
+        // From the hub to the arch.
+        const far = -drop * dy + Math.sqrt(Math.max(0, r * r - drop * drop * dx * dx));
+        bar([mid + dx * 0.05, y0 + 0.14 + dy * 0.05], [mid + dx * far, y0 + dy * far], 0.055);
+      }
+      const hub = new THREE.CircleGeometry(0.17, 8, 0, Math.PI).translate(mid, y0 + 0.13, z + 0.01);
+      hub.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(hub.attributes.position.count).fill(0.3), 1));
+      relief.add(hub);
+      break;
+    }
+    case 'hung sign': {
+      const [reach, [bw, bh]] = [p.reach, p.size];
+      const iron = (g: THREE.BufferGeometry, lit = 0.22) => { const f = g.toNonIndexed(); f.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(f.attributes.position.count).fill(lit), 1)); relief.add(f); };
+      iron(new THREE.BoxGeometry(0.035, 0.05, reach).translate(mid, y1, zf + reach / 2));
+      iron(new THREE.BoxGeometry(0.05, 0.62, 0.03).translate(mid, y1 - 0.12, zf + 0.015));
+      if (!far) {
+        // The stay from the foot of the wall plate to the middle of the arm, bent in a bow.
+        const bow = Array.from({ length: 7 }, (_, i) => { const a = (Math.PI / 2) * (i / 6); return [0.03 + (1 - Math.cos(a)) * reach * 0.55, y1 - 0.38 + Math.sin(a) * 0.36] as Point; });
+        for (let i = 1; i < bow.length; i++) {
+          const [a, b] = [bow[i - 1], bow[i]];
+          iron(new THREE.BoxGeometry(0.02, 0.025, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.01).rotateX(-Math.atan2(b[1] - a[1], b[0] - a[0])).translate(mid, (a[1] + b[1]) / 2, zf + (a[0] + b[0]) / 2));
+        }
+        for (const s of [-1, 1]) iron(new THREE.BoxGeometry(0.015, 0.1, 0.015).translate(mid, y1 - 0.07, zf + reach - bw / 2 - 0.05 + s * bw * 0.4));
+      }
+      iron(new THREE.BoxGeometry(0.045, bh, bw).translate(mid, y1 - 0.12 - bh / 2, zf + reach - bw / 2 - 0.05), 0.95);
       break;
     }
     case 'opening':

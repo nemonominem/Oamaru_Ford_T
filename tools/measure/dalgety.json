@@ -3,59 +3,343 @@
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
  "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
- "box": [-0.03, -0.03, 1.03, 0.45],
+ "box": [
+  -0.03,
+  -0.03,
+  1.03,
+  0.45
+ ],
  "views": [
   {
    "name": "front",
    "file": "ty2.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=100&pitch=0&fov=90",
-   "size": [1389, 868],
+   "size": [
+    1389,
+    868
+   ],
    "camera": {
     "focal": 434,
     "pitch": 0,
     "turn": 1.6
    },
-   "places": [[[700, 583], [0.2519, 0]], [[1300, 440], [1.0005, 0]]],
-   "shows": [-0.1, -0.1, 1.1, 0.6]
+   "places": [
+    [
+     [
+      700,
+      583
+     ],
+     [
+      0.2519,
+      0
+     ]
+    ],
+    [
+     [
+      1300,
+      440
+     ],
+     [
+      1.0005,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    -0.1,
+    1.1,
+    0.6
+   ]
+  },
+  {
+   "name": "close 75/4",
+   "file": "ma-75-4.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=75&pitch=4&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 4,
+    "turn": 26.6
+   }
+  },
+  {
+   "name": "close 105/4",
+   "file": "ma-105-4.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=105&pitch=4&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 4,
+    "turn": -3.4
+   }
+  },
+  {
+   "name": "close 135/4",
+   "file": "ma-135-4.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=135&pitch=4&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 4,
+    "turn": -33.4
+   }
+  },
+  {
+   "name": "close 75/32",
+   "file": "ma-75-32.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=75&pitch=32&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 32,
+    "turn": 26.6
+   }
+  },
+  {
+   "name": "close 105/28",
+   "file": "ma-105-28.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=105&pitch=28&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 28,
+    "turn": -3.4
+   }
+  },
+  {
+   "name": "close 135/24",
+   "file": "ma-135-24.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10325,170.96983&heading=135&pitch=24&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 24,
+    "turn": -33.4
+   }
   }
  ],
  "proud": {
   "cornice": {
-   "read": [0, 0.3, 1, 0.318],
+   "read": [
+    0,
+    0.3,
+    1,
+    0.318
+   ],
    "out": 0.02
   }
  },
  "marks": {
-  "window 1": [0.067, 0.07, 0.137, 0.225],
-  "window 2": [0.204, 0.07, 0.274, 0.225],
-  "window 3": [0.5095, 0.07, 0.5795, 0.225],
-  "window 4": [0.687, 0.07, 0.757, 0.225],
-  "window 5": [0.873, 0.07, 0.943, 0.225],
-  "door": [0.342, 0, 0.416, 0.225],
-  "pier 1": [0.01, 0, 0.043, 0.298],
-  "pier 2": [0.155, 0, 0.187, 0.298],
-  "pier 3": [0.295, 0, 0.325, 0.298],
-  "pier 4": [0.442, 0, 0.474, 0.298],
-  "pier 5": [0.625, 0, 0.655, 0.298],
-  "pier 6": [0.812, 0, 0.842, 0.298],
-  "pier 7": [0.965, 0, 0.997, 0.298],
-  "cornice": [0, 0.298, 1, 0.314],
-  "parapet": [0, 0.314, 1, 0.386],
-  "coping": [0, 0.386, 1, 0.394],
-  "pediment": [0.285, 0.298, 0.48, 0.38],
-  "parapet pier 1": [0.01, 0.314, 0.043, 0.4],
-  "parapet pier 2": [0.155, 0.314, 0.187, 0.4],
-  "parapet pier 3": [0.625, 0.314, 0.655, 0.4],
-  "parapet pier 4": [0.812, 0.314, 0.842, 0.4],
-  "ball 1": [0.091, 0.394, 0.119, 0.402],
-  "ball 2": [0.226, 0.394, 0.254, 0.402],
-  "ball 3": [0.526, 0.394, 0.554, 0.402],
-  "ball 4": [0.711, 0.394, 0.739, 0.402],
-  "ball 5": [0.891, 0.394, 0.919, 0.402],
-  "letters 1": [0.055, 0.337, 0.15, 0.357],
-  "letters 2": [0.195, 0.337, 0.287, 0.357],
-  "letters 3": [0.475, 0.337, 0.612, 0.357],
-  "letters 4": [0.66, 0.337, 0.805, 0.357],
-  "letters 5": [0.87, 0.337, 0.945, 0.357]
+  "window 1": [
+   0.067,
+   0.07,
+   0.137,
+   0.225
+  ],
+  "window 2": [
+   0.204,
+   0.07,
+   0.274,
+   0.225
+  ],
+  "window 3": [
+   0.5095,
+   0.07,
+   0.5795,
+   0.225
+  ],
+  "window 4": [
+   0.687,
+   0.07,
+   0.757,
+   0.225
+  ],
+  "window 5": [
+   0.873,
+   0.07,
+   0.943,
+   0.225
+  ],
+  "door": [
+   0.342,
+   0,
+   0.416,
+   0.225
+  ],
+  "pier 1": [
+   0.01,
+   0,
+   0.043,
+   0.298
+  ],
+  "pier 2": [
+   0.155,
+   0,
+   0.187,
+   0.298
+  ],
+  "pier 3": [
+   0.295,
+   0,
+   0.325,
+   0.298
+  ],
+  "pier 4": [
+   0.442,
+   0,
+   0.474,
+   0.298
+  ],
+  "pier 5": [
+   0.625,
+   0,
+   0.655,
+   0.298
+  ],
+  "pier 6": [
+   0.812,
+   0,
+   0.842,
+   0.298
+  ],
+  "pier 7": [
+   0.965,
+   0,
+   0.997,
+   0.298
+  ],
+  "cornice": [
+   0,
+   0.298,
+   1,
+   0.314
+  ],
+  "parapet": [
+   0,
+   0.314,
+   1,
+   0.386
+  ],
+  "coping": [
+   0,
+   0.386,
+   1,
+   0.394
+  ],
+  "pediment": [
+   0.285,
+   0.298,
+   0.48,
+   0.38
+  ],
+  "parapet pier 1": [
+   0.01,
+   0.314,
+   0.043,
+   0.4
+  ],
+  "parapet pier 2": [
+   0.155,
+   0.314,
+   0.187,
+   0.4
+  ],
+  "parapet pier 3": [
+   0.625,
+   0.314,
+   0.655,
+   0.4
+  ],
+  "parapet pier 4": [
+   0.812,
+   0.314,
+   0.842,
+   0.4
+  ],
+  "ball 1": [
+   0.091,
+   0.394,
+   0.119,
+   0.402
+  ],
+  "ball 2": [
+   0.226,
+   0.394,
+   0.254,
+   0.402
+  ],
+  "ball 3": [
+   0.526,
+   0.394,
+   0.554,
+   0.402
+  ],
+  "ball 4": [
+   0.711,
+   0.394,
+   0.739,
+   0.402
+  ],
+  "ball 5": [
+   0.891,
+   0.394,
+   0.919,
+   0.402
+  ],
+  "letters 1": [
+   0.055,
+   0.337,
+   0.15,
+   0.357
+  ],
+  "letters 2": [
+   0.195,
+   0.337,
+   0.287,
+   0.357
+  ],
+  "letters 3": [
+   0.475,
+   0.337,
+   0.612,
+   0.357
+  ],
+  "letters 4": [
+   0.66,
+   0.337,
+   0.805,
+   0.357
+  ],
+  "letters 5": [
+   0.87,
+   0.337,
+   0.945,
+   0.357
+  ]
  }
 }

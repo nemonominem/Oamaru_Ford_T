@@ -3,28 +3,122 @@
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
  "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
- "box": [-0.03, -0.03, 1.03, 0.8],
+ "box": [
+  -0.03,
+  -0.03,
+  1.03,
+  0.8
+ ],
  "views": [
   {
    "name": "front",
    "file": "gable.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1031,170.9705&heading=100&pitch=0&fov=90",
-   "size": [1389, 868],
+   "size": [
+    1389,
+    868
+   ],
    "camera": {
     "focal": 434,
     "pitch": 0,
     "turn": 1
    },
-   "places": [[[890, 592], [0.501, 0]], [[1235, 440], [1.0001, 0]]],
-   "shows": [-0.1, -0.1, 1.1, 1]
+   "places": [
+    [
+     [
+      890,
+      592
+     ],
+     [
+      0.501,
+      0
+     ]
+    ],
+    [
+     [
+      1235,
+      440
+     ],
+     [
+      1.0001,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    -0.1,
+    1.1,
+    1
+   ]
+  },
+  {
+   "name": "close 72/10",
+   "file": "ga-72-10.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1031,170.9705&heading=72&pitch=10&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 10,
+    "turn": 29.0
+   }
+  },
+  {
+   "name": "close 102/10",
+   "file": "ga-102-10.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1031,170.9705&heading=102&pitch=10&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "front",
+   "camera": {
+    "focal": 1376,
+    "pitch": 10,
+    "turn": -1.0
+   }
   }
  ],
  "marks": {
-  "window 1": [0.13, 0.127, 0.235, 0.34],
-  "window 2": [0.755, 0.127, 0.86, 0.34],
-  "door": [0.375, 0, 0.615, 0.447],
-  "arch stones": [0.33, 0.395, 0.665, 0.492],
-  "eaves": [0, 0, 1, 0.415],
-  "ridge": [0, 0.415, 1, 0.752]
+  "window 1": [
+   0.13,
+   0.127,
+   0.235,
+   0.34
+  ],
+  "window 2": [
+   0.755,
+   0.127,
+   0.86,
+   0.34
+  ],
+  "door": [
+   0.375,
+   0,
+   0.615,
+   0.447
+  ],
+  "arch stones": [
+   0.33,
+   0.395,
+   0.665,
+   0.492
+  ],
+  "eaves": [
+   0,
+   0,
+   1,
+   0.415
+  ],
+  "ridge": [
+   0,
+   0.415,
+   1,
+   0.752
+  ]
  }
 }

@@ -22,7 +22,7 @@ export interface FrontLayout {
   /** Height of each floor and, last, of the top of the wall, m. */
   levels: readonly number[];
   parts: readonly Placed[];
-  bands?: { to: number; ends: number };
+  bands?: { to: number; ends: number; every?: number; plinth?: number };
   /** How deep the openings lie behind the wall's face, m, and the holes cut for them (frontMeasures.ts). */
   reveal: number;
   voids: readonly { box: Box; arch?: readonly [x0: number, x1: number, top: number] }[];
@@ -59,7 +59,7 @@ function place(front: Pick<MeasuredFront, 'parts' | 'bay'>, w: number): Placed[]
   // A bay of the Loan and Mercantile's store is 16 m wide.
   const bays = front.bay ? Math.max(1, Math.round(w / 16)) : 1;
   const unit = w / bays;
-  return Array.from({ length: bays }, (_, bay) => Object.entries(front.parts).map(([name, part]): Placed => {
+  return Array.from({ length: bays }, (_, bay) => Object.entries(front.parts).filter(([, p]) => p.is !== 'letters' || p.only === undefined || p.only === bay).map(([name, part]): Placed => {
     const at = (u: number, v: number): [number, number] => [(bay + u) * unit - w / 2, v * unit];
     const box: Box = part.is === 'outline'
       ? [...at(part.points[0][0], part.foot), ...at(part.points[part.points.length - 1][0], Math.max(...part.points.map((p) => p[1])))]
@@ -68,6 +68,7 @@ function place(front: Pick<MeasuredFront, 'parts' | 'bay'>, w: number): Placed[]
   })).flat();
 }
 
+const isOpening = (p: Placed): p is Placed<OpeningPart> => p.part.is === 'opening';
 const cache = new WeakMap<BuildingSpec, FrontLayout>();
 export function frontLayout(b: BuildingSpec): FrontLayout {
   let out = cache.get(b);
@@ -78,14 +79,23 @@ export function frontLayout(b: BuildingSpec): FrontLayout {
     const parts = place(front, b.w);
     const { unit } = parts[0];
     const x = (u: number) => u * unit - b.w / 2;
-    const voids = Object.values(front.voids ?? {}).map(({ box: [u0, v0, u1, v1], arch }) => ({ box: [x(u0), v0 * unit, x(u1), v1 * unit] as Box, arch: arch && ([x(arch[0]), x(arch[1]), arch[2] * unit] as const) }));
-    out = { reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit } };
+    // Holes as the table gives them, else the openings' own outlines in every bay.
+    const cut = front.voids
+      ? Object.values(front.voids).map(({ box: [u0, v0, u1, v1], arch }) => ({ box: [x(u0), v0 * unit, x(u1), v1 * unit] as Box, arch: arch && ([x(arch[0]), x(arch[1]), arch[2] * unit] as const) }))
+      : parts.filter(isOpening).map(({ part, box: [x0, y0, x1, y1] }) => {
+        const rise = (part.rise ?? 0) * unit;
+        // Two lights with a column between share one recess below their arches.
+        const shift = x0 - part.box[0] * unit;
+        const [a, b] = part.recess ? part.recess.map((u) => u * unit + shift) : [x0, x1];
+        return { box: [a, y0, b, y1 - rise] as Box, arch: rise ? ([x0, x1, y1] as const) : undefined };
+      });
+    const voids = front.reveal ? cut : [];
+    out = { reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit, every: front.bands.every && front.bands.every * unit, plinth: front.bands.plinth && front.bands.plinth * unit } };
     cache.set(b, out);
   }
   return out;
 }
 
-const isOpening = (p: Placed): p is Placed<OpeningPart> => p.part.is === 'opening';
 /** Doors and windows of the front, or of a back wall that is known. */
 export function frontOpenings(b: BuildingSpec, wall: 'front' | 'back'): Placed<OpeningPart>[] | undefined {
   if (wall === 'front') return frontLayout(b).parts.filter(isOpening);

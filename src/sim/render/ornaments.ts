@@ -118,6 +118,38 @@ const shell = (r: number, high: number, n: number, spread: number): THREE.Buffer
     }, (v, s) => (s === 0.5 ? 1 : 0.48) * (0.6 + 0.4 * v)), 0, 0, 0, -t * spread);
   });
 
+/** The body of a slope, 2.3 heights long: high against the pier, its back swings down in a hollow to a small round end. */
+function slopeBody(e: 1 | -1, n: number): THREE.BufferGeometry[] {
+  const back = (t: number): number => (t < 0.28 ? 0.8 + 0.2 * Math.sin((t / 0.28) * Math.PI * 0.62) : 0.36 + 0.55 * (1 - Math.min(1, (t - 0.28) / 0.42)) ** 1.5);
+  const at = (t: number): number => (t - 0.5) * 2.3;
+  const face = net(n, 1, (t, s) => (e > 0 ? [at(t), (1 - s) * back(t), 0.6] : [-at(1 - t), (1 - s) * back(1 - t), 0.6]));
+  face.setIndex(Array.from(face.index!.array).reverse());
+  const top = net(n, 1, (t, s) => (e > 0 ? [at(t), back(t), 0.6 - 1.2 * s] : [-at(1 - t), back(1 - t), 0.6 - 1.2 * s]));
+  face.computeVertexNormals();
+  // Rows run to the right here: turned over they look up and out.
+  const lid = top.index!.array;
+  top.setIndex(Array.from(lid).reverse());
+  top.computeVertexNormals();
+  const rear = face.clone().translate(0, 0, -1.2);
+  rear.setIndex(Array.from(rear.index!.array).reverse());
+  rear.computeVertexNormals();
+  return [face, top, rear];
+}
+function slope(e: 1 | -1): THREE.BufferGeometry[] {
+  const x = (t: number): number => e * (t - 0.5) * 2.3;
+  const wheel = Array.from({ length: 19 }, (_, k): [number, number] => { const a = (Math.PI * 2 * k) / 18; return [x(0.19) + Math.cos(a) * 0.36, 0.5 + Math.sin(a) * 0.36]; });
+  return [
+    ...slopeBody(e, 14),
+    // The rim that runs down its back.
+    cord(Array.from({ length: 13 }, (_, k) => { const t = 0.02 + (0.72 * k) / 12; const y = t < 0.28 ? 0.8 + 0.2 * Math.sin((t / 0.28) * Math.PI * 0.62) : 0.36 + 0.55 * (1 - Math.min(1, (t - 0.28) / 0.42)) ** 1.5; return [x(t), y - 0.05] as [number, number]; }), 0.09, 0.8, 0.22, 0.58),
+    cord(wheel, 0.09, 1, 0.25, 0.58),
+    cord(spiral(x(0.19), 0.5, 0.25, e, 0.25, 1.5, 14), 0.1, 0.5, 0.3, 0.58),
+    move(leaf(0.3, 0.62, 0.2, 0.15, 3), x(0.34), 0.2, 0.58, -e * 1.25),
+    ...shell(0.36, 0.3, 6, 1.4).map((g) => move(g, x(0.86), 0.04, 0.5)),
+    cord(spiral(x(0.74), 0.2, 0.15, e < 0 ? 1 : -1, e > 0 ? 0.3 : 0.2, 1.4, 12), 0.09, 0.5, 0.25, 0.58),
+  ];
+}
+
 interface Ornament {
   near: () => THREE.BufferGeometry[];
   /** From DRAW_RULES.tiers[0] on; left out: a plain block of its size. `null`: nothing. */
@@ -237,6 +269,125 @@ export const ORNAMENTS = {
     deep: 1, shadow: true,
     near: () => [new THREE.LatheGeometry(([[0.42, 0], [0.42, 0.06], [0.3, 0.08], [0.33, 0.13], [0.24, 0.17], [0.42, 0.24], [0.5, 0.34], [0.46, 0.46], [0.3, 0.6], [0.21, 0.74], [0.21, 0.82], [0.32, 0.85], [0.26, 0.89], [0.42, 0.94], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
     far: () => [new THREE.LatheGeometry(([[0.4, 0], [0.5, 0.34], [0.21, 0.78], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 4).translate(0, 0, 0.5)],
+  },
+  /** The square block of a cornice, hollowed below: many stand side by side, so it is only a few faces. */
+  modillion: {
+    deep: 1, shadow: false,
+    near: () => {
+      const line: [number, number][] = [[0.3, 0], [0.42, 0.1], [0.4, 0.3], [0.62, 0.46], [0.94, 0.52], [1, 0.62], [1, 0.8]];
+      const at = (t: number) => line[Math.round(t * (line.length - 1))];
+      return [
+        net(line.length - 1, 1, (t, s) => [(s - 0.5) * 0.84, at(t)[1], at(t)[0]]),
+        ...[-1, 1].map((e) => net(line.length - 1, 1, (t, s) => [e * 0.42, at(t)[1], (e > 0 ? 1 - s : s) * at(t)[0]])),
+        levelMoulding('plinth', -0.46, 0.46, 0.8, 1, 0, 1.05, [], false, true),
+      ];
+    },
+    far: null,
+  },
+  /** Scrolls on both sides of a pier's head under a slab, a row of eggs between them (Oamaru Mail, ground floor). */
+  ionic: {
+    deep: 1, shadow: true,
+    near: () => [
+      levelMoulding('plain', -0.4, 0.4, 0, 0.8, 0, 0.62, [], true, false),
+      ...([-1, 1] as const).flatMap((e) => [
+        cord([[e * 0.02, 0.78], [e * 0.2, 0.8], ...spiral(e * 0.39, 0.46, 0.33 * 0.42, e, 0.25, 1.7, 18).map(([x, y]): [number, number] => [x, 0.46 + (y - 0.46) * 2.3])], 0.09, 0.55, 0.2, 0.64),
+        move(knob(0, 0, 0, 0.05).scale(1, 2, 2.4), e * 0.39, 0.46, 0.66),
+        cord([[e * 0.34, 0.06], [e * 0.2, 0.2], [e * 0.06, 0.1]], 0.1, 0.5, 0.14, 0.62),
+      ]),
+      ...[-0.14, 0, 0.14].map((x) => move(knob(0, 0, 0, 0.055).scale(1, 2.6, 2.6), x, 0.52, 0.63)),
+      levelMoulding('cap', -0.43, 0.43, 0.8, 1, 0.7, 0.14, [], true, false, 0.7),
+    ],
+    far: () => [levelMoulding('plinth', -0.44, 0.44, 0, 0.8, 0, 0.7, [], false, true), levelMoulding('plain', -0.5, 0.5, 0.8, 1, 0, 0.84, [], false, true)],
+  },
+  /** Between two small arches under a large one: a wheel of eight petals in a ring, scrolls that run out into both corners (Craig, Oamaru Mail). */
+  /** A round boss: a smooth button in a ring. */
+  boss: {
+    deep: 1, shadow: false,
+    near: () => {
+      const ring = Array.from({ length: 17 }, (_, k): [number, number] => { const a = -Math.PI / 2 + (Math.PI * 2 * k) / 16; return [Math.cos(a) * 0.44, 0.5 + Math.sin(a) * 0.44]; });
+      return [cord(ring, 0.12, 1, 0.8), new THREE.SphereGeometry(0.3, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 3.3).translate(0, 0.5, 0)];
+    },
+    far: () => [levelMoulding('plain', -0.5, 0.5, 0, 1, 0, 0.5, [], false, true)],
+  },
+  rosette: {
+    deep: 1, shadow: false,
+    near: () => {
+      const ring = Array.from({ length: 21 }, (_, k): [number, number] => { const a = -Math.PI / 2 + (Math.PI * 2 * k) / 20; return [Math.cos(a) * 0.36, 0.54 + Math.sin(a) * 0.43]; });
+      return [
+        cord(ring, 0.1, 1, 0.9),
+        ...Array.from({ length: 8 }, (_, k) => move(net(3, 2, (v, s) => {
+          const side = s * 2 - 1;
+          return [side * 0.115 * [0.35, 0.9, 1, 0.35][Math.round(v * 3)], 0.07 + 0.27 * v, (side === 0 ? 0.85 : 0.25) * [0.7, 1, 0.9, 0.5][Math.round(v * 3)]];
+        }, (_, s) => (s === 0.5 ? 1 : 0.5)), 0, 0.54, 0, (k * Math.PI) / 4)),
+        move(knob(0, 0, 0, 0.09).scale(1, 1, 11), 0, 0.54, 0),
+        ...([-1, 1] as const).flatMap((e) => [
+          cord([[e * 0.36, 0.72], [e * 0.52, 0.66], ...spiral(e * 0.68, 0.4, 0.2, e, e > 0 ? 0.24 : 0.26, 1.5, 14)], 0.11, 0.5, 0.75),
+          cord([[e * 0.6, 0.64], [e * 0.86, 0.48], [e * 1.08, 0.2], ...spiral(e * 1.0, 0.13, 0.1, e < 0 ? 1 : -1, e > 0 ? 0.5 : 0, 1, 8)], 0.1, 0.5, 0.65),
+          move(leaf(0.16, 0.3, 0.3, 0.2, 2), e * 0.86, 0.36, 0.2, -e * 1.1),
+        ]),
+      ];
+    },
+    far: null,
+  },
+  /** A leaf that hangs down the face of a key stone, with a curl at each upper corner. */
+  keyleaf: {
+    deep: 1, shadow: false,
+    near: () => [
+      move(leaf(0.8, 0.86, 0.5, 0.2, 3), 0, 0.88, 0.1, Math.PI),
+      ...([-1, 1] as const).map((e) => cord([[0, 0.82], [e * 0.16, 0.95], ...spiral(e * 0.32, 0.84, 0.15, e, e > 0 ? 0.3 : 0.2, 1.3, 10)], 0.12, 0.6, 0.6, 0.1)),
+    ],
+    far: null,
+  },
+  ...Object.fromEntries(([1, -1] as const).map((e) => [e > 0 ? 'slopeRight' : 'slopeLeft', {
+    deep: 1, shadow: true,
+    /** What eases a raised middle down to the parapet: a wheel in the thick end, a leaf in its hollow, a shell on its foot. It falls away to the right, or to the left. */
+    near: () => slope(e),
+    far: () => slopeBody(e, 5),
+  } satisfies Ornament])) as Record<'slopeRight' | 'slopeLeft', Ornament>,
+  /** Scrolls that lie along the back of an arch on both sides of its key stone (Craig). */
+  archSpray: {
+    deep: 1, shadow: false,
+    near: () => ([-1, 1] as const).flatMap((e) => {
+      // On the arch's own round: middle 0,-0.55, radius 1.2 to the foot of the spray, in heights of it.
+      const on = (a: number, r: number): [number, number] => [e * Math.sin(a) * r, Math.cos(a) * r - 0.62];
+      const along = (a0: number, a1: number, r0: number, r1: number, n = 5): [number, number][] => Array.from({ length: n + 1 }, (_, i) => on(a0 + ((a1 - a0) * i) / n, r0 + ((r1 - r0) * i) / n));
+      const curl = (a: number, r: number, size: number): THREE.BufferGeometry => { const [x, y] = on(a, r); return cord(spiral(x, y, size, e, e > 0 ? 0.35 : 0.15, 1.4, 12), 0.1, 0.5, 0.8); };
+      return [
+        cord(along(0.16, 0.95, 1.36, 1.27, 8), 0.16, 0.5, 0.6),
+        curl(0.3, 1.5, 0.16), curl(0.55, 1.44, 0.13), curl(0.78, 1.38, 0.1), curl(0.97, 1.31, 0.075),
+        ...([[0.42, 1.36, 0.3, 0.9], [0.66, 1.34, 0.26, 1.2], [0.87, 1.3, 0.2, 1.5]] as const).map(([a, r, high, turn]) => { const [x, y] = on(a, r); return move(leaf(0.15, high, 0.4, 0.2, 2), x, y, 0.1, -e * turn); }),
+      ];
+    }),
+    far: null,
+  },
+  /** An urn with its lid: foot, stem, a full bowl, a rim, the lid's knob (urnGeometry() in frontParts.ts has the plain one of 1882). */
+  urn: {
+    deep: 1, shadow: true,
+    near: () => [new THREE.LatheGeometry(([[0.36, 0], [0.36, 0.05], [0.28, 0.08], [0.13, 0.13], [0.11, 0.19], [0.17, 0.22], [0.13, 0.25], [0.3, 0.3], [0.45, 0.38], [0.48, 0.46], [0.46, 0.52], [0.5, 0.54], [0.5, 0.58], [0.4, 0.62], [0.38, 0.68], [0.28, 0.75], [0.14, 0.8], [0.1, 0.85], [0.15, 0.9], [0.13, 0.96], [0, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 12)],
+    far: () => [new THREE.LatheGeometry(([[0.36, 0], [0.12, 0.15], [0.48, 0.42], [0.5, 0.58], [0.15, 0.8], [0, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 5)],
+  },
+  /** The free round stone on a pedestal: a flattened ball on a turned foot. */
+  globe: {
+    deep: 1, shadow: true,
+    near: () => [new THREE.LatheGeometry(([[0.34, 0], [0.34, 0.06], [0.2, 0.1], [0.14, 0.18], [0.24, 0.24], [0.4, 0.34], [0.49, 0.48], [0.5, 0.58], [0.45, 0.74], [0.32, 0.88], [0.16, 0.96], [0, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14)],
+    far: () => [new THREE.LatheGeometry(([[0.3, 0], [0.15, 0.17], [0.5, 0.52], [0.32, 0.88], [0, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 6)],
+  },
+  /** Shield and scrolls on top of the National Mortgage office in Tyne Street, the year on the shield. */
+  yearCrest: {
+    deep: 1, shadow: true,
+    near: () => [
+      ...both(net(1, 1, (t, s) => [(s - 0.5) * (0.62 + 0.1 * t), 0.12 + t * 0.76, 0.5]), 0.3),
+      cord([[-0.3, 0.14], [-0.38, 0.5], [-0.36, 0.88]], 0.1, 1, 0.3, 0.45), cord([[0.3, 0.14], [0.38, 0.5], [0.36, 0.88]], 0.1, 1, 0.3, 0.45),
+      levelMoulding('cap', -0.42, 0.42, 0.86, 1, 0, 0.8, [], false),
+      ...([-1, 1] as const).flatMap((e) => [
+        ...both(net(6, 1, (t, s) => { const k = Math.round(t * 6); return [e * (e > 0 ? 0.38 + 1.12 * t : 1.5 - 1.12 * t), s * (e > 0 ? 1 : 1) * [0.78, 0.8, 0.66, 0.5, 0.42, 0.34, 0.1][e > 0 ? k : 6 - k], 0.3]; }), 0.3),
+        cord(spiral(e * 0.68, 0.42, 0.33, e, 0.3, 1.7, 16), 0.17, 0.5, 0.45, 0.3),
+        cord([[e * 0.8, 0.5], [e * 0.98, 0.4], ...spiral(e * 1.17, 0.26, 0.2, e, 0.5, 1.4, 12)], 0.13, 0.5, 0.3, 0.3),
+        move(leaf(0.2, 0.42, 0.3, 0.2, 2), e * 0.86, 0.36, 0.3, -e * 0.7),
+        move(leaf(0.16, 0.34, 0.25, 0.2, 2), e * 1.24, 0.08, 0.3, -e * 1.3),
+      ]),
+    ],
+    far: () => [levelMoulding('plain', -0.42, 0.42, 0, 1, 0, 0.5, [], false, true), levelMoulding('plain', -1.4, 1.4, 0, 0.4, 0, 0.3, [], false, true)],
   },
 } as const satisfies Record<string, Ornament>;
 export type OrnamentShape = keyof typeof ORNAMENTS;

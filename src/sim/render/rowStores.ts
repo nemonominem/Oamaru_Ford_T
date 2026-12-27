@@ -124,7 +124,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   base.box(0, footY, 0.42, -reveal / 2, w, d - reveal);
 
   const street = openings.filter((o) => o.wall === 'front');
-  if (layout.bands) bandedWall(w, zf, street.filter((o) => o.storey === 0), layout.bands.to, layout.bands.ends, relief, joint);
+  if (layout.bands) bandedWall(w, zf, street.filter((o) => o.storey === 0), layout.bands.to, layout.bands.ends, relief, joint, layout.bands.every, layout.bands.plinth);
   const ornaments: RowStoreBuilt['ornaments'] = [];
   // A front of real mouldings is drawn a second time, plainly, for the distance and for its shadow.
   const fine = layout.parts.some(({ part }) => part.is === 'moulding');
