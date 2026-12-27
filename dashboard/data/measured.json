@@ -1,5 +1,5 @@
 {
- "commit": "main 87ea447",
+ "commit": "main 2f71786",
  "objects": [
   {
    "id": "ford",
@@ -720,6 +720,104 @@
    ]
   },
   {
+   "id": "bakers-cart",
+   "name": "Baker's cart",
+   "kind": "vehicle",
+   "basis": "photograph",
+   "refs": [
+    "H-144",
+    "REF-051",
+    "REF-052",
+    "REF-049"
+   ],
+   "state": "right",
+   "source": "H-144, REF-051 (Jamieson?, baker, 1920); how far the sides lean out REF-052; distance between the wheels REF-049",
+   "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: lettering, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge.",
+   "sizes": [
+    {
+     "what": "wheels, across",
+     "real": 1.42,
+     "game": 1.42,
+     "off_percent": 0,
+     "sure": 0.07,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "between the wheels",
+     "real": 1.53,
+     "game": 1.53,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "floor behind the axle",
+     "real": 0.676,
+     "game": 0.676,
+     "off_percent": 0,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "floor ahead of the axle",
+     "real": 0.859,
+     "game": 0.859,
+     "off_percent": 0,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "floor at the tail, height",
+     "real": 1.008,
+     "game": 1.008,
+     "off_percent": 0,
+     "sure": 0.025,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "low front, height",
+     "real": 1.208,
+     "game": 1.208,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "body at the tail, height",
+     "real": 1.504,
+     "game": 1.504,
+     "off_percent": 0,
+     "sure": 0.028,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "name board, length",
+     "real": 1.057,
+     "game": 1.057,
+     "off_percent": 0,
+     "sure": 0.035,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "name board, highest",
+     "real": 1.794,
+     "game": 1.794,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
    "id": "loco",
    "name": "Harbour engine, F class",
    "kind": "vehicle",
@@ -923,14 +1021,14 @@
   },
   {
    "id": "other-carts",
-   "name": "Baker's cart, brewery dray",
+   "name": "Brewery dray",
    "kind": "vehicle",
    "basis": "none",
    "refs": [
     "H-084"
    ],
    "state": "no reference",
-   "source": "photographs named in H-084, no copy held",
+   "source": "photograph named in H-084, no copy held",
    "sizes": []
   },
   {
@@ -1039,30 +1137,39 @@
    "sizes": []
   },
   {
-   "id": "building: Loan & Mercantile",
-   "name": "Loan & Mercantile",
+   "id": "building: N.Z. Loan & Mercantile Agency",
+   "name": "N.Z. Loan & Mercantile Agency",
    "kind": "building",
    "basis": "written",
    "refs": [
     "H-126"
    ],
-   "state": "off",
+   "state": "right",
    "source": "src/sim/townBuildings.ts, record",
    "sizes": [
     {
      "what": "storeys",
      "real": 3,
-     "game": 2,
-     "off_percent": 33,
+     "game": 3,
+     "off_percent": 0,
      "sure": 0,
      "unit": "",
-     "right": false
+     "right": true
+    },
+    {
+     "what": "storeys",
+     "real": 3,
+     "game": 3,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
     }
    ]
   },
   {
-   "id": "building: Connell & Clowes",
-   "name": "Connell & Clowes",
+   "id": "building: National Mortgage & Agency Co.",
+   "name": "National Mortgage & Agency Co.",
    "kind": "building",
    "basis": "written",
    "refs": [
@@ -1074,8 +1181,8 @@
     {
      "what": "front, width",
      "real": 22,
-     "game": 24,
-     "off_percent": 9,
+     "game": 13.089,
+     "off_percent": 41,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1083,8 +1190,8 @@
     {
      "what": "depth",
      "real": 36.6,
-     "game": 24,
-     "off_percent": 34,
+     "game": 44.417,
+     "off_percent": 21,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1092,8 +1199,8 @@
    ]
   },
   {
-   "id": "building: A. H. Maude",
-   "name": "A. H. Maude",
+   "id": "building: Darling & McDowell",
+   "name": "Darling & McDowell",
    "kind": "building",
    "basis": "written",
    "refs": [
@@ -1104,9 +1211,9 @@
    "sizes": [
     {
      "what": "front, width",
-     "real": 20.1,
-     "game": 22,
-     "off_percent": 9,
+     "real": 10.05,
+     "game": 7.959,
+     "off_percent": 21,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1114,8 +1221,57 @@
     {
      "what": "depth",
      "real": 30.5,
-     "game": 24,
-     "off_percent": 21,
+     "game": 30.521,
+     "off_percent": 0,
+     "sure": 0.5,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "storeys",
+     "real": 1,
+     "game": 1,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
+    },
+    {
+     "what": "walls, height",
+     "real": 3.7,
+     "game": 4.15,
+     "off_percent": 12,
+     "sure": 0.3,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "building: L. Lane",
+   "name": "L. Lane",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 10.05,
+     "game": 6.898,
+     "off_percent": 31,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 30.5,
+     "game": 26.303,
+     "off_percent": 14,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1123,20 +1279,20 @@
     {
      "what": "storeys",
      "real": 1,
-     "game": 2,
-     "off_percent": 100,
+     "game": 1,
+     "off_percent": 0,
      "sure": 0,
      "unit": "",
-     "right": false
+     "right": true
     },
     {
      "what": "walls, height",
      "real": 3.7,
-     "game": 8.3,
-     "off_percent": 124,
+     "game": 4.15,
+     "off_percent": 12,
      "sure": 0.3,
      "unit": "m",
-     "right": false
+     "right": true
     }
    ]
   },
@@ -1154,8 +1310,8 @@
     {
      "what": "front, width",
      "real": 8.4,
-     "game": 22,
-     "off_percent": 162,
+     "game": 7.196,
+     "off_percent": 14,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1163,11 +1319,11 @@
     {
      "what": "depth",
      "real": 9.8,
-     "game": 24,
-     "off_percent": 145,
+     "game": 8.933,
+     "off_percent": 9,
      "sure": 0.5,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "storeys",
@@ -1181,8 +1337,8 @@
    ]
   },
   {
-   "id": "building: Dalgety, Rattray & Co.",
-   "name": "Dalgety, Rattray & Co.",
+   "id": "building: Oamaru Mail",
+   "name": "Oamaru Mail",
    "kind": "building",
    "basis": "written",
    "refs": [
@@ -1193,9 +1349,9 @@
    "sizes": [
     {
      "what": "front, width",
-     "real": 15.2,
-     "game": 22,
-     "off_percent": 45,
+     "real": 13.4,
+     "game": 11.29,
+     "off_percent": 16,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1203,9 +1359,63 @@
     {
      "what": "depth",
      "real": 30.5,
-     "game": 26,
-     "off_percent": 15,
+     "game": 31.266,
+     "off_percent": 3,
      "sure": 0.5,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "storeys",
+     "real": 2,
+     "game": 2,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
+    },
+    {
+     "what": "walls, height",
+     "real": 11,
+     "game": 8.3,
+     "off_percent": 25,
+     "sure": 0.3,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "front, width",
+     "real": 13.4,
+     "game": 24,
+     "off_percent": 79,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 30.5,
+     "game": 20,
+     "off_percent": 34,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 2,
+     "game": 2,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
+    },
+    {
+     "what": "walls, height",
+     "real": 11,
+     "game": 8.3,
+     "off_percent": 25,
+     "sure": 0.3,
      "unit": "m",
      "right": false
     }
@@ -1247,104 +1457,6 @@
      "off_percent": 50,
      "sure": 0,
      "unit": "",
-     "right": false
-    }
-   ]
-  },
-  {
-   "id": "building: Oamaru Mail",
-   "name": "Oamaru Mail",
-   "kind": "building",
-   "basis": "written",
-   "refs": [
-    "H-126"
-   ],
-   "state": "off",
-   "source": "src/sim/townBuildings.ts, record",
-   "sizes": [
-    {
-     "what": "front, width",
-     "real": 13.4,
-     "game": 24,
-     "off_percent": 79,
-     "sure": 0.5,
-     "unit": "m",
-     "right": false
-    },
-    {
-     "what": "depth",
-     "real": 30.5,
-     "game": 20,
-     "off_percent": 34,
-     "sure": 0.5,
-     "unit": "m",
-     "right": false
-    },
-    {
-     "what": "storeys",
-     "real": 2,
-     "game": 2,
-     "off_percent": 0,
-     "sure": 0,
-     "unit": "",
-     "right": true
-    },
-    {
-     "what": "walls, height",
-     "real": 11,
-     "game": 8.3,
-     "off_percent": 25,
-     "sure": 0.3,
-     "unit": "m",
-     "right": false
-    }
-   ]
-  },
-  {
-   "id": "building: Neill Brothers",
-   "name": "Neill Brothers",
-   "kind": "building",
-   "basis": "written",
-   "refs": [
-    "H-126"
-   ],
-   "state": "off",
-   "source": "src/sim/townBuildings.ts, record",
-   "sizes": [
-    {
-     "what": "front, width",
-     "real": 20.1,
-     "game": 24,
-     "off_percent": 19,
-     "sure": 0.5,
-     "unit": "m",
-     "right": false
-    },
-    {
-     "what": "depth",
-     "real": 38.4,
-     "game": 20,
-     "off_percent": 48,
-     "sure": 0.5,
-     "unit": "m",
-     "right": false
-    },
-    {
-     "what": "storeys",
-     "real": 1,
-     "game": 2,
-     "off_percent": 100,
-     "sure": 0,
-     "unit": "",
-     "right": false
-    },
-    {
-     "what": "walls, height",
-     "real": 6.1,
-     "game": 8.3,
-     "off_percent": 36,
-     "sure": 0.3,
-     "unit": "m",
      "right": false
     }
    ]
