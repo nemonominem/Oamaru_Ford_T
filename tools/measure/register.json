@@ -72,10 +72,12 @@
     {"what": "underside at the nose, height", "game": "floorNose", "real": 1.073, "margin": 0.02},
     {"what": "planked side at the nose, top", "game": "plankNose", "real": 1.462, "margin": 0.022},
     {"what": "upper rail at the nose, height", "game": "railNose", "real": 1.727, "margin": 0.02},
-    {"what": "shafts, share of the horse's height", "game": "shaftShare", "real": 0.7, "margin": 0.03}], "note": "The picture gives shares of the wheel; the wheel's own size comes from the man on the cart. Width of the body between the wheels, springs, colours: guesses. Its horse is smaller than the game's."},
+    {"what": "shafts, share of the horse's height", "game": "shaftShare", "real": 0.7, "margin": 0.03},
+    {"what": "shafts, rise a metre", "game": "shaftRise", "real": 0.076, "margin": 0.02}], "note": "The picture gives shares of the wheel; the wheel's own size comes from the man on the cart. Width of the body between the wheels, springs, colours: guesses. Its horse is smaller than the game's."},
 {"id": "bakers-cart", "kind": "vehicle", "name": "Baker's cart", "near": "often", "basis": "photograph", "source": "H-144, REF-051 (Jamieson?, baker, 1920); how far the sides lean out REF-052; distance between the wheels REF-049", "sizes": [
     {"what": "wheels, across", "game": "wheelAcross", "real": 1.42, "margin": 0.07},
     {"what": "between the wheels", "game": "track", "real": 1.53, "margin": 0.06},
+    {"what": "shafts, rise a metre", "game": "shaftRise", "real": 0.077, "margin": 0.02},
     {"what": "floor behind the axle", "game": "tail", "real": 0.676, "margin": 0.015},
     {"what": "floor ahead of the axle", "game": "nose", "real": 0.859, "margin": 0.015},
     {"what": "floor at the tail, height", "game": "floorTail", "real": 1.008, "margin": 0.025},

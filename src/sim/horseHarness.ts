@@ -152,11 +152,13 @@ export type Part = Ring | Strap | Collar | Plate | Disc | Line | OverLine | Wire
  */
 /** Where the leather meets the iron of a stirrup, on the horse's left. */
 export const STIRRUP_EYE: Vec3 = [0.405, 1.195, 0.25];
-const HOOK = { x: CART_JOINT.shaftX + 0.033, y: CART_JOINT.shaftY + 0.015 };
+/** A place on the shaft, from the horse's origin; `up` from its middle line, `out` from it. */
+const onShaft = (z: number, up: number, out: number): Vec3 =>
+  [CART_JOINT.shaftX + out, CART_JOINT.shaftY + CART_JOINT.shaftRise * (CART_JOINT.horseZ + z - CART_JOINT.shaftZ) + up, z];
 export const HARNESS_JOINTS = {
-  draught: { bone: 'cart', at: [HOOK.x, HOOK.y, 0.02] },
-  shaftProp: { bone: 'cart', at: [CART_JOINT.shaftX + 0.015, CART_JOINT.shaftY + 0.03, 0.17] },
-  breeching: { bone: 'cart', at: [HOOK.x, HOOK.y, -0.14] },
+  draught: { bone: 'cart', at: onShaft(0.02, 0.015, 0.033) },
+  shaftProp: { bone: 'cart', at: onShaft(0.17, 0.03, 0.015) },
+  breeching: { bone: 'cart', at: onShaft(-0.14, 0.015, 0.033) },
   reins: { bone: 'hand', at: [0, 0, 0] },
   /** Top of a stirrup iron (ridingTack.ts). */
   stirrup: { bone: 'chest', at: STIRRUP_EYE },

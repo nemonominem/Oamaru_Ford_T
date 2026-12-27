@@ -169,7 +169,7 @@ test('chains end on the shafts and reins in the hands, whatever the horse does',
     for (const i of ends.cart) {
       const p = y.horse.group.worldToLocal(posed(harness, i));
       // On a 6 cm shaft, from the cart to its tip.
-      assert.ok(Math.abs(Math.abs(p.x) - CART_JOINT.shaftX) < 0.06 && Math.abs(p.y - CART_JOINT.shaftY) < 0.055 && p.z > -1.6 && p.z < CART_JOINT.shaftTipZ - CART_JOINT.horseZ, `chain end at ${p.toArray().map((c) => c.toFixed(3))}`);
+      assert.ok(Math.abs(Math.abs(p.x) - CART_JOINT.shaftX) < 0.06 && Math.abs(p.y - CART_JOINT.shaftY - CART_JOINT.shaftRise * (p.z + CART_JOINT.horseZ - CART_JOINT.shaftZ)) < 0.055 && p.z > -1.6 && p.z < CART_JOINT.shaftTipZ - CART_JOINT.horseZ, `chain end at ${p.toArray().map((c) => c.toFixed(3))}`);
     }
     for (const [n, x] of [['hand_L', 0.15], ['hand_R', -0.15]]) {
       assert.ok(ends[n].length > 0);

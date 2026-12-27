@@ -249,23 +249,26 @@ function addPiece(shape: { painted: Triangles; metal: Triangles }, p: CartPiece)
   }
 }
 
+/** Height of a cart's shafts at a place along it: one straight line from the body through the joint with the horse. */
+export const shaftHeight = ({ shaft: { from } }: CartKind, z: number): number =>
+  from.y + ((CART_JOINT.shaftY - from.y) * (z - from.z)) / (CART_JOINT.shaftZ - from.z);
+
 /** The cart without its wheels: axle, shafts, body and load. */
 export function cartShape(kind: CartKind): CartShape {
   const shape = { painted: new Triangles(), metal: new Triangles() };
   shape.painted.dirt = shape.metal.dirt = (p) => 0.42 * Math.max(0, 1 - p[1] / 1.15) ** 1.5;
   const { wheel, axle, shaft } = kind;
-  const { shaftX, shaftY, shaftTipZ } = CART_JOINT;
+  const { shaftX, shaftTipZ } = CART_JOINT;
   const add = (piece: CartPiece) => addPiece(shape, piece);
   // Axle: straight through, or cranked down under a low floor.
   const hub = wheel.x - 0.1;
   const low = wheel.radius - axle.drop;
   add({ k: 'bar', from: [-hub, low, axle.z], to: [hub, low, axle.z], r: 0.027, paint: 'iron', sides: 4 });
   if (axle.drop) add({ k: 'bar', from: [hub - 0.02, low, axle.z], to: [hub - 0.02, wheel.radius, axle.z], r: 0.027, paint: 'iron', both: true, sides: 4 });
-  // Shafts: from the body to the joint's line, then straight to iron-shod tips beside the horse.
-  const line = 0.72;
-  add({ k: 'bar', from: shaft.from, to: [shaftX, shaftY, line], r: 0.034, rEnd: 0.045, paint: shaft.paint, both: true, sides: 4 });
-  add({ k: 'bar', from: [shaftX, shaftY, line], to: [shaftX, shaftY, shaftTipZ - 0.12], r: 0.032, rEnd: 0.036, paint: shaft.paint, both: true, sides: 4 });
-  add({ k: 'bar', from: [shaftX, shaftY, shaftTipZ - 0.13], to: [shaftX, shaftY, shaftTipZ], r: 0.028, rEnd: 0.026, paint: 'iron', both: true, sides: 4 });
+  // Shafts: straight from the body to iron-shod tips beside the horse.
+  const at = (z: number): V3 => [shaftX, shaftHeight(kind, z), z];
+  add({ k: 'bar', from: at(shaft.from.z), to: at(shaftTipZ - 0.12), r: 0.036, rEnd: 0.032, paint: shaft.paint, both: true, sides: 4 });
+  add({ k: 'bar', from: at(shaftTipZ - 0.13), to: at(shaftTipZ), r: 0.028, rEnd: 0.026, paint: 'iron', both: true, sides: 4 });
   for (const piece of kind.pieces) add(piece);
   return shape;
 }
