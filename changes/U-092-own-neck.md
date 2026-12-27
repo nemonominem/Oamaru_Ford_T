@@ -1,0 +1,3 @@
+2026-12-27 The driver no longer sees the back of his own neck
+At 30 mph the cockpit camera hung 20 to 30 cm behind the driver's eyes, because its place was eased in the world while the car drove away from it. It is now held in the car's own frame (`src/sim/mountedCamera.ts`, the bonnet view and the recording camera too). Looking down carries the eye 0.6 of the way to the figure's own, in the direction of the look (`GLANCE_DOWN`, was 0.35 and always towards the bonnet), so the cut neck and the inside of the collar stay out of the picture. Held by `tests/mountedCamera.test.mjs` and `tests/driverRig.test.mjs`; pictures from `tools/visual/ownviewshots.mjs` and `tools/visual/drivenviewshots.mjs`. The eye at a level gaze is where it was.
+Measured: nothing visible

@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGlb } from './loadGlb.mjs';
 import { DRIVERS } from '../src/sim/roster.ts';
+import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
+import { DRIVER_POSTURE } from '../src/sim/driverRig.ts';
 
 /** Everybody who can be chosen at the start (U-075) keeps the rules of the seat. */
 const PLAYERS = DRIVERS.map((row) => row.figure.model);
@@ -347,7 +349,24 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     modelT.updateOccupants(0, 0, 0, 2, 0, 0, 0);
     modelT.chassisGroup.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(modelT.cab.matrixWorld).invert();
-    const eyes = [0.61, 0, -0.1, -0.2, -0.3, -0.45, -0.61].map((p) => [p, drv.eyeAt(p, new THREE.Vector3())]);
+    const LOOKS = [0.61, 0, -0.1, -0.2, -0.3, -0.45, -0.61].flatMap((p) => [-1.83, -0.9, 0, 0.9, 1.83].map((y) => [p, y])); // as far as the game lets a head go
+    const eyes = LOOKS.map(([p, y]) => [p, y, drv.eyeAt(p, y, new THREE.Vector3())]);
+    const p4 = new THREE.Vector4();
+    /** Whether a point of the cab lies inside the picture's four edges, however near the eye it is. */
+    const inPicture = (p, y, eye, aspect, point) => {
+      const key = `${p} ${y} ${aspect}`;
+      if (!cameras.has(key)) {
+        const portrait = THREE.MathUtils.clamp((1 - aspect) / 0.5, 0, 1);
+        const camera = new THREE.PerspectiveCamera(DRIVER_POSTURE.lens.fov + portrait * DRIVER_POSTURE.lens.portrait, aspect, 0.12, 50);
+        camera.position.copy(eye);
+        camera.lookAt(new THREE.Vector3(0, -1, 14).applyEuler(new THREE.Euler(-p, y, 0, 'YXZ')).add(eye));
+        camera.updateMatrixWorld(true);
+        cameras.set(key, camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse));
+      }
+      p4.set(point.x, point.y, point.z, 1).applyMatrix4(cameras.get(key));
+      return p4.w > 0 && Math.max(Math.abs(p4.x), Math.abs(p4.y)) < p4.w;
+    };
+    const cameras = new Map();
     const seen = new Set();
     const v = new THREE.Vector3();
     drv.figure.traverse((o) => {
@@ -361,8 +380,8 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
         if (!drawn(o)) continue;
         seen.add(name);
         o.getVertexPosition(k, v).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
-        for (const [p, eye] of eyes)
-          assert.ok(v.distanceTo(eye) > NEAR_CORNER, `${o.name} (${name}) ${v.distanceTo(eye).toFixed(3)} m from the eye at pitch ${p}`);
+        for (const [p, y, eye] of eyes)
+          assert.ok(v.distanceTo(eye) > NEAR_CORNER || !inPicture(p, y, eye, 16 / 9, v), `${o.name} (${name}) ${v.distanceTo(eye).toFixed(3)} m from the eye at pitch ${p}, yaw ${y}`);
       }
     });
     for (const n of ['chest', 'hips', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R', 'foot_L', 'foot_R', 'upperarm_L'])
@@ -372,11 +391,33 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
       if (o.isSkinnedMesh && ['shirt', 'tie'].includes(o.material.name)) assert.fail('shirt front drawn in the cockpit view');
     });
 
-    // A level (or raised) gaze keeps the tuned driving eye; the full downward look moves
-    // it 5 to 12 cm forward, past the edge of the chest (what is in view then: tools/visual/cockpitshots.mjs).
-    assert.ok(drv.eyeAt(0, v).distanceTo(drv.eyeInCab) < 1e-9 && drv.eyeAt(0.4, v).distanceTo(drv.eyeInCab) < 1e-9);
-    const down = drv.eyeAt(-0.61, new THREE.Vector3());
-    assert.ok(down.z - drv.eyeInCab.z > 0.05 && down.z - drv.eyeInCab.z < 0.12, `nod ${(down.z - drv.eyeInCab.z).toFixed(3)} m`);
+    // Where head and neck are cut off, the skin ends in an open edge: whatever the look, on a wide screen or a tall phone, in the Ford or on the
+    // lower seat of the bus, no point of that edge is in the picture (U-092; pictures: tools/visual/ownviewshots.mjs).
+    for (const head of drv.headParts) {
+      assert.ok(head.visible && head.castShadow && !head.material.colorWrite, 'the hidden head throws its shadow');
+      const body = drv.bodyGroup.children.find((o) => `${o.name}_head` === head.name);
+      if (!body) continue;
+      // By place, not by number: a vertex on a seam of the picture is in the file more than once.
+      const place = (k) => ['getX', 'getY', 'getZ'].map((g) => body.geometry.attributes.position[g](k).toFixed(4)).join();
+      const cut = new Set([...new Set(head.geometry.index.array)].map(place));
+      const edge = [...new Set(body.geometry.index.array)].filter((k) => cut.has(place(k)));
+      assert.ok(edge.length >= 10, `${body.name}: no cut found`);
+      for (const { sitUp } of Object.values(VEHICLE_SPECS))
+        for (const k of edge) {
+          body.getVertexPosition(k, v).applyMatrix4(body.matrixWorld).applyMatrix4(inv);
+          v.y += sitUp - VEHICLE_SPECS['model-t'].sitUp;
+          for (const aspect of [16 / 9, 420 / 800])
+            for (const [p, y, eye] of eyes)
+              assert.ok(!inPicture(p, y, eye, aspect, v), `the cut neck is in the picture at pitch ${p}, yaw ${y}, ${aspect > 1 ? 'wide' : 'tall'} screen`);
+        }
+    }
+
+    // A level (or raised) gaze keeps the tuned driving eye; the full downward look carries it 8 to 20 cm the way he looks.
+    assert.ok(drv.eyeAt(0, 1, v).distanceTo(drv.eyeInCab) < 1e-9 && drv.eyeAt(0.4, 0, v).distanceTo(drv.eyeInCab) < 1e-9);
+    for (const [yaw, axis, sign] of [[0, 'z', 1], [Math.PI / 2, 'x', 1], [-Math.PI / 2, 'x', -1]]) {
+      const carried = sign * (drv.eyeAt(-0.61, yaw, new THREE.Vector3())[axis] - drv.eyeInCab[axis]);
+      assert.ok(carried > 0.08 && carried < 0.2, `nod ${carried.toFixed(3)} m at yaw ${yaw.toFixed(1)}`);
+    }
 
     // Every other view shows the whole man again.
     modelT.setOccupantMode('player-driver', false);

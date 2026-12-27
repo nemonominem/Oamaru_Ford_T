@@ -5,6 +5,7 @@
 //   cam    driver | over | side | front | free (free: eye=x,y,z&at=x,y,z in chassis metres)
 //   who    player | arthur
 //   driver  gilles | amanda | archie | ...: who the player is (roster.ts)
+//   vehicle  model-t (default) | searle-bus
 //   aboard  amanda, ...: friends along for the ride; fare=1 takes the front seat first, so they sit behind
 //   rider  a model id (passenger-lady-1914, ...) on the front seat with its clip sitLap (clip=walk, idle: on foot); bare=1 hides the car
 //   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
@@ -20,8 +21,11 @@ import { seatFigure, seatIn } from '../../../src/sim/carSeats';
 import { buildCompany } from '../../../src/sim/company';
 import { driverRow, type CompanyId, type DriverId } from '../../../src/sim/roster';
 import { attachSkinnedFigure, type FigureClip, type SkinnedFigure } from '../../../src/sim/skinnedFigure';
+import { DRIVER_POSTURE } from '../../../src/sim/driverRig';
 import { buildFordModelT } from '../../../src/sim/modelTGeometry';
 import { createInitialVehicleState } from '../../../src/sim/physics';
+import { createVehicleRig } from '../../../src/sim/vehicles/vehicleRig';
+import type { VehicleId } from '../../../src/sim/vehicles/vehicleSpecs';
 
 const q = new URLSearchParams(location.search);
 const steer = Number(q.get('steer') ?? 0);
@@ -57,6 +61,8 @@ if (scene.environment) car.setSky(scene.environment);
 scene.add(studio ? car.root : car.chassisGroup);
 if (night) car.setLamps({ lit: true, night: 1 });
 car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get('first') === '1');
+
+if (q.get('vehicle')) createVehicleRig(car, false).show(q.get('vehicle') as VehicleId);
 
 const driver = (q.get('driver') ?? 'gilles') as DriverId;
 const aboard = (q.get('aboard')?.split(',') ?? []) as CompanyId[];
@@ -146,6 +152,23 @@ const pose = () => {
   eyeAt.position.fromArray(from).add(car.cab.position);
   eyeAt.lookAt(new THREE.Vector3().fromArray(to).add(car.cab.position));
   renderer.render(scene, eyeAt);
+  return renderer.domElement.toDataURL('image/jpeg', 0.9);
+};
+/** What the driver sees of himself: the game's cockpit camera (OamaruViewport.tsx) with the head turned by `yaw` and nodded by `pitch` (radians, negative = down). */
+(window as unknown as { __see: unknown }).__see = (steerRad: number, yaw: number, pitch: number, until: number) => {
+  const rig = car.driverRig.skinned!;
+  car.setOccupantMode('player-driver', true);
+  car.steeringWheel.rotation.y = steerRad * 2.2;
+  for (const t of [until - 1, until - 0.5, until]) {
+    car.chassisGroup.updateMatrixWorld(true);
+    car.updateOccupants(0, 0, steerRad, t, 0, yaw, pitch);
+  }
+  car.chassisGroup.updateMatrixWorld(true);
+  const portrait = THREE.MathUtils.clamp((1 - W / H) / 0.5, 0, 1);
+  const eyes = new THREE.PerspectiveCamera(DRIVER_POSTURE.lens.fov + portrait * DRIVER_POSTURE.lens.portrait, W / H, 0.05, 50);
+  rig.eyeAt(pitch, yaw, eyes.position).add(car.cab.position);
+  eyes.lookAt(new THREE.Vector3(0, -1, 14).applyEuler(new THREE.Euler(-pitch, yaw, 0, 'YXZ')).add(eyes.position));
+  renderer.render(scene, eyes);
   return renderer.domElement.toDataURL('image/jpeg', 0.9);
 };
 let frames = 0;
