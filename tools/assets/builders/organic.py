@@ -33,7 +33,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import figure_stamp, kilt, organic_arms, organic_coat, organic_face, organic_skirt, organic_trousers, piper, rig
+from . import figure_stamp, kilt, organic_arms, organic_coat, organic_face, organic_folds, organic_skirt, organic_trousers, piper, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -581,6 +581,8 @@ def build(spec: dict):
     m = obj.modifiers.new("Armature", "ARMATURE")
     m.object = arm
 
+    if o.get("unfold"):
+        organic_folds.lay_flat(obj)
     back = o.get("driver", {}).get("pressBack")
     if back:
         _press_back(obj, h, back)

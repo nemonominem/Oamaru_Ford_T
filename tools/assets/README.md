@@ -125,6 +125,8 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   cloth, carries the legs on inside and hangs the kilt on six bones that the thighs push out. `plaid.py` lays a separate cloth on the figure in his playing pose
   from one table; `added_cloth.py` puts a strip of tartan and plain patches on top of the figure's own picture, so everything stays one mesh with one picture. In the
   figure check `PLEATS` says how far a kilt's pleats may open.
+- `organic.unfold` lays flat the single triangles that the generator left folded over (`builders/organic_folds.py`): in a pose they open into
+  dark slits. Set it for every new figure.
 - `organic.face` rounds a nose that the few triangles leave with an edge and lays its outline on the profile of the reference picture, in
   millimetres from the tip (`builders/organic_face.py`). Measure first: outline of the picture against outline of the model at the same height.
 - `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
