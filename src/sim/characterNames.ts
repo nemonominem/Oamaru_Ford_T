@@ -4,6 +4,8 @@
  * A new character gets a row here first; tests/characterNames.test.mjs fails on a shared name and on a name used in the game
  * without a row.
  */
+import { MEMORIAL_INSCRIPTION } from './troopersMemorial';
+
 export interface CharacterName {
   /** What they are called, by the words a player can read or hear. */
   given?: string;
@@ -48,6 +50,8 @@ export const REAL_NAMES: readonly string[] = [
   'Hood', "M'Diarmid", 'Thorne', 'Marshall', 'Perks', 'Dimick', 'Simpson', "M'Kenzie", 'Maude', 'Flett', 'Neill',
   'Connell', 'Clowes', 'Dalgety', 'Rattray', 'Lizzie', 'Walter', 'Searle', 'Dewar', 'Cowan', 'Brown',
   'Newton', 'Borton',
+  // The dead of the South African War, as they stand on the Troopers' Memorial.
+  ...new Set(MEMORIAL_INSCRIPTION.names.map(([, name]) => name.split(' ').pop()!)),
 ];
 
 export const nameWords = (row: CharacterName): string[] =>
