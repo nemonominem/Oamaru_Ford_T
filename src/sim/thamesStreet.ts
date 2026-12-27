@@ -30,8 +30,9 @@ export const fromFront = (side: ThamesSide, m: number): number => behindKerb(sid
 /**
  * The Bank of New South Wales stands 3.1 m further back than its neighbours: the stands of two photographs, solved in both banks' measures
  * (tools/measure/bank-nsw.json, national-bank.json), agree on the camera's height within 1 cm and on this step.
+ * `walkFrom`: from the National Bank's corner on the paving goes back to the other bank's railing, through its side gate (REF-078).
  */
-export const BANK_FORECOURT = { side: 'east', zMin: -37, zMax: -19.64, back: 3.1 } as const satisfies { side: ThamesSide; zMin: number; zMax: number; back: number };
+export const BANK_FORECOURT = { side: 'east', walkFrom: -40.4, zMin: -37, zMax: -19.64, back: 3.1 } as const satisfies { side: ThamesSide; walkFrom: number; zMin: number; zMax: number; back: number };
 
 /** x of the middle of a building whose front faces Thames Street. */
 export const onThamesFront = (side: ThamesSide, depth: number, behind = THAMES_FRONT_BEHIND_KERB): number => behindKerb(side, behind + depth / 2);

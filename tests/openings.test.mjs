@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 const { FLOOR_H, TOWN_BUILDINGS, bayCount, bayWidth } = await import('../src/sim/townBuildings.ts');
 const { JOINERY, KINDS, NEIGHBOUR_M, TRIMS, USES, airBefore, layoutShop, isDoorway, planOpenings, wallBills, wallsOf } = await import('../src/sim/openings.ts');
-const { frontLayout } = await import('../src/sim/frontLayout.ts');
+const { frontLayout, frontOpenings } = await import('../src/sim/frontLayout.ts');
 const { ROOMS, ROOM_KINDS } = await import('../src/sim/roomKinds.ts');
 const { PICTURE_IDS, PICTURE_PX, paintPicture, pictureOf } = await import('../src/sim/render/roomPictures.ts');
 const { OpeningsTable, openingLine } = await import('../src/sim/render/openingsMaterial.ts');
@@ -64,7 +64,8 @@ test('U-041: a wall with air before it has windows on every floor; one without s
       else if (plan) assert.ok(r.openings === (r.storey ? 0 : plan.doors.length + plan.windows.length) && (r.openings || /plan of 1911/.test(r.reason)), `${b.title}: ${r.wall} wall is not as on the plan`);
       else if (r.wall === 'back' && b.row && r.openings === 0) assert.match(r.reason, /nothing seen|next building/);
       else if (r.wall === 'front' || airBefore(b, r.wall) >= NEIGHBOUR_M) assert.ok(r.openings >= (b.row && (r.wall === 'front' && bayCount(b) === 1) ? 1 : 2), `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.openings} openings (${r.reason})`);
-      else assert.match(r.reason, /next building/);
+      // Measured windows are there however near the neighbour stands.
+      else if (!b.row || !frontOpenings(b, r.wall)) assert.match(r.reason, /next building/);
     }
   }
 });

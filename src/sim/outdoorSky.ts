@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GROUND_BOUNCE } from './render/lightingTable';
 
 /**
  * Outdoor sky shared by the visible dome and the PMREM capture.
@@ -81,7 +82,7 @@ export interface OutdoorSky {
 export function createOutdoorSky(): OutdoorSky {
   const zenith = new THREE.Color(0x6f97c4);
   const horizon = new THREE.Color(0xd5e4ee);
-  const ground = new THREE.Color(0x6d624c);
+  const ground = new THREE.Color(GROUND_BOUNCE);
   const sun = new THREE.Color(0xfff2d4);
   const sunDir = new THREE.Vector3(0.45, 0.75, -0.2).normalize();
   const night = { value: 0 };

@@ -205,7 +205,7 @@ async function thamesStreet() {
   const t = await import('../../src/sim/thamesStreet.ts');
   const { STREET_TREE_STEP_M } = await import('../../src/sim/vegetation.ts');
   const { VERANDA_KINDS, layoutShopfronts } = await import('../../src/sim/shopfrontPlan.ts');
-  const posts = layoutShopfronts().find((l) => l.slot.verandaOnly).posts;
+  const posts = layoutShopfronts().filter((l) => l.slot.side === 'east').sort((a, b) => b.posts.length - a.posts.length)[0].posts;
   return {
     across: t.fromFront('east', 0) - t.fromFront('west', 0), footpath: t.THAMES_FRONT_BEHIND_KERB, rowsApart: t.THAMES_TREE_ROW * 2, treeStep: STREET_TREE_STEP_M,
     postStep: (posts.at(-1).z - posts[0].z) / (posts.length - 1), eaveBottom: VERANDA_KINDS.panelled.eaveBottomM, eaveTop: VERANDA_KINDS.panelled.eaveTopM,
