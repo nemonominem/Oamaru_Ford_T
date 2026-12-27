@@ -201,6 +201,17 @@ async function memorial() {
   return { high: m.heightM * MEMORIAL_SCALE };
 }
 
+async function thamesStreet() {
+  const t = await import('../../src/sim/thamesStreet.ts');
+  const { STREET_TREE_STEP_M } = await import('../../src/sim/vegetation.ts');
+  const { VERANDA_KINDS, layoutShopfronts } = await import('../../src/sim/shopfrontPlan.ts');
+  const posts = layoutShopfronts().find((l) => l.slot.verandaOnly).posts;
+  return {
+    across: t.fromFront('east', 0) - t.fromFront('west', 0), footpath: t.THAMES_FRONT_BEHIND_KERB, rowsApart: t.THAMES_TREE_ROW * 2, treeStep: STREET_TREE_STEP_M,
+    postStep: (posts.at(-1).z - posts[0].z) / (posts.length - 1), eaveBottom: VERANDA_KINDS.panelled.eaveBottomM, eaveTop: VERANDA_KINDS.panelled.eaveTopM,
+  };
+}
+
 async function goods() {
   const { GOODS: g } = await import('../../src/sim/streetGoods.ts');
   return { caseEndHigh: g['benzine-case'].size[1], caseEndWide: g['benzine-case'].size[2], baleLong: g['wool-bale'].size[0] };
@@ -234,6 +245,7 @@ async function wagon() {
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
   ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, 'brewery-dray': breweryDray, harbour, memorial, goods, road, streetLamp,
+  'thames-street': thamesStreet,
   loco,
   wagon,
 };

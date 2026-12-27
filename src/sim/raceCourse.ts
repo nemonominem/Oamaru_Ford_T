@@ -1,9 +1,9 @@
-import { THAMES_CENTRE_X, behindKerb } from './thamesStreet';
+import { THAMES_CENTRE_X, behindKerb, fromFront } from './thamesStreet';
 import type { ColliderBox } from './types';
 
 /**
- * The Race course through Thames Street (A-031): the street is 33 m from kerb to kerb, the course is roped off to the width it
- * always had, so that nobody gains by cutting its two corners, and the town stands between rope and kerb. Plain numbers, no three.js.
+ * The Race course through Thames Street (A-031): the street is 31 m from kerb to kerb, the course is roped off to 21 m, so
+ * that two can pass side by side on either side of the trees and nobody gains by cutting its two corners, and the town stands between rope and kerb. Plain numbers, no three.js.
  *
  * A guess: no report read so far says how a crowd was held back at a New Zealand motor event of about 1914, and none was held in
  * the streets (H-021). Posts with rope, and wool bales at the corners, are what the town had to hand.
@@ -12,7 +12,7 @@ import type { ColliderBox } from './types';
  */
 export const COURSE = {
   /** From the middle of the street to the rope. */
-  half: 8.6,
+  half: 10.6,
   postM: { every: 3.6, high: 1.12, thick: 0.09 },
   /** Heights of the two ropes at a post, how far they hang between posts, how thick they are. */
   ropeM: { at: [0.55, 1.02], sag: 0.07, thick: 0.035 },
@@ -26,8 +26,10 @@ export const courseCrowdX = (side: 'west' | 'east'): number => THAMES_CENTRE_X +
 
 const W = THAMES_CENTRE_X - COURSE.half;
 const E = THAMES_CENTRE_X + COURSE.half;
-const WEST_WALL = behindKerb('west', 2.5);
-const EAST_WALL = behindKerb('east', 2.5);
+/** The barricades reach this far from the middle of the street. */
+const [BARRICADE_W, BARRICADE_E] = [THAMES_CENTRE_X - 8, THAMES_CENTRE_X + 8];
+const WEST_WALL = fromFront('west', -1);
+const EAST_WALL = fromFront('east', -1);
 
 export interface CourseRope {
   id: string;
@@ -48,10 +50,10 @@ export const COURSE_ROPES: readonly CourseRope[] = [
   { id: 'east-wharf-corner', from: [E, -7.6], to: [EAST_WALL, -7.6] },
   { id: 'east-wharf-end', from: [EAST_WALL, -7.6], to: [EAST_WALL, -11] },
   // From the ends of the two barricades that shut the street to its fronts.
-  { id: 'south-west', from: [WEST_WALL, 12], to: [W + 0.6, 12] },
-  { id: 'south-east', from: [E - 0.6, 12], to: [EAST_WALL, 12] },
-  { id: 'wansbeck-west', from: [WEST_WALL, 107], to: [W + 0.6, 107] },
-  { id: 'wansbeck-east', from: [E - 0.6, 107], to: [EAST_WALL, 107] },
+  { id: 'south-west', from: [WEST_WALL, 12], to: [BARRICADE_W, 12] },
+  { id: 'south-east', from: [BARRICADE_E, 12], to: [EAST_WALL, 12] },
+  { id: 'wansbeck-west', from: [WEST_WALL, 107], to: [BARRICADE_W, 107] },
+  { id: 'wansbeck-east', from: [BARRICADE_E, 107], to: [EAST_WALL, 107] },
 ];
 
 /** Wool bales on the inside of the two corners. */

@@ -60,6 +60,8 @@ test('one small mesh for each kind on each site, so nothing is cut up or drawn o
     assert.ok((m.geometry.index.count / 3) * m.count < DRAW_RULES.instanceMinTriangles, m.name);
     assert.ok(m.frustumCulled && m.castShadow && m.customDepthMaterial, m.name);
   }
+  // C-220: a set of guards that was cut into tiles stood in the street all year.
+  for (const m of build().group.children.filter((c) => c.name.startsWith('tree guards'))) assert.ok((m.geometry.attributes.position.count / 3) * m.count < DRAW_RULES.instanceMinTriangles, m.name);
 });
 
 test('the season is right at once, after a night and after a jump of the calendar', () => {
@@ -84,7 +86,7 @@ test('before the day they are planted the street trees, their guards and their s
   const veg = build();
   const inThames = veg.group.children.filter((m) => /^(plants|tree guards) thames-/.test(m.name));
   assert.equal(inThames.filter((m) => m.name.startsWith('tree guards')).reduce((n, m) => n + m.count, 0), v.STREET_TREES.length);
-  assert.equal(inThames.length, 6, 'three stretches, trees and guards');
+  assert.equal(inThames.filter((m) => m.name.startsWith('plants')).length, new Set(v.STREET_TREES.map((t) => t.site)).size, 'one mesh of trees a stretch');
   const others = veg.group.children.filter((m) => !inThames.includes(m));
   const sun = sunAt(178, 12);
   const look = (day) => {
@@ -94,7 +96,7 @@ test('before the day they are planted the street trees, their guards and their s
   };
   const [before, after, back] = [177, 178, 45].map(look);
   assert.equal(before.shown, 0);
-  assert.equal(after.shown, 6);
+  assert.equal(after.shown, inThames.length);
   assert.equal(after.plants - before.plants, v.STREET_TREES.length);
   assert.equal(after.patchesDrawn - before.patchesDrawn, v.STREET_TREES.length, 'one patch of shade for each tree');
   assert.deepEqual([back.shown, back.plants, back.patchesDrawn], [0, before.plants, before.patchesDrawn], 'and back again');

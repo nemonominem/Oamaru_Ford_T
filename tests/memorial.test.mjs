@@ -77,8 +77,8 @@ test('C-065: a lamp stands on a pier at each corner inside the solid block; two 
 });
 
 /** One driver alone, from 60 m before it to 15 m past it, in its own lane. */
-function drivePast(baseLane, speed, { radius, maxLaneHalf, lookAhead, lat, damp, users = () => [] }) {
-  let me = { progress: AT - 60, curLane: baseLane, baseLane, baseSpeed: speed, radius, lookAhead, maxLaneHalf, idx: 0, lowSpeedSec: 0 };
+function drivePast(baseLane, speed, { radius, maxLaneHalf, lookAhead, lat, damp, users = () => [], racing = false }) {
+  let me = { racing, progress: AT - 60, curLane: baseLane, baseLane, baseSpeed: speed, radius, lookAhead, maxLaneHalf, idx: 0, lowSpeedSec: 0 };
   let yaw = sampleCircuitLoop(me.progress, baseLane).yaw;
   const out = { slowest: Infinity, side: 0, inside: false, sec: 0 };
   for (let t = 0; t < 90 * 120 && me.progress < AT + 15; t++) {
@@ -99,29 +99,30 @@ const CAR = { radius: 1.55, maxLaneHalf: 4.6, lookAhead: 16.5, lat: 1.7, damp: 2
 const DRAY = { radius: 1.75, maxLaneHalf: 4.3, lookAhead: 14.5, lat: 1.35, damp: 3 };
 const BIKE = { radius: 0.68, maxLaneHalf: 5.2, lookAhead: 10.5, lat: 1.7, damp: 3.2 };
 
-test('C-065: a car, a dray and a cyclist pass on the side their lane is on and hardly slow down', () => {
+test('C-065, C-217: a car, a dray and a cyclist pass on the left, in the Race on the side their lane is on, and hardly slow down', () => {
+  for (const racing of [false, true])
   for (const [who, kind, speed, lanes] of [['car', CAR, 7.9, [2.3, -2.3, 0.4, -0.4, 4]], ['fast car', CAR, 13, [2.1, -2.1]], ['dray', DRAY, 3.1, [-2.9, 4.2, -4.2]], ['cyclist', BIKE, 5, [1.4, -3, 0]]])
     for (const lane of lanes) {
-      const r = drivePast(lane, speed, kind);
+      const r = drivePast(lane, speed, { ...kind, racing });
       assert.ok(r.past && !r.inside, `${who} in lane ${lane}: ${JSON.stringify(r)}`);
-      if (lane) assert.equal(r.side, Math.sign(lane), `${who} in lane ${lane} changed sides`);
+      if (lane) assert.equal(r.side, racing ? Math.sign(lane) : -1, `${who} in lane ${lane}, racing ${racing}: wrong side`);
       assert.ok(r.slowest > speed * 0.4, `${who} in lane ${lane} slowed to ${r.slowest.toFixed(1)} of ${speed} m/s`);
     }
 });
 
-test('C-065: with the player standing beside it, the others take the other side', () => {
+test('C-065: with the player standing beside it, the others in the Race take the other side', () => {
   const parked = () => [[AT, 4.3, 1.55, 0, true]];
-  const r = drivePast(2.3, 7.9, { ...CAR, lookAhead: 30, users: parked });
+  const r = drivePast(2.3, 7.9, { ...CAR, lookAhead: 30, users: parked, racing: true });
   assert.ok(r.past && !r.inside && r.side === -1, JSON.stringify(r));
 });
 
-test('C-065: a car left at the kerb just past it leaves room to get by, a car left in the open strip does not', () => {
+test('C-065: a car left at the kerb just past it leaves room to get by, two abreast do not', () => {
   for (const [who, kind, lane, speed] of [['dray', DRAY, -4.2, 2.7], ['dray', DRAY, -2.9, 3.1], ['car', CAR, -2.2, 7.4], ['cyclist', BIKE, -3, 5]]) {
-    const r = drivePast(lane, speed, { ...kind, users: () => [[AT + 6, -6.8, 1.55, 0, true]] });
+    const r = drivePast(lane, speed, { ...kind, users: () => [[AT + 6, -13, 1.55, 0, true]] });
     assert.ok(r.past && !r.inside && r.sec < 60, `${who} in lane ${lane}: ${JSON.stringify(r)}`);
   }
-  const stuck = drivePast(-4.2, 2.7, { ...DRAY, users: () => [[AT + 6, -4.6, 1.55, 0, true]] });
-  assert.ok(!stuck.past, 'a dray does not drive through a car in its way');
+  const stuck = drivePast(-4.2, 2.7, { ...DRAY, users: () => [[AT + 6, -4.9, 1.55, 0, true], [AT + 6, -8.2, 1.55, 0, true]] });
+  assert.ok(!stuck.past, 'a dray does not drive through cars in its way');
 });
 
 test('C-065: a car that comes up behind a dray there never swings into it, whatever the gap', () => {
@@ -150,10 +151,10 @@ test('C-065: a car that comes up behind a dray there never swings into it, whate
 });
 
 test('C-065: someone else in view on the far side stops nobody, on either side', () => {
-  for (const kind of [BIKE, { ...BIKE, radius: 0.48 }, { ...BIKE, radius: 0.36 }, CAR, DRAY])
-    for (const lane of [-3, 3])
+  for (const racing of [false, true]) for (const kind of [BIKE, { ...BIKE, radius: 0.48 }, { ...BIKE, radius: 0.36 }, CAR, DRAY])
+    for (const lane of racing ? [-3, 3] : [-3])
       for (const at of [-12, -6, 0, 4]) {
-        const r = drivePast(lane, 5, { ...kind, lookAhead: 20, users: () => [[AT + at, -Math.sign(lane) * 4, 1.55, 0, true]] });
+        const r = drivePast(lane, 5, { ...kind, racing, lookAhead: 20, users: () => [[AT + at, -Math.sign(lane) * 4, 1.55, 0, true]] });
         assert.ok(r.past && !r.inside && r.sec < 40, `radius ${kind.radius}, lane ${lane}, player ${at} m off: ${JSON.stringify(r)}`);
       }
 });
@@ -216,13 +217,15 @@ async function runStreet(mode, sec, parked = { x: 0, z: 60, yaw: 0 }) {
 }
 
 for (const mode of ['pre-race', 'race'])
-  test(`C-065: ${mode} traffic passes on both sides, never through it, and does not stop at it`, async () => {
+  test(`C-065: ${mode} traffic passes it, never through it, and does not stop at it`, async () => {
     const r = await runStreet(mode, 240);
     console.log(`# C-065 ${mode}: west ${[...r.sides.west].join(', ')}; east ${[...r.sides.east].join(', ')}; longest stop ${JSON.stringify(r.longestStop)}`);
     console.log(`# C-065 ${mode} touching: ${JSON.stringify(r.touching)}`);
     assert.deepEqual(r.inside, {}, 'someone went through the memorial');
     assert.deepEqual(r.touching, {}, 'vehicles in each other');
-    assert.ok(r.sides.west.size >= 2 && r.sides.east.size >= 2, 'both sides used');
+    // C-217: outside the Race everybody keeps left; going north there is only the brewery's dray, which turns before the memorial.
+    if (mode === 'race') assert.ok(r.sides.west.size >= 2 && r.sides.east.size >= 2, 'both sides used');
+    else assert.equal(r.sides.west.size, 0, `on the wrong side: ${[...r.sides.west]}`);
     assert.ok(new Set([...r.sides.west, ...r.sides.east]).size >= 6, 'too few came past');
     for (const [id, s] of Object.entries(r.longestStop)) assert.ok(s < 3, `${id} stood ${s.toFixed(1)} s beside it`);
   });
@@ -255,13 +258,14 @@ test("C-065: Arthur drives the real car round it on his demo lap without touchin
   console.log(`# C-065 demo lap: ${nearest.toFixed(2)} m clear of the step, back in lane at x ${car.x.toFixed(2)}`);
   assert.ok(after, `he never got past: x ${car.x.toFixed(1)} z ${car.z.toFixed(1)}`);
   assert.ok(nearest > 0.25 && car.x > M.x, `${nearest.toFixed(2)} m clear`);
-  assert.ok(Math.abs(car.x - (M.x + 1.6)) < 0.8, 'back in his lane');
+  assert.ok(Math.abs(car.x - (M.x + 5.4)) < 0.8, 'in his lane beside the trees');
 });
 
 test("C-065: Arthur's demo lap takes the left of it and comes back to his lane", () => {
   const plan = (z, lane = TOUR_BASE_LANE_OFFSET) => planTourTraffic(projectToCircuitLoop(-104 - lane, z).dist, lane, [], 8);
   assert.ok(planTourTraffic(AT - 20, TOUR_BASE_LANE_OFFSET, [], 8).targetLane <= -(M.half + 0.95 + 0.4), 'moves over in time');
-  assert.equal(plan(M.z + 12).targetLane, TOUR_BASE_LANE_OFFSET);
+  assert.ok(plan(M.z + 12).targetLane < -5, 'beside the trees');
+  assert.equal(plan(-6).targetLane, TOUR_BASE_LANE_OFFSET, 'back in his lane');
   assert.equal(laneKeepOut((AT + TOTAL_CIRCUIT_LEN / 2) % TOTAL_CIRCUIT_LEN, 1.55), null);
   // He does not pull out into it round a dray ahead of him, he waits behind it.
   const dray = sampleCircuitLoop(AT, -4.2);
