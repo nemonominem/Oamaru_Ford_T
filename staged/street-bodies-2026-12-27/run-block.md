@@ -1,4 +1,4 @@
-> **ON HOLD since 28 Dec 2026, 11:53 NZ (Gilles: "Not tonight"). Do not run until PENDING P-51 says that the hold is lifted.**
+> **Do not run before Thu 31 Dec 2026, 21:16 NZ (Gilles, Mon 28 Dec 11:54 NZ: weekly credits are running out, "we will wait until Thursday"; PENDING P-51).**
 
 ## EXTRA (Gilles 26 Dec 21:43 NZ, "Make more models"): five street people, Flow + Meshy -> staged (C-141, P-51)
 Copy this block into PLAN_TONIGHT.md for the first evening run from Sun 27 Dec on, as its last item. If a run ends early, the next one goes on with the models still missing.
