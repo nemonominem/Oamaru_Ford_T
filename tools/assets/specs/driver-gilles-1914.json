@@ -30,6 +30,7 @@
     "skirt": true,
     "seated": "coat",
     "easeArmpits": 8,
+    "unfold": true,
     "face": {
       "refine": {
         "box": [18, [-14, 20], 20],

@@ -577,3 +577,53 @@ test('U-074 the driver\'s coat and trousers do not tear when he sits', async () 
     restore();
   }
 });
+
+// U-093 (28 Dec 2026): a triangle that the generator left folded over lies with its dark back outward and has next to no patch of the picture. At the
+// wheel one of them opened into a slit 4 cm long in the player's right sleeve. builders/organic_folds.py lays them flat (`organic.unfold`).
+for (const id of PLAYERS)
+test(`U-093 no triangle of the forearm lies folded over at the wheel (${id})`, async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const modelT = buildFordModelT();
+    const drv = modelT.adoptDriverModel('player', await loadGlb(`public/models/${id}.glb`));
+    let clock = 0;
+    let looked = 0;
+    for (const steer of [-0.56, 0, 0.56]) {
+      modelT.steeringWheel.rotation.y = steer * 2.2;
+      for (let i = 0; i < 3; i++) modelT.updateOccupants(0, 0, steer, ++clock, 0, 0, 0);
+      modelT.chassisGroup.updateMatrixWorld(true);
+      drv.figure.traverse((o) => {
+        if (!o.isSkinnedMesh || o.name.endsWith('_head')) return;
+        const { position, skinIndex, skinWeight } = o.geometry.attributes;
+        const place = (k) => ['getX', 'getY', 'getZ'].map((g) => position[g](k).toFixed(5)).join();
+        const bone = (k) => o.skeleton.bones[skinIndex.getComponent(k, [0, 1, 2, 3].reduce((a, b) => (skinWeight.getComponent(k, b) > skinWeight.getComponent(k, a) ? b : a)))].name;
+        const index = o.geometry.index.array.slice(0, Math.min(o.geometry.index.count, o.geometry.drawRange.count));
+        const normals = (at) => (ks) => new THREE.Triangle(...ks.map(at));
+        const rest = normals((k) => new THREE.Vector3().fromBufferAttribute(position, k));
+        const posed = normals((k) => o.getVertexPosition(k, new THREE.Vector3()));
+        const faces = [];
+        const beside = new Map();
+        for (let i = 0; i < index.length; i += 3) {
+          const ks = [...index.slice(i, i + 3)];
+          const at = ks.map(place);
+          at.forEach((a, j) => beside.set(`${a}|${at[(j + 1) % 3]}`, faces.length));
+          faces.push({ ks, at });
+        }
+        const against = (shape, f, others) => others.map((g) => shape(f.ks).getNormal(new THREE.Vector3()).dot(shape(g.ks).getNormal(new THREE.Vector3())));
+        for (const f of faces) {
+          if (!f.ks.every((k) => /^(forearm|twist|cuff)_/.test(bone(k)))) continue;
+          looked++;
+          const others = f.at.map((a, j) => faces[beside.get(`${f.at[(j + 1) % 3]}|${a}`)]).filter(Boolean);
+          const area = posed(f.ks).getArea() * 1e6;
+          const folded = area > 15 && others.length === 3 && [rest, posed].every((shape) => Math.max(...against(shape, f, others)) < -0.25);
+          assert.ok(!folded, `${area.toFixed(0)} mm2 folded over on ${bone(f.ks[0])} at wheel ${steer}`);
+        }
+      });
+    }
+    assert.ok(looked > 300, `only ${looked} triangles looked at`);
+  } finally {
+    restore();
+  }
+});
