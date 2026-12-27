@@ -8,7 +8,7 @@ description: Project workflow and documentation conventions for Oamaru 1914 (v1.
 Follow `AGENTS.md` at the repository root as the authoritative architecture and guardrail guide.
 
 ## Workflow Checklist
-1. **Read context first**: Check `AGENTS.md` for exact `src/sim/` and `src/components/` paths (never guess filenames), and check `ISSUES.md` + `HISTORY.md` before planning or modifying world, signage, or gameplay details.
+1. **Read context first**: Check `AGENTS.md` for exact `src/sim/` and `src/components/` paths (never guess filenames), and check `ISSUES.md` + `HISTORY.md` before planning or modifying world, signage, or gameplay details. Before adding or changing anything visible, read `STANDARDS.md` and follow it: never pick a size, proportion or ornament by eye.
 2. **Historical & artistic boundaries** (`HISTORY.md`, `GAME_DESIGN.md` §3, `plans/visuals/PLAN.md`):
    - `HISTORY.md` outranks `TOUCHES.md` and `GAME_DESIGN.md` on questions of fact: never depict refuted items or invent unverified proper names, dates, or brands.
    - Keep lighting restrained (no town-wide bloom; warm flickering 1914 gas lanterns and telegraph/telephone poles only), facades weathered and open, harbour sea moving, verges varied (no flat green grass), detailed trees, and painted flowers.
