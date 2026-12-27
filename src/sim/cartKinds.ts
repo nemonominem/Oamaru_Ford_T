@@ -16,10 +16,10 @@ import type { BoxShape } from './carFootprint';
 export const CART_JOINT = {
   /** The horse's origin, on the ground between its feet. */
   horseZ: 1.72,
-  /** The shafts beside the horse: straight from here to the tips. */
+  /** The shafts beside the horse, straight to the tips at its shoulder: 0.70 of its height at the withers, H-142. */
   shaftX: 0.39,
-  shaftY: 0.96,
-  shaftTipZ: 2.1,
+  shaftY: 1.16,
+  shaftTipZ: 2.7,
   /** Nothing of the cart reaches further forward than this at the height of the horse's rump. */
   bodyFrontZ: 0.5,
 } as const;
@@ -58,6 +58,7 @@ export const CART_SIGNS = {
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
   baker: { text: 'BAKER', ground: '#4b2b1f', letters: '#dfc27c', size: [1.0, 0.25] },
   bread: { text: 'BREAD', ground: '#4b2b1f', letters: '#dfc27c', size: [0.92, 0.23] },
+  carrier: { text: 'CARRIER', ground: '#d8d2c0', letters: '#39414a', size: [0.36, 0.13] },
   brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
 } as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
 export type CartSign = keyof typeof CART_SIGNS;
@@ -151,7 +152,59 @@ export function caskProfile(bilge: number, head: number, height: number): readon
 
 const row = (n: number, from: number, to: number): number[] => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
 
-/** The two-wheeled dray both the carriers and the brewery use: open deck on two long sills between the wheels. */
+/**
+ * The carrier's cart, measured on J. Searle's (H-142, REF-048; camera and marks in tools/measure/solid/carrier-cart.json): planked sides
+ * between the wheels, two rails above them on three posts, the body balanced on its axle and tipped up with the shafts. The picture gives
+ * shares of the wheel; the man on it and the usual cart wheel make that 1.42 m. Heights are at the tail and at the nose, metres from the
+ * ground; places along the cart are from the axle. Guesses: `half` (the body's width, between the naves) and the depth of the springs.
+ */
+export const CARRIER_CART = {
+  wheel: 0.71, track: 1.53, tail: -1.01, nose: 0.945, half: 0.6,
+  floor: [0.953, 1.073], plank: [1.318, 1.462], lowRail: [1.444, 1.554], topRail: [1.599, 1.727],
+} as const;
+const CARRIER_AXLE_Z = -0.46;
+/** A height of the carrier's cart at a place along it, in the joint's frame. */
+const carrierAt = ([tail, nose]: readonly [number, number], z: number): number =>
+  tail + ((nose - tail) * (z - CARRIER_AXLE_Z - CARRIER_CART.tail)) / (CARRIER_CART.nose - CARRIER_CART.tail);
+const CARRIER_TILT = Math.atan((CARRIER_CART.floor[1] - CARRIER_CART.floor[0]) / (CARRIER_CART.nose - CARRIER_CART.tail));
+const carrierBody = (paint: CartPaint): CartPiece[] => {
+  const { half, tail, nose, floor, plank, lowRail, topRail } = CARRIER_CART;
+  const [z0, z1] = [CARRIER_AXLE_Z + tail, CARRIER_AXLE_Z + nose];
+  const mid = (z0 + z1) / 2;
+  const long = (z1 - z0) / Math.cos(CARRIER_TILT);
+  const line = (h: readonly [number, number], up = 0, over = 0): Outline => [z0 - over, z1 + over].map((z) => [z, carrierAt(h, z) + up] as const);
+  const lying = (x: number, up: number, size: V3, colour: CartPaint, both?: true): CartPiece => (
+    { k: 'box', at: [x, carrierAt(floor, mid) + up, mid], size, paint: colour, turnX: -CARRIER_TILT, both });
+  const rail = (h: readonly [number, number], over: number, r: number): CartPiece => (
+    { k: 'bar', from: [half + 0.03, carrierAt(h, z0 - over), z0 - over], to: [half + 0.03, carrierAt(h, z1 + over), z1 + over], r, paint, both: true, sides: 4 });
+  return [
+    // Sills, cross bearers and the floor.
+    lying(0.44, -0.045, [0.08, 0.1, long], paint, true),
+    ...row(4, z0 + 0.1, z1 - 0.1).map((z): CartPiece => ({ k: 'box', at: [0, carrierAt(floor, z) - 0.015, z], size: [half * 2 - 0.04, 0.05, 0.07], paint })),
+    lying(0, 0.03, [half * 2 - 0.02, 0.035, long], 'deck'),
+    // Planked sides on a ledge, front board and tailboard.
+    { k: 'side', x: half, thick: 0.03, top: line(plank), foot: line(floor), paint },
+    lying(half + 0.022, 0.025, [0.03, 0.05, long], 'timber', true),
+    { k: 'cross', z: z1 - 0.02, thick: 0.03, top: [[-half, plank[1]], [-0.42, plank[1] + 0.02], [-0.2, plank[1] + 0.07], [0.2, plank[1] + 0.07], [0.42, plank[1] + 0.02], [half, plank[1]]], foot: floor[1], paint },
+    { k: 'cross', z: z0 + 0.02, thick: 0.03, top: [[-half, plank[0]], [half, plank[0]]], foot: floor[0], paint },
+    // Two rails on three posts.
+    rail(lowRail, 0.02, 0.022),
+    rail(topRail, 0.05, 0.02),
+    ...[z0 + 0.02, mid + 0.29, z1 - 0.02].map((z): CartPiece => (
+      { k: 'bar', from: [half + 0.03, carrierAt(floor, z), z], to: [half + 0.03, carrierAt(topRail, z) + 0.02, z], r: 0.016, paint: 'iron', both: true, sides: 4 })),
+    { k: 'sign', sign: 'carrier', face: 'sides', at: [half + 0.017, carrierAt(floor, z1 - 0.26) + 0.24, z1 - 0.26] },
+    // Springs on the axle.
+    { k: 'box', at: [0.53, 0.83, CARRIER_AXLE_Z], size: [0.055, 0.03, 0.55], paint: 'iron', both: true },
+    { k: 'box', at: [0.53, 0.865, CARRIER_AXLE_Z], size: [0.055, 0.03, 0.95], paint: 'iron', both: true },
+    { k: 'box', at: [0.53, 0.77, CARRIER_AXLE_Z], size: [0.07, 0.1, 0.09], paint: 'iron', both: true },
+    ...[-0.46, 0.46].map((z): CartPiece => ({ k: 'bar', from: [0.53, 0.86, CARRIER_AXLE_Z + z], to: [0.5, carrierAt(floor, CARRIER_AXLE_Z + z), CARRIER_AXLE_Z + z], r: 0.014, paint: 'iron', both: true })),
+  ];
+};
+/** Sacks laid across the cart: [place along it, height of the middle above the floor, turn]. */
+const carrierSacks = (lots: readonly (readonly [number, number, number])[]): CartPiece[] =>
+  lots.map(([z, up, turn]) => ({ k: 'sack', at: [0, carrierAt(CARRIER_CART.floor, z) + up, z], size: [0.58, 0.29, 1.02], turnY: Math.PI / 2 + turn, paint: 'sack' }));
+
+/** The brewery's two-wheeled dray: open deck on two long sills between the wheels. */
 const DRAY = { deckTop: 1.02, front: 0.2, tail: -2.08, half: 0.66 } as const;
 const drayDeck = (paint: CartPaint): CartPiece[] => {
   const { deckTop, front, tail, half } = DRAY;
@@ -190,7 +243,7 @@ const drayBench = (paint: CartPaint, { at: [, y, z], soles }: { at: V3; soles: F
 /** The drivers' seats: the load behind them says how far back a man can sit, the horse's rump how far his feet may reach. */
 const SEATS = {
   bread: { at: [0, 1.75, -0.1], soles: [1.34, 0.31] },
-  grain: { at: [0, 1.42, 0.05], soles: [1.0, 0.44] },
+  grain: { at: [0, 1.57, -0.1], soles: [1.16, 0.29] },
   brewery: { at: [0, 1.45, 0.08], soles: [1.03, 0.44] },
 } as const satisfies Record<string, { at: V3; soles: Footboard }>;
 
@@ -302,27 +355,20 @@ export const CART_KINDS = {
     box: { halfWidth: 0.95, front: 3.05, rear: 1.6 },
   },
 
-  /** Carrier's dray with sacks of grain: flat deck, shallow sides, blue body and red wheels. */
+  /** Carrier's cart with sacks of grain: planked sides and rails (H-142), blue body and red wheels. He sits on a board across the sides. */
   grain: {
     label: 'grain dray',
-    wheel: { radius: 0.68, width: 0.085, spokes: 12, x: 0.8, dish: 0.02, paint: 'redOxide' },
-    axle: { z: -0.88, drop: 0 },
-    shaft: { from: [0.46, 0.9, 0.1], paint: 'drayBlue' },
+    wheel: { radius: CARRIER_CART.wheel, width: 0.075, spokes: 14, x: CARRIER_CART.track / 2, dish: 0.02, paint: 'redOxide' },
+    axle: { z: CARRIER_AXLE_Z, drop: 0 },
+    shaft: { from: [0.44, carrierAt(CARRIER_CART.floor, 0.3) + 0.01, 0.3], paint: 'timber' },
     pieces: [
-      ...drayDeck('drayBlue'),
-      { k: 'box', at: [0.655, 1.12, -0.94], size: [0.035, 0.17, 2.24], paint: 'drayBlue', both: true },
-      ...row(4, -2.0, 0.12).map((z): CartPiece => ({ k: 'box', at: [0.68, 1.1, z], size: [0.03, 0.24, 0.05], paint: 'iron', both: true })),
-      { k: 'box', at: [0, 1.13, -2.07], size: [1.3, 0.19, 0.035], paint: 'drayBlue' },
-      ...drayBench('drayBlue', SEATS.grain),
-      ...([[-0.32, 0], [0.32, 1], [-0.31, 2], [0.33, 3]] as const).map(([x, i]): CartPiece => (
-        { k: 'sack', at: [x, 1.15, i < 2 ? -0.58 : -1.56], size: [0.6, 0.29, 0.98], turnY: (i - 1.5) * 0.035, paint: 'sack' })),
-      ...([[-0.27, 0], [0.31, 1], [-0.3, 2], [0.27, 3]] as const).map(([x, i]): CartPiece => (
-        { k: 'sack', at: [x, 1.4, i < 2 ? -0.62 : -1.52], size: [0.58, 0.28, 0.95], turnY: (1.5 - i) * 0.05, paint: 'sack' })),
-      { k: 'sack', at: [-0.03, 1.64, -0.72], size: [0.58, 0.28, 0.95], turnY: 0.09, paint: 'sack' },
-      { k: 'sack', at: [0.05, 1.64, -1.5], size: [0.58, 0.27, 0.93], turnY: -0.12, paint: 'sack' },
+      ...carrierBody('drayBlue'),
+      { k: 'box', at: [0, SEATS.grain.at[1] - 0.02, SEATS.grain.at[2]], size: [1.32, 0.04, 0.28], paint: 'timber' },
+      ...footboard(SEATS.grain.soles, 0.66, [1.09, 0.3]),
+      ...carrierSacks([[-0.55, 0.2, 0.03], [-1.1, 0.2, -0.03], [-0.56, 0.46, -0.05], [-1.11, 0.46, 0.04], [-0.58, 0.71, 0.03], [-1.13, 0.71, -0.04], [-0.86, 0.95, 0.09]]),
     ],
     driver: { pose: 'sits', ...SEATS.grain },
-    box: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
+    box: { halfWidth: 0.92, front: 3.05, rear: 1.6 },
   },
 
   /** North Otago Brewery's export dray: the same deck without sides, six casks on end behind iron rails. */
