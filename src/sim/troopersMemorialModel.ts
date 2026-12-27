@@ -336,9 +336,9 @@ export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carvin
       for (let i = 0; i < 6; i++) {
         const [s, c] = [Math.sin((i * Math.PI) / 3), Math.cos((i * Math.PI) / 3)];
         bar([x + s * 0.122, F - 0.22, z + c * 0.122], [x + s * 0.258, F + 0.21, z + c * 0.258], 0.013);
-        add(new THREE.ConeGeometry(0.034, 0.12, 3, 1, true).translate(x + s * 0.3, F + 0.27, z + c * 0.3), STONE.iron);
+        add(new THREE.ConeGeometry(0.034, 0.12, 3, 1, true).translate(x + s * 0.27, F + 0.27, z + c * 0.27), STONE.iron);
       }
-      turned([[0.315, F + 0.2], [0.29, F + 0.24], [0.12, F + 0.31], [0.105, F + 0.36], [0.02, F + 0.42], [0, lampTop]], STONE.iron, [x, 0, z], 6);
+      turned([[0.31, F + 0.2], [0.29, F + 0.24], [0.12, F + 0.31], [0.105, F + 0.36], [0.02, F + 0.42], [0, lampTop]], STONE.iron, [x, 0, z], 6);
     }
   // Stanchions, twisted rail and hung chains on the three closed sides; the south side is open to the fountain.
   const K = M.stanchion;
