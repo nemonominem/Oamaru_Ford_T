@@ -61,7 +61,7 @@ if (ask.has('ornaments')) {
   scene.add(store.group);
   store.group.traverse((o) => { if (o instanceof THREE.Mesh) triangles += count(o.geometry); });
   for (const o of store.ornaments) {
-    if (o.shape === 'lantern') continue;
+    if (o.shape === 'lantern' || o.shape === 'street lamp') continue;
     const g = ornamentShapes(o.shape)[ask.has('far') ? 1 : 0];
     if (!g) continue;
     const mesh = new THREE.Mesh(g, stone);

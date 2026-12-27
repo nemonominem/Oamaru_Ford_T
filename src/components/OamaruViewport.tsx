@@ -2631,7 +2631,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
         sky.dome.position.copy(eye.position);
         distanceTiers.update(eye, spec.full);
+        const hidden: THREE.Object3D[] = [];
+        if (spec.without) scene.traverse((o) => { if (o.visible && spec.without!.includes(o.userData.kind)) hidden.push(o); });
+        for (const o of hidden) o.visible = false;
         renderer.render(scene, eye);
+        for (const o of hidden) o.visible = true;
         const picture = renderer.domElement.toDataURL('image/jpeg', 0.88);
         const { triangles, calls } = renderer.info.render;
         sky.dome.position.copy(camera.position);

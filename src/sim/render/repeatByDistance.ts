@@ -11,8 +11,9 @@ const SHADOW_REACH = 2.75;
  * What is out of the camera's view is left out, unless its shadow may fall into the picture. With `castShadow` every shape holds a shape for
  * its shadow too (setShadowShape).
  *
- * What stands in very different sizes says which size its far shapes were made for (`madeForM`, the smaller of width and height): one that is
- * larger looks as if it stood nearer by as much, and changes later.
+ * What stands in very different sizes says how much nearer than it stands one of a size looks (`nearer`; the size is the smaller of width and
+ * height, m). `always`: by distance even where every part is asked for (`full`), because the near shape would flicker there;
+ * then a row of them (columns of one front) changes together, by the distance of its middle.
  *
  * `follow` goes to createDistanceTiers().follow(). Until its first call every one stands there in its near shape, for whoever reads the built
  * world (propColliders.ts).
@@ -22,7 +23,7 @@ export function repeatByDistance(
   shapes: readonly (THREE.BufferGeometry | null)[],
   material: THREE.Material,
   at: readonly THREE.Matrix4[],
-  { castShadow = false, madeForM }: { castShadow?: boolean; madeForM?: number } = {}
+  { castShadow = false, nearer: reachOf, always = false }: { castShadow?: boolean; nearer?: (sizeM: number) => number; always?: boolean } = {}
 ): { group: THREE.Group; follow: DrawFollower } {
   if (shapes.length !== DRAW_RULES.tiers.length + 1 || !shapes[0]) throw new Error(`repeatByDistance: ${name} needs ${DRAW_RULES.tiers.length + 1} shapes, the first not empty`);
   const group = new THREE.Group();
@@ -43,10 +44,12 @@ export function repeatByDistance(
   const spheres = at.map((m) => distinct[0].boundingSphere!.clone().applyMatrix4(m));
   const reach = spheres.map((s) => (castShadow ? new THREE.Sphere(s.center, s.radius * (1 + 2 * SHADOW_REACH)) : s));
   const nearer = at.map((m) => {
-    if (!madeForM) return 1;
+    if (!reachOf) return 1;
     const e = m.elements;
-    return Math.max(1, Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])) / madeForM);
+    return reachOf(Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])));
   });
+  /** What each one's distance is measured to. */
+  const middles = always ? middlesOfRows(spheres) : spheres.map((s) => s.center);
   const tier: number[] = at.map(() => 0);
   /** What each mesh holds now, to send the graphics card only what changed. */
   const held = meshes.map(() => '');
@@ -69,14 +72,14 @@ export function repeatByDistance(
   const follow: DrawFollower = (camera, zoom, full, picked) => {
     const e = camera.matrixWorld.elements;
     frustum.setFromProjectionMatrix(toClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert()));
-    const whole = full || (picked?.(meshes[0]) ?? false);
+    const whole = (full && !always) || (picked?.(meshes[0]) ?? false);
     for (const list of lists) list.length = 0;
     spheres.forEach((sphere, i) => {
-      const { x, y, z } = sphere.center;
-      const d = Math.hypot(x - e[12], y - e[13], z - e[14]);
+      const to = (c: THREE.Vector3) => Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]);
+      const [d, far] = [to(sphere.center), to(middles[i])];
       let now = 0;
       DRAW_RULES.tiers.forEach((t, k) => {
-        if ((d * zoom) / nearer[i] >= t.fromM * (tier[i] > k ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) now = k + 1;
+        if ((far * zoom) / nearer[i] >= t.fromM * (tier[i] > k ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) now = k + 1;
       });
       tier[i] = now;
       const k = meshOf[whole ? 0 : now];
@@ -86,4 +89,22 @@ export function repeatByDistance(
     show();
   };
   return { group, follow };
+}
+
+/** Those that stand less than ROW_GAP_M apart at one height and are of one size make a row: each gets the middle of its row. */
+const ROW_GAP_M = 7;
+function middlesOfRows(spheres: readonly THREE.Sphere[]): THREE.Vector3[] {
+  const row: number[] = spheres.map(() => -1);
+  const middles: THREE.Vector3[] = [];
+  spheres.forEach((_, first) => {
+    if (row[first] >= 0) return;
+    const members = [first];
+    row[first] = middles.length;
+    for (const i of members) spheres.forEach((s, k) => {
+      const c = spheres[i];
+      if (row[k] < 0 && Math.abs(s.radius - c.radius) < 0.05 * c.radius && Math.abs(s.center.y - c.center.y) < 0.2 && s.center.distanceTo(c.center) < ROW_GAP_M) members.push(k), (row[k] = middles.length);
+    });
+    middles.push(members.reduce((m, i) => m.addScaledVector(spheres[i].center, 1 / members.length), new THREE.Vector3()));
+  });
+  return row.map((r) => middles[r]);
 }

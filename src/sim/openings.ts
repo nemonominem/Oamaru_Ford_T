@@ -22,10 +22,13 @@ export type BuildingUse =
   | 'grain store' | 'case store' | 'wool store' | 'bond store' | 'stable' | 'foundry' | 'newspaper' | 'ironmonger' | 'merchant' | 'bookseller'
   | 'hotel' | 'house' | 'bank' | 'post office' | 'office' | 'court' | 'library' | 'opera house' | 'hall';
 
-export type OpeningKind = 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'plate sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window' | 'arched doorway' | 'arched window' | 'arched cart door' | 'arched loading door' | 'narrow doorway' | 'paired arch';
+export type OpeningKind = 'fixed lights' | 'closed doors' | 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'plate sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window' | 'arched doorway' | 'arched window' | 'arched cart door' | 'arched loading door' | 'narrow doorway' | 'paired arch';
 /** What is in the opening: numbers the shader knows (openingsMaterial.ts). */
-/** `plateSash`: two sashes of one large pane each; the shader draws them as a sash without the bar down its middle. */
-export const JOINERY = { none: 0, sash: 1, plateSash: 1.25, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
+/**
+ * `plateSash`: two sashes of one large pane each; the shader draws them as a sash without the bar down its middle. `lights`: a frame alone, for a
+ * front that brings its own bars (part `timber`). `shutDoor`: a pair of panelled doors, closed.
+ */
+export const JOINERY = { none: 0, shutDoor: 0.25, sash: 1, plateSash: 1.25, lights: 1.4, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
 
 interface KindSpec {
   w: number;
@@ -62,6 +65,10 @@ export const KINDS: Record<OpeningKind, KindSpec> = {
   'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'sash', trim: 'stone' },
   /** Read off the Harbour Board Office: two nearly square sashes, as H-104 has them for the town. */
   'plate sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'plateSash', trim: 'stone' },
+  /** Read off the Opera House. */
+  'fixed lights': { w: 1.2, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.1, joinery: 'lights', trim: 'stone' },
+  /** Read off the Courthouse: the outer two of its three street doors. */
+  'closed doors': { w: 1.5, y0: 0.05, y1: 3.3, count: 1, gapM: 0, round: true, revealM: 0.2, joinery: 'shutDoor', trim: 'stone' },
   'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.09, joinery: 'sash', trim: 'stone' },
   'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.12, joinery: 'store', trim: 'stone' },
   'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.18, joinery: 'boards', trim: 'stone' },

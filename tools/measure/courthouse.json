@@ -2,7 +2,7 @@
  "id": "courthouse",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "distance between the outer edges of the frieze over the end columns of the portico",
- "note": "The portico stands in front of the wall that carries the windows, and the tall courtroom behind it on another plane; each part is read on its own plane, corrected from the stand. Sizes are good to about 0.004, on the wings to about 0.006. The three doors are green panelled ones today; the game has them open. The marks were typed in after the table, from the same readings; the overlay (tools/visual/frontviews.mjs) checks them.",
+ "note": "The portico stands in front of the wall that carries the windows, and the tall courtroom behind it on another plane; each part is read on its own plane, corrected from the stand. Sizes are good to about 0.004, on the wings to about 0.006. The middle door stands open in the photograph, the outer two are shut. The marks were typed in after the table, from the same readings; the overlay (tools/visual/frontviews.mjs) checks them.",
  "box": [
   -0.85,
   -0.03,

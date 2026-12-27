@@ -179,7 +179,20 @@ function fluted(from = 0): Ornament {
       }, (t, s) => (cutAt(t, Math.round(s * FLUTES * 3)) ? 0.66 : 1)),
       new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
     ].map((g) => g.translate(0, 0, 0.5)),
-    far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.5, 0.027], [0.345, 0.055], [0.335, 0.38], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
+    // A flute is a tenth of the box wide. Where it covers fewer than about four pixels it flickers: a round shaft with faint stripes, then one tone, that of the flutes together.
+    mid: () => [
+      levelMoulding('plain', -0.5, 0.5, 0, 0.015, 0.5, 0, [], false, false, 1),
+      new THREE.LatheGeometry(([[0.5, 0.015], [0.5, 0.027], [0.42, 0.031], [0.4, 0.038], [0.44, 0.043], [0.36, 0.053]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
+      net(steps, FLUTES * 2, (t, s) => { const [r, y] = shaft[Math.round(t * steps)]; const a = Math.PI * 2 * s - Math.PI; return [Math.sin(a) * r, y, Math.cos(a) * r]; },
+        (t, s) => { const y = shaft[Math.round(t * steps)][1]; return y <= Math.max(from, 0.06) + 0.001 || y >= 0.97 ? 1 : Math.round(s * FLUTES * 2) % 2 ? 0.7 : 0.9; }),
+      new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 12),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => {
+      const foot = Math.max(from, 0.055);
+      const rows: [r: number, y: number, lit: number][] = [[0.5, 0, 1], [0.5, 0.027, 1], [0.345, 0.055, 1], [0.335, foot, 1], [0.335, foot + 0.005, 0.8], [0.288, 1, 0.8]];
+      return [net(rows.length - 1, 8, (t, s) => { const [r, y] = rows[Math.round(t * (rows.length - 1))]; const a = Math.PI * 2 * s - Math.PI; return [Math.sin(a) * r, y, Math.cos(a) * r]; }, (t) => rows[Math.round(t * (rows.length - 1))][2]).translate(0, 0, 0.5)];
+    },
+    madeForM: 1.87,
   };
 }
 
@@ -187,6 +200,10 @@ interface Ornament {
   near: () => THREE.BufferGeometry[];
   /** From DRAW_RULES.tiers[0] on; left out: a plain block of its size. `null`: nothing. */
   far?: (() => THREE.BufferGeometry[]) | null;
+  /** Between the two, for what is too fine to be drawn at a distance and too marked to go at once. The far shape then stays to the end. */
+  mid?: () => THREE.BufferGeometry[];
+  /** The width for which DRAW_RULES.tiers hold as they are: a wider one keeps its near shape further off, a narrower one less far. Left out: `ornamentMadeForM`, and never less far. */
+  madeForM?: number;
   /** How far it stands out for its width, where the table does not say. */
   deep: number;
   shadow: boolean;
@@ -534,24 +551,30 @@ export function ornamentShapes(name: OrnamentShape): (THREE.BufferGeometry | nul
   const o: Ornament = ORNAMENTS[name];
   const near = dress(o.near());
   const far = o.far ? dress(o.far()) : null;
+  const mid = o.mid ? dress(o.mid()) : null;
   // The leaves lean and curl by their own numbers: what comes out fills the box of its place to the edge.
-  for (const g of [near, far]) {
+  for (const g of [near, mid, far]) {
     if (!g) continue;
     const { min, max } = g.boundingBox!;
     g.translate(-(min.x + max.x) / 2, -min.y, 0).scale(1 / (max.x - min.x), 1 / (max.y - min.y), 1);
   }
   if (o.shadow) {
-    for (const g of [near, far]) {
+    for (const g of [near, mid, far]) {
       if (!g) continue;
-      if (g === near && far) {
-        // The near one throws the plain one's shadow: its corners lie behind its own.
-        const [a, b] = [near.attributes.position.count, far.attributes.position.count];
-        const joined = mergeGeometries([near, far]);
-        for (const [k, v] of Object.entries(joined.attributes)) near.setAttribute(k, v);
-        near.setIndex(Array.from({ length: a }, (_, i) => i));
-        setShadowShape(near, Array.from({ length: b }, (_, i) => a + i));
+      if (g !== far && far) {
+        // The finer ones throw the plain one's shadow: its corners lie behind their own.
+        const [a, b] = [g.attributes.position.count, far.attributes.position.count];
+        const joined = mergeGeometries([g, far]);
+        for (const [k, v] of Object.entries(joined.attributes)) g.setAttribute(k, v);
+        g.setIndex(Array.from({ length: a }, (_, i) => i));
+        setShadowShape(g, Array.from({ length: b }, (_, i) => a + i));
       } else setShadowShape(g, Array.from({ length: g.attributes.position.count }, (_, i) => i));
     }
   }
-  return [near, ...DRAW_RULES.tiers.map((_, k) => (k < 2 ? far : null))];
+  return [near, ...DRAW_RULES.tiers.map((_, k) => (mid ? (k ? far : mid) : k < 2 ? far : null))];
+}
+/** How near one of this size looks to its shapes, for repeatByDistance(). */
+export function ornamentReach(name: OrnamentShape): { nearer: (sizeM: number) => number; always: boolean } {
+  const { madeForM }: Ornament = ORNAMENTS[name];
+  return madeForM ? { nearer: (m) => m / madeForM, always: true } : { nearer: (m) => Math.max(1, m / DRAW_RULES.ornamentMadeForM), always: false };
 }

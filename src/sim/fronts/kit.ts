@@ -42,7 +42,8 @@ export type StonePart =
   /** One squared stone with a smooth margin round its face, or a plain slab. */
   | { is: 'stone'; box: Box; out: number; face: 'worm' | 'plain'; margin: number; coarse?: number }
   /** A painted timber across an opening, in the dark green of the frames (H-031). */
-  | { is: 'timber'; box: Box; out: number }
+  /** Painted timber: a frame, 10 cm deep; `slim`: a window's, 5 cm; `sash`: a thin bar in the sash, in its red (H-031). */
+  | { is: 'timber'; box: Box; out: number; slim?: true; sash?: true }
   /** A sunk or raised panel in a plain face: only its moulded frame is drawn. */
   | { is: 'frame'; box: Box; rim: number; from: number; out: number }
   /** The wall's face brought forward, but for the arches cut out of it: middle, spring and radius of each. */
@@ -69,6 +70,8 @@ export type StonePart =
   | { is: 'hung sign'; box: Box; text: string; second: string; reach: number; size: readonly [w: number, h: number] }
   /** A gas lantern on an iron bracket (streetLamp.ts, WALL_LANTERN): `box` is the glass and its roof, seen from the front. */
   | { is: 'lantern'; box: Box; from: number }
+  /** One of the town's gas lamps on its post (streetLamp.ts, STREET_LAMP), at its own height: `box` says where its foot stands. */
+  | { is: 'street lamp'; box: Box; from: number }
   /** A thing modelled once (render/ornaments.ts) and stretched to the box. `from`: where its back lies, m before the wall; `deep`: how far it stands out from there; `turn`: degrees against the clock. */
   | { is: 'ornament'; shape: OrnamentShape; box: Box; from?: number; deep?: number; turn?: number }
   /** A moulding along the front, or from u0 to u1; `cornice` steps out in two lifts and may rest on `blocks`. */

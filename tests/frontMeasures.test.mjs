@@ -75,7 +75,7 @@ test('C-196: the stone is drawn where the pictures show it', () => {
         assert.ok(placed, `${id}: measured, but neither built nor named under notBuilt`);
         if (placed.part.is === 'opening') continue;
         // A thing modelled once fills its box: tests/fineFronts.test.mjs holds the shapes to that.
-        if (['letters', 'carving', 'ornament', 'lantern'].includes(placed.part.is)) {
+        if (['letters', 'carving', 'ornament', 'lantern', 'street lamp'].includes(placed.part.is)) {
           placed.box.forEach((v, k) => near((k % 2 ? v : v - left) / unit, m[k], id));
           continue;
         }

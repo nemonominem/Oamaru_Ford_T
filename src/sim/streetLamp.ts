@@ -140,6 +140,8 @@ function withShadow(seen: THREE.BufferGeometry, shadow: THREE.BufferGeometry): T
   return both;
 }
 
+/** The gas lights that belong to a front (fronts/kit.ts): on a bracket, or a lamp of the street on its post. */
+export type GasLight = 'lantern' | 'street lamp';
 /**
  * A lantern on an iron bracket at the corner of a store (H-143): read off the one at the Harbour Board Office in street view, six panes as on
  * the one that hung in Harbour Street about 1882. All in shares of the lantern's height; the wall is at z 0, the lantern's foot at y 0.

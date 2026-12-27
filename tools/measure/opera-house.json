@@ -2,7 +2,7 @@
  "id": "opera-house",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
- "note": "0 and 1 are the outer edges of the end blocks. One stand with four closer pictures from it, turned and zoomed; how far things stand out is read from the ends of the cornices and the shadows. Sizes are good to about 0.003. Its hoardings and lamps of today are left out; two lamp standards on the landing (0.42, 0.58) are seen and not yet built. The marks were typed in after the table, from the same readings; the overlay (tools/visual/frontviews.mjs) checks them.",
+ "note": "0 and 1 are the outer edges of the end blocks. One stand with four closer pictures from it, turned and zoomed; how far things stand out is read from the ends of the cornices and the shadows. Sizes are good to about 0.003, timbers to 0.0005 (read on the closest picture). Its hoardings and lamps of today are left out; the two lamps on the landing are the town's own lamp. The marks were typed in after the table, from the same readings; the overlay (tools/visual/frontviews.mjs) checks them.",
  "box": [
   -0.03,
   -0.03,
@@ -180,6 +180,24 @@
    0.828,
    0.3335
   ],
+  "window 1 transom 1": [
+   0.172,
+   0.0984,
+   0.213,
+   0.1016
+  ],
+  "window 1 transom 2": [
+   0.172,
+   0.1339,
+   0.213,
+   0.1371
+  ],
+  "window 1 bar": [
+   0.1916,
+   0.1,
+   0.1934,
+   0.1355
+  ],
   "window 1 cornice": [
    0.1685,
    0.1665,
@@ -191,6 +209,24 @@
    0.183,
    0.2165,
    0.1975
+  ],
+  "upper window 1 transom 1": [
+   0.172,
+   0.2654,
+   0.213,
+   0.2686
+  ],
+  "upper window 1 transom 2": [
+   0.172,
+   0.3054,
+   0.213,
+   0.3086
+  ],
+  "upper window 1 bar": [
+   0.1916,
+   0.244,
+   0.1934,
+   0.3335
   ],
   "upper window 1 shield": [
    0.1742,
@@ -204,6 +240,24 @@
    0.2073,
    0.3755
   ],
+  "window 2 transom 1": [
+   0.2477,
+   0.0984,
+   0.2887,
+   0.1016
+  ],
+  "window 2 transom 2": [
+   0.2477,
+   0.1339,
+   0.2887,
+   0.1371
+  ],
+  "window 2 bar": [
+   0.2673,
+   0.1,
+   0.2691,
+   0.1355
+  ],
   "window 2 cornice": [
    0.2442,
    0.1665,
@@ -215,6 +269,24 @@
    0.183,
    0.2922,
    0.1975
+  ],
+  "upper window 2 transom 1": [
+   0.2477,
+   0.2654,
+   0.2887,
+   0.2686
+  ],
+  "upper window 2 transom 2": [
+   0.2477,
+   0.3054,
+   0.2887,
+   0.3086
+  ],
+  "upper window 2 bar": [
+   0.2673,
+   0.244,
+   0.2691,
+   0.3335
   ],
   "upper window 2 shield": [
    0.2499,
@@ -228,6 +300,24 @@
    0.283,
    0.3755
   ],
+  "window 3 transom 1": [
+   0.3234,
+   0.0984,
+   0.3644,
+   0.1016
+  ],
+  "window 3 transom 2": [
+   0.3234,
+   0.1339,
+   0.3644,
+   0.1371
+  ],
+  "window 3 bar": [
+   0.343,
+   0.1,
+   0.3448,
+   0.1355
+  ],
   "window 3 cornice": [
    0.3199,
    0.1665,
@@ -239,6 +329,24 @@
    0.183,
    0.3679,
    0.1975
+  ],
+  "upper window 3 transom 1": [
+   0.3234,
+   0.2654,
+   0.3644,
+   0.2686
+  ],
+  "upper window 3 transom 2": [
+   0.3234,
+   0.3054,
+   0.3644,
+   0.3086
+  ],
+  "upper window 3 bar": [
+   0.343,
+   0.244,
+   0.3448,
+   0.3335
   ],
   "upper window 3 shield": [
    0.3256,
@@ -252,6 +360,24 @@
    0.3587,
    0.3755
   ],
+  "window 4 transom 1": [
+   0.6356,
+   0.0984,
+   0.6766,
+   0.1016
+  ],
+  "window 4 transom 2": [
+   0.6356,
+   0.1339,
+   0.6766,
+   0.1371
+  ],
+  "window 4 bar": [
+   0.6552,
+   0.1,
+   0.657,
+   0.1355
+  ],
   "window 4 cornice": [
    0.6321,
    0.1665,
@@ -263,6 +389,24 @@
    0.183,
    0.6801,
    0.1975
+  ],
+  "upper window 4 transom 1": [
+   0.6356,
+   0.2654,
+   0.6766,
+   0.2686
+  ],
+  "upper window 4 transom 2": [
+   0.6356,
+   0.3054,
+   0.6766,
+   0.3086
+  ],
+  "upper window 4 bar": [
+   0.6552,
+   0.244,
+   0.657,
+   0.3335
   ],
   "upper window 4 shield": [
    0.6378,
@@ -276,6 +420,24 @@
    0.6709,
    0.3755
   ],
+  "window 5 transom 1": [
+   0.7113,
+   0.0984,
+   0.7523,
+   0.1016
+  ],
+  "window 5 transom 2": [
+   0.7113,
+   0.1339,
+   0.7523,
+   0.1371
+  ],
+  "window 5 bar": [
+   0.7309,
+   0.1,
+   0.7327,
+   0.1355
+  ],
   "window 5 cornice": [
    0.7078,
    0.1665,
@@ -287,6 +449,24 @@
    0.183,
    0.7558,
    0.1975
+  ],
+  "upper window 5 transom 1": [
+   0.7113,
+   0.2654,
+   0.7523,
+   0.2686
+  ],
+  "upper window 5 transom 2": [
+   0.7113,
+   0.3054,
+   0.7523,
+   0.3086
+  ],
+  "upper window 5 bar": [
+   0.7309,
+   0.244,
+   0.7327,
+   0.3335
   ],
   "upper window 5 shield": [
    0.7136,
@@ -300,6 +480,24 @@
    0.7466,
    0.3755
   ],
+  "window 6 transom 1": [
+   0.787,
+   0.0984,
+   0.828,
+   0.1016
+  ],
+  "window 6 transom 2": [
+   0.787,
+   0.1339,
+   0.828,
+   0.1371
+  ],
+  "window 6 bar": [
+   0.8066,
+   0.1,
+   0.8084,
+   0.1355
+  ],
   "window 6 cornice": [
    0.7835,
    0.1665,
@@ -311,6 +509,24 @@
    0.183,
    0.8315,
    0.1975
+  ],
+  "upper window 6 transom 1": [
+   0.787,
+   0.2654,
+   0.828,
+   0.2686
+  ],
+  "upper window 6 transom 2": [
+   0.787,
+   0.3054,
+   0.828,
+   0.3086
+  ],
+  "upper window 6 bar": [
+   0.8066,
+   0.244,
+   0.8084,
+   0.3335
   ],
   "upper window 6 shield": [
    0.7892,
@@ -821,6 +1037,18 @@
    0.4655,
    0.598,
    0.522
+  ],
+  "lamp 1": [
+   0.4115,
+   0.036,
+   0.4245,
+   0.189
+  ],
+  "lamp 2": [
+   0.5755,
+   0.036,
+   0.5885,
+   0.189
   ]
  }
 }

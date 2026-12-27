@@ -114,7 +114,7 @@ export const COURTHOUSE: MeasuredFront = (() => {
       ...many('stage coping', stages, ([a, b]) => moulding('impost', [a, 0.634, b, 0.6495], STAGE + 0.12, { on: STAGE - 0.04, back: 0.6 })), ...many('stage block', both([[-0.2577, -0.198], [-0.075, -0.015]]), ([a, b]) => ({ is: 'block', box: [a, 0.6485, b, 0.675], out: STAGE, back: 0.6 })),
       ...many('stage panel', both([[-0.183, -0.09]]), ([a, b]) => frame([a, 0.5535, b, 0.6145], 0.003, STAGE - 0.04, 0.04)),
       // Behind the columns: three doors under flat arches in channelled stone.
-      ...many('door', bays, (c) => ({ ...opening('narrow doorway', 0, c - DOOR.half, DOOR.foot, c + DOOR.half, DOOR.top, DOOR.top - DOOR.spring), fore: MID - 0.25 })),
+      ...many('door', bays, (c, i) => ({ ...opening(i === 1 ? 'narrow doorway' : 'closed doors', 0, c - DOOR.half, DOOR.foot, c + DOOR.half, DOOR.top, DOOR.top - DOOR.spring), fore: MID - 0.25 })),
       ...many('door pier', doorPiers, ([a, b]) => block(a, 0, b, 0.427, MID)), ...many('door sill', bays, (c) => block(c - DOOR.half, 0, c + DOOR.half, DOOR.foot, MID)),
       ...many('door head', bays, (c) => ({ is: 'plate', points: [...arc(c, DOOR.half, DOOR.spring, DOOR.top - DOOR.spring), [c + DOOR.half, 0.427], [c - DOOR.half, 0.427]], out: MID, back: 0 })),
       ...many('door pier joints', doorPiers.map(([a, b]): Span => [a, b]), ([a, b]) => ({ is: 'joints', box: [a, 0.12, b, 0.31], every: 0.0322, ring: 0, out: MID, arches: [] })),

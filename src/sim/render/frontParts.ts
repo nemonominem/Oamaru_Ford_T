@@ -8,11 +8,14 @@ import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
 import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding, squareMoulding } from './mouldings';
 import { ORNAMENTS, type OrnamentShape } from './ornaments';
+import type { GasLight } from '../streetLamp';
 
 /** All in metres. */
 const M = {
   /** The openings' own green (openingsMaterial.ts), over the light stone of the fronts. */
   frameGreen: [0.028, 0.085, 0.058],
+  /** The bars of the sashes in it (H-031), as uRed of openingsMaterial.ts. */
+  sashRed: [0.225, 0.031, 0.03],
   /** How light painted iron is beside the stone. */
   iron: 0.2,
   /** Glass that is seen from far below, and slates that have gone green. */
@@ -323,7 +326,7 @@ export interface FrontStone {
   /** Ends of mouldings on a portico go back to the wall, those along the wall of a free building to its rear, m. */
   root?: number;
   /** Takes the things that are modelled once for all fronts (ornaments.ts), each with its place in the building. */
-  ornaments?: { shape: OrnamentShape | 'lantern'; at: THREE.Matrix4 }[];
+  ornaments?: { shape: OrnamentShape | GasLight; at: THREE.Matrix4 }[];
   /** Takes the dials, whose hands go: where each lies and its radius, m. */
   clocks?: { at: THREE.Matrix4; r: number }[];
 }
@@ -506,7 +509,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       break;
     case 'timber': {
       if (far) break;
-      dyed(new THREE.BoxGeometry(w, y1 - y0, 0.1).translate(mid, (y0 + y1) / 2, zf + p.out - 0.05), M.frameGreen);
+      {
+        const deep = p.sash ? 0.03 : p.slim ? 0.05 : 0.1;
+        dyed(new THREE.BoxGeometry(w, y1 - y0, deep).translate(mid, (y0 + y1) / 2, zf + p.out - deep / 2), p.sash ? M.sashRed : M.frameGreen);
+      }
       break;
     }
     case 'frame': {
@@ -550,6 +556,9 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       to.ornaments?.push({ shape: p.shape, at: m.multiply(new THREE.Matrix4().makeScale(w, h, deep)) });
       break;
     }
+    case 'street lamp':
+      to.ornaments?.push({ shape: 'street lamp', at: new THREE.Matrix4().makeTranslation(mid, y0, zf + p.from) });
+      break;
     case 'lantern':
       to.ornaments?.push({ shape: 'lantern', at: new THREE.Matrix4().makeTranslation(mid, y0, zf + p.from).multiply(new THREE.Matrix4().makeScale(h, h, h)) });
       break;

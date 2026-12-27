@@ -81,8 +81,8 @@ import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances, type DrawFollower } from './render/drawBudget';
 import { repeatByDistance } from './render/repeatByDistance';
 import { PALETTE } from './render/palette';
-import { ORNAMENTS, ornamentShapes, type OrnamentShape } from './render/ornaments';
-import { STREET_LAMP, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
+import { ORNAMENTS, ornamentShapes, ornamentReach, type OrnamentShape } from './render/ornaments';
+import { STREET_LAMP, type GasLight, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
 import { joinStillParts } from './render/joinStill';
 import { buildRowStore, buildYardFences, storeLetters } from './render/rowStores';
 import { buildTownClock, type TownClock } from './render/townClock';
@@ -3341,7 +3341,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
   const rowGroups = new Map<string, THREE.Group>();
   const fineFronts: { x: number; z: number; setFar: (far: boolean) => void }[] = [];
-  const ornamentsAt = new Map<OrnamentShape | 'lantern', THREE.Matrix4[]>();
+  const ornamentsAt = new Map<OrnamentShape | GasLight, THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks along x: 1 towards the sea.
     const look = spec.facing === 'east' ? 1 : -1;
@@ -3823,7 +3823,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     return set.group;
   };
   // C-211: the carved ornament of the stone fronts, one draw call a shape, and the fronts themselves plain from afar.
-  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow, madeForM: DRAW_RULES.ornamentMadeForM }).userData.kind = 'buildings';
+  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern' && shape !== 'street lamp') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow, ...ornamentReach(shape) }).userData.kind = 'buildings';
   {
     const far = fineFronts.map(() => false);
     drawFollowers.push((camera, zoom, full) => {
@@ -3865,14 +3865,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   const lampHalos: THREE.Sprite[] = [];
-  const lampsAt: THREE.Matrix4[] = [];
-  lampCoords.forEach(([lx, lz]) => {
-    const lampPl = sampleFootprintGround(lx, lz, 0.44, 0.44, 0, 0.25);
-    const ly = lampPl.minGroundY;
-    lampsAt.push(new THREE.Matrix4().makeTranslation(lx, ly, lz));
-
+  // Where a building has its own lamps on its steps (fronts/), the street's row leaves a gap.
+  const ownLamps = ornamentsAt.get('street lamp') ?? [];
+  const lampsAt = lampCoords.filter(([lx, lz]) => !ownLamps.some((at) => Math.hypot(at.elements[12] - lx, at.elements[14] - lz) < 8)).map(([lx, lz]) => new THREE.Matrix4().makeTranslation(lx, sampleFootprintGround(lx, lz, 0.44, 0.44, 0, 0.25).minGroundY, lz));
+  lampsAt.push(...ownLamps);
+  lampsAt.forEach((at) => {
     const halo = new THREE.Sprite(haloMat);
-    halo.position.set(lx, ly + STREET_LAMP.high * STREET_LAMP.flame, lz);
+    halo.position.set(0, STREET_LAMP.high * STREET_LAMP.flame, 0).applyMatrix4(at);
     halo.scale.set(3.2, 3.2, 1);
     halo.visible = false;
     group.add(halo);

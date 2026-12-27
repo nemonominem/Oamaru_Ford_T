@@ -41,12 +41,12 @@ export const OPERA_HOUSE: MeasuredFront = (() => {
   const blockHalf = 0.0232;
   const lower = (c: number, h: number): Box => [c - h, 0.0705, c + h, 0.156];
   const upper = (c: number, h: number): Box => [c - h, 0.244, c + h, 0.3335];
-  /** Frames of today's sashes: a light over a transom, two tall panes, two low ones, all behind one upright bar. */
+  /** Frames of today's sashes: a light over a transom, two tall panes, and below them one low one on the ground floor, two on the upper. Transoms are the frame's green, the thin bars the sash's red. */
   const joinery = (name: string, [a, v0, b, v1]: Box, bars: readonly number[], out: number, small: boolean): Parts => {
     const c = (a + b) / 2;
     return {
-      ...many(`${name} transom`, bars, (v) => ({ is: 'timber', box: [a, v - 0.0016, b, v + 0.0016], out })), [`${name} bar`]: { is: 'timber', box: [c - 0.0011, bars[0], c + 0.0011, small ? bars[1] : v1], out },
-      ...(small ? many(`${name} small bar`, [1, 2, 3, 4], (k) => ({ is: 'timber', box: wide(a + ((b - a) * k) / 5, 0.0013, bars[1], v1), out })) : {}), [`${name} sill`]: { is: 'timber', box: [a, v0, b, v0 + 0.0032], out },
+      ...many(`${name} transom`, bars, (v) => ({ is: 'timber', box: [a, v - 0.0016, b, v + 0.0016], out, slim: true })), [`${name} bar`]: { is: 'timber', box: [c - 0.0009, small ? bars[0] : v0, c + 0.0009, small ? bars[1] : v1], out: out - 0.01, sash: true },
+      ...(small ? many(`${name} small bar`, [1, 2, 3, 4], (k) => ({ is: 'timber', box: wide(a + ((b - a) * k) / 5, 0.0011, bars[1], v1), out: out - 0.01, sash: true })) : {}), [`${name} sill`]: { is: 'timber', box: [a, v0, b, v0 + 0.0032], out, slim: true },
     };
   };
   /** Stone over a window of the ground floor: a band, a frieze, a cornice on two small blocks, and a pointed pediment. `on`: the wall it stands on, m. */
@@ -140,14 +140,14 @@ export const OPERA_HOUSE: MeasuredFront = (() => {
 
   return {
     record: 'opera-house', read: true, levels: [0, 0.2305, 0.417], wall: WALL, before: W, reveal: 0.012,
-    assumed: 'the name, cut in the two panels over the arch where today\'s painted boards hang; the doors; the lamps on the steps are the town\'s own; side walls and back',
-    portico: { by: 0.157, parts: { ...many('step', [0, 1, 2, 3, 4, 5], (k) => tread(k)) } },
+    assumed: 'the name, cut in the two panels over the arch where today\'s painted boards hang; the doors; that the two lamps on the steps, there today, are of 1907, and that they are the town\'s own; side walls and back',
+    portico: { by: 0.157, parts: { ...many('step', [0, 1, 2, 3, 4, 5], (k) => tread(k)), ...many('lamp', [0.418, 0.582], (u) => ({ is: 'street lamp', box: [u - 0.0065, 0.036, u + 0.0065, 0.189], from: -0.29 * 5 - 0.35 })) } },
     parts: {
       // Foot of the building: a sloped plinth, a plain wall, and a band on which all pilasters stand.
       ...solid('foot', 0, 0.0605, false), 'foot middle': block(0.4265, 0, 0.5735, 0.036, MIDDLE_BAND), ...many('foot of the arch', both([[0.4265, 0.434]]), ([a, b]) => block(a, 0.036, b, 0.0605, MIDDLE_BAND)), plinth: along('plinth', 0, 0.036, ORDER + 0.1, steps, [WALL[0], 0.4265], { on: ORDER }), 'plinth 2': along('plinth', 0, 0.036, ORDER + 0.1, steps, [0.5735, WALL[1]], { on: ORDER }),
       'foot band': along('impost', 0.056, 0.0605, ORDER + 0.1, steps, [WALL[0], 0.4365], { on: ORDER }), 'foot band 2': along('impost', 0.056, 0.0605, ORDER + 0.1, steps, [0.5635, WALL[1]], { on: ORDER }),
       // Long bays: three windows a floor between flat pilasters.
-      ...many('window', bays, (c) => opening('plate sash', 0, ...lower(c, half))), ...many('upper window', bays, (c) => opening('plate sash', 1, ...upper(c, half))),
+      ...many('window', bays, (c) => opening('fixed lights', 0, ...lower(c, half))), ...many('upper window', bays, (c) => opening('fixed lights', 1, ...upper(c, half))),
       ...Object.assign({}, ...bays.map((c, i): Parts => ({
         ...joinery(`window ${i + 1}`, lower(c, half), lowBars, inWall, true), ...lowerHead(`window ${i + 1}`, c, half, 0), ...joinery(`upper window ${i + 1}`, upper(c, half), highBars, inWall, false), ...upperHead(`upper window ${i + 1}`, c, half, 0),
       }))),
@@ -159,7 +159,7 @@ export const OPERA_HOUSE: MeasuredFront = (() => {
       ...Object.assign({}, ...ends.map((c, i): Parts => {
         const [a, b] = [c - 0.0445, c + 0.0445];
         return {
-          [`end window ${i + 1}`]: { ...opening('plate sash', 0, ...lower(c, blockHalf)), fore: 0.03 }, [`end upper window ${i + 1}`]: { ...opening('plate sash', 1, ...upper(c, blockHalf)), fore: 0.03 },
+          [`end window ${i + 1}`]: { ...opening('fixed lights', 0, ...lower(c, blockHalf)), fore: 0.03 }, [`end upper window ${i + 1}`]: { ...opening('fixed lights', 1, ...upper(c, blockHalf)), fore: 0.03 },
           ...holed(`end wall ${i + 1}`, [a, 0.0605, b, 0.2], lower(c, blockHalf), BLOCK), ...holed(`end upper wall ${i + 1}`, [a, 0.2345, b, 0.382], upper(c, blockHalf), BLOCK),
           ...joinery(`end window ${i + 1}`, lower(c, blockHalf), lowBars, 0.08, true), ...joinery(`end upper window ${i + 1}`, upper(c, blockHalf), highBars, 0.08, false),
           ...lowerHead(`end window ${i + 1}`, c, blockHalf, BLOCK), ...upperHead(`end upper window ${i + 1}`, c, blockHalf, BLOCK),
@@ -180,7 +180,7 @@ export const OPERA_HOUSE: MeasuredFront = (() => {
       ...many('year ring', [0.4425, 0.5575], (c) => ({ is: 'ornament', shape: 'boss', box: wide(c, 0.0205, 0.1765, 0.197), from: MIDDLE - 0.03, deep: 0.07 })), 'year 1': letters('raised', '19', [0.4365, 0.182, 0.4485, 0.192], { out: MIDDLE + 0.045 }), 'year 2': letters('raised', '06', [0.5515, 0.182, 0.5635, 0.192], { out: MIDDLE + 0.045 }),
       ...many('year scroll', both([[0.447, 0.4615]]), ([a, b]) => ornament('archSpray', [a, 0.187, b, 0.1965], 0.05, MIDDLE)),
       ...many('name panel', both([[0.4285, 0.491]]), ([a, b]) => frame([a, 0.206, b, 0.2215], 0.0012, MIDDLE_BAND, 0.04)), 'name 1': letters('raised', 'OPERA', [0.44, 0.2085, 0.486, 0.219], { out: MIDDLE_BAND + 0.03 }), 'name 2': letters('raised', 'HOUSE', [0.514, 0.2085, 0.56, 0.219], { out: MIDDLE_BAND + 0.03 }),
-      ...many('triple light', triple, (b, i) => ({ ...opening(i === 1 ? 'plate sash' : 'tall sash', 1, ...b), fore: 0.02 })), ...Object.assign({}, ...triple.map((b, i) => joinery(`triple light ${i + 1}`, b, highBars, 0.07, false))),
+      ...many('triple light', triple, (b, i) => ({ ...opening('fixed lights', 1, ...b), fore: 0.02 })), ...Object.assign({}, ...triple.map((b, i) => joinery(`triple light ${i + 1}`, b, highBars, 0.07, false))),
       'triple foot': block(0.4265, 0.2345, 0.5735, 0.244, MIDDLE_BAND - 0.1), 'triple head': block(0.4265, 0.3335, 0.5735, 0.382, MIDDLE_BAND - 0.1), ...many('triple side', both([[0.4265, 0.434]]), ([a, b]) => block(a, 0.244, b, 0.3335, MIDDLE_BAND - 0.1)),
       ...many('triple post', posts, ([a, b]) => block(a, 0.2345, b, 0.379, MIDDLE_BAND)), ...many('triple post foot', posts, ([a, b]) => moulding('base', [a, 0.2385, b, 0.2455], MIDDLE_BAND + 0.07, { on: MIDDLE_BAND })), ...many('triple post cap', posts, ([a, b]) => moulding('impost', [a, 0.334, b, 0.338], MIDDLE_BAND + 0.08, { on: MIDDLE_BAND })),
       ...many('triple post cornice', posts, ([a, b]) => moulding('impost', [a, 0.3445, b, 0.352], MIDDLE_BAND + 0.2, { on: MIDDLE_BAND, shadow: true })), ...many('triple post top', posts, ([a, b]) => moulding('impost', [a, 0.3635, b, 0.3695], MIDDLE_BAND + 0.17, { on: MIDDLE_BAND })),
