@@ -7,6 +7,7 @@ import type { Breaks, Motif } from '../frontMeasures';
 import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
 import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding, squareMoulding } from './mouldings';
+import { gate, railing } from './ironwork';
 import { ORNAMENTS, type OrnamentShape } from './ornaments';
 import type { GasLight } from '../streetLamp';
 
@@ -42,7 +43,7 @@ const SUNK = 0.012;
 /** The joint round a dressed stone, and how far before the wall its ground lies, m. */
 const [JOINT, BED] = [0.012, 0.132];
 /** Pieces to a half round where a moulding is seen from near. */
-const ARC_FINE = 26;
+const ARC_FINE = 20;
 /** Circle through both ends of an arch and its crown. */
 export function archCircle(half: number, rise: number): { r: number; drop: number } {
   const r = (half * half + rise * rise) / (2 * rise);
@@ -144,9 +145,10 @@ export class Parts {
       const at = mesh.geometry.attributes.position;
       const colour = new Float32Array(at.count * 3);
       for (let i = 0; i < at.count; i++) {
-        const s = shade(at.getY(i)) * lit[i] ** 1.5;
-        // Dirt is brown: it takes more of the blue than of the red.
-        colour.set([s * tint[0] * dye[i * 3], s * (0.9 + 0.1 * s) * tint[1] * dye[i * 3 + 1], s * (0.76 + 0.24 * s) * tint[2] * dye[i * 3 + 2]], i * 3);
+        // Dirt is brown: it takes more of the blue than of the red. A hollow is only darker: browned as well, brackets looked gilded in the sun.
+        const dirt = shade(at.getY(i));
+        const s = dirt * lit[i] ** 1.5;
+        colour.set([s * tint[0] * dye[i * 3], s * (0.9 + 0.1 * dirt) * tint[1] * dye[i * 3 + 1], s * (0.76 + 0.24 * dirt) * tint[2] * dye[i * 3 + 2]], i * 3);
       }
       mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
     }
@@ -620,19 +622,16 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
       dyed(g.geometry(), M.slates);
       break;
     }
-    case 'railing': {
+    case 'railing':
+    case 'gate': {
       if (far) break;
-      const z = zf + p.out;
-      const bar = (g: THREE.BufferGeometry) => { const flat = g.toNonIndexed(); flat.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(flat.attributes.position.count).fill(M.iron), 1)); relief.add(flat); };
-      for (const y of [y1, y0 + h * 0.58]) bar(new THREE.BoxGeometry(w, 0.025, 0.03).translate(mid, y - 0.0125, z));
-      const n = Math.max(2, Math.round(w / (p.every * unit)));
-      for (let i = 1; i < n; i++) {
-        const [x, tall] = [x0 + (i * w) / n, (i + Math.floor(n / 2)) % 2 === 0];
-        const up = y1 + h * (tall ? 0.28 : 0.08);
-        bar(new THREE.BoxGeometry(0.022, up - y0, 0.022).translate(x, (up + y0) / 2, z));
-        bar(new THREE.ConeGeometry(tall ? 0.045 : 0.035, h * (tall ? 0.45 : 0.22), 4).translate(x, up + h * (tall ? 0.2 : 0.1), z));
-        // A tall one stands on two scrolled feet.
-        if (tall) for (const s of [-1, 1]) bar(new THREE.TorusGeometry(h * 0.17, 0.011, 3, 7, Math.PI * 1.5).rotateZ(s > 0 ? Math.PI * 0.75 : -Math.PI * 1.25).translate(x + s * h * 0.24, y0 + h * 0.19, z));
+      const pieces = p.is === 'gate' ? gate(p.open ? p.open : w, h) : railing(p.head ?? 'ball', w, h, p.every * unit);
+      for (const g of pieces) {
+        // A leaf that stands open hangs on the left end of its box and goes back from there.
+        if (p.is === 'gate' && p.open) g.translate(p.open / 2, 0, 0).rotateY(Math.PI / 2).translate(-w / 2, 0, 0);
+        const flat = g.translate(mid, y0, zf + p.out);
+        flat.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(flat.attributes.position.count).fill(M.iron), 1));
+        relief.add(flat);
       }
       break;
     }

@@ -135,11 +135,12 @@ function facesOf(front: MeasuredFront, unit: number, zero: number, w: number, d:
     });
     return { faces, plan };
   }
-  const wallAt = front.wall?.[0] ?? 0;
-  if (front.sides?.left) {
+  for (const [name, hand] of [['left', 1], ['right', -1]] as const) {
+    const table = front.sides?.[name];
+    if (!table) continue;
     // The front's wall lies as far behind its outermost plane as the side's does.
-    const parts = placeFace(front.sides.left, unit, -wallAt, d / 2);
-    faces.push({ name: 'left', parts, axis: [0, 0], turn: -1, half: w / 2, voids: holes(parts) });
+    const parts = placeFace(table, unit, 0, hand * (d / 2 + (front.before ?? 0) * unit));
+    faces.push({ name, parts, axis: [0, 0], turn: -hand, half: w / 2, voids: holes(parts) });
   }
   if (!front.tower) return { faces };
   const { mid, half, front: out, foot, top, core, parts } = front.tower;

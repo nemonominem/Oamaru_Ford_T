@@ -8,6 +8,9 @@
 //
 // Pure data and maths, no three.js and no DOM, so Node tests can import it.
 
+/** The light that the ground throws up under cornices and eaves: the hue of the pale limestone streets. Brown earth made soffits look gilded (C-224). */
+export const GROUND_BOUNCE = 0x6b655b;
+
 export const OAMARU_LAT_DEG = -45.1;
 export const OAMARU_LON_DEG = 170.97;
 /** 1914 NZ Mean Time meridian (GMT+11:30). */

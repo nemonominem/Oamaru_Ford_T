@@ -38,6 +38,8 @@ export interface RowPlace {
   sideName?: true;
   /** Fireplaces: offices and works, never a grain store. */
   chimneys: number;
+  /** A chimney that a picture shows, without a pot: share of the front's width from its middle, metres behind the wall, metres from the wall's top to its own. */
+  stackAt?: readonly [x: number, behindM: number, highM: number];
 }
 
 type Look = Pick<BuildingSpec, 'use' | 'roof' | 'record'> & {
