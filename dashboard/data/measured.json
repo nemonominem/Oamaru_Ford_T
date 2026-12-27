@@ -1,5 +1,5 @@
 {
- "commit": "main ee1ec41",
+ "commit": "main 81889e1",
  "objects": [
   {
    "id": "ford",
@@ -15,6 +15,60 @@
    "source": "H-136: two photographs solved apart (REF-020, REF-019): a restored car of 1913-14 seen from its left (project files: model-t-1914/gilles-reference-brass-touring.png) and the Falconers' car, Waitaki Archive 173619, from its right; wheelbase 100 in, track 56 in, tyres 30 in",
    "note": "The first car has the wooden dash and gas lamps of the 1914 Touring sold in Oamaru, but American left-hand steering and a brass screen frame; the second has the steering on the right and the metal cowl of 1915. Taken here: what the two share, and the dash of the first. Guesses, seen in neither: floor, seat pads, tail lamp, the raised hood. The upper bow of the folded hood starts higher in the photograph than an iron from the pivot would leave it.",
    "sizes": [
+    {
+     "what": "hood up, front bow, middle (H-161)",
+     "real": 1.87,
+     "game": 1.872,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "hood up, shoulder over the front seat's bow",
+     "real": 2.018,
+     "game": 2.018,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "hood up, shoulder over the back seat's bow",
+     "real": 2.052,
+     "game": 2.052,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "hood up, lower edge",
+     "real": 1.795,
+     "game": 1.8,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "hood up, width",
+     "real": 1.28,
+     "game": 1.296,
+     "off_percent": 1,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "windscreen, lower pane leans back by",
+     "real": 0.127,
+     "game": 0.141,
+     "off_percent": 11,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
     {
      "what": "wheelbase",
      "real": 2.54,
@@ -363,10 +417,55 @@
     },
     {
      "what": "windscreen, foot",
-     "real": 1.17,
-     "game": 1.17,
+     "real": 1.152,
+     "game": 1.152,
      "off_percent": 0,
      "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "windscreen, width",
+     "real": 0.992,
+     "game": 0.992,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "windscreen, bar",
+     "real": 1.47,
+     "game": 1.47,
+     "off_percent": 0,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "windscreen, top",
+     "real": 1.765,
+     "game": 1.768,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "roof posts, apart under the canvas",
+     "real": 1.266,
+     "game": 1.266,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "roof posts, apart at the body",
+     "real": 1.122,
+     "game": 1.122,
+     "off_percent": 0,
+     "sure": 0.06,
      "unit": "m",
      "right": true
     },
@@ -385,6 +484,69 @@
      "game": 1.12,
      "off_percent": 0,
      "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, bulb across",
+     "real": 0.099,
+     "game": 0.099,
+     "off_percent": 0,
+     "sure": 0.006,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, middle of the bulb",
+     "real": 1.294,
+     "game": 1.294,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, foot of its drum",
+     "real": 1.066,
+     "game": 1.066,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, its line leans back a metre of height",
+     "real": 0.42,
+     "game": 0.417,
+     "off_percent": 1,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, mouth of the lowest trumpet",
+     "real": 0.786,
+     "game": 0.786,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, mouths of the trumpets, mean",
+     "real": 0.048,
+     "game": 0.048,
+     "off_percent": 1,
+     "sure": 0.004,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "horn, front trumpet's mouth ahead of the lowest one's",
+     "real": 0.094,
+     "game": 0.094,
+     "off_percent": 0,
+     "sure": 0.01,
      "unit": "m",
      "right": true
     }
@@ -1238,6 +1400,84 @@
      "game": 7.9,
      "off_percent": 0,
      "sure": 0.1,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "thames-street",
+   "name": "Thames Street across, its trees and covered footpaths",
+   "kind": "street",
+   "basis": "photograph",
+   "refs": [
+    "H-049",
+    "H-154",
+    "REF-059"
+   ],
+   "state": "right",
+   "source": "H-049: two chains from front to front; H-154: REF-059, one camera, 9.2 m up",
+   "sizes": [
+    {
+     "what": "front to front",
+     "real": 40.2,
+     "game": 40.2,
+     "off_percent": 0,
+     "sure": 0.3,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "footpath",
+     "real": 4.7,
+     "game": 4.6,
+     "off_percent": 2,
+     "sure": 0.2,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "rows of trees, apart",
+     "real": 6.45,
+     "game": 6.6,
+     "off_percent": 2,
+     "sure": 0.25,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "trees, along the street",
+     "real": 7.5,
+     "game": 7.5,
+     "off_percent": 0,
+     "sure": 0.8,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "veranda posts, apart",
+     "real": 1.85,
+     "game": 1.928,
+     "off_percent": 4,
+     "sure": 0.4,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "veranda, under the deep board",
+     "real": 3.15,
+     "game": 3.15,
+     "off_percent": 0,
+     "sure": 0.16,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "veranda, top of the deep board",
+     "real": 3.94,
+     "game": 3.9,
+     "off_percent": 1,
+     "sure": 0.2,
      "unit": "m",
      "right": true
     }
