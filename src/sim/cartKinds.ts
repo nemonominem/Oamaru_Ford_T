@@ -36,9 +36,9 @@ export const CART_PAINTS = {
   redOxide: 0x8c3a2a,
   breweryGreen: 0x2c4632,
   stone: 0xb09f7c,
-  bakerBoard: 0x1f2f4a,
-  bakerGear: 0xd0bf94,
-  bakerBody: 0xb8954f,
+  bakerBoard: 0x2a211d,
+  bakerGear: 0xcdbd9c,
+  bakerBody: 0x9c7a58,
   canvas: 0xa39a82,
   oak: 0x7c5432,
   oakEnd: 0x8d6540,
@@ -57,7 +57,7 @@ type Outline = readonly (readonly [number, number])[];
 export const CART_SIGNS = {
   pureNewMilk: { text: 'PURE NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.82, 0.15] },
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
-  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#1f2f4a', letters: '#e0bb62', size: [0.9, 0.084] },
+  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#2a211d', letters: '#dcb866', size: [0.9, 0.084] },
   carrier: { text: 'CARRIER', ground: '#d8d2c0', letters: '#39414a', size: [0.36, 0.13] },
   brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
 } as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
@@ -211,7 +211,7 @@ const carrierSacks = (lots: readonly (readonly [number, number, number])[]): Car
  * either way, as for the carrier's cart). `half`, how far out floor, body top and board stand, comes from J. Murray's cart of 1913
  * (REF-052), 5 cm either way. Guesses: what is written (the picture shows only the letters' thick strokes), the load under its
  * cover, the seat, everything behind the tailboard's edge, and the hues: the picture gives light wheels, panels a quarter darker and a
- * dark board; yellow with a blue board lettered in gold is a tradesman's cart shown at Dunedin in 1906 (H-145).
+ * dark board; pale brown is Gilles's choice (27 Dec 2026), as a baker's cart of 1908 "finished in the natural wood" (H-145).
  */
 export const BAKER_CART = {
   wheel: 0.71, track: 1.53,
