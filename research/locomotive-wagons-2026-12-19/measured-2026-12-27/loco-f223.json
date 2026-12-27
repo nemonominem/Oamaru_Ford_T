@@ -1,0 +1,538 @@
+{
+ "id": "loco-f223",
+ "note": "",
+ "size": [
+  1100,
+  790
+ ],
+ "eye": [
+  9,
+  1.2,
+  0.5
+ ],
+ "markPx": 1.5,
+ "unknowns": {
+  "zm": 0,
+  "dz": -0.1,
+  "pinx": 0.8,
+  "pinY": 0.25,
+  "fpx": 1.1,
+  "fpY": 0.95,
+  "fpTop": 1.0,
+  "cabx": 1.0,
+  "cabF": -0.9,
+  "cabB": -2.4,
+  "eaveY": 2.7,
+  "roofY": 3.0,
+  "bunkTop": 2.2,
+  "waistY": 1.9,
+  "boxx": 0.35,
+  "boxF": 2.0,
+  "boxB": 1.5,
+  "boxTop": 2.9,
+  "boxFoot": 2.4,
+  "chTop": 3.5,
+  "chz": 2.3,
+  "lipY": 3.4,
+  "lipR": 0.25,
+  "chR": 0.18,
+  "chLow": 2.0,
+  "tkF": 1.8,
+  "tkB": -1.0,
+  "tkTopx": 0.45,
+  "tkTop": 2.4,
+  "tkLowx": 0.8,
+  "tkLow": 1.6,
+  "smF": 2.7,
+  "valveY": 3.0,
+  "valveZ": 0.3,
+  "platez0": 1.438095238095238,
+  "platez1": -0.3238095238095238,
+  "platez2": -2.6095238095238096,
+  "plateTopz0": 1.438095238095238,
+  "plateTopz1": -0.3238095238095238,
+  "plateTopz2": -2.6095238095238096
+ },
+ "tyres": [
+  {
+   "name": "mid",
+   "at": [
+    0.62,
+    0.457,
+    "zm"
+   ],
+   "radius": 0.47,
+   "tube": 0,
+   "box": [
+    515.5,
+    null,
+    617.5,
+    540.5
+   ]
+  },
+  {
+   "name": "rear",
+   "at": [
+    0.62,
+    0.457,
+    -1.6
+   ],
+   "radius": 0.47,
+   "tube": 0,
+   "box": [
+    null,
+    null,
+    782,
+    533.5
+   ]
+  },
+  {
+   "name": "front",
+   "at": [
+    0.62,
+    0.457,
+    1.6
+   ],
+   "radius": 0.47,
+   "tube": 0,
+   "box": [
+    null,
+    null,
+    null,
+    548
+   ]
+  }
+ ],
+ "points": [
+  {
+   "name": "front pin",
+   "at": [
+    "pinx",
+    "pinY",
+    "pinF"
+   ],
+   "px": [
+    405,
+    522
+   ]
+  },
+  {
+   "name": "rear pin",
+   "at": [
+    "pinx",
+    "pinY",
+    "pinR"
+   ],
+   "px": [
+    747,
+    507
+   ]
+  },
+  {
+   "name": "mid hub",
+   "at": [
+    0.62,
+    0.457,
+    "zm"
+   ],
+   "px": [
+    566,
+    490
+   ],
+   "markPx": 3
+  },
+  {
+   "name": "plate 0",
+   "at": [
+    "fpx",
+    "fpY",
+    "platez0"
+   ],
+   "px": [
+    415,
+    448
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "plate 1",
+   "at": [
+    "fpx",
+    "fpY",
+    "platez1"
+   ],
+   "px": [
+    600,
+    447.5
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "plate 2",
+   "at": [
+    "fpx",
+    "fpY",
+    "platez2"
+   ],
+   "px": [
+    840,
+    445
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "plateTop 0",
+   "at": [
+    "fpx",
+    "fpTop",
+    "plateTopz0"
+   ],
+   "px": [
+    415,
+    440.5
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "plateTop 1",
+   "at": [
+    "fpx",
+    "fpTop",
+    "plateTopz1"
+   ],
+   "px": [
+    600,
+    439.5
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "plateTop 2",
+   "at": [
+    "fpx",
+    "fpTop",
+    "plateTopz2"
+   ],
+   "px": [
+    840,
+    438
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "cab front near eave",
+   "at": [
+    "cabx",
+    "eaveY",
+    "cabF"
+   ],
+   "px": [
+    776,
+    235
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "cab front far eave",
+   "at": [
+    "-cabx",
+    "eaveY",
+    "cabF"
+   ],
+   "px": [
+    695,
+    256
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "cab back eave",
+   "at": [
+    "cabx",
+    "eaveY",
+    "cabB"
+   ],
+   "px": [
+    898,
+    241
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "cab back foot",
+   "at": [
+    "cabx",
+    "fpTop",
+    "cabB"
+   ],
+   "px": [
+    899,
+    438
+   ],
+   "markPx": 3
+  },
+  {
+   "name": "cab front waist",
+   "at": [
+    "cabx",
+    "waistY",
+    "cabF"
+   ],
+   "px": [
+    776,
+    342
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "cab back waist",
+   "at": [
+    "cabx",
+    "waistY",
+    "cabB"
+   ],
+   "px": [
+    899,
+    345
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "cab front bunker top",
+   "at": [
+    "cabx",
+    "bunkTop",
+    "cabF"
+   ],
+   "px": [
+    776,
+    292
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "roof crown front",
+   "at": [
+    0,
+    "roofY",
+    "cabF+0.05"
+   ],
+   "px": [
+    744,
+    222
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "box front near top",
+   "at": [
+    "boxx",
+    "boxTop",
+    "boxF"
+   ],
+   "px": [
+    341,
+    224
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "box front far top",
+   "at": [
+    "-boxx",
+    "boxTop",
+    "boxF"
+   ],
+   "px": [
+    327,
+    238
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "box back near top",
+   "at": [
+    "boxx",
+    "boxTop",
+    "boxB"
+   ],
+   "px": [
+    388,
+    227
+   ],
+   "markPx": 1.5
+  },
+  {
+   "name": "box foot front",
+   "at": [
+    "boxx",
+    "boxFoot",
+    "boxF"
+   ],
+   "px": [
+    341,
+    270
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "chimney foot",
+   "at": [
+    0,
+    "chLow",
+    "chz"
+   ],
+   "px": [
+    293,
+    317
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "tank front low",
+   "at": [
+    "tkLowx",
+    "tkLow",
+    "tkF"
+   ],
+   "px": [
+    352,
+    363
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "tank back low",
+   "at": [
+    "tkLowx",
+    "tkLow",
+    "tkB"
+   ],
+   "px": [
+    702,
+    366
+   ],
+   "markPx": 3
+  },
+  {
+   "name": "tank front top near",
+   "at": [
+    "tkTopx",
+    "tkTop",
+    "tkF"
+   ],
+   "px": [
+    343,
+    273
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "tank front top far",
+   "at": [
+    "-tkTopx",
+    "tkTop",
+    "tkF"
+   ],
+   "px": [
+    325,
+    287
+   ],
+   "markPx": 3
+  },
+  {
+   "name": "tank back top",
+   "at": [
+    "tkTopx",
+    "tkTop",
+    "tkB"
+   ],
+   "px": [
+    690,
+    287
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "smokebox front low",
+   "at": [
+    0.45,
+    1.45,
+    "smF"
+   ],
+   "px": [
+    254,
+    368
+   ],
+   "markPx": 3
+  },
+  {
+   "name": "valve top",
+   "at": [
+    0,
+    "valveY",
+    "valveZ"
+   ],
+   "px": [
+    506,
+    208
+   ],
+   "markPx": 2
+  },
+  {
+   "name": "chimney top",
+   "at": [
+    0,
+    "chTop",
+    "chz"
+   ],
+   "px": [
+    291,
+    142
+   ],
+   "markPx": 2
+  }
+ ],
+ "rings": [
+  {
+   "name": "lip",
+   "at": [
+    0,
+    "lipY",
+    "chz"
+   ],
+   "radius": "lipR",
+   "box": [
+    264.5,
+    null,
+    321.5,
+    null
+   ]
+  },
+  {
+   "name": "barrel",
+   "at": [
+    0,
+    2.7,
+    "chz"
+   ],
+   "radius": "chR",
+   "box": [
+    274,
+    null,
+    311,
+    null
+   ]
+  }
+ ],
+ "rows": {
+  "pinF": [
+   1.6,
+   "dz"
+  ],
+  "pinR": [
+   -1.6,
+   "dz"
+  ]
+ }
+}
