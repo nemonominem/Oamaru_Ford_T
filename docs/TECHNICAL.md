@@ -338,6 +338,8 @@ src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, 
 
 **A new tree** is a row. **A new kind** is a row and a picture in `PICTURES`; run `build_atlas.py` (Python with Pillow and numpy) and commit both files it writes.
 
+**The avenue of Thames Street (C-220).** One number each in `thamesStreet.ts` (kerb, tree rows, fronts) -> `STREET_TREES` -> `THAMES_AVENUE` in `roadIslands.ts` -> `laneKeepOut()` for everybody on the circuit. Its ground is closed all year, planted or not, so that the traffic does not change its ways on 27 June. Outside the Race everybody passes it on the left; coming over, a driver lets in who is beside him or ahead and not over yet (`letIn()`), else a car slid into a dray 1.8 m deep. `roadEdgeLane()` widens the road beside it. Before a longer row of anything with a planting day: a set of 1,000 triangles or more is cut into drawing tiles and loses its day (`guardsPerMesh`).
+
 ### 4.6 Doors, windows and the rooms behind them (U-041, 25 Dec 2026)
 
 ```
