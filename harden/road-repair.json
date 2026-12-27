@@ -1,0 +1,26 @@
+{
+ "thing": "The road repairs",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "reported": "clear glass"
+  }
+ ],
+ "made": [
+  "src/sim/roadRepair.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-109",
+  "H-110",
+  "H-111"
+ ],
+ "guesses": [
+  {
+   "guess": "Clear glass in the lantern, and the form and paint of the trestle",
+   "settle": "The borough's by-law on excavations and obstructions; a photograph of street works in Oamaru; the Southland case of June 1914 read on the page image",
+   "searched": "National law (a light, no colour named), Southland 1914 and Stratford 1915 through DigitalNZ; nothing for Oamaru",
+   "state": "open"
+  }
+ ]
+}
