@@ -12,6 +12,9 @@ import { putRiderOn } from '../src/sim/mountedRider.ts';
 import { CAR_CONTROLS, RIVAL_CAR, WHEEL_LIMIT, wheelTurn } from '../src/sim/rivalCar.ts';
 import { BICYCLE, BICYCLE_CONTROLS, pedalAt } from '../src/sim/safetyBicycle.ts';
 import { HORSEBACK, HORSEBACK_CONTROLS } from '../src/sim/ridingTack.ts';
+import { STANDING_CARTS, standingCartPlace, standingMotorcyclePlace } from '../src/sim/standingCarts.ts';
+import { STREET_TREES, TREE_GUARD } from '../src/sim/vegetation.ts';
+import { STATIC_PROP_COLLIDERS, isOnFootpath } from '../src/sim/terrain.ts';
 import { TRIUMPH, TRIUMPH_CONTROLS, TRIUMPH_RUNNING, triumphGeometry } from '../src/sim/vehicles/triumph.ts';
 
 const IDS = Object.keys(RIDERS);
@@ -159,7 +162,8 @@ test('C-167: in the traffic each car and bicycle has its own man on the one skel
     for (let i = 1; i <= 120; i++) traffic.update(1 / 60, i / 60, 0, false);
     const bodies = IDS.map((id) => {
       const men = [];
-      traffic.group.traverse((o) => o.name === `rider-${id}` && men.push(o));
+      // The Triumph's man is there twice, at the Post Office and in the Race, and never both at once (tests/triumphRace.test.mjs).
+      traffic.group.traverse((o) => o.name === `rider-${id}` && o.parent.name !== 'triumph-standing' && men.push(o));
       assert.equal(men.length, 1, id);
       const meshes = [];
       men[0].traverse((o) => o.isMesh && meshes.push(o));
@@ -169,4 +173,14 @@ test('C-167: in the traffic each car and bicycle has its own man on the one skel
     assert.equal(new Set(bodies.map((b) => b.skeleton)).size, 1);
     assert.equal(new Set(bodies.map((b) => b.geometry.getAttribute('position').count)).size > 2, true, 'no two dressed alike');
   });
+});
+
+test('the waiting Triumph stands in the roadway at the kerb, clear of the carts, the trees and the posts', () => {
+  const at = standingMotorcyclePlace();
+  for (const end of [-1, 0, 1]) assert.ok(!isOnFootpath(at.x, at.z + end * (TRIUMPH.wheelbase / 2 + TRIUMPH.wheel.radius)));
+  assert.ok(isOnFootpath(at.x - 1.6, at.z), 'the footpath is within a step');
+  const off = (p) => Math.hypot(p.x - at.x, p.z - at.z);
+  for (const c of STANDING_CARTS) assert.ok(off(standingCartPlace(c)) > 5, c.id);
+  for (const s of STREET_TREES) assert.ok(off(s) > TREE_GUARD.radius + 0.4 + 1.8, 'a car passes between him and the tree');
+  for (const o of STATIC_PROP_COLLIDERS) assert.ok(off(o) > o.radius + 1.5, o.label);
 });

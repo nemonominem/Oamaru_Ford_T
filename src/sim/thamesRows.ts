@@ -21,7 +21,8 @@ interface ThamesRow extends Pick<BuildingSpec, 'use' | 'roof' | 'record' | 'titl
 
 const ROWS: readonly ThamesRow[] = [
   {
-    id: 'national-bank', side: 'east', from: BANK_FORECOURT.zMin - 4 - 15, front: 15, depth: 18, floors: 2, use: 'bank', basis: 'stands',
+    // Its true depth is not known: here it ends where the Star and Garter begins (itchenRows.ts).
+    id: 'national-bank', side: 'east', from: BANK_FORECOURT.zMin - 4 - 15, front: 15, depth: 14, floors: 2, use: 'bank', basis: 'stands',
     roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'National Bank', subtitle: 'Thames Street · 1871',
   },
   {

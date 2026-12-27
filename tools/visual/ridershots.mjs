@@ -92,7 +92,7 @@ async function stage(who, ticks, race) {
 async function shoot(name, who, view) {
   const r = await page.evaluate(([v, who]) => {
     const q = window.__oamaruQa;
-    const c = q.captureState().world.traffic[who.list].find((o) => o.id === who.id);
+    const c = who.at ?? q.captureState().world.traffic[who.list].find((o) => o.id === who.id);
     const [s, k] = [Math.sin(c.yaw), Math.cos(c.yaw)];
     const world = ([side, ahead, up]) => {
       const [l, a] = [side + who.chest[0], ahead + who.chest[2]];
@@ -146,6 +146,19 @@ if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').inclu
     await stage(who, 60, race);
     for (const v of ['side', 'left', 'front', 'behind', 'head', 'above']) await shoot(`triumph${tag}-${v}`, who, `cycle-${v}`);
   }
+}
+// The same man waiting on his stand by the Post Office, outside the Race (run this one with `npx tsx`, it reads the game's table):
+// from where the photograph beside Searle's bus was taken, from both sides, from above, close to his folded arms, and down the street.
+if (process.env.RIDERSHOTS_ONLY?.split(',').includes('standing')) {
+  const { standingMotorcyclePlace } = await import('../../src/sim/standingCarts.ts');
+  const who = { at: standingMotorcyclePlace(), list: 'cars', id: 'triumph', chest: [0, 0, 0], speed: 0 };
+  Object.assign(VIEWS, {
+    'wait-photo': { off: [-3.1, 2.1, 1.5], at: [0, 0, 0.8], fov: 36 }, 'wait-right': { off: [-3.6, 0.2, 1.15], at: [0, 0, 0.78], fov: 36 },
+    'wait-left': { off: [3.6, 0.2, 1.15], at: [0, 0, 0.78], fov: 36 }, 'wait-above': { off: [-0.5, 1.0, 2.7], at: [0, 0, 1.1], fov: 40 },
+    'wait-arms': { off: [-0.9, 1.5, 1.5], at: [0, -0.1, 1.2], fov: 34 }, 'wait-street': { off: [-9, 13, 2.2], at: [0, 0, 1.6], fov: 46 },
+  });
+  await stage(RIDERS.burgundy, 120);
+  for (const v of ['photo', 'right', 'left', 'above', 'arms', 'street']) await shoot(`standing-${v}`, who, `wait-${v}`);
 }
 // Barnaby the race horse (C-168): eight moments of his gallop, 1/20 s apart, then from in front and standing at the start.
 if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').includes('barnaby')) {

@@ -6,6 +6,7 @@ import { withTraffic } from './trafficHarness.mjs';
 import { balancedLean, LEAN, RACE_ENTRANTS, RIVAL_VEHICLES, rockAfterBlow } from '../src/sim/rivalVehicles.ts';
 import { noWayBetween, ROAD_EDGE_LANE } from '../src/sim/circuitDriving.ts';
 import { sampleCircuitLoop } from '../src/sim/circuitPath.ts';
+import { standingMotorcyclePlace } from '../src/sim/standingCarts.ts';
 import { createTriumphModel, triumphGeometry } from '../src/sim/vehicles/triumph.ts';
 
 const TICK = 1 / 120;
@@ -26,7 +27,7 @@ function race(traffic, sec, each) {
 }
 const machine = (traffic) => {
   let man;
-  traffic.group.traverse((o) => { if (o.name === `rider-${ID}`) man = o; });
+  traffic.group.traverse((o) => { if (o.name === `rider-${ID}` && o.parent.name !== 'triumph-standing') man = o; });
   let g = man;
   while (g.parent !== traffic.group) g = g.parent;
   return g;
@@ -47,6 +48,19 @@ test('C-206: outside the Race it is not there: not drawn, not heard, not met, no
     assert.equal(traffic.getRivalMapPoints().length + 1, RACE_ENTRANTS);
     traffic.setTrialMode('pre-race');
     assert.deepEqual(new Set(Object.values(out())), new Set([false]), JSON.stringify(out()));
+  });
+});
+
+test('C-218: it waits on its stand by the Post Office, and is gone and not solid while the Race runs', async () => {
+  await withTraffic((traffic) => {
+    const at = standingMotorcyclePlace();
+    const there = () => [traffic.group.getObjectByName('triumph-standing').visible, traffic.getObstacles().some((o) => o.x === at.x && o.z === at.z && o.radius > 0)];
+    for (let i = 0; i < 30; i++) traffic.update(TICK, i * TICK, 2, false);
+    assert.deepEqual(there(), [true, true]);
+    race(traffic, 1);
+    assert.deepEqual(there(), [false, false]);
+    traffic.setTrialMode('pre-race');
+    assert.deepEqual(there(), [true, true]);
   });
 });
 

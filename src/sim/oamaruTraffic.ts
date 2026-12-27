@@ -7,7 +7,7 @@ import { tagKind } from '../qa/renderBreakdown';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
 import { buildRaceCourse } from './render/raceCourseMesh';
 import { COURSE_BALES, courseCrowdX } from './raceCourse';
-import { STANDING_CARTS, standingCartPlace } from './standingCarts';
+import { STANDING_CARTS, standingCartPlace, standingMotorcyclePlace } from './standingCarts';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -37,7 +37,7 @@ import { putRiderOn, type MountedRider } from './mountedRider';
 import { HORSEBACK_CONTROLS } from './ridingTack';
 import { buildRivalWheel, CAR_CONTROLS, wheelTurn } from './rivalCar';
 import { balancedLean, LEAN, RIVAL_VEHICLES, rockAfterBlow, type RivalVehicle } from './rivalVehicles';
-import { createTriumphModel, TRIUMPH_RUNNING } from './vehicles/triumph';
+import { createTriumphModel, TRIUMPH_CONTROLS, TRIUMPH_RUNNING } from './vehicles/triumph';
 import { BUICK_LENS, createBuickModel, type HoodState } from './vehicles/buick25';
 import { BUICK, type BuickCoat } from './vehicles/buickTable';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
@@ -1032,6 +1032,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   type PlayerCar = Parameters<typeof glanceAt>[1];
   /** Not out in this mode (rivalVehicles.ts). */
   const isAway = (mc: MovingVintageCar) => mc.vehicle.raceOnly && currentTrialMode !== 'race';
+  /** Both tyres on the ground, leaning `lean` radians to the left. */
+  const placeOnTwoWheels = (g: THREE.Object3D, { x, z, yaw }: { x: number; z: number; yaw: number }, axleHalf: number, lean: number) => {
+    const [dx, dz] = [axleHalf * Math.sin(yaw), axleHalf * Math.cos(yaw)];
+    const front = getRenderedGroundHeight(x + dx, z + dz);
+    const rear = getRenderedGroundHeight(x - dx, z - dz);
+    g.position.set(x, (front + rear) / 2, z);
+    g.rotation.set(-Math.atan2(front - rear, 2 * axleHalf), yaw, -lean, 'YXZ');
+  };
   /** Stands a rival on the road where he is now: a car on four wheels, a motor cycle on two and leaning. */
   const placeRival = (mc: MovingVintageCar) => {
     const g = mc.group;
@@ -1042,11 +1050,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       g.rotation.set(rotX, mc.yaw, rotZ);
       return;
     }
-    const [dx, dz] = [mc.vehicle.axleHalf * Math.sin(mc.yaw), mc.vehicle.axleHalf * Math.cos(mc.yaw)];
-    const front = getRenderedGroundHeight(mc.x + dx, mc.z + dz);
-    const rear = getRenderedGroundHeight(mc.x - dx, mc.z - dz);
-    g.position.set(mc.x, (front + rear) / 2, mc.z);
-    g.rotation.set(-Math.atan2(front - rear, 2 * mc.vehicle.axleHalf), mc.yaw, -mc.lean - mc.driver.tilt());
+    placeOnTwoWheels(g, mc, mc.vehicle.axleHalf, mc.lean + mc.driver.tilt());
   };
   /** The motorist turns the wheel, or leans over, as the road he has just covered turned. */
   const steerOn = (mc: MovingVintageCar, yawChange: number, s: Shove | undefined, dt: number, elapsed: number, car: PlayerCar) => {
@@ -3236,6 +3240,24 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   group.add(drayRoot);
   addBox(obstacles[breweryObsIndex], breweryCart.kind.box, drayRoot);
 
+  tagKind(group, 'horse drays');
+
+  // The Triumph on its stand at the Post Office, its rider waiting (standingCarts.ts); in the Race he rides instead.
+  const waitingAt = standingMotorcyclePlace();
+  const waitingCycle = triumph.standing();
+  placeOnTwoWheels(waitingCycle, waitingAt, RIVAL_VEHICLES.triumph.axleHalf, 0);
+  group.add(waitingCycle);
+  const waitingShade = addFootDisc(waitingCycle);
+  waitingShade.geometry = metreDisc;
+  waitingShade.scale.set(0.9, 1, 2.3);
+  const waitingRider = putRiderOn(waitingCycle, 'triumph', TRIUMPH_CONTROLS, streetPeople);
+  const waitingObstacle: DynamicObstacle = {
+    x: waitingAt.x, z: waitingAt.z, radius: RIVAL_VEHICLES.triumph.radius, kind: 'parked-car', restitution: 0.38, massKg: RIVAL_VEHICLES.triumph.massKg,
+  };
+  obstacles.push(waitingObstacle);
+  addBox(waitingObstacle, RIVAL_VEHICLES.triumph.box, waitingCycle);
+  tagKind(group, 'motor cars');
+
   // Pooled 5 rolling wooden export casks occasionally jarred off the North Otago Brewery dray
   const { bilge, head, height } = BREWERY_DRAY.cask;
   const staves = [0, 0.25, 0.5, 0.75, 1].map((t) => new THREE.Vector2(head + (bilge - head) * (1 - (2 * t - 1) ** 2), (t - 0.5) * height));
@@ -3492,6 +3514,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   syncRaceActorVisibility = (mode: TrialMode) => {
     const isRace = mode === 'race';
     marshalGroup.visible = isRace;
+    waitingCycle.visible = !isRace;
+    waitingObstacle.radius = isRace ? 0 : RIVAL_VEHICLES.triumph.radius;
     movingCars.forEach((mc, i) => {
       if (!mc.vehicle.raceOnly) return;
       mc.group.visible = isRace;
@@ -3869,6 +3893,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       for (const m of movingCyclists) movers.add(m.x, m.z, m.speedMps, underWay);
       if (currentTrialMode === 'race') for (const m of raceAnimals) movers.add(m.x, m.z, m.speedMps, underWay);
       for (const m of movingDrays) movers.add(m.x, m.z, m.speedMps, false);
+      if (waitingCycle.visible) {
+        const { away, lookYaw } = glanceAt(waitingAt, playerCar);
+        waitingRider.ride({ dt, elapsed, movedM: 0, speedMps: 0, parked: true, alarmed: (waitingObstacle.shove?.shakenSec ?? 0) > 0, lookYaw }, away);
+      }
       // Animate cheering, conversing & watching citizens (plus solid collision recoil recovery)
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
@@ -6891,6 +6919,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         if (mc.vehicle.trackHalf > 0) checkCarContacts('moving-car', mc.id, mc.group, mc.yaw);
         else pushSample('motor-cycle', mc.id, mc.x, mc.z, mc.group.position.y);
       }
+      if (waitingCycle.visible) pushSample('motor-cycle', 'triumph-standing', waitingCycle.position.x, waitingCycle.position.z, waitingCycle.position.y);
       for (let i = 0; i < movingDrays.length; i++) {
         const md = movingDrays[i];
         checkDrayContacts(

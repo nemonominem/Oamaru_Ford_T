@@ -33,7 +33,7 @@ export const DRAW_RULES = {
     { fromM: 160, hiddenRadiusM: 0.107, outlineErrorM: 0.053 },
   ],
   /** From here on a stone front is drawn plainly: mouldings of three lines, stones without margins (rowStores.ts). Its carved ornament follows `tiers`. */
-  frontFineToM: 45,
+  frontFineToM: 85,
   /** The size of a carved ornament (the smaller of width and height) for which its plain shape is good at `tiers`: a capital of a shop. The metre-high ones of the banks keep their leaves further. */
   ornamentMadeForM: 0.4,
   /**

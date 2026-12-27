@@ -365,7 +365,7 @@ export const CircuitMapSvg: React.FC<
           if (first === 'Bank' && name.includes('Zealand')) return 'BNZ';
           if (first === 'Queen’s' || first === "Queen's") return "Queen's";
           if (first === 'Sailors’' || first === "Sailors'") return 'Sailors';
-          if (first === 'N.Z.') return 'Elevator';
+          if (first === "Meek's") return 'Elevator';
           return first.replace(/[.,]/g, '');
         };
 

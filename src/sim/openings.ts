@@ -160,11 +160,12 @@ export interface WallFrame {
   x: number;
   y: number;
   z: number;
-  /** The way it looks: (nx, nz) is a unit vector along an axis. */
+  /** The way it looks: (nx, nz) is a unit vector, along an axis but for a corner that is cut off. */
   nx: number;
   nz: number;
 }
-export type WallName = 'front' | 'back' | 'left' | 'right';
+/** The last three only where a building is no rectangle (planShape.ts). */
+export type WallName = 'front' | 'back' | 'left' | 'right' | 'corner' | 'left rear' | 'step';
 export interface Opening {
   frame: WallFrame;
   wall: WallName;
@@ -217,7 +218,10 @@ function dice(...at: number[]): () => number {
   };
 }
 
-export function wallsOf(b: BuildingSpec): Record<WallName, { frame: WallFrame; lengthM: number }> {
+type Walls = Record<'front' | 'back' | 'left' | 'right', { frame: WallFrame; lengthM: number }> & Partial<Record<WallName, { frame: WallFrame; lengthM: number }>>;
+export function wallsOf(b: BuildingSpec): Walls {
+  const plan = b.row && frontLayout(b).plan;
+  if (plan) return Object.fromEntries(plan.map((p) => [p.name, { frame: { x: p.name === 'front' ? 0 : (p.from[0] + p.to[0]) / 2, y: 0, z: (p.from[1] + p.to[1]) / 2, nx: p.n[0], nz: p.n[1] }, lengthM: p.name === 'front' ? b.w : p.length }])) as unknown as Walls;
   // A portico stands before the wall, within the building's depth.
   const fore = b.row ? frontLayout(b).fore : 0;
   const [hw, hd] = [b.w / 2, b.d / 2];
@@ -236,7 +240,7 @@ export function airBefore(b: BuildingSpec, name: WallName, all: readonly Buildin
     const [hx, hz] = s.facing === 'north' || s.facing === 'south' ? [s.w / 2, s.d / 2] : [s.d / 2, s.w / 2];
     return { x0: s.x - hx, x1: s.x + hx, z0: s.z - hz, z1: s.z + hz };
   };
-  const { frame } = wallsOf(b)[name];
+  const { frame } = wallsOf(b)[name]!;
   const [c, sn] = TURN[b.facing];
   const [nx, nz] = [frame.nx * c + frame.nz * sn, -frame.nx * sn + frame.nz * c];
   const me = box(b);
@@ -294,11 +298,12 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
   const walls = wallsOf(b);
   const bills = wallBills(b, index);
   const shadedStoreys = verandahStoreys(b);
-  for (const [w, name] of (['front', 'left', 'right', 'back'] as const).entries()) {
-    const { lengthM } = walls[name];
+  const plan = b.row && frontLayout(b).plan;
+  const names: readonly WallName[] = ['front', 'left', 'right', 'back', ...(plan?.map((p) => p.name as WallName).filter((n) => !['front', 'left', 'right', 'back'].includes(n)) ?? [])];
+  for (const [w, name] of names.entries()) {
+    const { lengthM, frame: wallFrame } = walls[name]!;
     // In a measured front they may lie deep in the wall, and so in a side wall that is as rich.
     const laid = b.row ? frontOpenings(b, name) : undefined;
-    const wallFrame = walls[name].frame;
     const deep = b.row && (name === 'front' || (laid && name !== 'back')) ? frontLayout(b).reveal : 0;
     const inWall = (fore = -deep): WallFrame => (fore ? { ...wallFrame, x: wallFrame.x + wallFrame.nx * fore, z: wallFrame.z + wallFrame.nz * fore } : wallFrame);
     // A corner building carries its street front round to the sides.
@@ -313,13 +318,17 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
       const low = Math.min(1, high / FLOOR_H);
       const kindHere = storey === 0 ? rule.ground : rule.upper;
       const room = storey === 0 ? rule.groundRoom : rule.upperRoom;
+      if (plan && !laid) {
+        report.push({ wall: name, storey, openings: 0, reason: 'no picture shows this wall' });
+        continue;
+      }
       if (name !== 'front' && !laid && air < NEIGHBOUR_M) {
         report.push({ wall: name, storey, openings: 0, reason: `the next building is ${air.toFixed(1)} m away` });
         continue;
       }
       // A wall whose openings are on the plan of 1911 has those and no others.
-      const plan = b.row?.side?.wall === name ? b.row.side : undefined;
-      const drawn = plan && [...plan.doors.map((m) => ({ m, door: true })), ...plan.windows.map((m) => ({ m, door: false }))];
+      const mapped = b.row?.side?.wall === name ? b.row.side : undefined;
+      const drawn = mapped && [...mapped.doors.map((m) => ({ m, door: true })), ...mapped.windows.map((m) => ({ m, door: false }))];
       if (drawn && (storey > 0 || drawn.length === 0)) {
         report.push({ wall: name, storey, openings: 0, reason: storey > 0 ? 'the plan of 1911 draws the ground floor alone' : 'blind on the plan of 1911' });
         continue;
@@ -358,7 +367,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
           const sash = k.joinery === 'sash' || k.joinery === 'plateSash';
           openings.push({
             frame: inWall(fore), wall: name, storey, bay, kind: kindName, ...(deep > 0 && { bare: true as const }), ...(red && { red }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
-            box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - runsOnM), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + runsOnM), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
+            box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - runsOnM), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + runsOnM), /* A real wall may have its sills lower than the floor of the next front. */ y0: Math.min(foot + 0.04, y0), y1: Math.max(foot + high - 0.3, y1 + 0.1) },
             origin: own ? mid - 1.7 : mid - 1,
             open: isDoor ? (use.leaf === 'boards' ? 1 : 2) : k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
             curtain: own && sash ? (d < 0.6 ? 'lace' : 'blind') : 'none',

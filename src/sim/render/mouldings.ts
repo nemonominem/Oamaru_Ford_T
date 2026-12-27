@@ -92,15 +92,16 @@ export type Break = readonly [x0: number, x1: number, more: number];
 /**
  * A moulding along x from x0 to x1 on heights y0 to y1, its back on z. At the breaks it turns forward and back in proper mitres.
  * `turned`: at its ends it goes round the corner to the wall (the overhang then reaches past x0 and x1), else it is cut off there. `root`:
- * how far behind z the wall lies, when the moulding goes round a pier that stands out from it.
+ * how far behind z the wall lies, when the moulding goes round a pier that stands out from it. `mitre`: how far it reaches past each end for
+ * every metre it stands out: 1 round a square corner, less where the next wall turns away at a slant (planShape.ts).
  */
-export function levelMoulding(name: ProfileName, x0: number, x1: number, y0: number, y1: number, z: number, out: number, breaks: readonly Break[] = [], turned = true, far = false, root = 0): THREE.BufferGeometry {
+export function levelMoulding(name: ProfileName, x0: number, x1: number, y0: number, y1: number, z: number, out: number, breaks: readonly Break[] = [], turned = true, far = false, root = 0, mitre: readonly [left: number, right: number] = [1, 1]): THREE.BufferGeometry {
   const o = outlineOf(name, far);
   const lit = litOutline(o);
   const steps = [...breaks].sort((a, b) => a[0] - b[0]);
   /** The line this point of the outline draws, seen from above. */
   const line = (d: number): Point[] => {
-    const at = (x: number, side: 1 | -1): number => (x <= x0 + 1e-6 && side < 0) || (x >= x1 - 1e-6 && side > 0) ? (turned ? x + side * d : x) : x + side * d;
+    const at = (x: number, side: 1 | -1): number => (x <= x0 + 1e-6 && side < 0) || (x >= x1 - 1e-6 && side > 0) ? (turned ? x + side * d * mitre[side < 0 ? 0 : 1] : x) : x + side * d;
     const points: Point[] = [];
     let depth = steps[0] && steps[0][0] <= x0 + 1e-6 ? steps[0][2] : 0;
     points.push([at(x0, -1), z - root], [at(x0, -1), z + depth + d]);

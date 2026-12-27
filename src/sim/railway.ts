@@ -80,7 +80,7 @@ export function isNearRailway(x: number, z: number, margin = 1.7): boolean {
 }
 
 const HARBOUR_POINTS: readonly RailPoint[] = harbourRailPoints(0.5);
-/** Half the widest rail vehicle (the engine's running plate, railStock.ts). */
+/** Half the widest rail vehicle (the wagons, 1.08 m, railStock.ts), and 7 cm to spare. */
 export const TRAIN_HALF_WIDTH = 1.15;
 /**
  * C-156: true within `margin` metres of the centre of any track a train runs on (main line, link, harbour line).

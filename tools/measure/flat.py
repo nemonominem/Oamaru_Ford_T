@@ -52,7 +52,9 @@ def _square_to_wall(view):
     """Picture points to sight lines in the wall's own frame: right, up, and straight at it."""
     w, h = view["size"]
     f, pitch = view["camera"]["focal"], math.radians(view["camera"]["pitch"])
-    centre = np.array([[1, 0, -w / 2], [0, -1, h / 2], [0, 0, f]], float)
+    # An old camera whose lens was slid up or down to keep the walls upright: `shift`, how far right and down of the picture's middle its axis lies.
+    right, down = view["camera"].get("shift", [0, 0])
+    centre = np.array([[1, 0, -w / 2 - right], [0, -1, h / 2 + down], [0, 0, f]], float)
     tilt = np.array([[1, 0, 0], [0, math.cos(pitch), math.sin(pitch)], [0, -math.sin(pitch), math.cos(pitch)]])
     # A picture that hangs askew: `roll`, degrees, turns it back with the clock.
     roll = math.radians(view["camera"].get("roll", 0))
