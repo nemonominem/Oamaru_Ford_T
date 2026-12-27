@@ -1,4 +1,4 @@
-import { BANK_FORECOURT, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
+import { BANK_FORECOURT, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
@@ -78,8 +78,8 @@ export const SIDE_STREET_BLOCKADES: SideStreetBlockade[] = [
   { id: 'tyne-wansbeck', x: -24, z: 107, yaw: 0, width: 12, hasCart: true, spectatorCount: 2 },
   { id: 'thames-wansbeck', x: -104, z: 107, yaw: 0, width: 13, hasCart: true, spectatorCount: 3, kerbHalf: THAMES_KERB_HALF },
   { id: 'thames-south', x: -104, z: 11.5, yaw: Math.PI, width: 13, hasCart: true, spectatorCount: 4, kerbHalf: THAMES_KERB_HALF },
-  { id: 'itchen-east', x: behindKerb('east', 5), z: -68, yaw: Math.PI / 2, width: 12, hasCart: true, spectatorCount: 3 },
-  { id: 'harbour-west', x: behindKerb('west', 2.5), z: 0, yaw: -Math.PI / 2, width: 12, hasCart: true, spectatorCount: 3 },
+  { id: 'itchen-east', x: fromFront('east', 1.5), z: -68, yaw: Math.PI / 2, width: 12, hasCart: true, spectatorCount: 3 },
+  { id: 'harbour-west', x: fromFront('west', -1), z: 0, yaw: -Math.PI / 2, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'wansbeck-west', x: -162, z: 118, yaw: -Math.PI / 2, width: 12, hasCart: true, spectatorCount: 2 },
   { id: 'quay-summit-end', x: 95, z: 206, yaw: Math.PI, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'severn-summit-end', x: -152, z: 206, yaw: Math.PI, width: 13, hasCart: true, spectatorCount: 3 },
@@ -242,12 +242,12 @@ export const ROAD_POTHOLES: RoadPothole[] = [
   { id: 'ph-severn-1', x: -150.2, z: 74, radius: 1.15, depth: 0.15 },
   { id: 'ph-severn-2', x: -153.6, z: 10, radius: 1.2, depth: 0.16 },
   { id: 'ph-itchen-1', x: -128, z: -69.4, radius: 1.05, depth: 0.14 },
-  { id: 'ph-thames-1', x: -105.8, z: -34, radius: 1.1, depth: 0.15 },
+  { id: 'ph-thames-1', x: -97.4, z: -34, radius: 1.1, depth: 0.15 },
   { id: 'ph-quay-climb', x: 96.2, z: 158, radius: 1.2, depth: 0.15 },
   { id: 'ph-summit-1', x: 18, z: 197.4, radius: 1.25, depth: 0.16 },
   { id: 'ph-severn-south', x: -153.5, z: 162, radius: 1.2, depth: 0.15 },
   // C-065: 10 m down the street from its old place, which is now the foot of the Troopers' Memorial.
-  { id: 'ph-thames-north', x: -102.2, z: -122, radius: 1.1, depth: 0.14 },
+  { id: 'ph-thames-north', x: -98.2, z: -122, radius: 1.1, depth: 0.14 },
 ];
 
 /**
@@ -278,7 +278,7 @@ export const TELEGRAPH_POLE_SPECS: readonly [number, number, number][] = [
   [behindKerb('west', 2), -50, 0], [behindKerb('west', 2), -20, 0], [behindKerb('west', 2), 18, 0], [behindKerb('west', 2), 50, 0], [behindKerb('west', 2), 82, 0],
   [-160.2, -40, 0], [-160.2, -5, 0], [-160.2, 32, 0], [-160.2, 68, 0], [-160.2, 102, 0],
   [-130, -76, Math.PI / 2], [-72, -76, Math.PI / 2], [-18, -76, Math.PI / 2], [32, -76, Math.PI / 2],
-  [behindKerb('west', 8.5), 110.2, Math.PI / 2], [-64, 110.2, Math.PI / 2], [12, 110.2, Math.PI / 2], [68, 110.2, Math.PI / 2],
+  [fromFront('west', 5), 110.2, Math.PI / 2], [-64, 110.2, Math.PI / 2], [12, 110.2, Math.PI / 2], [68, 110.2, Math.PI / 2],
 ];
 
 export const WHARF_DECK_SPEC: WalkableBoxDeckSpec = {
@@ -361,7 +361,7 @@ export const WORLD_EDGE = { minX: -190, maxX: 180, minZ: -172, maxZ: 222 } as co
  * these numbers and its collider is this outline plus the metre of door leaves and piers every block allows for.
  * (`width` along the west front, `depth` back from it.)
  */
-export const FLOUR_MILL = { x: behindKerb('east', 18.5), z: -124, width: 26, depth: 20 } as const;
+export const FLOUR_MILL = { x: fromFront('east', 15), z: -124, width: 26, depth: 20 } as const;
 
 /** Marks the box of a fenced plot of trees or shrubs: solid to the car, open to the eye and the camera. */
 export const PLANTED_PLOT_LABEL = 'Planted plot';
@@ -369,12 +369,12 @@ export const PLANTED_PLOT_LABEL = 'Planted plot';
 /** The town's building lots: solid, and level ground under them. */
 const TOWN_LOTS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
-  { minX: behindKerb('east', 2.5), maxX: -36, minZ: -58, maxZ: -11, label: 'North-West Whitestone Block' },
-  { minX: behindKerb('east', 2.5), maxX: -36, minZ: 11, maxZ: 106, label: 'Criterion & South-West Block' },
-  { minX: -142, maxX: behindKerb('west', 2.5), minZ: -58, maxZ: 106, label: 'Thames–Severn Civic Block' },
+  { minX: fromFront('east', -1), maxX: -36, minZ: -58, maxZ: -11, label: 'North-West Whitestone Block' },
+  { minX: fromFront('east', -1), maxX: -36, minZ: 11, maxZ: 106, label: 'Criterion & South-West Block' },
+  { minX: -142, maxX: fromFront('west', -1), minZ: -58, maxZ: 106, label: 'Thames–Severn Civic Block' },
 
   // Outer perimeter Victorian building terraces & Extended Circuit Compounds
-  { minX: behindKerb('east', 2.5), maxX: -36, minZ: -102, maxZ: -77, label: 'Itchen North-West Terrace' },
+  { minX: fromFront('east', -1), maxX: -36, minZ: -102, maxZ: -77, label: 'Itchen North-West Terrace' },
   { minX: -12, maxX: 84, minZ: -102, maxZ: -77, label: 'Itchen North-East Terrace' },
   { minX: -186, maxX: -161, minZ: -58, maxZ: 96, label: 'Severn St West Terrace' },
   {
@@ -417,8 +417,8 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -32, maxX: -16, minZ: 104, maxZ: 111, label: 'Tyne Wansbeck Barrier', isBlockade: true },
   { minX: -112, maxX: -96, minZ: 104, maxZ: 111, label: 'Thames Wansbeck Barrier', isBlockade: true },
   { minX: -112, maxX: -96, minZ: 9, maxZ: 16, label: 'Thames South Barrier', isBlockade: true },
-  { minX: behindKerb('east', 0.5), maxX: behindKerb('east', 8.5), minZ: -76, maxZ: -60, label: 'Itchen East Carts', isBlockade: true },
-  { minX: behindKerb('west', 7.5), maxX: behindKerb('west', 0.5), minZ: -9, maxZ: 9, label: 'Harbour West Carts', isBlockade: true },
+  { minX: behindKerb('east', 0.5), maxX: fromFront('east', 5), minZ: -76, maxZ: -60, label: 'Itchen East Carts', isBlockade: true },
+  { minX: fromFront('west', 4), maxX: behindKerb('west', 0.5), minZ: -9, maxZ: 9, label: 'Harbour West Carts', isBlockade: true },
   { minX: -168, maxX: -159, minZ: 110, maxZ: 126, label: 'Wansbeck West Barrier', isBlockade: true },
   { minX: 87, maxX: 103, minZ: 204, maxZ: 213, label: 'Quay Summit End Barrier', isBlockade: true },
   { minX: -161, maxX: -143, minZ: 204, maxZ: 213, label: 'Severn Summit End Barrier', isBlockade: true },
@@ -666,18 +666,18 @@ export const THAMES_NORTH_WALK_SPANS: readonly [number, number][] = [
 
 export const FOOTPATH_RECTS: FootpathRect[] = [
   // Harbour St North & South Flagstone Pavements (spanning kerb to building plinth line)
-  { xMin: behindKerb('east', 2.5), xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+  { xMin: fromFront('east', -1), xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
   { xMin: -16.5, xMax: HARBOUR_STREET_ROAD.minX, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
   { xMin: HARBOUR_STREET_ROAD.maxX, xMax: 86, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
-  { xMin: behindKerb('east', 2.5), xMax: -31.5, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
+  { xMin: fromFront('east', -1), xMax: -31.5, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
   { xMin: -16.5, xMax: HARBOUR_STREET_ROAD.minX, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
   { xMin: HARBOUR_STREET_ROAD.maxX, xMax: 86, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
   // C-196: Harbour Street has its kerb and footpath on the sea side only (H-128).
   { xMin: HARBOUR_STREET_WALK.minX, xMax: HARBOUR_STREET_WALK.maxX, zMin: -61, zMax: -12.2, kerbEdge: 'west' },
   { xMin: HARBOUR_STREET_WALK.minX, xMax: HARBOUR_STREET_WALK.maxX, zMin: 12.2, zMax: 106, kerbEdge: 'west' },
   // Thames St East & West Flagstone Pavements (South of Harbour & Harbour-to-Itchen split cleanly below)
-  { xMin: behindKerb('west', 3.7), xMax: THAMES_KERB.west, zMin: 10.8, zMax: 105, kerbEdge: 'east' },
-  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin: 10.8, zMax: 105, kerbEdge: 'west' },
+  { xMin: fromFront('west', 0.2), xMax: THAMES_KERB.west, zMin: 10.8, zMax: 105, kerbEdge: 'east' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin: 10.8, zMax: 105, kerbEdge: 'west' },
   // Itchen, Severn, Thames North & Summit Flagstone Pavements (split around the Thames Street carriageway)
   { xMin: -143, xMax: THAMES_KERB.west, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
   { xMin: THAMES_KERB.east, xMax: -31.5, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
@@ -687,14 +687,14 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
   { xMin: -161.6, xMax: -159.2, zMin: -58, zMax: 96, kerbEdge: 'east' },
   // C-026: open at the level crossing, so the rails lie flush across the walk (THAMES_NORTH_WALK_SPANS).
   ...THAMES_NORTH_WALK_SPANS.flatMap(([zMin, zMax]): FootpathRect[] => [
-    { xMin: behindKerb('west', 3.7), xMax: THAMES_KERB.west, zMin, zMax, kerbEdge: 'east' },
-    { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin, zMax, kerbEdge: 'west' },
+    { xMin: fromFront('west', 0.2), xMax: THAMES_KERB.west, zMin, zMax, kerbEdge: 'east' },
+    { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin, zMax, kerbEdge: 'west' },
   ]),
-  { xMin: behindKerb('west', 3.7), xMax: THAMES_KERB.west, zMin: -57.8, zMax: -10.8, kerbEdge: 'east' },
-  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin: -57.8, zMax: BANK_FORECOURT.zMin, kerbEdge: 'west' },
+  { xMin: fromFront('west', 0.2), xMax: THAMES_KERB.west, zMin: -57.8, zMax: -10.8, kerbEdge: 'east' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin: -57.8, zMax: BANK_FORECOURT.zMin, kerbEdge: 'west' },
   // The bank that stands back has its flagstones up to its pedestals.
-  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9 + BANK_FORECOURT.back), zMin: BANK_FORECOURT.zMin, zMax: BANK_FORECOURT.zMax, kerbEdge: 'west' },
-  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin: BANK_FORECOURT.zMax, zMax: -10.8, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6 + BANK_FORECOURT.back), zMin: BANK_FORECOURT.zMin, zMax: BANK_FORECOURT.zMax, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin: BANK_FORECOURT.zMax, zMax: -10.8, kerbEdge: 'west' },
   { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
 ];
 

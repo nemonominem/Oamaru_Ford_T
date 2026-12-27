@@ -17,7 +17,7 @@
 //
 // Pure data, no three.js and no DOM.
 
-import { THAMES_KERB, behindKerb } from './thamesStreet';
+import { THAMES_KERB, behindKerb, fromFront } from './thamesStreet';
 import { STATIC_PROP_COLLIDERS } from './terrain';
 import type { MaterialToken } from './render/palette';
 import type { RoomKind } from './roomKinds';
@@ -46,7 +46,7 @@ export interface ShopOccupant {
 }
 
 /** Front wall line per side (audit: 2.0 m behind the east collider face, 1.0 m behind the west one). */
-export const THAMES_FRONT_X: Record<StreetSide, number> = { east: behindKerb('east', 4.5), west: behindKerb('west', 3.5) };
+export const THAMES_FRONT_X: Record<StreetSide, number> = { east: fromFront('east', 1), west: fromFront('west', 0) };
 /** Carriageway edge per side: nothing of a veranda may reach past it. */
 export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = THAMES_KERB;
 

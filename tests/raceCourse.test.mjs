@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const { COURSE, COURSE_ROPES, COURSE_BALES, COURSE_ROPE_LABEL, courseCrowdX, raceCourseSolids } = await import('../src/sim/raceCourse.ts');
 const { MAIN_LINE_Z } = await import('../src/sim/railway.ts');
-const { THAMES_CENTRE_X, THAMES_KERB, behindKerb } = await import('../src/sim/thamesStreet.ts');
+const { THAMES_CENTRE_X, THAMES_KERB, fromFront } = await import('../src/sim/thamesStreet.ts');
 const { getActiveWorldColliders, SIDE_STREET_BLOCKADES, blockadeLocalToWorld, blockadeOpenDrayPose } = await import('../src/sim/terrain.ts');
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { loadRapier, createRapierWorld } = await import('../src/sim/contacts/rapierWorld.ts');
@@ -16,7 +16,7 @@ await loadRapier();
 const solidAt = (solids, x, z) => solids.some((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ);
 
 test('A-031: the fronts of Thames Street stand two chains apart', () => {
-  const wide = behindKerb('east', 3.5) - behindKerb('west', 3.5);
+  const wide = fromFront('east', 0) - fromFront('west', 0);
   assert.ok(Math.abs(wide - 40.23) < 0.3, `${wide} m`);
 });
 

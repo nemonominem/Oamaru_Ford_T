@@ -15,7 +15,7 @@ export interface StandingCart {
   z: number;
 }
 
-/** From the kerb to the middle of the cart: inside the row of young trees (STREET_TREE_ROW_M). */
+/** From the kerb to the middle of the cart: clear of the traffic beside the trees (THAMES_AVENUE). */
 export const CART_FROM_KERB_M = 1.75;
 
 export const STANDING_CARTS: readonly StandingCart[] = [

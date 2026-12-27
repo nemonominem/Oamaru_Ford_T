@@ -5,6 +5,7 @@
  */
 import { damp } from './circuitDriving';
 import { simRng } from './seededRng';
+import { THAMES_CENTRE_X } from './thamesStreet';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import type { TrialMode } from './types';
 
@@ -52,37 +53,41 @@ function buildRound(pieces: RoundPiece[]): BreweryRound {
         }
         d -= p.len;
       }
-      return { x: -101, z: -122, yaw: 0 };
+      return { x: THAMES_CENTRE_X, z: -122, yaw: 0 };
     },
   };
 }
 
-/** The dray keeps 3 m left of the middle of the road on both rounds. */
+/** Where it drives in Thames Street, from the middle: beside the trees (THAMES_AVENUE), and beside the memorial, where the road is narrower in the Race. */
+const [BESIDE_TREES, BESIDE_MEMORIAL] = [5.6, 4.2];
+const [EAST, WEST] = [THAMES_CENTRE_X + BESIDE_TREES, THAMES_CENTRE_X - BESIDE_TREES];
+const HALF_TURN = BESIDE_TREES * Math.PI;
+/** The dray keeps left on both rounds: 3 m from the middle in the other streets. */
 export const BREWERY_ROUNDS: Record<TrialMode, BreweryRound> = {
-  // Thames Street north (-104, -122), its corner with Itchen Street (-104, -68), the railway yards (70, -68). C-065: it turns round
+  // Thames Street north (z -122), its corner with Itchen Street (z -68), the railway yards (70, -68). C-065: it turns round
   // south of the Troopers' Memorial (z -134), clear of the queue at the level crossing.
   'pre-race': buildRound([
-    { kind: 'straight', x1: -101, z1: -122, x2: -101, z2: -76, len: 46, yaw: 0 },
-    { kind: 'arc', cx: -96, cz: -76, r: 5.0, ang0: Math.PI, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -96, z1: -71, x2: 70, z2: -71, len: 166, yaw: Math.PI / 2 },
+    { kind: 'straight', x1: EAST, z1: -122, x2: EAST, z2: -76, len: 46, yaw: 0 },
+    { kind: 'arc', cx: EAST + 5, cz: -76, r: 5.0, ang0: Math.PI, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: EAST + 5, z1: -71, x2: 70, z2: -71, len: 65 - EAST, yaw: Math.PI / 2 },
     { kind: 'arc', cx: 70, cz: -68, r: 3.0, ang0: -Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-    { kind: 'straight', x1: 70, z1: -65, x2: -96, z2: -65, len: 166, yaw: -Math.PI / 2 },
-    { kind: 'arc', cx: -96, cz: -76, r: 11.0, ang0: Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -122, len: 46, yaw: Math.PI },
-    { kind: 'arc', cx: -104, cz: -122, r: 3.0, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+    { kind: 'straight', x1: 70, z1: -65, x2: WEST + 11, z2: -65, len: 59 - WEST, yaw: -Math.PI / 2 },
+    { kind: 'arc', cx: WEST + 11, cz: -76, r: 11.0, ang0: Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: WEST, z1: -76, x2: WEST, z2: -122, len: 46, yaw: Math.PI },
+    { kind: 'arc', cx: THAMES_CENTRE_X, cz: -122, r: BESIDE_TREES, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: HALF_TURN },
   ]),
   // Severn Street (-146, -148), the corner (-104, -148), Thames Street (-104, -78): clear of the Itchen Street barricade. C-065: 4.2 m
-  // from the middle beside the memorial, easing back to 3 m before the level crossing.
+  // from the middle beside the memorial, easing out to the trees before the level crossing.
   race: buildRound([
     { kind: 'straight', x1: -146, z1: -151, x2: -110.8, z2: -151, len: 35.2, yaw: Math.PI / 2 },
     { kind: 'arc', cx: -110.8, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -99.8, z1: -140, x2: -99.8, z2: -128, len: 12, yaw: 0 },
-    { kind: 'ease', x1: -99.8, z1: -128, x2: -101, z2: -115, len: 13 },
-    { kind: 'straight', x1: -101, z1: -115, x2: -101, z2: -78, len: 37, yaw: 0 },
-    { kind: 'arc', cx: -104, cz: -78, r: 3.0, ang0: 0, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-    { kind: 'straight', x1: -107, z1: -78, x2: -107, z2: -115, len: 37, yaw: Math.PI },
-    { kind: 'ease', x1: -107, z1: -115, x2: -108.2, z2: -128, len: 13 },
-    { kind: 'straight', x1: -108.2, z1: -128, x2: -108.2, z2: -140, len: 12, yaw: Math.PI },
+    { kind: 'straight', x1: THAMES_CENTRE_X + BESIDE_MEMORIAL, z1: -140, x2: THAMES_CENTRE_X + BESIDE_MEMORIAL, z2: -132, len: 8, yaw: 0 },
+    { kind: 'ease', x1: THAMES_CENTRE_X + BESIDE_MEMORIAL, z1: -132, x2: EAST, z2: -121, len: 11 },
+    { kind: 'straight', x1: EAST, z1: -121, x2: EAST, z2: -78, len: 43, yaw: 0 },
+    { kind: 'arc', cx: THAMES_CENTRE_X, cz: -78, r: BESIDE_TREES, ang0: 0, dAng: Math.PI, turnDir: 1, len: HALF_TURN },
+    { kind: 'straight', x1: WEST, z1: -78, x2: WEST, z2: -121, len: 43, yaw: Math.PI },
+    { kind: 'ease', x1: WEST, z1: -121, x2: THAMES_CENTRE_X - BESIDE_MEMORIAL, z2: -132, len: 11 },
+    { kind: 'straight', x1: THAMES_CENTRE_X - BESIDE_MEMORIAL, z1: -132, x2: THAMES_CENTRE_X - BESIDE_MEMORIAL, z2: -140, len: 8, yaw: Math.PI },
     { kind: 'arc', cx: -113.2, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
     { kind: 'straight', x1: -113.2, z1: -145, x2: -146, z2: -145, len: 32.8, yaw: -Math.PI / 2 },
     { kind: 'arc', cx: -146, cz: -148, r: 3.0, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },

@@ -1,4 +1,4 @@
-import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
+import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
 import * as THREE from 'three';
 import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
@@ -1178,7 +1178,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       'tyne-wansbeck': { x: -31.7, z: 107.0, faceYaw: 0.15 },
       'thames-wansbeck': { x: behindKerb('west', 0.9), z: 107.0, faceYaw: 0.15 },
       'thames-south': { x: behindKerb('east', 0.8), z: 11.4, faceYaw: Math.PI - 0.15 },
-      'itchen-east': { x: behindKerb('east', 5), z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
+      'itchen-east': { x: fromFront('east', 1.5), z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
       'harbour-west': { x: behindKerb('west', 0.9), z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
       'wansbeck-west': { x: -162.0, z: 110.0, faceYaw: Math.PI / 2 - 0.15 },
       'quay-summit-end': { x: 87.3, z: 206.0, faceYaw: Math.PI + 0.15 },
