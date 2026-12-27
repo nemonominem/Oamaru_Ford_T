@@ -1,3 +1,21 @@
+## Re-dating 27 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: the 09:16 Duet pass of Sun 27 left no trace on qa (no runs/2026-12-27-am.md, no STATE.md or USAGE.md line, no PLAN_TONIGHT draft) and its Sun 27 items were not done: C-092 slice, C-171 trigger, the `pip install bpy` try. Duet threads merged #189 to #199 instead (C-204 to C-211, U-090, STANDARDS.md); C-196 (#184) and C-212 (#200) are open, CI green. The 15:16 pass did not fetch the C-126 textures today (time kept for checks and the plan).
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Mon 28 Dec, Duet, first | C-171 trigger: knock scolding only with somebody in sight, passenger's line not preempted (was Sun 27) | `OamaruViewport.tsx`; check #184 is merged or does not touch the same lines |
+| Mon 28 Dec to Fri 1 Jan, Duet, one slice a day | C-092 rest of part 1, five slices (was Sun 27 to Thu 31) | each proved with `tools/trafficTrace/run.mjs`; #184 also edits `oamaruTraffic.ts`: merge or rebase it first |
+| Sat 2 Jan, Duet | C-093 part 1 (L) (was Fri 1) | behind the last C-092 slice |
+| Sun 3 Jan, Duet | C-093 part 2 (L) (was Sat 2) | |
+| Mon 28 Dec, 15:16 Work (Mac) | C-126 POV 1, first half: fetch the scanned textures, stage on qa under `research/` with licence lines (was Sun 27) | after the qa push, before any research site |
+| Tue 29 Dec, Duet | C-126 POV 1, second half: the comparison build (was Mon 28) | needs the Mon 28 fetch |
+| Mon 28 Dec, Duet | `pip install bpy` try, logged (was Sun 27 and Mon 28) | if it fails, Blender fits stay on Tue 29 as the last cloud try; Blender on the Mac still waits on Gilles's yes (asked 26 Dec 15:16) |
+| any Duet pass from Mon 28 | P-41 lion fit without Blender (`staged/street-bodies-2026-12-27/tools/prep.py`) | P-51 found it needs no `bpy` |
+| Mon 28 Dec, 09:16 Duet | delete branches claude/farm-dog, claude/goose, claude/pale-roofs (fully on main); PR or decision for claude/harbour-breakwater and claude/harbour-mole before 28 Dec 19:55 NZ (§2i.1) | |
+
+The rows of the 21 Dec block from Fri 1 Jan on move one more day (two in all since the 26 Dec re-dating); the last of them now falls on Sun 10 Jan, past the end of the 09:16 Duet routine (8 Jan 2027): a Duet thread or a longer routine is Gilles's call. Everything else in the blocks below stands (Tue 29 Blender fits, U-019, passenger outfits; Wed 30 C-044; Thu 31 C-136, P-14 with C-127).
+
 ## Added 26 Dec 22:00 NZ (Gilles, 21:43 NZ: "Make more models"); the 15:16 pass of Sun 27 keeps it in the plan
 | New date | Item | Note |
 |---|---|---|
