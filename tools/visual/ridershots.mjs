@@ -30,6 +30,13 @@ const VIEWS = {
   behind: { off: [1.5, -1.9, 0.9], at: [0, 0.3, -0.05], fov: 42 },
   above: { off: [-0.9, -0.75, 1.15], at: [0, 0.35, -0.1], fov: 48 },
 };
+/** Close to a driver's arms: shoulders, elbows and fists on the wheel, from both sides, from ahead and from straight above. */
+const ARM_VIEWS = {
+  'arms-right': { off: [-1.25, 0.35, 0.05], at: [0, 0.14, -0.02], fov: 40 },
+  'arms-left': { off: [1.35, 0.5, 0.2], at: [0, 0.14, -0.02], fov: 40 },
+  'arms-front': { off: [-0.35, 1.45, 0.35], at: [0, 0, 0.02], fov: 36 },
+  'arms-above': { off: [0, 0.02, 1.3], at: [0, 0.14, 0], fov: 40 },
+};
 /** The whole motor car (C-198), from the places the photographs of a Buick 25 were taken from: from the middle of the car, height above the road. */
 const CAR_VIEWS = {
   'car-side': { off: [-6.6, 0, 1.25], at: [0, 0, 0.95], fov: 34 },
@@ -102,6 +109,10 @@ for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY)) {
   await stage(who, 20);
   for (const [view] of pick(VIEWS, process.env.RIDERSHOTS_VIEWS)) await shoot(`${name}-${view}`, who, view);
   if (who.list !== 'cars') continue;
+  for (const [view, v] of pick(ARM_VIEWS, process.env.RIDERSHOTS_VIEWS)) {
+    VIEWS[view] = v;
+    await shoot(`${name}-${view}`, who, view);
+  }
   for (const [view, v] of pick(CAR_VIEWS, process.env.RIDERSHOTS_VIEWS)) {
     VIEWS[view] = v;
     await shoot(`${name}-${view}`, { ...who, chest: [0, 0, 0] }, view);
