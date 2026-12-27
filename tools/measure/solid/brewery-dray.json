@@ -4,7 +4,8 @@
  "size":[660,397],
  "eye":[7.9,3.4,17],
  "markPx":1,
- "unknowns":{"rowX":-11,"rowZ":-13.5,"rowTurn":0.92,"front":0.95,"head":0.31,"belly":0.36,"deck":1.06,"half":0.45},
+ "unknowns":{"shaftBackY":1.1,"shaftBackZ":1.8,"shaftMidY":1.1,"shaftMidZ":2.6,"shaftTipY":1.1,"shaftTipZ":3.2,
+  "rowX":-11,"rowZ":-13.5,"rowTurn":0.92,"front":0.95,"head":0.31,"belly":0.36,"deck":1.06,"half":0.45},
  "rows":{"second":["front","-belly","-belly"],"third":["second","-belly","-belly"],"middle":["deck","half"],"top":["middle","half"]},
  "tyres":[
   {"name":"near tyre","at":[0.81,0.75,0],"radius":0.75,"tube":0.035,"box":[517.7,231.7,560.6,330.7],"markPx":0.8},
@@ -21,6 +22,9 @@
   {"name":"left last cask, belly","at":["belly","middle","third"],"radius":"belly","box":[null,null,550,null],"markPx":1}
  ],
  "points":[
-  {"name":"near nave","at":[0.92,0.75,0],"px":[549,282.5],"markPx":2}
+  {"name":"near nave","at":[0.92,0.75,0],"px":[549,282.5],"markPx":2},
+  {"name":"near shaft, back","at":[0.42,"shaftBackY","shaftBackZ"],"px":[465.5,269.3],"markPx":2},
+  {"name":"near shaft, middle","at":[0.42,"shaftMidY","shaftMidZ"],"px":[410.9,277.3],"markPx":2},
+  {"name":"near shaft, tip","at":[0.42,"shaftTipY","shaftTipZ"],"px":[382.7,284.2],"markPx":2}
  ]
 }

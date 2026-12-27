@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { CART_JOINT, CART_KINDS, CART_SIGNS } = await import('../src/sim/cartKinds.ts');
-const { cartShape, SIGN_SHEET, wheelShape } = await import('../src/sim/cartGeometry.ts');
+const { cartShape, shaftHeight, SIGN_SHEET, wheelShape } = await import('../src/sim/cartGeometry.ts');
 const { rollCart } = await import('../src/sim/cartBodies.ts');
 const { PARKED_DRAY_FOOTPRINT } = await import('../src/sim/terrain.ts');
 
@@ -51,11 +51,22 @@ for (const [id, kind] of Object.entries(CART_KINDS)) {
     const all = both(cartShape(kind));
     const besideHorse = all.filter(([, , z]) => z > CART_JOINT.bodyFrontZ + 0.25);
     assert.ok(besideHorse.length > 0);
-    for (const [x, y] of besideHorse) {
-      assert.ok(Math.abs(Math.abs(x) - CART_JOINT.shaftX) < 0.05 && Math.abs(y - CART_JOINT.shaftY) < 0.05, `only shafts beside the horse, not ${x}, ${y}`);
+    for (const [x, y, z] of besideHorse) {
+      assert.ok(Math.abs(Math.abs(x) - CART_JOINT.shaftX) < 0.05 && Math.abs(y - shaftHeight(kind, z)) < 0.045, `only shafts beside the horse, not ${x}, ${y}`);
     }
     assert.ok(Math.abs(Math.max(...all.map(([, , z]) => z)) - CART_JOINT.shaftTipZ) < 0.01);
     for (const [x, y, z] of all) if (Math.abs(x) < 0.3) assert.ok(z <= CART_JOINT.bodyFrontZ + 0.02, `body reaches the rump at ${x}, ${y}, ${z}`);
+  });
+
+  test(`C-215 ${id}: each shaft is one straight pole from the body to its tip, and passes where the horse carries it`, () => {
+    const { from } = kind.shaft;
+    assert.ok(Math.abs(shaftHeight(kind, CART_JOINT.shaftZ) - CART_JOINT.shaftY) < 1e-9);
+    const rise = (shaftHeight(kind, CART_JOINT.shaftTipZ) - from.y) / (CART_JOINT.shaftTipZ - from.z);
+    assert.ok(Math.abs(rise - CART_JOINT.shaftRise) < 0.03, `rises ${rise.toFixed(3)} a metre`);
+    // Nothing else of the cart is drawn in the shaft's paint between body and horse: every corner there lies on the one line.
+    const between = both(cartShape({ ...kind, pieces: [] })).filter(([x, , z]) => Math.abs(x) > 0.3 && z > from.z - 0.05);
+    assert.ok(between.length > 0);
+    for (const [x, y, z] of between) assert.ok(Math.hypot(Math.abs(x) - CART_JOINT.shaftX, y - shaftHeight(kind, z)) < 0.055, `a corner of the shaft at ${x}, ${y}, ${z}`);
   });
 
   test(`C-140 ${id}: nothing of the body stands in a wheel`, () => {

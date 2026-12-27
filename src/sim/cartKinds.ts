@@ -16,10 +16,16 @@ import type { BoxShape } from './carFootprint';
 export const CART_JOINT = {
   /** The horse's origin, on the ground between its feet. */
   horseZ: 1.72,
-  /** The shafts beside the horse, straight to the tips at its shoulder: 0.70 of its height at the withers, H-142. */
+  /**
+   * Each shaft is one straight pole (H-150), from the cart's front (`shaft` of a cart) to its tip at the horse's shoulder. All pass
+   * through one place, where the chain over the saddle carries them: 0.70 of the horse's height at the withers up (H-142).
+   */
   shaftX: 0.39,
   shaftY: 1.16,
+  shaftZ: 1.89,
   shaftTipZ: 2.7,
+  /** How much they rise, metres a metre, as measured on three carts (H-150). The chains are hung for this; a cart may differ by 0.03. */
+  shaftRise: 0.077,
   /** Nothing of the cart reaches further forward than this at the height of the horse's rump. */
   bodyFrontZ: 0.5,
 } as const;
@@ -114,8 +120,8 @@ export interface CartKind {
   wheel: CartWheel;
   /** The axle, and how far its middle hangs below the hubs (a float's cranked axle). */
   axle: { z: number; drop: number };
-  /** Where the shafts leave the body, before they reach the joint's line. */
-  shaft: { from: V3; paint: CartPaint };
+  /** Where the shafts leave the body: height and place along the cart. */
+  shaft: { from: { y: number; z: number }; paint: CartPaint };
   pieces: readonly CartPiece[];
   /** Where the driver's soles stand, or the top of the seat he sits on and the footboard under his soles. */
   driver: { pose: 'stands'; at: V3 } | { pose: 'sits'; at: V3; soles: Footboard };
@@ -391,7 +397,7 @@ export const CART_KINDS = {
     label: 'milk float',
     wheel: { radius: 0.65, width: 0.05, spokes: 14, x: 0.76, dish: 0.03, paint: 'cream' },
     axle: { z: -0.5, drop: 0.19 },
-    shaft: { from: [0.55, 0.9, 0.16], paint: 'cream' },
+    shaft: { from: { y: 1.035, z: 0.24 }, paint: 'cream' }, // a guess: no photograph of a float with its horse
     pieces: [
       { k: 'box', at: [0, 0.545, -0.44], size: [1.2, 0.05, 1.4], paint: 'deck' },
       { k: 'box', at: [0, 0.52, -1.14], size: [1.26, 0.08, 0.05], paint: 'cream' },
@@ -435,7 +441,7 @@ export const CART_KINDS = {
     label: "baker's cart",
     wheel: { radius: BAKER_CART.wheel, width: 0.055, spokes: 14, x: BAKER_CART.track / 2, dish: 0.03, paint: 'bakerGear' },
     axle: { z: BAKER_AXLE_Z, drop: 0 },
-    shaft: { from: [0.46, 1.03, 0.3], paint: 'bakerGear' },
+    shaft: { from: { y: 1.04, z: 0.3 }, paint: 'bakerGear' },
     pieces: bakerBody(),
     driver: { pose: 'sits', ...SEATS.bread },
     box: { halfWidth: 0.95, front: 3.05, rear: 1.32 },
@@ -446,7 +452,7 @@ export const CART_KINDS = {
     label: 'grain dray',
     wheel: { radius: CARRIER_CART.wheel, width: 0.075, spokes: 14, x: CARRIER_CART.track / 2, dish: 0.02, paint: 'redOxide' },
     axle: { z: CARRIER_AXLE_Z, drop: 0 },
-    shaft: { from: [0.44, carrierAt(CARRIER_CART.floor, 0.3) + 0.01, 0.3], paint: 'timber' },
+    shaft: { from: { y: carrierAt(CARRIER_CART.floor, 0.3) - 0.02, z: 0.3 }, paint: 'timber' },
     pieces: [
       ...carrierBody('drayBlue'),
       { k: 'box', at: [0, SEATS.grain.at[1] - 0.02, SEATS.grain.at[2]], size: [1.32, 0.04, 0.28], paint: 'timber' },
@@ -462,7 +468,7 @@ export const CART_KINDS = {
     label: 'brewery dray',
     wheel: { radius: BREWERY_DRAY.wheel, width: 0.075, spokes: 12, x: BREWERY_DRAY.track / 2 + 0.01, dish: 0.02, paint: 'stone' },
     axle: { z: DRAY_AXLE_Z, drop: 0 },
-    shaft: { from: [0.43, 0.98, 0.42], paint: 'breweryGreen' },
+    shaft: { from: { y: 1.03, z: 0.465 }, paint: 'breweryGreen' },
     pieces: breweryDrayBody(),
     driver: { pose: 'sits', ...SEATS.brewery },
     box: { halfWidth: 1.0, front: 3.05, rear: 2.3 },

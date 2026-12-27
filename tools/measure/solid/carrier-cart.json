@@ -2,7 +2,8 @@
  "id":"carrier-cart",
  "note":"J. Searle, carrier, with horse and cart: Waimate Museum and Archives, cd016. The wheel is taken as 1.40 m across; every size is a share of it. The distance between the wheels (1.51) comes from delivery-cart.json: this picture does not settle it, and the sizes of the side move by 5 mm at most between 1.40 and 1.70. The body's width is assumed (between the naves).",
  "size":[923,722],"eye":[-6.5,1.5,0.8],"markPx":1.5,
- "unknowns":{"tailZ":-0.95,"tailY":0.85,"noseZ":0.9,"noseY":1.05,"plankTailY":1.2,"plankNoseY":1.45,
+ "unknowns":{"shaftBackY":1.1,"shaftBackZ":1.2,"shaftMidY":1.1,"shaftMidZ":2.0,"shaftTipY":1.1,"shaftTipZ":3.0,
+  "tailZ":-0.95,"tailY":0.85,"noseZ":0.9,"noseY":1.05,"plankTailY":1.2,"plankNoseY":1.45,
   "railTailZ":-1.0,"railTailY":1.45,"railNoseZ":0.95,"railNoseY":1.7,"lowTailY":1.3,"lowNoseY":1.55},
  "tyres":[
   {"name":"near tyre","at":[-0.755,0.7,0],"radius":0.7,"tube":0.035,"box":[94,363,360,630]},
@@ -17,6 +18,9 @@
   {"name":"top rail, tail","at":[-0.6,"railTailY","railTailZ"],"px":[30,337]},
   {"name":"top rail, nose","at":[-0.6,"railNoseY","railNoseZ"],"px":[407,301]},
   {"name":"low rail, tail","at":[-0.6,"lowTailY","tailZ"],"px":[42,365]},
-  {"name":"low rail, nose","at":[-0.6,"lowNoseY","noseZ"],"px":[400,333]}
+  {"name":"low rail, nose","at":[-0.6,"lowNoseY","noseZ"],"px":[400,333]},
+  {"name":"near shaft, back","at":[-0.42,"shaftBackY","shaftBackZ"],"px":[455,416.7],"markPx":2},
+  {"name":"near shaft, middle","at":[-0.42,"shaftMidY","shaftMidZ"],"px":[621.7,399],"markPx":2},
+  {"name":"near shaft, tip","at":[-0.42,"shaftTipY","shaftTipZ"],"px":[796.7,380],"markPx":2}
  ]
 }

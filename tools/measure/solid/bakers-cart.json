@@ -2,7 +2,8 @@
  "id":"bakers-cart",
  "note":"\"Jamieson?, Baker, 1920. Horse and cart.\": Culture Waitaki 101110. The wheel is taken as 1.40 m across; every size is a share of it. The picture is cut below the hubs, and only one side is seen: how far the sides lean out (0.55 at the floor, 0.72 at the name board) comes from J. Murray's two carts (Waimate P2169), and the distance between the wheels (1.51) from delivery-cart.json. What keeps the picture upright are the two steps, which hang from the body (3 px either way).",
  "size":[1200,722],"eye":[-6,1.16,-0.5],"markPx":2,
- "unknowns":{"floorTailZ":-0.9,"floorTailY":0.95,"floorNoseZ":1.0,"floorNoseY":1.05,
+ "unknowns":{"shaftBackY":1.1,"shaftBackZ":1.2,"shaftMidY":1.1,"shaftMidZ":2.0,"shaftTipY":1.1,"shaftTipZ":3.0,
+  "floorTailZ":-0.9,"floorTailY":0.95,"floorNoseZ":1.0,"floorNoseY":1.05,
   "bodyTailZ":-1.0,"bodyTailY":1.4,"bodyNoseZ":0.4,"bodyNoseY":1.45,
   "boardTailZ":-1.0,"boardTailY":1.55,"boardNoseZ":0.3,"boardNoseY":1.6,"boardEndY":1.65,"boardMidY":1.75,"boardMidZ":-0.4,
   "cheekZ":0.5,"cheekY":1.3,"lowTailZ":0.7,"lowTailY":1.2,"lowNoseZ":1.0,"lowNoseY":1.2,"stepZ":1.1,"stepTopY":1.0,"stepY":0.7,"backStepZ":-1.05,"backTopY":0.75,"backFootY":0.55},
@@ -27,6 +28,9 @@
   {"name":"front step, top of the iron","at":[-0.6,"stepTopY","stepZ"],"px":[588,482],"markPx":3},
   {"name":"front step, foot of the iron","at":[-0.6,"stepY","stepZ"],"px":[593,585],"markPx":3},
   {"name":"back step, top","at":[-0.3,"backTopY","backStepZ"],"px":[49,566],"markPx":3},
-  {"name":"back step, foot","at":[-0.3,"backFootY","backStepZ"],"px":[47,631],"markPx":3}
+  {"name":"back step, foot","at":[-0.3,"backFootY","backStepZ"],"px":[47,631],"markPx":3},
+  {"name":"near shaft, back","at":[-0.42,"shaftBackY","shaftBackZ"],"px":[600,476],"markPx":2},
+  {"name":"near shaft, middle","at":[-0.42,"shaftMidY","shaftMidZ"],"px":[800,451.5],"markPx":2},
+  {"name":"near shaft, tip","at":[-0.42,"shaftTipY","shaftTipZ"],"px":[1038,420.8],"markPx":2}
  ]
 }
