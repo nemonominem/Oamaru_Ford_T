@@ -55,7 +55,7 @@ test('no roof stands outside its walls by more than the eaves, or higher than it
       assert.ok(Math.abs(p[0]) <= w / 2 + over + EPS && Math.abs(p[2]) <= d / 2 + over + EPS, `${title}: ${p}`);
     }
     const top = ridgeHeight(roof, w, d);
-    const cap = roof.lantern ? ROOF.lantern.rise + ROOF.lantern.cap : 0;
+    const cap = roof.lantern ? ROOF.lantern.rise + ROOF.lantern.cap : roof.vents ? ROOF.mansard.vent.h : 0;
     assert.ok(Math.max(...shape.iron.map((p) => p[1])) <= top + cap + 0.01, `${title}: above its ridge`);
     assert.ok(top > 1 && top < 7, `${title}: ridge ${top.toFixed(1)} m over the wall`);
   }
@@ -66,7 +66,7 @@ test('the slopes face the sky and the gable walls and window sides face away fro
     const shape = roofShape(roof, w, d);
     const gables = triangles(shape.wall).filter((t) => t.every((p) => Math.abs(p[2]) > d / 2 - 0.05));
     for (const [a, b, c] of gables) assert.ok(normal(a, b, c)[2] * a[2] > 0, `${title}: a gable faces inward`);
-    if (!roof.parapetRound && roof.kind !== 'hip') assert.ok(gables.length > 0, `${title}: no gable wall`);
+    if (!roof.parapetRound && roof.kind !== 'hip' && roof.kind !== 'mansard') assert.ok(gables.length > 0, `${title}: no gable wall`);
     if (roof.lantern) assert.ok(shape.pale.length > 0, `${title}: no lantern`);
     // Undersides belong to the eaves alone.
     for (const [a, b, c] of triangles(shape.iron)) {

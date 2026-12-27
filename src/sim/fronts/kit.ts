@@ -24,6 +24,8 @@ export interface OpeningPart {
   /** Dark red joinery, whatever the rest of the front has. */
   red?: true;
 }
+/** Walls of a building that is no rectangle, beside the usual four: one cut across a corner, one that lies further back, and the step to it. */
+export type PlanWallName = 'corner' | 'right' | 'back' | 'left rear' | 'step' | 'left';
 /** What is carved, drawn in render/storeLetters.ts. */
 export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm' | 'deep worm';
 export type ProfileName = keyof typeof import('../render/mouldings').PROFILES;
@@ -143,6 +145,10 @@ export interface MeasuredFront {
   before?: number;
   /** Walls round the corner that are as rich as the front, on the same measure: u 0 is the front's outermost plane, so that a left wall lies at u below 0. */
   sides?: { left?: Readonly<Record<string, FrontPart>> };
+  /** The outline of a building that is no rectangle, from the front's right end round to its left end: each wall, where it ends (u along the front, and
+   *  how far behind it), and what is on it, on the front's measure with u from the wall's own left end. A wall without parts is plain: no picture shows it.
+   *  The front itself runs from 0 to 1; what it leaves of the building's width belongs to the walls that come forward to it (planShape.ts). */
+  plan?: readonly { wall: PlanWallName; to: readonly [u: number, back: number]; parts?: Readonly<Record<string, FrontPart>> }[];
   /** A square tower over the roof, all four sides alike. `half`: half its width, `front`: how far its face stands before the wall, m. u runs from its middle. */
   tower?: { mid: number; half: number; front: number; /** Its solid body: foot, top, and how far it lies behind the faces, m. */ foot: number; top: number; core: number; parts: Readonly<Record<string, FrontPart>> };
   /** A gabled roof behind a pediment, higher than the building's other roofs, its ridge at right angles to the street: from u to u, eaves and ridge as shares, where it

@@ -25,20 +25,33 @@ import flat
 print(json.dumps([dict(name=v['name'], file=v['file'], size=v['size'], stand=[float(c) for c in flat.stand(v)], **v['camera']) for v in flat.load('${record}')['views'] if 'beside' not in v and 'camera' in v]))`]).toString());
 const WITHOUT = (process.env.WITHOUT ?? 'people,animals,horse drays,motor cars,cyclists,trees,waiting passengers,street furniture,poles, wires and fences').split(/,(?! )/).filter(Boolean);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const id of process.argv.slice(2)) {
+for (const asked of process.argv.slice(2)) {
+  // `elevator:right` is a wall round the corner with a record of its own (elevator-right.json).
+  const [id, side] = asked.split(':');
   const b = TOWN_BUILDINGS.find((q) => q.row?.id === id);
   const { unit, zero, before: out, fore } = frontLayout(b);
   // The measured plane is the portico's own, or that of the outermost piers of the wall behind the steps.
   const before = out ? out - fore : 0;
-  const look = b.facing === 'east' ? 1 : -1;
-  for (const v of viewsOf(b.row.front.record ?? id)) {
-    const page = await browser.newPage({ viewport: { width: v.size[0], height: v.size[1] } });
+  const facing = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[b.facing];
+  // The foot of the wall in the building's own frame, where its u 0 lies, and which way it looks.
+  const wall = side ? frontLayout(b).plan.find((p) => p.name === side) : { from: [zero, b.d / 2 + before], yaw: 0 };
+  const town = ([lx, lz]) => [b.x + Math.cos(facing) * lx + Math.sin(facing) * lz, b.z - Math.sin(facing) * lx + Math.cos(facing) * lz];
+  const looks = facing + wall.yaw;
+  /** A lens slid out of the picture's middle (`shift`): a larger picture is taken round its axis, and the part that was on the plate cut out. */
+  const plateOf = (v) => {
+    const [right, down] = v.shift ?? [0, 0];
+    const size = [v.size[0] + 2 * Math.abs(Math.round(right)), v.size[1] + 2 * Math.abs(Math.round(down))];
+    return { size, at: [Math.max(0, Math.round(-right)) * 2, Math.max(0, Math.round(-down)) * 2] };
+  };
+  for (const v of viewsOf(side ? `${id}-${side}` : b.row.front.record ?? id)) {
+    const plate = plateOf(v);
+    const page = await browser.newPage({ viewport: { width: plate.size[0], height: plate.size[1] } });
     page.on('pageerror', (e) => console.log('page error:', e.message.slice(0, 200)));
     await page.goto(`${process.env.BASE_URL ?? 'http://localhost:4173'}/?qa=1&render=full&clock=held`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 150000 });
     const [u, up, away] = v.stand;
-    const along = u * unit + zero;
-    const spec = { x: b.x + look * (b.d / 2 + before + away * unit), z: b.z - look * along, height: 0, full: true, without: WITHOUT, yaw: (look > 0 ? -Math.PI / 2 : Math.PI / 2) + (v.turn * Math.PI) / 180, pitch: (v.pitch * Math.PI) / 180, fov: (2 * Math.atan(v.size[1] / 2 / v.focal) * 180) / Math.PI };
+    const [x, z] = town([wall.from[0] + Math.cos(wall.yaw) * u * unit + Math.sin(wall.yaw) * away * unit, wall.from[1] - Math.sin(wall.yaw) * u * unit + Math.cos(wall.yaw) * away * unit]);
+    const spec = { x, z, height: 0, full: true, without: WITHOUT, yaw: looks + Math.PI + (v.turn * Math.PI) / 180, pitch: (v.pitch * Math.PI) / 180, fov: (2 * Math.atan(plate.size[1] / 2 / v.focal) * 180) / Math.PI };
     const picture = await page.evaluate(async ({ spec, id, up, car, hour, day }) => {
       const q = window.__oamaruQa;
       await q.loadScenario('criterion-wall');
@@ -52,9 +65,12 @@ for (const id of process.argv.slice(2)) {
       for (let n = 0; n < 40 && q.stillLoading?.(); n++) await new Promise((r) => setTimeout(r, 250));
       q.stepSim(60, 1 / 60);
       return q.pictureFrom({ ...spec, height: q.floorOf(id) + up - q.groundHeight(spec.x, spec.z) }).picture;
-    }, { spec, id, up: up * unit, car: { x: -104, z: b.z + 60 }, hour: Number(process.env.HOUR ?? (look > 0 ? 9 : 15)), day: Number(process.env.DAY ?? 45) });
-    const file = `${OUT}/${id}-${v.name.replaceAll(' ', '-')}`;
+    }, { spec, id, up: up * unit, car: { x: -104, z: b.z + 60 }, hour: Number(process.env.HOUR ?? ({ east: 9, west: 15, north: 13, south: 13 }[b.facing])), day: Number(process.env.DAY ?? 45) });
+    const file = `${OUT}/${id}${side ? `-${side}` : ''}-${v.name.replaceAll(' ', '-')}`;
     writeFileSync(`${file}.jpg`, Buffer.from(picture.split(',')[1], 'base64'));
+    if (v.shift) execFileSync('python3', ['-c', `
+from PIL import Image
+im = Image.open('${file}.jpg').convert('RGB').resize((${plate.size.join(", ")})); im.crop((${plate.at.join(", ")}, ${plate.at[0] + v.size[0]}, ${plate.at[1] + v.size[1]})).save('${file}.jpg', quality=92)`]);
     if (process.env.PICTURES) execFileSync('python3', ['-c', `
 from PIL import Image
 a = Image.open('${process.env.PICTURES}/${v.file}').convert('RGB'); b = Image.open('${file}.jpg').convert('RGB').resize(a.size)

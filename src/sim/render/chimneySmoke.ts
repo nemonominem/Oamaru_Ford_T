@@ -56,7 +56,7 @@ export const HEARTH_BY_TITLE: Readonly<Record<string, HearthKind>> = {
   'LIVERY & BAIT STABLES': 'store',
   'WOOL & SKIN STORE': 'store',
   'FLOUR & GRAIN DEPOT': 'store',
-  'N.Z. Elevator Company': 'store',
+  "Meek's Elevator": 'store',
   'STONE HALL': 'store',
   'SPORTS PAVILION': 'store',
 };
