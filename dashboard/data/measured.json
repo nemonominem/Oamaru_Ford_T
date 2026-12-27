@@ -1,5 +1,5 @@
 {
- "commit": "main b798168",
+ "commit": "main 5487ea9",
  "objects": [
   {
    "id": "ford",
@@ -1334,22 +1334,167 @@
    "id": "memorial",
    "name": "Troopers' Memorial",
    "kind": "street",
-   "basis": "written",
+   "basis": "photograph",
    "refs": [
-    "H-038"
+    "H-158",
+    "REF-076",
+    "REF-077"
    ],
-   "state": "meant to differ",
-   "source": "H-038: 12 m high",
-   "note": "Drawn at three quarters because the street was 24 m wide. With Thames Street at its true 40 m the reason is gone.",
+   "state": "right",
+   "source": "H-158 (report of the unveiling, written sizes; REF-076, REF-077)",
    "sizes": [
     {
-     "what": "height",
-     "real": 12,
-     "game": 9,
-     "off_percent": 25,
-     "sure": 0.3,
+     "what": "height to the trooper's hat (written, 40 ft 6 in)",
+     "real": 12.34,
+     "game": 12.34,
+     "off_percent": 0,
+     "sure": 0.15,
      "unit": "m",
-     "right": false
+     "right": true
+    },
+    {
+     "what": "first step, width",
+     "real": 6.65,
+     "game": 6.65,
+     "off_percent": 0,
+     "sure": 0.16,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "splayed base, width",
+     "real": 4.91,
+     "game": 4.912,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "dark block, width",
+     "real": 3.69,
+     "game": 3.692,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "dark block, top",
+     "real": 2.84,
+     "game": 2.84,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "curved base, width at its foot",
+     "real": 3.14,
+     "game": 3.142,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "curved base, width at its top",
+     "real": 1.95,
+     "game": 1.948,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "curved base, top with its cap",
+     "real": 4.74,
+     "game": 4.743,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "pedestal, top",
+     "real": 6.08,
+     "game": 6.08,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "panels, height (written, 7 ft 6 in)",
+     "real": 2.286,
+     "game": 2.3,
+     "off_percent": 1,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cornice, width",
+     "real": 1.95,
+     "game": 1.95,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cornice, top",
+     "real": 8.97,
+     "game": 8.965,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "attic, top",
+     "real": 9.55,
+     "game": 9.546,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "lamp piers, middle to middle",
+     "real": 6.05,
+     "game": 6.046,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "lamp piers, top",
+     "real": 1.55,
+     "game": 1.552,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "corner lamps, top",
+     "real": 3.84,
+     "game": 3.843,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "lion with its paws, length",
+     "real": 2.57,
+     "game": 2.57,
+     "off_percent": 0,
+     "sure": 0.08,
+     "unit": "m",
+     "right": true
     }
    ]
   },
@@ -1413,10 +1558,11 @@
    "refs": [
     "H-049",
     "H-154",
+    "H-162",
     "REF-059"
    ],
    "state": "right",
-   "source": "H-049: two chains from front to front; H-154: REF-059, one camera, 9.2 m up",
+   "source": "H-049: two chains from front to front; H-154, H-162: REF-059, one camera, 9.2 m up; gutter: the council's 14 inches of 1894",
    "sizes": [
     {
      "what": "front to front",
@@ -1451,6 +1597,33 @@
      "game": 7.5,
      "off_percent": 0,
      "sure": 0.8,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "gap in the trees at the crossing",
+     "real": 18,
+     "game": 18,
+     "off_percent": 0,
+     "sure": 2,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "gutter, east side",
+     "real": 0.356,
+     "game": 0.36,
+     "off_percent": 1,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "hitching rail, height",
+     "real": 1.3,
+     "game": 1.25,
+     "off_percent": 4,
+     "sure": 0.25,
      "unit": "m",
      "right": true
     },
