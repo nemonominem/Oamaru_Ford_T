@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
-  sampleCircuitLoop,
+  sampleCircuitLoop, circuitDist, metresFromStart, START_LINE_DIST,
   wrapCircuitAngle,
 } from './circuitPath';
+import type { CircuitLeg } from './terrain';
 import { getTourSpeechBridgeStatus } from './audio';
 import { isBesideAvenue, islandSpeedCap, laneKeepOut, roadEdgeLane } from './roadIslands';
 import { ModelTInstrumentKey } from './modelTGeometry';
@@ -124,17 +125,20 @@ const SPEECH_FALLBACK_CPS = 14.65;
 
 interface TourLapBeat {
   id: string;
-  atDistMeters: number;
+  /** Where on the lap it is said, or as soon after as Arthur has finished the line before (circuitDist()). */
+  leg: CircuitLeg;
+  share: number;
   chapterTitle: string;
   line: string;
   controlHint: string;
   highlightKey: ModelTInstrumentKey | null;
 }
 
-const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
+export const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   {
     id: 'lap-harbour',
-    atDistMeters: 0,
+    leg: 'wharf-road',
+    share: 0.23,
     chapterTitle: `${WHARF_ROAD} · Whitestone Precinct`,
     line: "Down to the wharf, across Harbour Street and its whitestone grain stores! Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin.",
     controlHint: 'Look left & right with right-mouse drag or touch drag (B glance back)',
@@ -142,7 +146,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-bagpiper',
-    atDistMeters: 35,
+    leg: 'wharf-road',
+    share: 0.41,
     chapterTitle: `${WHARF_ROAD} · Angus the Bagpiper`,
     line: "Hear Angus MacLeod tuning those Highland pipes? Between you and me, the locals wouldn't mind a bit if you clipped the bagpiper—most of Tyne Street's been praying for five minutes of quiet!",
     controlHint: 'Watch the kerb ahead by dragging with the right mouse button',
@@ -150,7 +155,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-wharf',
-    atDistMeters: 120,
+    leg: 'wharf-road',
+    share: 0.83,
     chapterTitle: 'Quay Esplanade · Sumpter Wharf',
     line: "Easing into High gear along Quay Esplanade! That's Sumpter Wharf to the east—old Captain Pike spins yarns by the sheds, and those wharf geese think they own the cobbles.",
     controlHint: 'High gear cruises smoothly on flat macadam',
@@ -158,7 +164,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-wanbrow',
-    atDistMeters: 220,
+    leg: 'quay',
+    share: 0.36,
     chapterTitle: 'Cape Wanbrow · Shifting Down to Low Gear',
     line: "Steep climb up Cape Wanbrow ahead! Watch me drop back into Low gear so the thermosyphon radiator stays cool—lug her uphill in High and she'll boil like a billy tea!",
     controlHint: 'Authentic 1914 tip: hold Shift (Low) on steep climbs',
@@ -166,7 +173,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-sheep',
-    atDistMeters: 315,
+    leg: 'quay',
+    share: 0.84,
     chapterTitle: 'Cape Wanbrow · Baa-bara & Farm Collies',
     line: "Spot the paddocks? That's where Baa-bara our prize Merino ewe grazes—she's the only passenger daft enough to ride shotgun on Race Day! And mind those collies, they love chasing tyres.",
     controlHint: 'Press P near waving locals when driving solo',
@@ -174,7 +182,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-kiwi-warning',
-    atDistMeters: 405,
+    leg: 'cape-road',
+    share: 0.25,
     chapterTitle: 'Cape Wanbrow Ridge · Strict Warning: Nocturnal Kiwis!',
     line: "Now listen close—if you explore Oamaru after dark, never try to run over a Kiwi! They only pop up at night. You'll miss the nimble blighter anyway, then every local nearby will chase you down, remember your car, shout after you, and Constable Finch will want your number!",
     controlHint: 'Kiwis appear only at night in Pre-Race mode',
@@ -182,7 +191,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-ridge',
-    atDistMeters: 520,
+    leg: 'cape-road',
+    share: 0.72,
     chapterTitle: 'Summit Ridge · Harbour Panorama',
     line: "Back into High gear across the ridge—splendid view over the South Pacific and Whitestone spires! Advance the Spark slightly at cruising revs to keep her pulling crisp.",
     controlHint: 'Drag with right mouse button (or touch drag) to glance up at rooftops or down at gauges',
@@ -190,7 +200,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-severn',
-    atDistMeters: 620,
+    leg: 'severn',
+    share: 0.1,
     chapterTitle: 'Severn Street · Wet Stones',
     line: "Coasting down Severn Street now. Keep an ear out for the NZR shunting engine's whistle down at the harbour siding, and feather the right brake pedal gently on wet stones.",
     controlHint: 'S brakes smoothly without locking the rear wheels',
@@ -198,7 +209,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-thames',
-    atDistMeters: 935,
+    leg: 'north-corner',
+    share: 0.18,
     chapterTitle: 'Thames Street · Town Hall & Opera House & Constable Finch',
     line: "Grand Whitestone hall on your side is the Oamaru Town Hall and Opera House where Mrs. Kensington waits—and ahead stands Constable Finch's speed trap. If the town ever holds a Kiwi grudge against you, pull up to a dead stop beside Finch to clear your name!",
     controlHint: 'Stopping beside Constable Finch clears any Kiwi grudge',
@@ -206,7 +218,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
   {
     id: 'lap-finish-approach',
-    atDistMeters: 1085,
+    leg: 'thames',
+    share: 0.77,
     chapterTitle: `${WHARF_ROAD} · Returning to the Arrival Line`,
     line: "Rounding the Chief Post Office back onto the wharf road! Ease off the throttle, tap the brake, and pull the handbrake back to Park right under the arrival banner.",
     controlHint: 'Almost back at the Start / Finish line',
@@ -214,7 +227,10 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   },
 ];
 
-const TOUR_START_DIST = 46.0; // Harbour St Start / Finish banner (x = -58, z = 0)
+/** The lesson begins 2 m before the start line. */
+const TOUR_START_DIST = START_LINE_DIST - 2;
+/** Metres driven when a beat is due. The first is due at once. */
+export const beatDueM = (b: TourLapBeat): number => (b === TOUR_LAP_BEATS[0] ? 0 : metresFromStart(circuitDist(b.leg, b.share)) + 2);
 
 const TOUCH_CONTROL_HINT_MAP: Record<string, string> = {
   'intro-welcome': 'Drag to look around',
@@ -669,7 +685,7 @@ export function createArthurTourController(): ArthurTourController {
           const shouldBeSpoken =
             activeIdxInLap >= 0
               ? i <= activeIdxInLap
-              : saved.spokenBeatIds.length === 0 && traveledMeters >= b.atDistMeters;
+              : saved.spokenBeatIds.length === 0 && traveledMeters >= beatDueM(b);
           if (shouldBeSpoken) {
             currentLapBeat = b;
             spokenBeatIds.add(b.id);
@@ -955,7 +971,7 @@ export function createArthurTourController(): ArthurTourController {
         );
 
         // Trigger distance-paced local gossip & landmark commentary strictly after previous line finishes
-        if (nextLapBeat && traveledMeters >= nextLapBeat.atDistMeters && readyForNextSpeech) {
+        if (nextLapBeat && traveledMeters >= beatDueM(nextLapBeat) && readyForNextSpeech) {
           spokenBeatIds.add(nextLapBeat.id);
           activeBeatId = nextLapBeat.id;
           activeChapterTitle = nextLapBeat.chapterTitle;

@@ -13,6 +13,7 @@ import {
   projectToCircuitLoop,
   clearCircuitDistance,
   sampleCircuitLoop,
+  START_LINE_DIST,
 } from './circuitPath';
 import {
   ROAD_OBSTRUCTIONS,
@@ -2100,7 +2101,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       startProgress: 82,
       speedMps: 7.9,
       laneOffset: 2.3,
-      gridProgress: 38.2,
+      gridProgress: START_LINE_DIST - 9.8,
       gridLane: -3.9,
       vehicle: 'buick',
       coat: 'blue',
@@ -2112,7 +2113,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       startProgress: 310,
       speedMps: 7.6,
       laneOffset: 2.1,
-      gridProgress: 38.2,
+      gridProgress: START_LINE_DIST - 9.8,
       gridLane: 1.55,
       vehicle: 'buick',
       coat: 'grey',
@@ -2124,7 +2125,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       startProgress: 520,
       speedMps: 7.4,
       laneOffset: -2.2,
-      gridProgress: 38.2,
+      gridProgress: START_LINE_DIST - 9.8,
       gridLane: 4.1,
       vehicle: 'buick',
       coat: 'blue',
@@ -2137,7 +2138,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       startProgress: 400,
       speedMps: 8.2,
       laneOffset: 1.2,
-      gridProgress: 41.7,
+      gridProgress: START_LINE_DIST - 6.3,
       gridLane: 2.8,
       vehicle: 'triumph',
     },
@@ -2213,7 +2214,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       startProgress: 210,
       speedMps: 4.5,
       laneOffset: 4.1,
-      gridProgress: 48.6,
+      gridProgress: START_LINE_DIST + 0.6,
       gridLane: -3.7,
     },
     {
@@ -2222,7 +2223,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       startProgress: 840,
       speedMps: 4.2,
       laneOffset: -4.1,
-      gridProgress: 48.6,
+      gridProgress: START_LINE_DIST + 0.6,
       gridLane: 3.7,
     },
   ];
@@ -3329,7 +3330,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       id: 'race-horse',
       name: 'Barnaby the Bay Horse',
       species: 'horse',
-      gridProgress: 44.6,
+      gridProgress: START_LINE_DIST - 3.4,
       gridLane: -4.1,
       speedMps: 7.75,
       radius: 0.88,
@@ -3338,7 +3339,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       id: 'race-sheep',
       name: 'Merino Prize Ewe',
       species: 'sheep',
-      gridProgress: 44.6,
+      gridProgress: START_LINE_DIST - 3.4,
       gridLane: 1.55,
       speedMps: 6.65,
       radius: 0.48,
@@ -3347,7 +3348,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       id: 'race-dog',
       name: 'Shep the Farm Collie',
       species: 'dog',
-      gridProgress: 44.6,
+      gridProgress: START_LINE_DIST - 3.4,
       gridLane: 4.0,
       speedMps: 7.25,
       radius: 0.44,
@@ -3356,7 +3357,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       id: 'race-goose',
       name: 'Sumpter Wharf Goose',
       species: 'goose',
-      gridProgress: 48.6,
+      gridProgress: START_LINE_DIST + 0.6,
       gridLane: -1.35,
       speedMps: 6.35,
       radius: 0.36,
@@ -3365,7 +3366,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       id: 'race-cat',
       name: 'Harbour Street Cat',
       species: 'cat',
-      gridProgress: 48.6,
+      gridProgress: START_LINE_DIST + 0.6,
       gridLane: 1.35,
       speedMps: 6.5,
       radius: 0.34,
@@ -3545,7 +3546,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   const getPlayerRaceProgress = (px: number, pz: number, playerLap: number) => {
     const proj = projectToCircuitLoop(px, pz);
-    let relDist = proj.dist - 48;
+    let relDist = proj.dist - START_LINE_DIST;
     const preStartLap1 = playerLap <= 1 && !playerCrossedStartLine && relDist < 0 && relDist > -45;
     const finishCircleNewLap = playerLap >= 2 && relDist < 0 && relDist > -14;
     if (relDist < 0 && !preStartLap1 && !finishCircleNewLap) {
@@ -3586,7 +3587,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         id: mc.id,
         name: mc.name,
         category: mc.vehicle.category,
-        cumDist: mc.totalDist - 48,
+        cumDist: mc.totalDist - START_LINE_DIST,
         isPlayer: false,
         x: mc.x,
         z: mc.z,
@@ -3600,7 +3601,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           id: cyc.id,
           name: cyc.name,
           category: 'bicycle',
-          cumDist: cyc.totalDist - 48,
+          cumDist: cyc.totalDist - START_LINE_DIST,
           isPlayer: false,
           x: cyc.x,
           z: cyc.z,
@@ -3612,7 +3613,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           id: ra.id,
           name: ra.name,
           category: 'animal',
-          cumDist: ra.totalDist - 48,
+          cumDist: ra.totalDist - START_LINE_DIST,
           isPlayer: false,
           x: ra.x,
           z: ra.z,
@@ -3961,7 +3962,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         : { proj: { dist: 0, laneOffset: 0 }, relDist: 0, cumDist: 0, normProg: 0 };
       const playerSegDist = playerProg.proj.dist;
       const playerLaneOffset = playerProg.proj.laneOffset; // where the car is: a car at the kerb is not in the lane
-      const rawRelFromLine = playerSegDist - 48;
+      const rawRelFromLine = playerSegDist - START_LINE_DIST;
       if (
         currentTrialMode === 'race' &&
         !raceHeldOnGrid &&
@@ -3978,9 +3979,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       // Check if player is leading (1st or 2nd) past 56% of the lap to unleash the ~50% win-odds final sprint
       let aheadCount = 0;
       if (currentTrialMode === 'race') {
-        for (let i = 0; i < movingCars.length; i++) if (movingCars[i].totalDist - 48 > playerCumDist) aheadCount++;
-        for (let i = 0; i < movingCyclists.length; i++) if (movingCyclists[i].totalDist - 48 > playerCumDist) aheadCount++;
-        for (let i = 0; i < raceAnimals.length; i++) if (raceAnimals[i].totalDist - 48 > playerCumDist) aheadCount++;
+        for (let i = 0; i < movingCars.length; i++) if (movingCars[i].totalDist - START_LINE_DIST > playerCumDist) aheadCount++;
+        for (let i = 0; i < movingCyclists.length; i++) if (movingCyclists[i].totalDist - START_LINE_DIST > playerCumDist) aheadCount++;
+        for (let i = 0; i < raceAnimals.length; i++) if (raceAnimals[i].totalDist - START_LINE_DIST > playerCumDist) aheadCount++;
       }
       const playerRankApprox = aheadCount + 1;
       lateRacePressureActive =
@@ -4791,7 +4792,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         if (shove) settleShove(mc, shove, mc.vehicle.halfWidth);
         let desiredCruise = mc.speedMps;
         if (currentTrialMode === 'race') {
-          const rivalCum = mc.totalDist - 48;
+          const rivalCum = mc.totalDist - START_LINE_DIST;
           const gapBehind = playerCumDist - rivalCum;
           const isChallenger = challengerIds.has(mc.id);
           if (lateRacePressureActive && isChallenger) {
@@ -4899,7 +4900,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
         let baseCycSpeed = currentTrialMode === 'race' ? cyc.speedMps * 1.56 : cyc.speedMps;
         if (currentTrialMode === 'race') {
-          const gapBehind = playerCumDist - (cyc.totalDist - 48);
+          const gapBehind = playerCumDist - (cyc.totalDist - START_LINE_DIST);
           if (lateRacePressureActive && challengerIds.has(cyc.id)) {
             const refPace = Math.max(pSpeed, 8.7);
             baseCycSpeed =
@@ -5034,7 +5035,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               continue;
             }
 
-            const gapBehind = playerCumDist - (ra.totalDist - 48);
+            const gapBehind = playerCumDist - (ra.totalDist - START_LINE_DIST);
             const isChallenger = challengerIds.has(ra.id);
             let targetSpeed = ra.speedMps;
 

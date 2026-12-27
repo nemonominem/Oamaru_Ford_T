@@ -1,4 +1,4 @@
-import { CIRCUIT_LOOP_POINTS } from './terrain';
+import { CIRCUIT_CHECKPOINTS, CIRCUIT_LEGS, CIRCUIT_LOOP_POINTS, type CircuitLeg } from './terrain';
 
 export interface CircuitSample {
   x: number;
@@ -266,6 +266,23 @@ export function projectToCircuitLoop(px: number, pz: number): CircuitProjection 
     nz: bestNz,
   };
 }
+
+/** Where the start and finish line lies along the circuit, m: at the first checkpoint. */
+export const START_LINE_DIST = Math.round(projectToCircuitLoop(CIRCUIT_CHECKPOINTS[0].x, CIRCUIT_CHECKPOINTS[0].z).dist * 1000) / 1000;
+
+/**
+ * Where a place of a leg lies along the circuit, m: `share` 0 at the corner where the leg begins, 1 at the one where it ends. Say
+ * places on the circuit like this, never as a number of metres: they stay in their street when the circuit changes.
+ */
+export function circuitDist(leg: CircuitLeg, share: number): number {
+  const i = CIRCUIT_LEGS.indexOf(leg);
+  const [x1, z1] = CIRCUIT_LOOP_POINTS[i];
+  const [x2, z2] = CIRCUIT_LOOP_POINTS[(i + 1) % CIRCUIT_LOOP_POINTS.length];
+  return projectToCircuitLoop(x1 + (x2 - x1) * share, z1 + (z2 - z1) * share).dist;
+}
+
+/** Metres driven from the start line to a place on the circuit, on the first lap. */
+export const metresFromStart = (dist: number): number => (dist - START_LINE_DIST + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
 
 /**
  * The nearest place on the circuit, going backwards from `distAlong`, whose centre is at least `clearM` from every

@@ -28,6 +28,10 @@ export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
   [-104, -148], // Turn 5: Thames North Civic Loop
 ];
 
+/** The legs of the circuit, in the order of its corners: each runs from its own point of CIRCUIT_LOOP_POINTS to the next. */
+export const CIRCUIT_LEGS = ['wharf-road', 'quay', 'cape-road', 'severn', 'north-corner', 'thames'] as const;
+export type CircuitLeg = (typeof CIRCUIT_LEGS)[number];
+
 export const CIRCUIT_CHECKPOINTS: CircuitCheckpoint[] = [
   { index: 0, label: 'Start / Finish (Wharf Road)', x: -56, z: 0, radius: 11 },
   { index: 1, label: 'Sector 1 (Cape Wanbrow Climb)', x: 95, z: 152, radius: 14 },
