@@ -69,24 +69,24 @@ export const riderDress = ({ dress, body }: RiderRow): Dress => ({ ...dress, pro
 /** Keyed by the traffic's own names for them (oamaruTraffic.ts). No motorist or cyclist here stands for a real person. */
 export const RIDERS = {
   'car-roadster': {
-    posture: 'motorist', manner: 'gentleman', seed: 711,
+    posture: 'motorist', manner: 'gentleman', seed: 711, body: { head: 'worker', hat: 'dress' },
     dress: {
-      style: 'gentleman', build: 'man', top: 'longCoat', cloth: 'fawn', lower: 'charcoal', legs: 'trousers', hat: 'flatCap', hatCloth: 'brown',
+      style: 'gentleman', build: 'man', top: 'sackCoat', cloth: 'fawn', lower: 'fawn', legs: 'trousers', hat: 'flatCap', hatCloth: 'brown',
       trim: 'tieRed', face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b,
     },
   },
   'car-navy-tourer': {
-    posture: 'motorist', manner: 'worker', seed: 724,
+    posture: 'motorist', manner: 'worker', seed: 724, body: { head: 'worker', hat: 'asMade' },
     dress: {
-      style: 'gentleman', build: 'manLean', top: 'sackCoat', cloth: 'steel', lower: 'soot', legs: 'trousers', hat: 'flatCap', hatCloth: 'steel',
-      trim: 'tieNavy', face: 'shaven', apron: null, skin: 0xcf9a76, hair: 0x563a26,
+      style: 'gentleman', build: 'manLean', top: 'sackCoat', cloth: 'steel', lower: 'steel', legs: 'trousers', hat: 'flatCap', hatCloth: 'steel',
+      trim: 'tieNavy', face: 'moustache', apron: null, skin: 0xcf9a76, hair: 0x563a26,
     },
   },
   'car-tourer': {
-    posture: 'motorist', manner: 'gentleman', seed: 737,
+    posture: 'motorist', manner: 'gentleman', seed: 737, body: { head: 'gentleman', hat: 'asMade' },
     dress: {
-      style: 'gentleman', build: 'manStout', top: 'longCoat', cloth: 'umber', lower: 'umber', legs: 'trousers', hat: 'bowler', hatCloth: 'soot',
-      trim: 'tieGreen', face: 'walrus', apron: null, skin: 0xcf9a76, hair: 0x8d877e,
+      style: 'gentleman', build: 'manStout', top: 'sackCoat', cloth: 'umber', lower: 'umber', legs: 'trousers', hat: 'bowler', hatCloth: 'soot',
+      trim: 'tieGreen', face: 'moustache', apron: null, skin: 0xcf9a76, hair: 0x8d877e,
     },
   },
   /** Mr. Finlayson: a gentleman in tweeds, knickerbockers and stockings (PERSONALITIES.md). */
