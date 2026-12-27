@@ -38,13 +38,15 @@ const wearers = (id) => {
   }
   return Object.values(by);
 };
-/** Body and head of this person as one piece, as streetPerson.ts puts them together; without what is built on. */
+/** Body, head and what is built on them as one piece, as streetPerson.ts puts them together; `built`: what buildProp() was asked for. */
 const person = (id, { d, head }) => {
   const own = d.hat === GENERATED_HEADS[head].madeWith;
   const top = own ? cut[head].head : bare[head];
   const [b, h] = [fitted(cut[id].body, GENERATED_BODIES[id], d), fitted(top, GENERATED_HEADS[head], d)];
-  const model = joinedModel([{ ...cut[id].body, ...b }, { ...top, ...h }]);
-  return { ...model, built: { hat: own ? null : GENERATED_HEADS[head].fit, neck: id !== head } };
+  const built = { hat: own ? null : GENERATED_HEADS[head].fit, neck: id !== head };
+  const on = buildProp({ ...d, prop: 'none' }, 0.0055, 0.004, built);
+  const whole = joinedModel([{ ...cut[id].body, ...b }, { ...top, ...h }, { ...on, parts: new Uint8Array(on.positions.length / 3), rest: cut[id].body.rest }]);
+  return { ...whole, built };
 };
 const heights = (p) => { let lo = Infinity, hi = -Infinity; for (let i = 1; i < p.length; i += 3) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); } return [lo, hi]; };
 
@@ -82,7 +84,7 @@ test('worn by every build: feet on the ground, the height of the build, sound nu
     for (const w of all) {
       const { d, head } = w;
       const f = person(id, w);
-      const [lo, hi] = heights([...f.positions, ...buildProp({ ...d, prop: 'none' }, 0.004, 0.0015, f.built).positions]);
+      const [lo, hi] = heights(f.positions);
       const h = BUILDS[d.build].height;
       assert.ok(Math.abs(lo) < 0.012, `${id} ${d.build}: soles at ${lo.toFixed(3)} m`);
       assert.ok(hi > h - 0.02 && hi < h + 0.16, `${id} ${d.build}: ${hi.toFixed(2)} m tall with a hat`);
@@ -296,9 +298,7 @@ test('the crown is closed: from above and from every side nobody is seen into, w
   for (const id of IDS) for (const w of wearers(id)) {
     const f = person(id, w);
     if (!f.built.hat) continue;
-    const on = buildProp({ ...w.d, prop: 'none' }, 0.0055, 0.004, f.built);
-    const index = [...f.indices, ...Array.from(on.indices, (i) => i + f.positions.length / 3)];
-    const positions = Float32Array.from([...f.positions, ...on.positions]);
+    const { indices: index, positions } = f;
     const joints = jointsOf(BUILDS[w.d.build]).rest;
     const over = joints[BONE.head * 3 + 1] + 0.04;
     // Only what lies above the ears: the inside of a collar is there to be seen.
