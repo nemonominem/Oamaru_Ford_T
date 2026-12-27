@@ -1,6 +1,6 @@
 // The shape a figure's lower body takes when it sits (U-074). A figure in a long coat comes from Blender with two: the skirt and legs that
 // stand and, as the morph target "seated", those that sit (tools/assets/builders/organic_lap.py). In either shape the faces of the other are
-// drawn together into a point. A figure in the car sits for good and a walker never does, so the shape is written into the figure's own
+// drawn together into a point. The back pressed flat for the seat is part of "seated" too (U-090), for some figures the only part. A figure in the car sits for good and a walker never does, so the shape is written into the figure's own
 // vertices once and the faces without an area are dropped: no morphing per frame, no extra shader program, nothing drawn in vain.
 import * as THREE from 'three';
 
