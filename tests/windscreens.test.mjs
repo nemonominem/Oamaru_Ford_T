@@ -11,6 +11,7 @@ stubDocument();
 const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
 const { createVehicleRig } = await import('../src/sim/vehicles/vehicleRig.ts');
 const { BUS } = await import('../src/sim/vehicles/searleBus.ts');
+const { roofEdgeAt } = await import('../src/sim/vehicles/searleBusTable.ts');
 const { FORD, halfAt } = await import('../src/sim/vehicles/fordTable.ts');
 const { BUICK } = await import('../src/sim/vehicles/buickTable.ts');
 const { createBuickModel } = await import('../src/sim/vehicles/buick25.ts');
@@ -58,6 +59,10 @@ test("the bus's bars run into the uprights, its braces from the bar to the frame
   const { line } = BUS.roofPosts;
   joined('roof posts', meshes, { half, bars: [], sides: line.slice(1).map((p, i) => [V(...p), V(...line[i])]) });
   const [x, y, at] = line[0];
+  // Its top is let into the first hoop, not cut off beside it.
+  assert.equal(at, BUS.roof.hoops[0], 'hoop and post in one plane');
+  const hoop = roofEdgeAt(at) + BUS.roof.crown * (1 - (x / (BUS.roof.halfWidth - 0.045)) ** 2) - 0.03;
+  assert.ok(Math.abs(hoop - y) < 0.014, `post ends ${(y - hoop).toFixed(3)} m from the hoop's middle`);
   for (const s of [-1, 1]) {
     const canvas = new THREE.Raycaster(V(s * x, y - 0.06, at + 0.02), V(0, 1, 0), 0, 0.12).intersectObjects(meshes, false)[0];
     assert.ok(canvas, 'the post ends in the canvas');
