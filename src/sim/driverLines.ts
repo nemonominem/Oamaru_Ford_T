@@ -160,6 +160,8 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I do not enjoy the horn. I believe that is the correct attitude.',
         'Let that be a lesson. I shall not say to whom.',
         'It is rather a cheerful noise. I shall use it less.',
+        'It sounded quite loud enough. I shall not repeat the experiment.',
+        'A rubber bulb requires firm restraint. I pressed it once, and I regret it.',
       ],
       skid: [
         'I did not authorise that.',
@@ -173,6 +175,8 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'The man has knees. I have written to somebody about it.',
         'It is a great deal of breath for very little improvement.',
         'One verse would have been plenty.',
+        'I have covered my left ear. The right one is still doing its duty.',
+        'That instrument appears to have no beginning and very little prospect of an end.',
       ],
     },
     passing: {
