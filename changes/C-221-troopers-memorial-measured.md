@@ -1,0 +1,3 @@
+2026-12-28 The Troopers' Memorial measured, at its full height
+It stood 9 m high because the old street was too narrow, with sizes set by eye. `troopersMemorial.ts` (`MEMORIAL`) holds the sizes written at its unveiling in 1905 and those read off two photographs of that year (H-158); model, solid foot, traffic and lamps read it. 12.34 m high, foot 6.65 m square, two steps and a splayed base with the lion's platform, a dark block, the curved granite base in three courses, panels between Ionic columns, stanchions and chains on three sides. Alone, or through the photograph's camera: `tools/visual/memorialbench/`. Guesses: colours of the stones, the back, depth of the mouldings.
+Measured: memorial
