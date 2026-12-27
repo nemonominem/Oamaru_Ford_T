@@ -34,6 +34,8 @@ export const DRAW_RULES = {
   ],
   /** From here on a stone front is drawn plainly: mouldings of three lines, stones without margins (rowStores.ts). Its carved ornament follows `tiers`. */
   frontFineToM: 85,
+  /** A white statue on a tall monument stands against the sky, where every lost corner shows: it keeps its full shape for the length of a street. */
+  statueFineToM: 160,
   /** The size of a carved ornament (the smaller of width and height) for which its plain shape is good at `tiers`: a capital of a shop. The metre-high ones of the banks keep their leaves further. */
   ornamentMadeForM: 0.4,
   /**

@@ -1,0 +1,55 @@
+{
+  "$schema": "../spec.schema.json",
+  "id": "memorial-statues-1905",
+  "builder": "memorial_statues",
+  "output": "public/models/memorial-statues-1905.glb",
+  "description": "The marble carving of the Troopers' Memorial: the lion at its foot, 'Trooper Jack' on top, the trophy on the frieze.",
+  "period": {
+    "summary": "Statuary marble, unveiled 2 February 1905: recumbent lion with raised head; soldier in slouch hat, tunic, breeches and leggings with a rifle across his body; shields of Great Britain and New Zealand under a crown between magazine rifles and leaves.",
+    "status": "measured on Waitaki 100658 (c. 1905); what no picture shows is a guess, named at the top of each builder",
+    "notes": [
+      "Sources and sizes: H-158, REF-076. Where the pieces stand: src/sim/troopersMemorial.ts."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the front of the memorial",
+    "origin": "each node its own: the lion under the middle of its plinth, the trooper on top of the rock, the trophy at the foot of the frieze, on its face"
+  },
+  "pieces": {
+    "lion": {
+      "step": 0.0075,
+      "triangles": 4950
+    },
+    "trooper": {
+      "step": 0.0065,
+      "triangles": 6700,
+      "crease": 0.55
+    },
+    "rock": {
+      "step": 0.01,
+      "triangles": 700,
+      "crease": 0.3
+    },
+    "trophy": {
+      "step": 0.006,
+      "triangles": 2850
+    }
+  },
+  "materials": {
+    "marble": {
+      "color": "#ddd8cc",
+      "roughness": 0.82,
+      "metallic": 0.0
+    }
+  },
+  "vertexColors": true,
+  "checks": {
+    "groundAtOrigin": false
+  },
+  "budget": {
+    "maxTriangles": 16500,
+    "maxBytes": 160000
+  }
+}

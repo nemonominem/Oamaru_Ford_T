@@ -15,6 +15,7 @@ import { bringIntoSight, putOutOfSight } from './render/outOfSight';
 
 export type ModelId =
   | 'wheelbarrow-1914'
+  | 'memorial-statues-1905'
   | 'driver-arthur-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
@@ -46,6 +47,8 @@ export type ModelId =
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
+  // The Troopers' Memorial (C-228): lion, trooper and trophy; troopersMemorialModel.ts puts them in their places.
+  'memorial-statues-1905': 'models/memorial-statues-1905.glb',
   'driver-arthur-1914': 'models/driver-arthur-1914.glb',
   // Drivers and company of the roster (roster.ts): organic route with a baked picture (driverRig.ts, company.ts).
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
