@@ -59,6 +59,7 @@ import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
 import { dogCall } from '../sim/dogCalls';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
+import { briefOf } from '../help/whosWho';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
 import { AFTER_SCOLD_SEC, ANSWER_AFTER_SEC, ANSWER_WITHIN_M, CAPTION_SEC, createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
@@ -632,7 +633,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   }, [gamePaused, startShieldOpen, photoMode]);
 
   const [contextLost, setContextLost] = useState(false);
-  const [dialogue, setDialogue] = useState<StreetDialogueEvent | null>(null);
+  const [dialogue, putDialogue] = useState<StreetDialogueEvent | null>(null);
+  // Every line of the tables is worded for whoever drives, on screen here and aloud in the audio (say(), address.ts).
+  const setDialogue = React.useCallback((said: StreetDialogueEvent | null) => putDialogue(said && { ...said, text: say(said.text, driverRef.current) }), []);
+  audioRef.current.wording = (line) => say(line, driverRef.current);
   const [sheepSubtitle, setSheepSubtitle] = useState<{ id: number; text: string } | null>(null);
   const [kiwiGrudgeUi, setKiwiGrudgeUi] = useState(false);
   const [lateRacePressureUi, setLateRacePressureUi] = useState(false);
@@ -1270,7 +1274,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     ) => {
       const simNowMs = elapsed * 1000;
       if (voiceRole.toLowerCase() === 'sheep') {
-        const { subtitle, mood } = parseSheepSubtitle(text);
+        const { subtitle, mood } = parseSheepSubtitle(say(text, driverRef.current));
         dialogueExpireAt = 0;
         setDialogue(null);
         sheepSubtitleId += 1;
@@ -1312,7 +1316,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const row = companyRow(id);
       companySpokeAt = elapsed * 1000;
       const line = variedLine(`${id}:getting in and out`, (c) => pool[c % pool.length], companyCursor++);
-      speakPassengerDialogue(row.name, row.voiceRole, place, say(line, driverRef.current), true, { priority: 'passenger', allowRepeat: true });
+      speakPassengerDialogue(row.name, row.voiceRole, place, line, true, { priority: 'passenger', allowRepeat: true });
     };
     const partyNames = (id: CompanyId) => partyOf(id).map((one) => companyRow(one).name).join(' and ');
     const boardCompany = (id: CompanyId): boolean => {
@@ -5935,7 +5939,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           for (const { row, x, z } of company.inStreet()) {
             waitingPts.push({
               id: row.id, x, z, color: '#8fe2aa', name: row.name, initial: row.mapInitial,
-              roleLabel: row.about, pickupLabel: row.street.label, isInstructor: false,
+              roleLabel: briefOf(row.id), pickupLabel: row.street.label, isInstructor: false,
             });
           }
         }
@@ -5981,7 +5985,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           dropoffZ: onboardSpec ? onboardSpec.dropoffZ : null,
           nearbyWaitingId: boarding,
           nearbyWaitingName: boarding ? actionName : null,
-          nearbyWaitingRole: boarding ? (isCompany(boarding) ? companyRow(boarding).about : getPassengerById(boarding).roleLabel) : null,
+          nearbyWaitingRole: boarding ? (isCompany(boarding) ? briefOf(boarding) : getPassengerById(boarding).roleLabel) : null,
           nearbyWaitingDist: boarding ? Math.round(isCompany(boarding) ? riding!.distM : pUpdate.nearbyDist) : null,
           companyAboard: [...company.boarded()],
           waitingPoints: waitingPts,

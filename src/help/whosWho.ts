@@ -7,7 +7,7 @@
  */
 import { CHARACTER_NAMES, nameWords, type CharacterName } from '../sim/characterNames';
 import { PASSENGERS, type PassengerId } from '../sim/passengers';
-import { COMPANY } from '../sim/roster';
+import { COMPANY, companyRow, type CompanyId } from '../sim/roster';
 
 export type Origin = 'invented' | 'today';
 
@@ -22,6 +22,11 @@ export interface WhosWhoEntry {
   key?: string;
   /** As the page shows it. */
   title: string;
+  /**
+   * Who they are in a few words, for a player who has never heard of them: under the name on the start card, on the map and in the
+   * Journal (briefOf()). True whoever is playing. Everybody in COMPANY has one.
+   */
+  brief?: string;
   about: string;
   record?: OnRecord;
   /** Where they wait and where they want to go comes from this row of PASSENGERS. */
@@ -41,13 +46,13 @@ export interface WhosWhoGroup {
 
 export const WHOS_WHO: readonly WhosWhoGroup[] = [
   {
-    id: 'drivers-friends',
-    title: 'Drivers & Friends',
+    id: 'time-travellers',
+    title: 'Two Time Travellers',
     origin: 'today',
-    intro: 'Two friends of the game, guests in 1914. They are always together: side by side, both on the back seat, or both out walking the dogs.',
+    intro: 'They always travel together. Choose one as the driver and the other rides along; choose somebody else and both are out walking the dogs, and come with you if you stop for them.',
     entries: [
-      { key: 'Gilles', title: 'Gilles', about: 'Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.' },
-      { key: 'Amanda', title: 'Amanda', about: 'Dry, good-humoured and on the driver’s side. Teases the driving, never the driver, and is happiest at walking pace.' },
+      { key: 'Gilles', title: 'Gilles', brief: 'Courteous time traveller', about: 'Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.' },
+      { key: 'Amanda', title: 'Amanda', brief: 'Dry-witted time traveller', about: 'Dry, good-humoured and on the driver’s side. Teases the driving, never the driver, and is happiest at walking pace.' },
     ],
   },
   {
@@ -59,6 +64,7 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
       {
         key: 'Archie',
         title: 'Archie Drysdale',
+        brief: 'Forbidden to drink',
         needsCast: true,
         about: 'Not supposed to drink. Cheerful, never at fault, and able to explain every mistake. The car wanders a little when he drives. He finds the town hardly habitable, but there are ways.',
         record: {
@@ -69,6 +75,7 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
       {
         key: 'Upperlip',
         title: 'Miss Upperlip',
+        brief: 'Strict temperance lady',
         needsCast: true,
         about: 'A strict Presbyterian of the temperance cause: exact, certain, and deadly dull on minutes, mutton and string.',
         record: {
@@ -85,11 +92,11 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
     intro: 'Guests in 1914. They can be met strolling on the Cape Wanbrow road, bark at the car, never chase it, and come along when you stop for them.',
     record: { text: 'Wandering dogs were part of the street in New Zealand’s colonial towns.', sources: ['H-029'] },
     entries: [
-      { key: 'Bibi', title: 'Bibi', needsCast: true, about: 'The slim white one with the curls. Loves running after a ball.' },
-      { key: 'Teddy', title: 'Teddy', needsCast: true, about: 'The other big white one, with the rounder face. Loves running after a ball, and may have the front seat when Amanda drives.' },
-      { key: 'Lili', title: 'Lili', needsCast: true, about: 'Small, with a long coat and a curled tail. The third of the ball runners.' },
-      { key: 'Satchi', title: 'Satchi', needsCast: true, about: 'Small and tan, ears up. Tends to do her own thing.' },
-      { key: 'Chloe', title: 'Chloe', needsCast: true, about: 'Small, with a tan head and a grey back. Very old and half deaf, so a bit oblivious at times.' },
+      { key: 'Bibi', title: 'Bibi', brief: 'Slim white poodle cross', needsCast: true, about: 'The slim white one with the curls. Loves running after a ball.' },
+      { key: 'Teddy', title: 'Teddy', brief: 'White poodle cross', needsCast: true, about: 'The other big white one, with the rounder face. Loves running after a ball, and may have the front seat when Amanda drives.' },
+      { key: 'Lili', title: 'Lili', brief: 'Small, long coat, curled tail', needsCast: true, about: 'Small, with a long coat and a curled tail. The third of the ball runners.' },
+      { key: 'Satchi', title: 'Satchi', brief: 'Small, tan, ears up', needsCast: true, about: 'Small and tan, ears up. Tends to do her own thing.' },
+      { key: 'Chloe', title: 'Chloe', brief: 'Small, tan head, grey back', needsCast: true, about: 'Small, with a tan head and a grey back. Very old and half deaf, so a bit oblivious at times.' },
     ],
   },
   {
@@ -245,6 +252,13 @@ export const isShown = (entry: WhosWhoEntry): boolean => {
   const row = rowOf(entry);
   return !entry.needsCast || (!!row && inCast(row));
 };
+
+const ENTRIES = WHOS_WHO.flatMap(({ entries }) => entries);
+/** Who somebody of the cast is, in a few words. */
+export function briefOf(id: CompanyId): string {
+  const words = companyRow(id).name.split(' ');
+  return ENTRIES.find(({ key }) => key !== undefined && words.includes(key))?.brief ?? '';
+}
 
 const ORIGIN_NOTE: Record<Origin, string> = { invented: 'Invented for the game.', today: 'From today, not from 1914.' };
 const onRecord = ({ text }: OnRecord) => `*On record:* ${text}`;
