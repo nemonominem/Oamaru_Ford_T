@@ -10,7 +10,7 @@ const { STREET_TREES, THAMES_STREET_PLANTED_DAY: DAY } = await import('../src/si
 const { carPenetration } = await import('../src/sim/carFootprint.ts');
 await loadRapier();
 
-const tree = STREET_TREES.find((t) => t.x < -104 && t.z === 44);
+const tree = STREET_TREES.find((t) => t.x < -104 && t.z === 40.5);
 const inGuard = (car) => carPenetration(car, { kind: 'circle', x: tree.x, z: tree.z, r: 0.53 }).depth;
 const engines = [['built-in', () => null], ['rapier', createRapierWorld]];
 /** Along the footpath towards a guard, or standing where one will be. */
