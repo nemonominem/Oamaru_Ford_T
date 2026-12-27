@@ -1,4 +1,4 @@
-import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
+import { GUTTER_SLABS, GUTTER_SPANS, gutterDip, HITCHING_RAIL, HITCHING_RAILS, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERBSIDE, THAMES_KERB_HALF, behindKerb, fromFront, type FootpathSurface, type KerbKind, type ThamesKerbside } from './thamesStreet';
 import * as THREE from 'three';
 import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
@@ -13,7 +13,6 @@ import { tagKind } from '../qa/renderBreakdown';
 import {
   FLOUR_MILL,
   FOOTPATH_RECTS,
-  THAMES_NORTH_WALK_SPANS,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
@@ -64,7 +63,7 @@ export interface TrainObstacle {
 import { TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
 import { townGrass } from './render/grass';
-import { GRASS_PALETTE, OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
+import { GRASS_PALETTE, KERB_SHEET, OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary, lightCorners } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
@@ -230,7 +229,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     posAttr.setZ(i, vz);
 
     const { height, surface } = ground[i];
-    const finalY = vx > 107 ? -1.8 : height;
+    // Under a sunken gutter the mesh lies lower than its floor; road and footpath cover the rest of those squares.
+    const dip = gutterDip(vx, vz, GROUND_MESH_STEP_M);
+    const finalY = vx > 107 ? -1.8 : dip > 0 ? height - dip - 0.1 : height;
     posAttr.setY(i, finalY);
 
     if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz), trackWear(vx, vz), yardWear(vx, vz));
@@ -500,13 +501,22 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const spanX = spec.xMax - spec.xMin;
     const spanZ = spec.zMax - spec.zMin;
     if (spec.id === 'thames') {
-      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, 110.8, spec.segsX, 64, thamesTyneMat, spec.yLift, spec.materialKind, {
-        // One picture holds the two wheel tracks of a street 15 m wide: a wider street takes it more than once, middle on middle.
-        xOrigin: THAMES_CENTRE_X - THAMES_KERB_HALF,
-        xSpan: spanX / Math.max(1, Math.round(spanX / 15)),
-        zOrigin: spec.zMin,
-        zSpan: THAMES_TYNE_TILE_LEN_Z,
-      });
+      const lay = (xA: number, xB: number, zA: number, zB: number, segsX: number, segsZ: number) =>
+        addRoadRibbon(xA, xB, zA, zB, segsX, segsZ, thamesTyneMat, spec.yLift, spec.materialKind, {
+          // One picture holds the two wheel tracks of a street 15 m wide: a wider street takes it more than once, middle on middle.
+          xOrigin: THAMES_CENTRE_X - THAMES_KERB_HALF,
+          xSpan: spanX / Math.max(1, Math.round(spanX / 15)),
+          zOrigin: spec.zMin,
+          zSpan: THAMES_TYNE_TILE_LEN_Z,
+        });
+      const zEnd = 110.8;
+      const [west, east] = (['west', 'east'] as const).map((side) => behindKerb(side, -(THAMES_KERBSIDE[side].gutterM ?? 0)));
+      lay(west, east, spec.zMin, zEnd, spec.segsX, 64);
+      // Beside a gutter the road stops at its lip; between two gutters it goes on to the kerb.
+      const ends = [spec.zMin, ...GUTTER_SPANS.flat(), zEnd];
+      for (const [xA, xB] of [[THAMES_KERB.west, west], [east, THAMES_KERB.east]]) {
+        if (xB - xA > 0.01) for (let i = 0; i < ends.length; i += 2) lay(xA, xB, ends[i], ends[i + 1], 1, Math.ceil((ends[i + 1] - ends[i]) / 4));
+      }
       return;
     }
     if (spec.id === 'tyne') {
@@ -594,7 +604,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     );
   });
 
-  // Narrow stone-paved kerb channels (gutters) along both sides of Thames and Tyne Streets (C-066 / H-039)
+  // Kerb channels of Tyne Street, both sides (C-066, H-039)
   const addKerbGutterStrip = (
     xMin: number,
     xMax: number,
@@ -619,8 +629,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       p.setY(i, h + yLift);
       if (uv) {
         const u = mirrorU ? 1 - uv.getX(i) : uv.getX(i);
-        const v = (wz - zMin) / 5.5;
-        uv.setXY(i, u, v);
+        uv.setXY(i, KERB_SHEET.channel[0] + u * (KERB_SHEET.channel[1] - KERB_SHEET.channel[0]), wz / KERB_SHEET.longM);
       }
     }
     if (uv) uv.needsUpdate = true;
@@ -631,15 +640,51 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(mesh);
   };
 
-  const thamesGutterSpans: readonly [number, number][] = [
-    ...THAMES_NORTH_WALK_SPANS,
-    [-57.8, -10.8],
-    [10.8, 105],
-  ];
-  thamesGutterSpans.forEach(([zA, zB]) => {
-    addKerbGutterStrip(THAMES_KERB.west, behindKerb('west', -0.58), zA, zB, 0.032, false);
-    addKerbGutterStrip(behindKerb('east', -0.58), THAMES_KERB.east, zA, zB, 0.032, true);
-  });
+  // The sunken gutters of Thames Street (THAMES_KERBSIDE, H-161): a floor at the foot of the kerb, the road's cut edge, and both ends.
+  const roadLift = ROAD_RIBBON_SPECS.find((r) => r.id === 'thames')!.yLift;
+  for (const side of ['west', 'east'] as const) {
+    const { gutterM, gutterDeepM, edgeM } = THAMES_KERBSIDE[side];
+    if (gutterM === null) continue;
+    const out = side === 'east' ? -1 : 1;
+    const [atKerb, foot, lip] = [THAMES_KERB[side], THAMES_KERB[side] + out * (gutterM - 0.04), THAMES_KERB[side] + out * gutterM];
+    const [uKerb, uLip] = KERB_SHEET.earth;
+    const uAt = (share: number) => uKerb + share * (uLip - uKerb);
+    for (const [zA, zB] of GUTTER_SPANS) {
+      const road = (x: number, z: number) => getTerrainHeightAndSurface(x, z, true, true).height + roadLift;
+      const at: number[] = [];
+      const uv: number[] = [];
+      /** A square with its corners in order round it, seen from inside the gutter. */
+      const square = (...corners: [x: number, y: number, z: number, u: number][]) => {
+        const turn = out === -1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+        for (const k of turn) {
+          const [x, y, z, u] = corners[k];
+          at.push(x, y, z);
+          uv.push(u, z / KERB_SHEET.longM);
+        }
+      };
+      const n = Math.max(2, Math.round((zB - zA) / 4));
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [THREE.MathUtils.lerp(zA, zB, i / n), THREE.MathUtils.lerp(zA, zB, (i + 1) / n)];
+        const [fa, fb] = [road(atKerb, a) - gutterDeepM, road(atKerb, b) - gutterDeepM];
+        square([foot, fa, a, uAt(0.75)], [foot, fb, b, uAt(0.75)], [atKerb, fb, b, uAt(0)], [atKerb, fa, a, uAt(0)]);
+        // The dark foot of the kerb, a finger before it, up to the pale edge of the beam.
+        const face = atKerb + out * 0.022;
+        const top = (z: number) => getTerrainHeightAndSurface(atKerb, z, true, true).height + 0.161 - edgeM;
+        square([face, fa, a, uAt(0.12)], [face, fb, b, uAt(0.12)], [face, top(b), b, uAt(0)], [face, top(a), a, uAt(0)]);
+        square([lip, road(lip, a), a, uAt(1)], [lip, road(lip, b), b, uAt(1)], [foot, fb, b, uAt(0.78)], [foot, fa, a, uAt(0.78)]);
+      }
+      const [ya, yb] = [road(atKerb, zA), road(atKerb, zB)];
+      square([lip, ya, zA, uAt(1)], [lip, ya - gutterDeepM, zA, uAt(0.8)], [atKerb, ya - gutterDeepM, zA, uAt(0.8)], [atKerb, ya, zA, uAt(1)]);
+      square([atKerb, yb, zB, uAt(1)], [atKerb, yb - gutterDeepM, zB, uAt(0.8)], [lip, yb - gutterDeepM, zB, uAt(0.8)], [lip, yb, zB, uAt(1)]);
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, gutterChannelMat);
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+  }
 
   const tyneGutterSpans: readonly [number, number][] = [
     [-95, -75.2],
@@ -651,7 +696,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addKerbGutterStrip(-17.74, -17.2, zA, zB, 0.034, true);
   });
 
-  // Raised Oamaru Whitestone Flagstone Footpaths & Dressed Bluestone Kerbs
+  // Raised footpaths of rolled gravel with kerbs of long pale stones (H-161)
   const footpathMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.footpathStone,
@@ -671,14 +716,40 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       side: THREE.DoubleSide,
     })
   );
-  /** The flagstone picture holds four flags by six rows: stones of 0.9 by 0.6 m. */
-  const FLAGSTONE_PICTURE_M = 3.6;
+  /** The ground of a footpath by what it is made of. A second material exists only if a street has tarred ground. */
+  const footpathGround = new Map<FootpathSurface, THREE.MeshStandardMaterial>([['gravel', footpathMat]]);
+  const footpathGroundOf = (surface: FootpathSurface): THREE.MeshStandardMaterial => {
+    let mat = footpathGround.get(surface);
+    if (!mat) {
+      mat = track(footpathMat.clone());
+      mat.color.setHex(0x8d8a86);
+      footpathGround.set(surface, mat);
+    }
+    return mat;
+  };
+  /** Metres that the gravel's picture covers. */
+  const GRAVEL_PICTURE_M = 4.8;
+  /** Puts a box of the road's edge on a cell of the kerb sheet, its stones running along the street. */
+  const layOnSheet = (geo: THREE.BoxGeometry, side: readonly [number, number], alongX: boolean, at: number, longM: number = KERB_SHEET.longM, top = side) => {
+    const { position: p, uv, normal: n } = geo.attributes;
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox!;
+    for (let i = 0; i < p.count; i++) {
+      const [along, across, lo, hi] = alongX ? [p.getX(i), p.getZ(i), min.z, max.z] : [p.getZ(i), p.getX(i), min.x, max.x];
+      const share = Math.abs(n.getY(i)) > 0.5 ? (across - lo) / (hi - lo) : (p.getY(i) - min.y) / (max.y - min.y);
+      const cell = n.getY(i) > 0.5 ? top : side;
+      uv.setXY(i, cell[0] + (0.06 + 0.88 * share) * (cell[1] - cell[0]), (along + at) / longM);
+    }
+  };
+  /** The joints of the sheet's kerb stand 1.2 to 1.7 m apart; a beam's timbers are three times as long. */
+  const KERB_PIECES: Readonly<Record<KerbKind, number>> = { stone: 1, beam: 3 };
   const addFootpathBlock = (
     xMin: number,
     xMax: number,
     zMin: number,
     zMax: number,
-    kerbEdge: 'north' | 'south' | 'east' | 'west'
+    kerbEdge: 'north' | 'south' | 'east' | 'west',
+    { surface, kerb, kerbM }: Pick<ThamesKerbside, 'surface' | 'kerb' | 'kerbM'>
   ) => {
     const w = xMax - xMin;
     const d = zMax - zMin;
@@ -686,20 +757,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const cz = (zMin + zMax) * 0.5;
     const [segsX, segsZ] = fewestSquares(xMin, xMax, zMin, zMax, Math.max(4, Math.round(w / 3)), Math.max(2, Math.round(d / 2)));
 
-    // Top flagstone surface matching getRenderedGroundHeight(wx, wz)
+    // Its top, matching getRenderedGroundHeight(wx, wz)
     const topGeo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
     topGeo.rotateX(-Math.PI / 2);
     const tp = topGeo.attributes.position;
+    // It ends under the kerb: drawn up to the kerb's face it showed through from further off, as a pale line.
+    const [west, east, north, south] = (['west', 'east', 'north', 'south'] as const).map((edge) => (edge === (kerbEdge === 'north' ? 'south' : kerbEdge === 'south' ? 'north' : kerbEdge) ? kerbM / 2 : 0));
     for (let i = 0; i < tp.count; i++) {
-      const wx = cx + tp.getX(i);
-      const wz = cz + tp.getZ(i);
+      const wx = THREE.MathUtils.clamp(cx + tp.getX(i), xMin + west, xMax - east);
+      const wz = THREE.MathUtils.clamp(cz + tp.getZ(i), zMin + north, zMax - south);
       const h = getTerrainHeightAndSurface(wx, wz, true, true).height + 0.144;
-      tp.setY(i, h);
-      // Flags of one size whatever the length of the path, their rows across it.
-      topGeo.attributes.uv.setXY(i, (w > d ? wx : wz) / FLAGSTONE_PICTURE_M, (w > d ? wz : wx) / FLAGSTONE_PICTURE_M);
+      tp.setXYZ(i, wx - cx, h, wz - cz);
+      topGeo.attributes.uv.setXY(i, wx / GRAVEL_PICTURE_M, wz / GRAVEL_PICTURE_M);
     }
     topGeo.computeVertexNormals();
-    const topMesh = new THREE.Mesh(topGeo, footpathMat);
+    const topMesh = new THREE.Mesh(topGeo, footpathGroundOf(surface));
     topMesh.position.set(cx, 0, cz);
     topMesh.receiveShadow = true;
     topMesh.userData.surfaceLabel = 'footpath';
@@ -750,32 +822,56 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addSideSkirt(xMax, zMax, xMax, zMin, segsZ, 1); // East edge (+X)
     addSideSkirt(xMin, zMin, xMin, zMax, segsZ, 1); // West edge (-X)
 
-    // Segmented dressed bluestone kerb beam sunk cleanly into ground along road edge
+    // The kerb: long stones on edge, a finger's breadth above the gravel they hold
     const isEW = kerbEdge === 'north' || kerbEdge === 'south';
     const len = isEW ? w : d;
-    const [kx, kz] = isEW ? [cx, kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12] : [kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12, cz];
+    const inset = kerbM / 2 - 0.015; // its face stands clear of the skirt behind it
+    const [kx, kz] = isEW ? [cx, kerbEdge === 'north' ? zMax - inset : zMin + inset] : [kerbEdge === 'east' ? xMax - inset : xMin + inset, cz];
     // One beam, bent to the ground where the path is not level: level blocks stood out of it on a slope. No more pieces than hold it within 2 cm.
-    const kerbY = (t: number) => (isEW ? getTerrainHeightAndSurface(xMin + w * t, kz, true) : getTerrainHeightAndSurface(kx, zMin + d * t, true)).height;
+    const kerbY = (t: number) => (isEW ? getTerrainHeightAndSurface(xMin + w * t, kz, true, true) : getTerrainHeightAndSurface(kx, zMin + d * t, true, true)).height;
     const kerbSegs = fewestPieces(Math.max(1, Math.ceil(len / 2)), kerbY, 0.02);
-    const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : 0.26, 0.34, isEW ? 0.26 : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
-    const under = kGeo.groups[3]; // it lies 0.3 m in the ground
+    const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : kerbM, 0.34, isEW ? kerbM : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
+    const under = kGeo.groups[3]; // it lies in the ground
     kGeo.setIndex(Array.from(kGeo.index!.array).filter((_, i) => i < under.start || i >= under.start + under.count));
     kGeo.clearGroups();
+    layOnSheet(kGeo, KERB_SHEET.kerb, isEW, isEW ? kx : kz, KERB_SHEET.longM * KERB_PIECES[kerb], kerb === 'beam' ? KERB_SHEET.slab : KERB_SHEET.kerb); // a beam's top is worn grey
     const kp = kGeo.attributes.position;
     for (let i = 0; i < kp.count; i++) {
-      const kh = isEW ? getTerrainHeightAndSurface(kx + kp.getX(i), kz, true).height : getTerrainHeightAndSurface(kx, kz + kp.getZ(i), true).height;
-      kp.setY(i, kp.getY(i) + kh - 0.155);
+      const kh = isEW ? getTerrainHeightAndSurface(kx + kp.getX(i), kz, true, true).height : getTerrainHeightAndSurface(kx, kz + kp.getZ(i), true, true).height;
+      kp.setY(i, kp.getY(i) + kh + 0.156 - 0.17);
     }
     kGeo.computeVertexNormals();
-    const kMesh = new THREE.Mesh(kGeo, kerbMat);
+    const kMesh = new THREE.Mesh(kGeo, gutterChannelMat);
     kMesh.position.set(kx, 0, kz);
     kMesh.receiveShadow = true;
     group.add(kMesh);
   };
 
   FOOTPATH_RECTS.forEach((fp) => {
-    addFootpathBlock(fp.xMin, fp.xMax, fp.zMin, fp.zMax, fp.kerbEdge);
+    const side = fp.xMax === THAMES_KERB.west ? 'west' : 'east';
+    const alongThames = fp.kerbEdge === (side === 'west' ? 'east' : 'west') && (side === 'west' ? fp.xMax : fp.xMin) === THAMES_KERB[side];
+    addFootpathBlock(fp.xMin, fp.xMax, fp.zMin, fp.zMax, fp.kerbEdge, alongThames ? THAMES_KERBSIDE[side] : { surface: 'gravel', kerb: 'stone', kerbM: 0.2 });
   });
+
+  // Slabs that lead over the gutter at the crossing: from the road up to the top of the kerb.
+  if (THAMES_KERBSIDE[GUTTER_SLABS.side].gutterM !== null) {
+    const { side, z, each, joint, count } = GUTTER_SLABS;
+    const over = THAMES_KERBSIDE[side].gutterM! + THAMES_KERBSIDE[side].kerbM + 0.04;
+    for (let i = 0; i < count; i++) {
+      const at = z + (i - (count - 1) / 2) * (each + joint);
+      const geo = track(new THREE.BoxGeometry(over, 0.07, each));
+      layOnSheet(geo, KERB_SHEET.slab, false, at);
+      const p = geo.attributes.position;
+      const ground = getTerrainHeightAndSurface(behindKerb(side, -0.2), at, true, true).height;
+      const sign = side === 'east' ? 1 : -1;
+      for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) + ground + 0.085 + (0.04 * sign * p.getX(k)) / (over / 2));
+      geo.computeVertexNormals();
+      const slab = new THREE.Mesh(geo, gutterChannelMat);
+      slab.position.set(behindKerb(side, THAMES_KERBSIDE[side].kerbM + 0.01 - over / 2), 0, at);
+      slab.receiveShadow = true;
+      group.add(slab);
+    }
+  }
 
   // Road Potholes (rendered flush above road crown with dark crater & wet puddle core)
   const potholeRimMat = track(
@@ -1467,6 +1563,29 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     depth: 1.9,
     yaw: 0,
     group: keeperHut,
+  });
+
+  // Hitching rails: two posts and a bar worn hollow (HITCHING_RAILS).
+  const paleTimberMat = track(new THREE.MeshStandardMaterial({ color: 0xa89f8e, roughness: 0.92 }));
+  HITCHING_RAILS.forEach(({ id, side, z }) => {
+    const { behindKerbM, lengthM, highM, sagM, postM, barM } = HITCHING_RAIL;
+    const rail = new THREE.Group();
+    rail.name = `hitching-rail-${id}`;
+    rail.userData.kind = 'street furniture';
+    const x = behindKerb(side, behindKerbM);
+    for (const end of [-1, 1]) {
+      const post = new THREE.Mesh(track(new THREE.CylinderGeometry(postM * 0.42, postM / 2, highM + 0.3, 8)), paleTimberMat);
+      post.position.set(x, getRenderedGroundHeight(x, z + (end * lengthM) / 2) + (highM - 0.3) / 2 + 0.05, z + (end * lengthM) / 2);
+      post.castShadow = true;
+      rail.add(post);
+    }
+    const ground = getRenderedGroundHeight(x, z);
+    const line = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(x, ground + highM - 0.06, z - lengthM / 2), new THREE.Vector3(x, ground + highM - 0.06 - 2 * sagM, z), new THREE.Vector3(x, ground + highM - 0.06, z + lengthM / 2));
+    const bar = new THREE.Mesh(track(new THREE.TubeGeometry(line, 6, barM / 2, 6)), paleTimberMat);
+    bar.castShadow = true;
+    rail.add(bar);
+    group.add(rail);
   });
 
   // C-065: the Troopers' Memorial in the middle of Thames Street.

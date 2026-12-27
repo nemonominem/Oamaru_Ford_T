@@ -16,7 +16,7 @@
  *
  * Plain numbers: no DOM, no three.js, no import of terrain.ts (which imports this).
  */
-import { THAMES_CENTRE_X, THAMES_TREE_ROW, fromFront } from './thamesStreet';
+import { THAMES_CENTRE_X, THAMES_CROSSING, THAMES_TREE_ROW, fromFront } from './thamesStreet';
 import { FOLIAGE_CELLS, type FoliagePicture } from './foliageCells';
 
 // ---------------------------------------------------------------- kinds
@@ -193,7 +193,9 @@ export const STREET_TREE_STEP_M = 7.5;
 export const STREET_TREE_STRETCHES: readonly { site: string; from: number; to: number }[] = [
   { site: 'thames-north', from: -119, to: -111.5 },
   { site: 'thames-north', from: -96.5, to: -81.5 },
-  { site: 'thames-post-office', from: -55.5, to: -18 },
+  // One pair alone, then the crossing (THAMES_CROSSING).
+  { site: 'thames-lane', from: THAMES_CROSSING.z - THAMES_CROSSING.gapM / 2, to: THAMES_CROSSING.z - THAMES_CROSSING.gapM / 2 },
+  { site: 'thames-post-office', from: THAMES_CROSSING.z + THAMES_CROSSING.gapM / 2, to: -15 },
   { site: 'thames-south', from: 18, to: 100.5 },
 ];
 export interface StreetTree {
@@ -388,6 +390,15 @@ export function crownShade(plant: Plant, sun: SunDirection): ShadePatch {
   const halfWidth = crown.halfWidth * plant.heightM * Math.abs(plant.wide);
   return { x: plant.x + dirX * middle, z: plant.z + dirZ * middle, dirX, dirZ, halfLength: Math.hypot(halfWidth, half), halfWidth };
 }
+
+/** The shade of a young tree's stem and white guard, from its foot to the shade of its crown: without it the crown's lies loose on the road. */
+export function guardShade(tree: { x: number; z: number }, sun: SunDirection): ShadePatch {
+  const { perM, dirX, dirZ } = shadowReach(sun);
+  const halfLength = (TREE_GUARD.heightM * perM) / 2;
+  return { x: tree.x + dirX * halfLength, z: tree.z + dirZ * halfLength, dirX, dirZ, halfLength, halfWidth: (TREE_GUARD.baseHalf + TREE_GUARD.topHalf) / 2 };
+}
+/** How much sun the battens of a guard keep out. */
+export const GUARD_DENSITY = 0.55;
 
 const PLOT_SPACING = new Map(PLANTED_PLOTS.map((p) => [p.id, p.spacingM]));
 /**
