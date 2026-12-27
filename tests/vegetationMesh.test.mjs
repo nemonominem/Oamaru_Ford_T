@@ -98,7 +98,7 @@ test('before the day they are planted the street trees, their guards and their s
   assert.equal(before.shown, 0);
   assert.equal(after.shown, inThames.length);
   assert.equal(after.plants - before.plants, v.STREET_TREES.length);
-  assert.equal(after.patchesDrawn - before.patchesDrawn, v.STREET_TREES.length, 'one patch of shade for each tree');
+  assert.equal(after.patchesDrawn - before.patchesDrawn, 2 * v.STREET_TREES.length, 'for each tree the shade of its crown and of its stem and guard');
   assert.deepEqual([back.shown, back.plants, back.patchesDrawn], [0, before.plants, before.patchesDrawn], 'and back again');
 });
 

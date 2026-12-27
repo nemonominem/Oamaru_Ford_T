@@ -238,7 +238,7 @@ export const SURFACE_PALETTE: Record<SurfaceToken, SurfaceEntry> = {
 };
 
 /** The cells of the sheet that `road.channel` lies over: from and to across it, and the metres it covers along the street. */
-export const KERB_SHEET = { channel: [0.01, 0.42], kerb: [0.45, 0.8], slab: [0.84, 0.99], longM: 5.6 } as const;
+export const KERB_SHEET = { channel: [0.007, 0.28], kerb: [0.3, 0.533], slab: [0.56, 0.66], earth: [0.68, 0.945], longM: 5.6 } as const;
 
 export const SURFACE_TOKENS = Object.keys(SURFACE_PALETTE) as SurfaceToken[];
 

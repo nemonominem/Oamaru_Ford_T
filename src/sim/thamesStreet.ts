@@ -29,17 +29,34 @@ export const fromFront = (side: ThamesSide, m: number): number => behindKerb(sid
 
 /**
  * What the footpath of each side is made of and how it ends at the road (H-161). One row a side: a better source changes one line.
- * East: gravel held by a pale beam, a dished gutter before it (REF-059; 14 and 6 inches are the council's sizes of 1894).
+ * East: gravel held by a beam whose lit edge shows about 10 cm high; before it, some way below the road, a gutter as dark as wet earth, seen
+ * to its foot from a height of 27 degrees, so shallow (REF-059). 14 inches wide is the council's size of 1894; the depth is a guess.
  * West: a GUESS for 1914. The picture of the war years (REF-065) shows a pale footpath and a raised kerb with no gutter; the dark smooth
  * ground of the 1920s (REF-059) has no date, so `surface: 'tar'` waits for one.
  */
 export type FootpathSurface = 'gravel' | 'tar';
 export type KerbKind = 'beam' | 'stone';
-export interface ThamesKerbside { surface: FootpathSurface; kerb: KerbKind; kerbM: number; /** Null: the kerb falls straight to the road. */ gutterM: number | null; basis: 'photograph' | 'guess' }
+export interface ThamesKerbside { surface: FootpathSurface; kerb: KerbKind; kerbM: number; /** Null: the kerb falls straight to the road. */ gutterM: number | null; /** How far its floor lies below the road. */ gutterDeepM: number; /** How much of the kerb shows pale above the dark foot. */ edgeM: number; basis: 'photograph' | 'guess' }
 export const THAMES_KERBSIDE: Readonly<Record<ThamesSide, ThamesKerbside>> = {
-  east: { surface: 'gravel', kerb: 'beam', kerbM: 0.15, gutterM: 0.36, basis: 'photograph' },
-  west: { surface: 'gravel', kerb: 'stone', kerbM: 0.2, gutterM: null, basis: 'guess' },
+  east: { surface: 'gravel', kerb: 'beam', kerbM: 0.15, gutterM: 0.36, gutterDeepM: 0.07, edgeM: 0.11, basis: 'photograph' },
+  west: { surface: 'gravel', kerb: 'stone', kerbM: 0.2, gutterM: null, gutterDeepM: 0, edgeM: 0.15, basis: 'guess' },
 };
+
+/**
+ * Where the gutter runs, z from and to: beside every footpath, not across the side streets or the railway. It stops 2 m short of a footpath's
+ * free end, because the ground mesh is let down a square further than the gutter and must stay covered (tests/thamesGround.test.mjs).
+ */
+export const GUTTER_SPANS: readonly (readonly [number, number])[] = [[-138, -107.7], [-100.3, -77.6], [-57.8, -12.8], [12.8, 103]];
+/** How far the ground lies below the road at a place of the street: the gutter's depth in it, nothing elsewhere. `reach` widens it. */
+export function gutterDip(x: number, z: number, reach = 0): number {
+  for (const side of ['west', 'east'] as const) {
+    const { gutterM, gutterDeepM } = THAMES_KERBSIDE[side];
+    if (gutterM === null) continue;
+    const out = side === 'east' ? THAMES_KERB.east - x : x - THAMES_KERB.west;
+    if (out >= -reach && out <= gutterM + reach && GUTTER_SPANS.some(([a, b]) => z >= a - reach && z <= b + reach)) return gutterDeepM;
+  }
+  return 0;
+}
 
 /**
  * The gap in the trees that makes the crossing: about 18 m between the trees at its ends, against 7.5 m elsewhere (REF-059). By the plan of

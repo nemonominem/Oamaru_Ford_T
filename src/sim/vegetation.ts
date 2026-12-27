@@ -391,6 +391,15 @@ export function crownShade(plant: Plant, sun: SunDirection): ShadePatch {
   return { x: plant.x + dirX * middle, z: plant.z + dirZ * middle, dirX, dirZ, halfLength: Math.hypot(halfWidth, half), halfWidth };
 }
 
+/** The shade of a young tree's stem and white guard, from its foot to the shade of its crown: without it the crown's lies loose on the road. */
+export function guardShade(tree: { x: number; z: number }, sun: SunDirection): ShadePatch {
+  const { perM, dirX, dirZ } = shadowReach(sun);
+  const halfLength = (TREE_GUARD.heightM * perM) / 2;
+  return { x: tree.x + dirX * halfLength, z: tree.z + dirZ * halfLength, dirX, dirZ, halfLength, halfWidth: (TREE_GUARD.baseHalf + TREE_GUARD.topHalf) / 2 };
+}
+/** How much sun the battens of a guard keep out. */
+export const GUARD_DENSITY = 0.55;
+
 const PLOT_SPACING = new Map(PLANTED_PLOTS.map((p) => [p.id, p.spacingM]));
 /**
  * How strong a plant's patch is, 0 to 1. Patches of a planted plot lie over each other, several deep when the sun is low, and each

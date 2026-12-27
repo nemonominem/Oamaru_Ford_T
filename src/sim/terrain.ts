@@ -1,4 +1,4 @@
-import { BANK_FORECOURT, HITCHING_RAIL, HITCHING_RAILS, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
+import { BANK_FORECOURT, HITCHING_RAIL, HITCHING_RAILS, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront, gutterDip } from './thamesStreet';
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
@@ -995,7 +995,7 @@ export function getRenderedGroundHeight(x: number, z: number): number {
     }
   }
   if (roadLift > 0) {
-    return baseSample.height + roadLift;
+    return baseSample.height + roadLift - gutterDip(x, z);
   }
 
   if (isOnFootpath(x, z)) {
