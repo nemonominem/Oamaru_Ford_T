@@ -12,7 +12,9 @@ import {
   bareheaded, BODY_PARTS, fitted, GENERATED_BODIES, GENERATED_HEADS, generatedFor, headAndBody, joinedModel, lightened, lighterOf, lighterSteps,
 } from '../src/sim/people/generatedBody.ts';
 import { buildProp } from '../src/sim/people/figure.ts';
-import { ACTION_IDS, PersonMotion, POSE } from '../src/sim/people/motion.ts';
+import { armClear, frontOf } from '../src/sim/people/armsClear.ts';
+import { outOf, plus, turned, within } from '../src/sim/people/limbs.ts';
+import { ACTION_IDS, PersonMotion, POSE, POSE_LENGTH, STANCES, stancePose } from '../src/sim/people/motion.ts';
 import { CLOTH, dressFor } from '../src/sim/people/outfits.ts';
 import { rgb } from '../src/sim/people/shape.ts';
 import { createStreetPeople, readBody } from '../src/sim/people/streetPerson.ts';
@@ -24,7 +26,7 @@ const spec = (id) => JSON.parse(readFileSync(new URL(`../tools/assets/specs/${id
 const models = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, readBody(await loadGlb(`public/models/${id}.glb`))])));
 /** Cut at the collar, and the heads once more as they are under another hat. */
 const cut = Object.fromEntries(IDS.map((id) => [id, headAndBody(models[id])]));
-const bare = Object.fromEntries(IDS.map((id) => [id, bareheaded(cut[id].head, GENERATED_HEADS[id].hairline)]));
+const bare = Object.fromEntries(IDS.map((id) => [id, bareheaded(cut[id].head, GENERATED_HEADS[id])]));
 const STYLES_ON_FOOT = ['gentleman', 'worker', 'farmer', 'lady', 'mechanic', 'constable', 'captain'];
 /** One person of each build for every pair of body and head. */
 const wearers = (id) => {
@@ -99,7 +101,7 @@ test('worn by every build: feet on the ground, the height of the build, sound nu
 });
 
 /** The corners in a pose, through the joints as streetPerson.ts turns them. */
-function posed(f, joints, pose) {
+function posed(f, joints, pose, front) {
   const bones = BONE_NAMES.map(() => new THREE.Bone());
   const at = (i, k) => (i < 0 ? 0 : joints.rest[i * 3 + k]);
   bones.forEach((b, i) => {
@@ -113,7 +115,7 @@ function posed(f, joints, pose) {
   for (const [bone, k] of [[BONE.pelvis, 'pelvis'], [BONE.chest, 'chest'], [BONE.head, 'head']]) bones[bone].rotation.set(pose[POSE[`${k}Pitch`]], pose[POSE[`${k}Yaw`]], pose[POSE[`${k}Roll`]]);
   for (const s of [0, 1]) {
     const [a, l] = [POSE.arm[s], POSE.leg[s]];
-    bones[BONE.arm[s]].rotation.set(pose[a], pose[a + 1], pose[a + 2]);
+    bones[BONE.arm[s]].rotation.set(pose[a] - armClear(pose, s, joints, front), pose[a + 1], pose[a + 2]);
     bones[BONE.elbow[s]].rotation.x = pose[a + 3];
     bones[BONE.hand[s]].rotation.x = pose[a + 4];
     bones[BONE.leg[s]].rotation.set(pose[l], pose[l + 5], pose[l + 1]);
@@ -149,13 +151,14 @@ test('clothes hold together in every stance, walk and gesture, and soles stay on
   for (const id of IDS) for (const w of wearers(id)) {
     const { d } = w;
     const f = person(id, w);
+    const front = frontOf(f, f, jointsOf(BUILDS[d.build]));
     for (const action of ACTION_IDS.filter((a) => a !== 'drive')) {
       const m = new PersonMotion(d.build, { 'street-gentleman-1914': 'gentleman', 'street-worker-1914': 'worker', 'street-townswoman-1914': 'lady' }[id], d.prop === 'none' ? 'nothing' : d.prop === 'cane' ? 'cane' : 'bag', 5);
       const moves = { walk: [0.08, 1.2], chase: [0.2, 3] }[action] ?? [0, 0];
       for (let i = 0; i < 45; i++) {
         m.step({ action, dt: 1 / 15, elapsed: i / 15, movedM: moves[0], speedMps: moves[1] });
         if (i < 20 || i % 8) continue;
-        const now = posed(f, m.joints, m.pose);
+        const now = posed(f, m.joints, m.pose, front);
         const heaviest = (v) => BONE_NAMES[f.skinIndices[v * 4 + [0, 1, 2, 3].reduce((a, b) => (f.skinWeights[v * 4 + b] > f.skinWeights[v * 4 + a] ? b : a), 0)]];
         const skin = { rest: f.positions, posed: now, index: f.indices, scale: 1, bone: heaviest, joints: {} };
         const most = MOST[WILD.includes(action) ? 'wild' : 'standing'];
@@ -169,6 +172,46 @@ test('clothes hold together in every stance, walk and gesture, and soles stay on
       }
     }
   }
+});
+
+test('folded, clasped and pointing arms lie on the coat, not in it; hanging arms, and arms behind the back, are left alone', () => {
+  const pose = new Float32Array(POSE_LENGTH);
+  let moved = 0;
+  for (const id of IDS) for (const w of wearers(id)) {
+    const b = BUILDS[w.d.build];
+    const j = jointsOf(b);
+    const f = person(id, w);
+    const front = frontOf(f, f, j);
+    const where = `${id} ${w.d.build}`;
+    const deep = (y) => front[Math.max(0, Math.floor(y / 0.04))];
+    assert.ok(deep(j.waistY) > 0.12 && deep(j.waistY) < 0.32, `${where}: ${deep(j.waistY).toFixed(2)} m deep at the waist`);
+    const check = (what) => {
+      for (const s of [0, 1]) {
+        const a = POSE.arm[s];
+        const more = armClear(pose, s, j, front);
+        const lower = turned(pose[a + 3], 0, 0);
+        const palm = plus(outOf(lower, [0, -j.forearm, 0]), outOf(within(lower, turned(pose[a + 4], 0, 0)), [0, -0.07, 0]));
+        const p = outOf(turned(pose[a] - more, pose[a + 1], pose[a + 2]), plus([0, -j.upperArm, 0], palm));
+        const [x, y] = [Math.abs((s === 0 ? -1 : 1) * j.shoulderX + p[0]), j.shoulderY + p[1]];
+        if (x < j.shoulderX * 0.62 && p[2] > 0.06 && y > j.hipY && y < j.shoulderY) assert.ok(p[2] > deep(y) + 0.005, `${where} ${what}: hand ${s} ${((deep(y) - p[2]) * 100).toFixed(1)} cm inside the coat`);
+        if (/hang|behind|even/.test(what)) assert.ok(more < 0.02, `${where} ${what}: arm ${s} moved by ${more.toFixed(2)}`);
+        if (more > 0.1) moved++;
+      }
+    };
+    for (const stance of Object.keys(STANCES)) for (const side of [0, 1]) {
+      stancePose(b, j, stance, side, 3, pose);
+      check(stance);
+    }
+    for (const action of ACTION_IDS.filter((a) => a !== 'drive')) {
+      const m = new PersonMotion(w.d.build, 'worker', 'nothing', 5);
+      for (let i = 0; i < 60; i++) {
+        m.step({ action, dt: 1 / 15, elapsed: i / 15, movedM: action === 'walk' ? 0.08 : 0, speedMps: action === 'walk' ? 1.2 : 0 });
+        pose.set(m.pose);
+        check(action);
+      }
+    }
+  }
+  assert.ok(moved > 50, `${moved} arms made way`);
 });
 
 test('further off: fewer triangles with distance, and the outline stays', () => {

@@ -4,7 +4,8 @@ import { loadModel, type LoadedModel, type ModelId } from '../assetModels';
 import { DRAW_RULES, setFarShapes, type TieredSkin } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
 import { finishInSlices, type Steps } from '../render/slices';
-import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
+import { armClear, frontOf, type Front } from './armsClear';
+import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT, BUILDS, jointsOf } from './builds';
 import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
 import type { Reinsman } from './driving';
@@ -218,15 +219,20 @@ export function createStreetPeople(
           row,
           piece: own
             ? pieceOf(head, 'head', (loaded) => headAndBody(readBody(loaded)).head)
-            : pieceOf(head, 'bare head', (loaded) => bareheaded(headAndBody(readBody(loaded)).head, row.hairline)),
+            : pieceOf(head, 'bare head', (loaded) => bareheaded(headAndBody(readBody(loaded)).head, row)),
         },
       ],
       built: { hat: own ? null : row.fit, neck: body !== head },
     };
   };
-  const worn = new Map<string, readonly THREE.BufferGeometry[]>();
+  /** What a dress is drawn with, and how deep its trunk is before the arms. */
+  interface Shapes {
+    shapes: readonly THREE.BufferGeometry[];
+    front: Front;
+  }
+  const worn = new Map<string, Shapes>();
   /** The layers in this dress as one figure, near first and one shape for each distance, with what is built on and what the person carries. */
-  function* generatedShapes(w: Worn, layers: readonly Layer[], d: Dress, key: string): Steps<readonly THREE.BufferGeometry[]> {
+  function* generatedShapes(w: Worn, layers: readonly Layer[], d: Dress, key: string): Steps<Shapes> {
     let all = worn.get(key);
     if (!all) {
       const near = layers.map(({ model }, i) => ({ ...fitted(model, w.layers[i].row, d), indices: Uint16Array.from(model.indices) }));
@@ -237,7 +243,7 @@ export function createStreetPeople(
         figures.push([...layers.map(({ lighter }, i) => lightened(near[i], lighter[t])), builtOn[t + 1]].reduce(joined));
       }
       const shadow = figures[DRAW_RULES.generatedPeople.shadow];
-      all = figures.map((f) => track(toGeometry(f, shadow)));
+      all = { shapes: figures.map((f) => track(toGeometry(f, shadow))), front: frontOf(near[0], layers[0].model, jointsOf(BUILDS[d.build])) };
       worn.set(key, all);
     }
     return all;
@@ -275,11 +281,14 @@ export function createStreetPeople(
     shared.wear(mesh, ownBones, mesh.matrixWorld);
     // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
+    let trunkFront: Front | null = null;
     if (generated) {
       const wornAs = JSON.stringify([dress, generated.look]);
       const wear = async (layers: Layer[]) => {
-        const shapes = closed ? [] : await finishInSlices(generatedShapes(generated, layers, dress, wornAs));
         if (closed) return;
+        const { shapes, front } = await finishInSlices(generatedShapes(generated, layers, dress, wornAs));
+        if (closed) return;
+        if (!sits) trunkFront = front;
         const own = onEachBones(shapes, ownBones).map(track);
         const body = new THREE.SkinnedMesh(own[0], cloth);
         body.name = generated.name;
@@ -289,6 +298,7 @@ export function createStreetPeople(
         body.boundingSphere = mesh.boundingSphere!.clone();
         skins.push({ mesh: body, shapes: own });
         mesh.removeFromParent();
+        apply();
       };
       Promise.all(generated.layers.map((l) => l.piece)).then(
         (layers) => (dressing = dressing.then(() => wear(layers)).catch((e) => console.warn(`${generated.name}: the built body stays`, e))),
@@ -297,6 +307,7 @@ export function createStreetPeople(
     }
 
     const pose = motion.pose;
+    // Hands that hold reins or a wheel are led there; on foot the arms make way for the coat.
     const bodyRest = bones[BONE.body].position.clone();
     const apply = () => {
       bones[BONE.body].position.set(bodyRest.x + pose[POSE.bodyX], bodyRest.y + pose[POSE.bodyY], bodyRest.z + pose[POSE.bodyZ]);
@@ -306,7 +317,7 @@ export function createStreetPeople(
       bones[BONE.head].rotation.set(pose[POSE.headPitch], pose[POSE.headYaw], pose[POSE.headRoll]);
       for (const side of [0, 1] as const) {
         const a = POSE.arm[side];
-        bones[BONE.arm[side]].rotation.set(pose[a], pose[a + 1], pose[a + 2]);
+        bones[BONE.arm[side]].rotation.set(pose[a] - (trunkFront ? armClear(pose, side, motion.joints, trunkFront) : 0), pose[a + 1], pose[a + 2]);
         bones[BONE.elbow[side]].rotation.x = pose[a + 3];
         bones[BONE.hand[side]].rotation.x = pose[a + 4];
         const l = POSE.leg[side];

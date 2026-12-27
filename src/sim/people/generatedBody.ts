@@ -23,30 +23,31 @@ export const PARTS_IN_ALPHA = 16;
 
 /** How the hats of figure.ts sit on the heads of the street models, and the hair that closes the crown the model's own hat hid. */
 const GENTLEMAN_HAT: HatFit = {
-  size: 1.24, up: -0.068, ahead: -0.043,
+  size: 1.24, up: -0.07, ahead: -0.043, tilt: 0.13,
   hair: [
     { y: 0.02, z: -0.047, side: 0.078, front: 0.01, back: 0.075 },
-    { y: 0.05, z: -0.047, side: 0.091, front: 0.03, back: 0.125 },
-    { y: 0.08, z: -0.047, side: 0.096, front: 0.11, back: 0.125 },
-    { y: 0.13, z: -0.047, side: 0.092, front: 0.1, back: 0.115 },
-    { y: 0.17, z: -0.047, side: 0.065, front: 0.075, back: 0.085 },
+    { y: 0.05, z: -0.047, side: 0.09, front: 0.02, back: 0.112 },
+    { y: 0.08, z: -0.047, side: 0.093, front: 0.08, back: 0.11 },
+    { y: 0.12, z: -0.047, side: 0.09, front: 0.09, back: 0.105 },
+    { y: 0.15, z: -0.047, side: 0.065, front: 0.07, back: 0.07 },
   ],
 };
 const WORKER_HAT: HatFit = {
-  size: 1.22, up: -0.053, ahead: -0.03,
+  size: 1.22, up: -0.056, ahead: -0.03, tilt: 0.12,
   hair: [
     { y: 0.03, z: -0.033, side: 0.07, front: 0.01, back: 0.08 },
     { y: 0.06, z: -0.033, side: 0.084, front: 0.03, back: 0.105 },
-    { y: 0.1, z: -0.033, side: 0.092, front: 0.1, back: 0.113 },
-    { y: 0.14, z: -0.033, side: 0.088, front: 0.095, back: 0.108 },
-    { y: 0.175, z: -0.033, side: 0.065, front: 0.075, back: 0.08 },
+    { y: 0.1, z: -0.033, side: 0.092, front: 0.08, back: 0.113 },
+    { y: 0.13, z: -0.033, side: 0.086, front: 0.09, back: 0.1 },
+    { y: 0.16, z: -0.033, side: 0.065, front: 0.07, back: 0.07 },
   ],
 };
 const TOWNSWOMAN_HAT: HatFit = {
-  size: 1.24, up: -0.056, ahead: 0.03,
+  size: 1.24, up: -0.052, ahead: 0.03, tilt: 0.08,
   hair: [
-    { y: 0, z: 0.027, side: 0.085, front: 0.0, back: 0.1 },
-    { y: 0.05, z: 0.027, side: 0.108, front: 0.0, back: 0.126 },
+    { y: -0.005, z: -0.02, side: 0.05, front: 0, back: 0.045 },
+    { y: 0.02, z: -0.012, side: 0.088, front: 0, back: 0.077 },
+    { y: 0.05, z: 0, side: 0.107, front: 0.01, back: 0.099 },
     { y: 0.095, z: 0.027, side: 0.102, front: 0.088, back: 0.118 },
     { y: 0.125, z: 0.027, side: 0.085, front: 0.08, back: 0.098 },
     { y: 0.17, z: 0.027, side: 0.065, front: 0.065, back: 0.07 },
@@ -171,13 +172,24 @@ function pieceSizes(m: BodyModel, wanted: (corners: readonly number[]) => boolea
 /** Triangles. Fewer that hang on nothing are a strand that the hat had held; fewer of the hat's colour are not hat but an eye. */
 const PIECE = 12;
 /** A head without the hat it was made with: every triangle that touches it goes, or its edge stays as black rags. */
-export function bareheaded(m: BodyModel, hairline: number): BodyModel {
+export function bareheaded(m: BodyModel, { hairline, fit }: Pick<GeneratedHead, 'hairline' | 'fit'>): BodyModel {
   const inHat = (v: number) => m.parts[v] === BODY_PARTS.indexOf('hat') || m.parts[v] === BODY_PARTS.indexOf('band');
   const hatPiece = pieceSizes(m, (c) => c.every(inHat));
   const top = m.rest[BONE.head * 3 + 1] + hairline;
   const bare = only(m, (c) => c.every((v) => hatPiece(v) < PIECE && m.positions[v * 3 + 1] <= top));
   const piece = pieceSizes(bare, () => true);
-  return only(bare, ([v]) => piece(v) >= PIECE);
+  const head = only(bare, ([v]) => piece(v) >= PIECE);
+  // The hat had pushed the hair out behind into a ledge: it goes back to the hair that is built on.
+  const rings = fit.hair ?? [];
+  const [, y0, z0] = [0, 1, 2].map((c) => m.rest[BONE.head * 3 + c]);
+  for (let v = 0; v < head.parts.length; v++) {
+    const over = rings.findIndex((r) => r.y > head.positions[v * 3 + 1] - y0);
+    if (over < 1) continue;
+    const [a, b] = [rings[over - 1], rings[over]];
+    const back = lerp(a.z - a.back, b.z - b.back, (head.positions[v * 3 + 1] - y0 - a.y) / (b.y - a.y));
+    head.positions[v * 3 + 2] = Math.max(head.positions[v * 3 + 2], z0 + back);
+  }
+  return head;
 }
 
 /** Some of the triangles, with the corners they need and no others. */

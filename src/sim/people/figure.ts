@@ -564,14 +564,22 @@ export interface HatFit {
   size: number;
   up: number;
   ahead: number;
+  /** Pushed back: lower behind than in front, radians. */
+  tilt?: number;
   /** The hair under it, where the head's own hat was taken away: rings, m from the head joint, and the half widths to the side, to the front and behind. */
   hair?: readonly { y: number; z: number; side: number; front: number; back: number }[];
 }
 
 /** The hat of the dress on a head of this build. */
-function hatOf(c: Ctx, { size, up, ahead, hair }: HatFit = { size: 1, up: 0, ahead: 0 }): void {
+function hatOf(c: Ctx, { size, up, ahead, tilt = 0, hair }: HatFit = { size: 1, up: 0, ahead: 0 }): void {
   const u = c.b.head * (0.5 + 0.5 * c.k) * size;
-  hat(c, u, (v) => c.j.chinY + up + v * u, [[BONE.head, 1]], ahead / u);
+  const put = () => hat(c, u, (v) => c.j.chinY + up + v * u, [[BONE.head, 1]], ahead / u);
+  if (!tilt) put();
+  else {
+    // Turned about the middle of its lower edge.
+    const [y0, cos, sin] = [c.j.chinY + up + 0.16 * u, Math.cos(tilt), Math.sin(tilt)];
+    c.s.bent(put, ([x, y, z]) => [x, y0 + (y - y0) * cos + (z - ahead) * sin, ahead + (z - ahead) * cos - (y - y0) * sin]);
+  }
   if (!hair) return;
   const [, y, z] = c.j.rest.slice(BONE.head * 3);
   c.s.loft(hair.map((r): Ring => ({ at: y + r.y, o: z + r.z, rx: r.side, rf: r.front, rb: r.back, color: c.hair, weights: [[BONE.head, 1]], keep: true })), { capEnd: 'round', minSegments: 12 });
