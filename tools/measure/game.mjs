@@ -133,9 +133,10 @@ async function carrierCart() {
 }
 
 async function bakersCart() {
-  const { CART_KINDS } = await import('../../src/sim/cartKinds.ts');
+  const { CART_KINDS, CART_SIGNS } = await import('../../src/sim/cartKinds.ts');
   const { cartShape } = await import('../../src/sim/cartGeometry.ts');
   const { wheel, axle, pieces, ...rest } = CART_KINDS.bread;
+  const [left, middle] = CART_SIGNS.baker.groups;
   // What is drawn of one paint's side boards, on one side, clear of the shafts; places from the axle.
   const drawn = (paint) => {
     const { position } = cartShape({ wheel, axle, ...rest, pieces: pieces.filter((p) => p.k === 'side' && p.paint === paint) }).painted;
@@ -149,6 +150,20 @@ async function bakersCart() {
     wheelAcross: wheel.radius * 2, track: wheel.x * 2, tail: -tail, nose, floorTail: Math.min(...heights(tail, body)), lowFront: Math.max(...heights(nose, body)),
     bodyTop: Math.max(...heights(Math.min(...body.map(([, z]) => z)), body)),
     boardLong: Math.max(...board.map(([, z]) => z)) - Math.min(...board.map(([, z]) => z)), boardHigh: Math.max(...board.map(([y]) => y)),
+    leftLong: left.size[0], leftHigh: left.size[1], middleLong: middle.size[0], middleHigh: middle.size[1], middleUp: middle.at[1] - left.at[1],
+  };
+}
+
+async function breweryDray() {
+  const { CART_KINDS } = await import('../../src/sim/cartKinds.ts');
+  const { wheel, axle, pieces } = CART_KINDS.brewery;
+  const casks = pieces.filter((p) => p.k === 'turned');
+  const [cask] = casks;
+  const rail = pieces.filter((p) => p.k === 'bar' && p.both && p.from[0] > 0.7).flatMap((p) => [p.from[1], p.to[1]]);
+  return {
+    wheelAcross: wheel.radius * 2, track: wheel.x * 2, deckUp: cask.at[1], casks: casks.length, caskHigh: cask.profile.at(-3)[1],
+    caskBelly: Math.max(...cask.profile.map(([r]) => r)) * 2, caskHead: cask.profile[0][0] * 2, firstCask: Math.max(...casks.map((c) => c.at[2])) - axle.z,
+    railUp: Math.max(...rail),
   };
 }
 
@@ -176,7 +191,7 @@ async function road() {
 
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
-  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, harbour, memorial, goods, road, streetLamp,
+  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, 'brewery-dray': breweryDray, harbour, memorial, goods, road, streetLamp,
   loco: () => modelBox('loco-nzr-f-1914'),
   wagon: () => modelBox('wagon-nzr-l-coal-1914'),
 };

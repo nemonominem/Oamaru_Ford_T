@@ -11,6 +11,9 @@ Wheels are the best marks of all: `"tyres"` has a row for each, with its middle 
 the left, upper, right and lower edge of the tyre in the picture (`null` where something hides it). `steer` is an unknown or 0: the front
 wheels are seldom straight. A foot or top of a tyre marked as a point misleads: its lowest place in the picture is not where it stands.
 
+`"rings"` are level circles, such as the rim, belly and foot of a cask on end: middle `at`, `radius`, and `box` like a tyre's. A name with
+a number may be used in `at` for casks in a row: `"rows"` in the file gives such places as sums, `{"second": ["first", "-gap"]}`.
+
 Printed for each unknown: its value and how far it may be out (one standard deviation, for marks placed within `markPx`). An unknown that
 the picture does not settle has a large one: don't use it. Points marked `"check": true` are left out of the solving, and say how good it is.
 
@@ -51,6 +54,12 @@ def tyre_box(cam, middle, radius, tube, steer, size):
     return np.array([(q[:, 0] - r).min(), (q[:, 1] - r).min(), (q[:, 0] + r).max(), (q[:, 1] + r).max()])
 
 
+def ring_box(cam, middle, radius, size):
+    """Edges of a level circle in the picture: left, upper, right, lower."""
+    q = project(cam, np.asarray(middle, float) + radius * np.stack([np.cos(RING), 0 * RING, np.sin(RING)], 1), size)
+    return np.array([q[:, 0].min(), q[:, 1].min(), q[:, 0].max(), q[:, 1].max()])
+
+
 def levenberg(fun, p, steps=300):
     lam, p = 1e-2, np.array(p, float)
     e = fun(p)
@@ -74,6 +83,12 @@ def levenberg(fun, p, steps=300):
 def solve(spec):
     names = list(spec["unknowns"])
 
+    def known(p):
+        v = dict(zip(names, p[7:]))
+        for name, parts in spec.get("rows", {}).items():
+            v[name] = sum(coordinate(c, v) for c in parts)
+        return v
+
     def coordinate(c, v):
         if isinstance(c, (int, float)):
             return c
@@ -81,7 +96,7 @@ def solve(spec):
         return (-1 if sign else 1) * v[name] + float(plus or 0)
 
     def places(points, p):
-        v = dict(zip(names, p[7:]))
+        v = known(p)
         return np.array([[coordinate(c, v) for c in q["at"]] for q in points])
 
     used = [q for q in spec["points"] if not q.get("check")]
@@ -91,18 +106,21 @@ def solve(spec):
     tyres = spec.get("tyres", [])
 
     def tyre_off(p):
-        v = dict(zip(names, p[7:]))
+        v = known(p)
         out = {}
         for t in tyres:
             middle = [coordinate(c, v) for c in t["at"]]
             box = tyre_box(p[:7], middle, coordinate(t["radius"], v), t["tube"], coordinate(t.get("steer", 0), v), spec["size"])
+            out[t["name"]] = [float(a - b) for a, b in zip(box, t["box"]) if b is not None]
+        for t in spec.get("rings", []):
+            box = ring_box(p[:7], [coordinate(c, v) for c in t["at"]], coordinate(t["radius"], v), spec["size"])
             out[t["name"]] = [float(a - b) for a, b in zip(box, t["box"]) if b is not None]
         return out
 
     def cost(p):
         with np.errstate(all="ignore"):
             e = ((project(p[:7], places(used, p), spec["size"]) - px) * weight).ravel()
-            rims = [a / t.get("markPx", spec.get("markPx", 1.5)) for t, o in zip(tyres, tyre_off(p).values()) for a in o]
+            rims = [a / t.get("markPx", spec.get("markPx", 1.5)) for t, o in zip(tyres + spec.get("rings", []), tyre_off(p).values()) for a in o]
             return np.concatenate([e, rims])
 
     start = [spec["unknowns"][n] for n in names]

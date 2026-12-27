@@ -58,7 +58,7 @@ export const CARTERS: Record<CartKindId, Carter> = {
   brewery: {
     hold: 'leftHand', manner: 'worker', seed: 650,
     dress: {
-      style: 'worker', build: 'manStout', top: 'shirt', cloth: 'umber', lower: 'dungaree', legs: 'trousers', hat: 'flatCap', hatCloth: 'brown',
+      style: 'worker', build: 'manStout', top: 'shirt', cloth: 'umber', lower: 'dungaree', legs: 'trousers', hat: 'slouch', hatCloth: 'brown',
       trim: 'shirtCream', face: 'walrus', apron: 'leather', skin: 0xcf9a76, hair: 0x453022,
     },
   },

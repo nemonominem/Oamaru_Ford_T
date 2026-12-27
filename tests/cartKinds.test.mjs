@@ -87,6 +87,24 @@ test('C-140: the parked dray that stops the car is the grain dray that is drawn'
   assert.equal(-PARKED_DRAY_FOOTPRINT.zMin, box.rear);
 });
 
+test('C-213: side and cross boards show their outside: an inside-out board is seen by its far face', () => {
+  // The signed volume of a closed shape is positive only if its faces look outwards.
+  const volume = (p) => {
+    let six = 0;
+    for (let i = 0; i < p.length; i += 9) {
+      const [a, b, c, d, e, f, g, h, j] = p.slice(i, i + 9);
+      six += a * (e * j - f * h) - b * (d * j - f * g) + c * (d * h - e * g);
+    }
+    return six / 6;
+  };
+  for (const [id, kind] of Object.entries(CART_KINDS)) {
+    const bare = volume(cartShape({ ...kind, pieces: [] }).painted.position);
+    for (const p of kind.pieces.filter(({ k }) => k === 'side' || k === 'cross')) {
+      assert.ok(volume(cartShape({ ...kind, pieces: [p] }).painted.position) > bare, `${id}: ${p.k} in ${p.paint}`);
+    }
+  }
+});
+
 test('C-140: every sign has its own place on the sheet, clear of the plain patch', () => {
   const places = Object.values(SIGN_SHEET.places);
   assert.equal(places.length, Object.keys(CART_SIGNS).length);

@@ -77,7 +77,7 @@ import {
 } from './breweryRun';
 import { createCartWorkshop, rollCart, type BuiltCart } from './cartBodies';
 import { putDriverOn, type CartDriver } from './cartDriver';
-import { CART_JOINT, CART_KINDS, type CartKind, type CartKindId } from './cartKinds';
+import { BREWERY_DRAY, CART_JOINT, CART_KINDS, type CartKind, type CartKindId } from './cartKinds';
 import { createCrossingKeeper } from './crossingKeeper';
 import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
 import { islandAhead, laneBesideIsland } from './roadIslands';
@@ -3230,9 +3230,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   addBox(obstacles[breweryObsIndex], breweryCart.kind.box, drayRoot);
 
   // Pooled 5 rolling wooden export casks occasionally jarred off the North Otago Brewery dray
-  const rollBarrelBodyGeo = track(new THREE.CylinderGeometry(0.34, 0.36, 0.72, 14));
+  const { bilge, head, height } = BREWERY_DRAY.cask;
+  const staves = [0, 0.25, 0.5, 0.75, 1].map((t) => new THREE.Vector2(head + (bilge - head) * (1 - (2 * t - 1) ** 2), (t - 0.5) * height));
+  const rollBarrelBodyGeo = track(new THREE.LatheGeometry([new THREE.Vector2(0, -height / 2), ...staves, new THREE.Vector2(0, height / 2)], 14));
   rollBarrelBodyGeo.rotateZ(Math.PI / 2);
-  const rollBarrelHoopGeo = track(new THREE.CylinderGeometry(0.365, 0.365, 0.06, 14));
+  const rollBarrelHoopGeo = track(new THREE.CylinderGeometry(staves[1].x + 0.005, staves[1].x + 0.005, 0.06, 14));
   rollBarrelHoopGeo.rotateZ(Math.PI / 2);
   interface RollingOakCask extends CaskState {
     group: THREE.Group;
@@ -3247,9 +3249,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const cask = new THREE.Mesh(rollBarrelBodyGeo, barrelOakMat);
     cask.castShadow = true;
     const h1 = new THREE.Mesh(rollBarrelHoopGeo, ironWheelMat);
-    h1.position.x = -0.22;
+    h1.position.x = -height / 4;
     const h2 = new THREE.Mesh(rollBarrelHoopGeo, ironWheelMat);
-    h2.position.x = 0.22;
+    h2.position.x = height / 4;
     rollMesh.add(cask, h1, h2);
     bg.add(rollMesh);
     bg.visible = false;

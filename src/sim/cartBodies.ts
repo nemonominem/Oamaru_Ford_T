@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { cartShape, SIGN_SHEET, wheelShape, type TriangleList } from './cartGeometry';
-import { CART_KINDS, CART_SIGNS, type CartKind, type CartKindId, type CartSign } from './cartKinds';
+import { CART_KINDS, CART_SIGNS, type CartKind, type CartKindId, type CartLettering, type CartSign } from './cartKinds';
 import { thinOut } from './render/drawBudget';
 import { throwSimpleShadow } from './render/shadowShape';
 
@@ -40,14 +40,26 @@ function paintSigns(): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const id of Object.keys(CART_SIGNS) as CartSign[]) {
-    const { text, ground, letters } = CART_SIGNS[id];
+    const sign: CartLettering = CART_SIGNS[id];
+    const { ground, letters } = sign;
     const { x, y, w, h } = SIGN_SHEET.places[id];
     ctx.fillStyle = ground;
     const past = SIGN_SHEET.gutter;
     ctx.fillRect(x - past, y - past, w + past * 2, h + past * 2);
     ctx.fillStyle = letters;
     ctx.font = `bold ${Math.round(h * 0.7)}px Georgia, serif`;
-    ctx.fillText(text, x + w / 2, y + h * 0.53, w * 0.92);
+    if ('text' in sign) ctx.fillText(sign.text, x + w / 2, y + h * 0.53, w * 0.92);
+    else for (const g of sign.groups) {
+      // Each word fills its own measured field, whatever the letter's natural width.
+      const scale = h / sign.size[1];
+      const m = ctx.measureText(g.text);
+      const [wide, high] = [m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
+      ctx.save();
+      ctx.translate(x + w / 2 + g.at[0] * scale, y + h / 2 - g.at[1] * scale);
+      ctx.scale((g.size[0] * scale) / wide, (g.size[1] * scale) / high);
+      ctx.fillText(g.text, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      ctx.restore();
+    }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

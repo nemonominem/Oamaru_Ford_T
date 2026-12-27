@@ -40,8 +40,8 @@ export const CART_PAINTS = {
   bakerGear: 0xcdbd9c,
   bakerBody: 0x9c7a58,
   canvas: 0xa39a82,
-  oak: 0x7c5432,
-  oakEnd: 0x8d6540,
+  oak: 0x755a40,
+  oakEnd: 0x8d7150,
   sack: 0xa99166,
   wicker: 0xa5814c,
   loaf: 0xb9803f,
@@ -53,14 +53,27 @@ export type CartPaint = keyof typeof CART_PAINTS;
 export type V3 = readonly [number, number, number];
 type Outline = readonly (readonly [number, number])[];
 
+type CartWords = { text: string } | {
+  /** Words in several places on one board: middle of each from the middle of the sign, and the size of its letters together. */
+  groups: readonly { text: string; at: readonly [number, number]; size: readonly [number, number] }[];
+};
+export type CartLettering = CartWords & { ground: string; letters: string; size: readonly [number, number] };
 /** Painted words. All of them share one texture; no trader's name that HISTORY.md does not vouch for. */
 export const CART_SIGNS = {
   pureNewMilk: { text: 'PURE NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.82, 0.15] },
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
-  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#2a211d', letters: '#dcb866', size: [0.9, 0.084] },
+  // Three groups under the raised top of the board, measured on REF-051 (H-146); the words are a guess.
+  baker: {
+    ground: '#2a211d', letters: '#dcb866', size: [0.99, 0.14],
+    groups: [
+      { text: 'FAMILY', at: [-0.314, -0.035], size: [0.355, 0.07] },
+      { text: 'BREAD', at: [0.034, 0.024], size: [0.33, 0.08] },
+      { text: 'BAKER', at: [0.351, -0.007], size: [0.285, 0.066] },
+    ],
+  },
   carrier: { text: 'CARRIER', ground: '#d8d2c0', letters: '#39414a', size: [0.36, 0.13] },
-  brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
-} as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
+  brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [1.2, 0.13] },
+} as const satisfies Record<string, CartLettering>;
 export type CartSign = keyof typeof CART_SIGNS;
 
 /** One piece of a body or its load. `both` adds the mirror image on the cart's other side. */
@@ -141,11 +154,11 @@ const measure = (x: number, y: number, z: number, r: number, h: number): CartPie
   k: 'turned', at: [x, y, z], metal: true, profile: [[0, 0, 'tin'], [r, 0.001, 'tin'], [r, h, 'tin'], [r * 0.9, h, 'brass']],
 });
 
-/** A beer cask on end: bulging staves, four iron hoops, the head sunk below the staves' ends. */
+/** A beer cask on end: bulging staves, iron hoops, the upper rim pale as on every cask of REF-055, the head sunk below the staves' ends. */
 export function caskProfile(bilge: number, head: number, height: number): readonly (readonly [number, number, CartPaint])[] {
   const at = (t: number, paint: CartPaint) => [head + (bilge - head) * (1 - (2 * t - 1) ** 2), t * height, paint] as const;
   return [
-    at(0, 'oak'), at(0.08, 'iron'), at(0.24, 'oak'), at(0.31, 'iron'), at(0.5, 'oak'), at(0.69, 'oak'), at(0.76, 'iron'), at(0.92, 'oak'), at(1, 'iron'),
+    at(0, 'oak'), at(0.08, 'iron'), at(0.24, 'oak'), at(0.31, 'iron'), at(0.5, 'oak'), at(0.69, 'oak'), at(0.76, 'iron'), at(0.93, 'oak'), at(1, 'stone'),
     [head - 0.025, height, 'oak'], [head - 0.03, height - 0.03, 'oak'], [0, height - 0.03, 'oakEnd'],
   ];
 }
@@ -277,7 +290,7 @@ const bakerBody = (): CartPiece[] => {
     ...[-0.6, 0.027].flatMap((z): CartPiece[] => [-0.03, 0.03].map((d) => ({ k: 'bar', from: [half.board, 1.59, A + z], to: [out(1.42) + 0.016, 1.42, A + z + d], r: 0.01, paint: 'iron', both: true }))),
     { k: 'side', x: half.board, thick: 0.02, top: put(boardTop), foot: put(boardTop.map(([z]) => [z, between(ledge, z) - 0.005] as const)), paint: 'bakerBoard' },
     { k: 'side', x: half.board, thick: 0.028, top: put(boardTop, 0.004), foot: put(boardTop, -0.009), paint: 'bakerGear' },
-    { k: 'sign', sign: 'baker', face: 'sides', at: [half.board + 0.0125, 1.693, A - 0.325] },
+    { k: 'sign', sign: 'baker', face: 'sides', at: [half.board + 0.0125, 1.706, A - 0.364] },
     { k: 'cross', z: A + ledge[0][0] + 0.012, thick: 0.02, top: [[-half.board, 1.712], [half.board, 1.712]], foot: 1.585, paint: 'bakerBody' },
     { k: 'cross', z: A + topTail + 0.002, thick: 0.03, top: [[-half.top, 1.6], [half.top, 1.6]], foot: tailTop - 0.004, paint: 'bakerBody' },
     // The load under its cover, the seat board and what carries the feet.
@@ -304,21 +317,48 @@ const bakerBody = (): CartPiece[] => {
   ];
 };
 
-/** The brewery's two-wheeled dray: open deck on two long sills between the wheels. */
-const DRAY = { deckTop: 1.02, front: 0.2, tail: -2.08, half: 0.66 } as const;
-const drayDeck = (paint: CartPaint): CartPiece[] => {
-  const { deckTop, front, tail, half } = DRAY;
-  const mid = (front + tail) / 2;
-  const long = front - tail;
+/**
+ * The brewery's dray, measured on Speight's drays drawn up in Dunedin (H-148, REF-055; camera and marks in
+ * tools/measure/solid/brewery-dray.json): a flat deck close under six hogsheads on end, three rows of two, an iron rail along each side
+ * that passes over the wheel, no sides and no board with a name. The picture gives shares of the wheel. The casks hold 54 gallons and the
+ * man beside the dray stands 1.70 m in his hat if the wheel is 1.50 m across, 5 % either way. Places along the dray are from the axle.
+ * A dark box stands before the casks on the left half. Wheels are pale and shafts dark. Guesses: the front of the deck, the depth of
+ * the sills, the drayman's sack and footboard, hues and the brewery's name at the tail.
+ */
+export const BREWERY_DRAY = {
+  wheel: 0.75, track: 1.62,
+  deck: { top: 1.06, tail: -1.13, front: 1.54, half: 0.745 },
+  cask: { bilge: 0.348, head: 0.309, height: 0.902 },
+  /** Middles of the casks: from the dray's middle, and row by row from the front. */
+  load: { x: 0.349, rows: [0.97, 0.273, -0.424] },
+  rail: [[1.45, 1.06], [1.42, 1.48], [1.1, 1.57], [-0.41, 1.585], [-0.69, 1.59], [-0.76, 1.37], [-0.77, 1.06]],
+  tailBar: [[-0.47, 1.42], [-0.76, 1.38], [-1.02, 1.23], [-1.09, 1.06]],
+  footbox: { top: 1.46, from: 1.32, to: 1.53, left: 0.52, right: 0.02 },
+} as const;
+const DRAY_AXLE_Z = -1.07;
+const breweryDrayBody = (): CartPiece[] => {
+  const { deck, cask, load, rail, tailBar, footbox } = BREWERY_DRAY;
+  const A = DRAY_AXLE_Z;
+  const [long, mid] = [deck.front - deck.tail, A + (deck.front + deck.tail) / 2];
+  const railX = 0.75;
+  const bars = (line: Outline, r: number): CartPiece[] => line.slice(1).map(([z, y], i) => (
+    { k: 'bar', from: [railX, line[i][1], A + line[i][0]], to: [railX, y, A + z], r, paint: 'iron', both: true }));
   return [
-    { k: 'box', at: [0.46, deckTop - 0.115, mid + 0.02], size: [0.09, 0.13, long + 0.04], paint, both: true },
-    ...row(4, tail + 0.12, front - 0.12).map((z): CartPiece => ({ k: 'box', at: [0, deckTop - 0.07, z], size: [half * 2 - 0.02, 0.05, 0.08], paint })),
-    ...row(5, -0.528, 0.528).map((x): CartPiece => ({ k: 'box', at: [x, deckTop - 0.02, mid], size: [0.256, 0.04, long], paint: 'deck' })),
-    { k: 'box', at: [0.57, 0.76, -0.88], size: [0.1, 0.16, 0.2], paint: 'iron', both: true },
-    { k: 'box', at: [0, deckTop - 0.03, front + 0.03], size: [half * 2 + 0.02, 0.09, 0.06], paint },
-    { k: 'box', at: [0, deckTop - 0.03, tail - 0.02], size: [half * 2 + 0.02, 0.09, 0.05], paint: 'iron' },
+    ...row(4, -deck.half * 0.75, deck.half * 0.75).map((x): CartPiece => ({ k: 'box', at: [x, deck.top - 0.02, mid], size: [deck.half / 2 - 0.006, 0.04, long], paint: 'deck' })),
+    ...[deck.tail + 0.12, deck.front - 0.12].map((z): CartPiece => ({ k: 'box', at: [0, deck.top - 0.075, A + z], size: [deck.half * 2, 0.07, 0.09], paint: 'breweryGreen' })),
+    { k: 'box', at: [0.43, 0.955, mid], size: [0.09, 0.11, long - 0.06], paint: 'breweryGreen', both: true },
+    { k: 'box', at: [0.5, 0.83, A], size: [0.1, 0.16, 0.2], paint: 'iron', both: true },
     // Prop sticks that hold a two-wheeled cart level when the horse is out, hung up under the sills.
-    { k: 'bar', from: [0.46, 0.8, 0.1], to: [0.46, 0.72, -0.62], r: 0.02, paint: 'timber', both: true, sides: 4 },
+    { k: 'bar', from: [0.43, 0.88, A + 1.1], to: [0.43, 0.76, A + 0.3], r: 0.02, paint: 'timber', both: true, sides: 4 },
+    ...bars(rail, 0.013), ...bars(tailBar, 0.011),
+    ...load.rows.flatMap((z) => [1, -1].map((m): CartPiece => (
+      { k: 'turned', at: [m * load.x, deck.top, A + z], profile: caskProfile(cask.bilge, cask.head, cask.height) }))),
+    // The drayman sits on the front casks, his feet on a board over the box before them.
+    ...footboard(SEATS.brewery.soles, 0.66, [footbox.top - 0.05, A + 1.3]),
+    { k: 'box', at: [(footbox.left + footbox.right) / 2, (deck.top + footbox.top) / 2, A + (footbox.from + footbox.to) / 2], size: [footbox.left - footbox.right, footbox.top - deck.top, footbox.to - footbox.from], paint: 'timber' },
+    { k: 'sack', at: [0, deck.top + cask.height + 0.005, SEATS.brewery.at[2] - 0.02], size: [0.7, 0.09, 0.42], paint: 'sack' },
+    { k: 'box', at: [0, deck.top - 0.08, A + deck.tail - 0.012], size: [deck.half * 2, 0.16, 0.025], paint: 'breweryGreen' },
+    { k: 'sign', sign: 'brewery', face: 'back', at: [0, deck.top - 0.08, A + deck.tail - 0.028] },
   ];
 };
 export const FOOTBOARD_SLOPE = 0.12;
@@ -333,18 +373,11 @@ const footboard = ([y, z]: Footboard, width: number, from: Footboard): CartPiece
     { k: 'bar', from: [x, y - 0.03, z + 0.04], to: [x, ...from], r: 0.012, paint: 'iron', both: true },
   ];
 };
-/** The carter's bench across the front of a dray. */
-const drayBench = (paint: CartPaint, { at: [, y, z], soles }: { at: V3; soles: Footboard }): CartPiece[] => [
-  { k: 'box', at: [0, y - 0.025, z], size: [1.24, 0.05, 0.32], paint },
-  { k: 'box', at: [0.56, (y - 0.05 + DRAY.deckTop) / 2, z], size: [0.05, y - 0.05 - DRAY.deckTop, 0.26], paint, both: true },
-  ...footboard(soles, 0.66, [DRAY.deckTop - 0.05, 0.2]),
-];
-
 /** The drivers' seats: the load behind them says how far back a man can sit, the horse's rump how far his feet may reach. */
 const SEATS = {
   bread: { at: [0, BAKER_CART.seat, BAKER_AXLE_Z + 0.1], soles: [1.33, BAKER_AXLE_Z + 0.5] },
   grain: { at: [0, 1.57, -0.1], soles: [1.16, 0.29] },
-  brewery: { at: [0, 1.45, 0.08], soles: [1.03, 0.44] },
+  brewery: { at: [0, BREWERY_DRAY.deck.top + BREWERY_DRAY.cask.height + 0.035, DRAY_AXLE_Z + 1.03], soles: [BREWERY_DRAY.footbox.top + 0.09, DRAY_AXLE_Z + 1.43] },
 } as const satisfies Record<string, { at: V3; soles: Footboard }>;
 
 // The float's body from the side: the rail rises to a hump over the axle, and a shaped board stands on it.
@@ -424,27 +457,15 @@ export const CART_KINDS = {
     box: { halfWidth: 0.92, front: 3.05, rear: 1.6 },
   },
 
-  /** North Otago Brewery's export dray: the same deck without sides, six casks on end behind iron rails. */
+  /** North Otago Brewery's export dray: a flat deck, six hogsheads on end, an iron rail over each wheel (BREWERY_DRAY). */
   brewery: {
     label: 'brewery dray',
-    wheel: { radius: 0.7, width: 0.085, spokes: 12, x: 0.8, dish: 0.02, paint: 'breweryGreen' },
-    axle: { z: -0.88, drop: 0 },
-    shaft: { from: [0.46, 0.9, 0.1], paint: 'stone' },
-    pieces: [
-      ...drayDeck('breweryGreen'),
-      { k: 'box', at: [0.665, 0.96, -0.94], size: [0.03, 0.24, 2.26], paint: 'breweryGreen', both: true },
-      { k: 'sign', sign: 'brewery', face: 'sides', at: [0.69, 0.96, -0.94] },
-      { k: 'bar', from: [0.68, 1.42, 0.02], to: [0.68, 1.42, -2.08], r: 0.013, paint: 'iron', both: true },
-      ...row(4, -2.08, 0.02).map((z): CartPiece => ({ k: 'bar', from: [0.68, 1.0, z], to: [0.68, 1.42, z], r: 0.012, paint: 'iron', both: true })),
-      { k: 'bar', from: [-0.68, 1.42, -2.08], to: [0.68, 1.42, -2.08], r: 0.013, paint: 'iron' },
-      ...drayBench('breweryGreen', SEATS.brewery),
-      ...[-0.4, -1.06, -1.73].flatMap((z, i): CartPiece[] => [
-        { k: 'turned', at: [0.332, 1.02, z], profile: caskProfile(0.325, 0.275, 0.8) },
-        { k: 'turned', at: [-0.332, 1.02, z + (i === 1 ? 0.01 : 0)], profile: caskProfile(0.325, 0.275, 0.8) },
-      ]),
-    ],
+    wheel: { radius: BREWERY_DRAY.wheel, width: 0.075, spokes: 12, x: BREWERY_DRAY.track / 2 + 0.01, dish: 0.02, paint: 'stone' },
+    axle: { z: DRAY_AXLE_Z, drop: 0 },
+    shaft: { from: [0.43, 0.98, 0.42], paint: 'breweryGreen' },
+    pieces: breweryDrayBody(),
     driver: { pose: 'sits', ...SEATS.brewery },
-    box: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
+    box: { halfWidth: 1.0, front: 3.05, rear: 2.3 },
   },
 } as const satisfies Record<string, CartKind>;
 
