@@ -1,0 +1,25 @@
+{
+ "thing": "Piper Angus's dress",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "words": "Beutiful. Goodd"
+  }
+ ],
+ "made": [
+  "src/sim/piperFigure.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-100",
+  "H-101"
+ ],
+ "guesses": [
+  {
+   "guess": "The tartan is Maclean of Duart",
+   "settle": "A report of the band's uniform, 1910 to 1914, or a surviving kilt with the North Otago Highland Pipe Band",
+   "searched": "The band's own page (McLean), Wanganui Chronicle of 9 Oct 1903 (McKenzie), the photograph of 22 Jan 1914 (does not settle it)",
+   "state": "open"
+  }
+ ]
+}

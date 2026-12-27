@@ -1,0 +1,51 @@
+{
+ "thing": "National Bank, Thames Street",
+ "accepted": [
+  {
+   "day": "2026-12-28",
+   "words": "It all look good for beta. Just add a task to harden the researchthere later"
+  }
+ ],
+ "made": [
+  "src/sim/fronts/thamesStreet.ts",
+  "src/sim/thamesRows.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-013",
+  "H-129",
+  "H-149"
+ ],
+ "guesses": [
+  {
+   "guess": "The front has the same name in 1914 as in the 1880s, NATIONAL BANK OF NEW ZEALAND",
+   "settle": "A dated photograph of the front between about 1905 and 1918, near enough to read the frieze; or a report of repainting or alterations",
+   "searched": "Burton Brothers' plate 2879 of the 1880s, Te Papa 22854 (reads the name); Culture Waitaki 102048, 100163, 103182 and 101048 (none near enough to read); the insurers' plan of March 1911, sheet 5, which prints \"Bank of N.Z.\" on the plot. Not yet searched: Hocken Collections, Auckland Libraries Heritage, the bank's own archive, the Heritage New Zealand file.",
+   "state": "open"
+  },
+  {
+   "guess": "The letters are gold. The plate shows them darker than the stone with a sharp black shade, which points to paint of an unknown colour; gold is Gilles's choice",
+   "settle": "A description of the lettering, a painter's or architect's specification, a tinted postcard checked against a second source, or traces of paint on the building; painting tenders in Oamaru newspapers of 1885 to 1914",
+   "searched": "The same plate, enlarged; it is black and white",
+   "state": "open"
+  },
+  {
+   "guess": "LIMITED still stood small under the name in 1914",
+   "settle": "The same dated photograph; the bank's advertisements of 1914 for the wording of its name",
+   "searched": "The same plate, which has the word in the 1880s",
+   "state": "open"
+  },
+  {
+   "guess": "Railings, gates and low walls of the 1880s still stood in 1914",
+   "settle": "A photograph of the footpath side of Thames Street, 1905 to 1918",
+   "searched": "The plate (there) and street view of July 2025 (gone); the years between are not dated",
+   "state": "open"
+  },
+  {
+   "guess": "The bank's side towards the hotel, and what lies behind its main block",
+   "settle": "A view from the lane, the back or above; the architect's drawings",
+   "searched": "The plate, which shows the front; the outline on the insurers' plan, sheet 5; street view of July 2025 and the Civic Trust's page",
+   "state": "open"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "thing": "The player's Ford",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "This is good."
+  }
+ ],
+ "made": [
+  "src/sim/vehicles/fordTable.ts"
+ ],
+ "register": [
+  "ford"
+ ],
+ "findings": [
+  "H-136",
+  "H-141"
+ ],
+ "guesses": [
+  {
+   "guess": "Height of the floor and shape of the seat pads",
+   "settle": "Measurements of a preserved Touring of 1913 or 1914, or Ford's body drawings",
+   "searched": "The two photographs of H-136, in which people and sides hide them",
+   "state": "open"
+  },
+  {
+   "guess": "The tail lamp's form and place",
+   "settle": "A view from behind of a Touring sold in New Zealand in 1914",
+   "searched": "The two photographs, both from ahead of the car",
+   "state": "open"
+  },
+  {
+   "guess": "The line of the raised hood between its bows",
+   "settle": "A side view of a Touring of 1913 or 1914 with the hood up",
+   "searched": "Sizes of bows and sockets from owners (H-141); no side view measured",
+   "state": "open"
+  }
+ ]
+}

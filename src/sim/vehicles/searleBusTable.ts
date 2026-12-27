@@ -28,8 +28,12 @@ export const BUS = {
   rack: { halfWidth: 0.6, height: 0.2, radius: 0.0095, bend: 0.12, loops: [[0.5, -0.12], [-1.0, -2.52]] },
   roll: { z: -0.17, radius: 0.075, halfLength: 0.5 },
   /** Over the windscreen: a storm flap, folded up, with a straight hem. */
-  valance: { drop: 0.135, folds: 5 },
-  screen: { z: 0.48, halfWidth: 0.53, foot: 1.17, bar: 1.49, top: 1.86, tube: 0.013, stayFoot: [0.33, 0.98, 1.0] },
+  valance: { drop: 0.15, folds: 5, halfWidth: 0.65 },
+  /** Both ends of its bars are read on the archive's larger copy, so width and place no longer lean on an assumed width: within 1 cm. */
+  /** The braces run past the bonnet; where they end is hidden: carried on along their line they meet the frame at the lamps' brackets. */
+  screen: { z: 0.435, halfWidth: 0.496, foot: 1.152, bar: 1.47, top: 1.768, tube: 0.013, stayFoot: [0.4, 0.545, 1.485] },
+  /** The front of the roof stands on two posts just outside the windscreen, one hoop with the bow under the canvas; they draw in to the cowl. [half width, y, z], within 3 cm. Painted: guess. */
+  roofPosts: { tube: 0.0135, line: [[0.645, 1.94, 0.455], [0.633, 1.81, 0.449], [0.592, 1.51, 0.434], [0.561, 1.22, 0.426], [0.53, 1.135, 0.445], [0.47, 1.1, 0.485]] },
   /** Bonnet sections [z, half width, shoulder, crown]: a cowl as wide as the body draws in to a straight bonnet at `waist`. */
   bonnet: {
     foot: 0.6,
@@ -42,7 +46,22 @@ export const BUS = {
   headLamp: { x: 0.41, y: 0.85, z: 1.5, radius: 0.15, rim: 0.017, length: 0.2 },
   sideLamp: { x: 0.66, y: 0.98, z: 0.6, size: 0.13 },
   generator: { x: 0.7, z: 0.42, foot: 0.44, height: 0.36, radius: 0.055 },
-  horn: { x: 0.63, y: 1.3, z: -0.62 },
+  /**
+   * Bulb horn outside the driver's side, read off the photograph 12 times enlarged (H-159), +- 1 cm: bulb, collar, stem and drum lie on
+   * one line that leans back 23 degrees going up; from the drum hang three trumpets. [z, y] of each. guess: how far each stands out (`x`),
+   * the drum's bracket, brass (it shows bright), black rubber.
+   */
+  horn: {
+    x: 0.63, bulb: [-0.637, 1.294], foot: [-0.542, 1.066], bulbRadius: 0.0495, stem: 0.006, drum: 0.0225,
+    /** Side by side under the drum (`from`), each slim at first and opening out towards the mouth: 4.0, 4.9 and 5.4 cm at the mouth. [z, y, x]. */
+    trumpets: [
+      { from: [-0.542, 1.067, 0.638], mouth: [-0.466, 0.914, 0.675], radius: 0.02 },
+      { from: [-0.524, 1.067, 0.632], mouth: [-0.38, 0.869, 0.66], radius: 0.0245 },
+      { from: [-0.534, 1.067, 0.624], mouth: [-0.474, 0.786, 0.642], radius: 0.027 },
+    ],
+    /** Radius along a trumpet, as shares of its length and of its mouth's radius; the throat is `throat` whatever the mouth. */
+    throat: 0.006, flare: [[0.35, 0.36], [0.6, 0.47], [0.78, 0.62], [0.93, 0.86], [1, 1]],
+  },
   runningBoard: { inner: 0.58, outer: 0.82, top: 0.39, front: 0.3, rear: -0.86, apron: 0.13 },
   mudguard: {
     inner: 0.57,

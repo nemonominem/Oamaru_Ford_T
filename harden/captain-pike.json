@@ -1,0 +1,35 @@
+{
+ "thing": "Captain Pike's dress and pipe",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "words": "Good. Could be smokinga pipe too"
+  },
+  {
+   "day": "2026-12-27",
+   "reported": "the pipe and its smoke good for beta"
+  }
+ ],
+ "made": [
+  "src/sim/tobaccoPipe.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-099",
+  "H-125"
+ ],
+ "guesses": [
+  {
+   "guess": "A briar with a bent stem and a silver band",
+   "settle": "A tobacconist's advertisement in Oamaru with a picture; a portrait of a harbour man with his pipe",
+   "searched": "Moody's of Dunedin, December 1914, names the makers only",
+   "state": "open"
+  },
+  {
+   "guess": "An Oamaru harbourmaster dressed like his colleagues elsewhere",
+   "settle": "A portrait of Oamaru's harbourmaster, 1905 to 1918",
+   "searched": "Five press portraits, 1909 to 1914, none from Oamaru",
+   "state": "open"
+  }
+ ]
+}

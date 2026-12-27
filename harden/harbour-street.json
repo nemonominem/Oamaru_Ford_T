@@ -1,0 +1,55 @@
+{
+ "thing": "Harbour Street and Tyne Street",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "Superb work",
+   "of": "the carved fronts"
+  }
+ ],
+ "made": [
+  "src/sim/harbourStreet.ts",
+  "src/sim/harbourRows.ts",
+  "src/sim/frontMeasures.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-070",
+  "H-127",
+  "H-128",
+  "H-135",
+  "H-143"
+ ],
+ "guesses": [
+  {
+   "guess": "Occupants of March 1911 were still there in 1914",
+   "settle": "Wise's directory of 1914; advertisements in the Oamaru Mail and North Otago Times of 1912 to 1915, read on Papers Past in the Mac's browser (not in the DigitalNZ index)",
+   "searched": "The insurers' plan of March 1911, sheet 3; the Mail in Tyne Street from 1906",
+   "state": "open"
+  },
+  {
+   "guess": "Names painted on walls that are bare today, and the wording on the Union Company's hanging sign",
+   "settle": "A photograph of the street, 1900 to 1918",
+   "searched": "The photograph of about 1882 (REF-037) and street view of 2025; one search for a hanging sign before 1914 found none",
+   "state": "open"
+  },
+  {
+   "guess": "A lantern at the Harbour Board's corner",
+   "settle": "The same photograph; gas or council records",
+   "searched": "About 1882 there were bracket lanterns at Meek's store and across the street (H-143); the one at this corner today is not dated",
+   "state": "open"
+  },
+  {
+   "guess": "The sheds between the stores that are gone",
+   "settle": "A photograph along the west side of Tyne Street or the backs of Harbour Street",
+   "searched": "Outlines on the plan of 1911; no picture of their fronts",
+   "state": "open"
+  },
+  {
+   "guess": "The parapet lettering of Connell and Clowes' store in 1914",
+   "settle": "A photograph of the store, 1893 to 1914",
+   "searched": "Heritage NZ List 2283: the original drawings have the partners' names; the National Mortgage and Agency Company had it from 1893",
+   "state": "open"
+  }
+ ]
+}
