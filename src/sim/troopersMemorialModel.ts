@@ -28,7 +28,7 @@ const STONE = {
   letters: 0xa8986a,
   marble: 0xe2ded3,
   marbleShade: 0xc9c4b8,
-  pierGranite: 0x80756c,
+  pierStone: 0x85837d,
   iron: 0x1c1f1e,
   glass: MEMORIAL_GLASS,
 } as const;
@@ -326,8 +326,8 @@ export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carvin
       const high = T - M.foot.top;
       const pier = new THREE.CylinderGeometry(pierTopHalf * Math.SQRT2, pierFoot * Math.SQRT2, high, 4, 1, true).toNonIndexed();
       pier.computeVertexNormals();
-      add(pier.rotateY(Math.PI / 4).translate(x, M.foot.top + high / 2, z), STONE.pierGranite);
-      box(pierTopHalf * 2 + 0.02, 0.05, pierTopHalf * 2 + 0.02, STONE.pierGranite, [x, T - 0.02, z], [0, 0, 0], 1.12);
+      add(pier.rotateY(Math.PI / 4).translate(x, M.foot.top + high / 2, z), STONE.pierStone);
+      box(pierTopHalf * 2 + 0.02, 0.05, pierTopHalf * 2 + 0.02, STONE.pierStone, [x, T - 0.02, z], [0, 0, 0], 1.12);
       // Flared foot, slender post with two collars, the bar for the lamplighter's ladder.
       turned([[0.17, T], [0.15, T + 0.08], [0.075, T + 0.2], [0.07, T + 0.42], [0.085, T + 0.46], [0.05, T + 0.52], [0.042, T + 1.2], [0.07, T + 1.27], [0.04, T + 1.35], [0.04, F - 0.32], [0.12, F - 0.22]], STONE.iron, [x, 0, z], 6);
       bar([x - 0.3, T + 1.3, z], [x + 0.3, T + 1.3, z], 0.02);

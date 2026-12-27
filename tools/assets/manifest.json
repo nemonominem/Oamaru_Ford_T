@@ -3540,8 +3540,8 @@
       "spec": "tools/assets/specs/memorial-statues-1905.json",
       "output": "public/models/memorial-statues-1905.glb",
       "triangles": 15487,
-      "bytes": 124868,
-      "sha256": "15fb08aef64ae3e37bcfa79df65f4c2ca9880b19ccf070ed4850dd204f633f3c",
+      "bytes": 124840,
+      "sha256": "bc57bc974038f8eadd76f7234e82ddafac9c35375ba4434a7405009b6fc8006b",
       "boundsMin": [
         -1.3424,
         -0.1772,
