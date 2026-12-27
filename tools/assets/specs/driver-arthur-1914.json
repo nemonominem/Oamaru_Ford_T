@@ -63,7 +63,8 @@
           0.83
         ]
       },
-      "sitsHigher": 0.006
+      "sitsHigher": 0.006,
+      "sitsForward": 0.015
     },
     "passenger": true,
     "gestures": [

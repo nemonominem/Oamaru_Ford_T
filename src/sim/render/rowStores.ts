@@ -3,7 +3,7 @@
 // Party walls: nothing but the front reaches past the building's own width, so two neighbours never overlap.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { frontLayout } from '../frontLayout';
+import { PANE_AIR_M, frontLayout } from '../frontLayout';
 import type { BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { TRIMS, isDoorway, type Opening } from '../openings';
@@ -110,15 +110,17 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   const [damp, dry, sooty] = [0.42, 1.25, top - 0.8];
   const shade = (y: number) => age * (y < dry ? 0.66 + 0.34 * Math.max(0, (y - 0.1) / (dry - 0.1)) : y > sooty && y <= top + 0.01 ? 1 - 0.16 * ((y - sooty) / (top - sooty)) : 1);
   const { reveal, voids } = layout;
+  // The wall behind a pierced front: a hand's breadth behind the panes, which hide it, so that neither flickers through the other from afar.
+  const back = reveal && reveal + PANE_AIR_M;
   const rough = front.stone === 'rubble';
   const wallMat = rough ? mats.rubble : mats.wall;
   const tint = rough ? M.rubble.paint.map((c) => c / mats.rubbleMean) : M.worn;
   const stoneD = row.ironFrom ?? d;
   // A gable, on the street or at the back, begins 4 cm above the wall head: the wall goes up to meet it, or daylight shows between the two.
   // Where the openings lie deep in the wall, the wall proper ends behind them and its pierced face stands before it.
-  wall.shell(0, [damp, dry, sooty, top + 0.05], zf - reveal - (stoneD - reveal) / 2, w, stoneD - reveal);
+  wall.shell(0, [damp, dry, sooty, top + 0.05], zf - back - (stoneD - back) / 2, w, stoneD - back);
   const face = new Parts();
-  if (reveal) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, reveal, voids, [0.1, dry, sooty]));
+  if (reveal) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, back, voids, [0.1, dry, sooty]));
   const sheet = new Parts();
   if (stoneD < d) {
     // A little into the gable, or daylight shows between the two.
@@ -129,7 +131,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     for (let i = 0; i < p.count; i += 3) ironUv(corner(i), corner(i + 1), corner(i + 2)).forEach(([u, v], k) => uv.setXY(i + k, u * IRON_UV[0], v * IRON_UV[1]));
     sheet.add(g);
   }
-  base.box(0, footY, 0.42, -reveal / 2, w, d - reveal);
+  base.box(0, footY, 0.42, -back / 2, w, d - back);
 
   const street = openings.filter((o) => o.wall === 'front');
   if (layout.bands) bandedWall(w, zf, street.filter((o) => o.storey === 0), layout.bands.to, layout.bands.ends, relief, joint, layout.bands.every, layout.bands.plinth);
@@ -213,7 +215,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     }
   }
 
-  for (const parts of [trim, relief, farTrim, farRelief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, footY, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf - reveal + 0.001)));
+  for (const parts of [trim, relief, farTrim, farRelief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, footY, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf - back + 0.001)));
 
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];

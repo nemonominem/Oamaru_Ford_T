@@ -49,8 +49,8 @@ export const TRIMS = {
   /** Cut straight through a banded front (render/rowStores.ts), which stands proud of the pane: no surround. */
   cut: { jambM: 0.04, proudM: 0.06, sill: true, timber: false },
   timber: { jambM: 0.09, proudM: 0.09, sill: false, timber: true },
-  /** Nothing: the front is measured and brings its own stones (`bare`). The pane stands just clear of the wall behind it. */
-  none: { jambM: 0, proudM: 0.012, sill: false, timber: false },
+  /** Nothing: the front is measured and brings its own stones (`bare`). */
+  none: { jambM: 0, proudM: 0, sill: false, timber: false },
 } as const;
 export const trimOf = (o: Pick<Opening, 'kind' | 'bare'>): (typeof TRIMS)[keyof typeof TRIMS] => TRIMS[o.bare ? 'none' : KINDS[o.kind].trim];
 export const KINDS: Record<OpeningKind, KindSpec> = {

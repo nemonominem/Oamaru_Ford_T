@@ -405,7 +405,9 @@ const NECK: Record<string, { part: BodyPart; rings: readonly { y: number; z: num
   neck: {
     part: 'skin',
     rings: [
-      { y: -0.055, z: 0.004, x: 0.05, deep: 0.05, rises: 0, head: 1 },
+      // Up inside the nape: the head's own skin ends there in teeth, and the sky showed between them and the collar when he looked down.
+      { y: -0.055, z: -0.003, x: 0.05, deep: 0.055, rises: 0.05, head: 1 },
+      { y: -0.1, z: -0.004, x: 0.048, deep: 0.054, rises: 0.03, head: 0.7 },
       { y: -0.12, z: 0.01, x: 0.044, deep: 0.04, rises: 0, head: 0.6 },
     ],
   },

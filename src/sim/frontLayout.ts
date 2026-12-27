@@ -6,6 +6,9 @@ import { MEASURED, MEASURED_BACKS, type Box, type FrontPart, type MeasuredFront,
 import { KINDS } from './openings';
 import { FLOOR_H, type BuildingSpec } from './townBuildings';
 
+/** Between the panes of a pierced front and the solid wall behind them, m. */
+export const PANE_AIR_M = 0.08;
+
 /** One part, its box in metres: from the middle of the front, up from the floor. */
 export interface Placed<P extends FrontPart = FrontPart> {
   name: string;

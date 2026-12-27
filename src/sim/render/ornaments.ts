@@ -1,7 +1,7 @@
 // Carved ornament of the stone fronts (C-211): capitals, brackets, columns, leaves, shells. Each shape is modelled once from four
 // simple things (a leaf, a scroll, a turned body, a moulding), 1 m wide and high and its foot on y 0, its back on z 0, and stands in the
 // streets as often as the fronts' tables ask (frontMeasures.ts, part `ornament`), all of one kind in one draw call (repeatByDistance.ts).
-// Read off street view pictures of 2025 (Harbour Board Office, H-141); a shape is a row in ORNAMENTS.
+// Read off street view pictures of 2025 (Harbour Board Office, H-143); a shape is a row in ORNAMENTS.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DRAW_RULES } from './drawBudget';

@@ -1,8 +1,6 @@
 # Measuring against photographs
 
-Nothing in the game is given its proportions by eye (Gilles, 27 Dec 2026). A thing with a photograph or drawing gets a record here, its
-table in `src/` holds the same fractions, a test compares the built geometry with the record (2 % of the main width allowed), and the
-game is laid over the photograph before anybody is shown a picture.
+The rule and the steps for each kind of thing are in `STANDARDS.md` at the root. This page says how the records and scripts work.
 
 | File | What it does |
 |---|---|

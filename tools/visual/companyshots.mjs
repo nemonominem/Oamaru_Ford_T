@@ -84,10 +84,10 @@ const arrange = async (step, place, { boarded = [], fare = null, dogInFront = fa
   return t;
 };
 /** The figures' models load the first time they are wanted. */
-let settled = false;
 const settle = async () => {
-  await page.waitForTimeout(settled ? 2500 : 12_000);
-  settled = true;
+  await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => window.__oamaruQa.stillLoading() === 0, null, { timeout: 60_000 });
   await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
 };
 const { row } = await page.evaluate(() => ({ row: window.__oamaruQa.snapshot().driver }));
