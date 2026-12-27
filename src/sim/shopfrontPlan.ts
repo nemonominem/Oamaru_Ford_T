@@ -12,12 +12,14 @@
 //   Post Office front. Every other shop's position along the street is licence
 //   (H-062: positions unverified except M'Diarmid).
 // - No hotel or bar signs (H-010). A slot with no sourced name gets a plain, unlettered fascia.
-// - Slots are the collider-safe gaps from the audit: front walls 4.5 m behind the east kerb, 3.5 m behind the west one,
-//   both behind the WORLD_COLLIDERS faces, so terrain.ts colliders stay as they are.
+// - The covered footpath (C-220): posts at the kerb, about 1.85 m apart, roofs that step from shop to shop, along the shops of
+//   the east side almost without a break: REF-059 and REF-062, H-154. Three kinds are read off those pictures, VERANDA_KINDS.
+//   Which shop has which kind is licence; so is the one before the Empire Hotel, which has an iron veranda today.
+// - The fronts stand on the line of the fronts, behind the WORLD_COLLIDERS faces, so terrain.ts colliders stay as they are.
 //
 // Pure data, no three.js and no DOM.
 
-import { THAMES_KERB, behindKerb } from './thamesStreet';
+import { THAMES_KERB, behindKerb, fromFront } from './thamesStreet';
 import { STATIC_PROP_COLLIDERS } from './terrain';
 import type { MaterialToken } from './render/palette';
 import type { RoomKind } from './roomKinds';
@@ -33,6 +35,9 @@ export interface ShopfrontSlot {
   depthM: number;
   /** True when the previous slot ends where this one starts (shared corner post). */
   abutsPrevious?: boolean;
+  veranda: VerandaKind;
+  /** Only the veranda: the building behind it is drawn elsewhere (thamesRows.ts). */
+  verandaOnly?: boolean;
 }
 
 export interface ShopOccupant {
@@ -45,8 +50,8 @@ export interface ShopOccupant {
   roof: Extract<MaterialToken, 'iron.galvanised' | 'iron.redOxide'>;
 }
 
-/** Front wall line per side (audit: 2.0 m behind the east collider face, 1.0 m behind the west one). */
-export const THAMES_FRONT_X: Record<StreetSide, number> = { east: behindKerb('east', 4.5), west: behindKerb('west', 3.5) };
+/** Front wall line per side. */
+export const THAMES_FRONT_X: Record<StreetSide, number> = { east: fromFront('east', 0), west: fromFront('west', 0) };
 /** Carriageway edge per side: nothing of a veranda may reach past it. */
 export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = THAMES_KERB;
 
@@ -62,15 +67,37 @@ export const VERANDA = {
    * footpath at a pickup or against a tree guard (C-123 smoke spots).
    */
   postInsetFromKerbM: 0.12,
-  postSizeM: 0.12,
-  maxPostSpacingM: 3.3,
+  /** The widest part of a post, its plinth. */
+  postSizeM: 0.2,
+  /** REF-059: 1.85 m, to a quarter (the scale along the street is a motor car's wheelbase). */
+  maxPostSpacingM: 2,
   /** Clearance between a veranda post and any declared street post (tree guard, telegraph pole). */
   postClearM: 0.22,
-  fasciaBottomM: 2.98,
-  fasciaTopM: 3.54,
-  roofAtWallM: 3.62,
-  roofAtEdgeM: 3.36,
 } as const;
+
+export type VerandaKind = 'panelled' | 'plain' | 'curved';
+/** Heights over the footpath, m. The eaves are read off REF-059 (camera 9.2 m up, to 5 %); how far the roofs rise to the wall is a guess. */
+export interface VerandaShape {
+  /** Under side and top of the board or beam along the kerb. */
+  eaveBottomM: number;
+  eaveTopM: number;
+  roofAtEdgeM: number;
+  roofAtWallM: number;
+  /** Turned posts with plinth, collar and cap, or plain square ones. */
+  post: 'turned' | 'square';
+  /** The name: on the deep board between the posts, or on a board that stands on the edge of the roof. */
+  board: { bottomM: number; topM: number; share: number };
+  /** How far a curved roof bulges over the straight line. */
+  bulgeM: number;
+}
+export const VERANDA_KINDS: Readonly<Record<VerandaKind, VerandaShape>> = {
+  // The nearest one of REF-059: a deep board between the posts, which are turned.
+  panelled: { eaveBottomM: 3.15, eaveTopM: 3.9, roofAtEdgeM: 3.8, roofAtWallM: 4.15, post: 'turned', board: { bottomM: 3.19, topM: 3.86, share: 0.98 }, bulgeM: 0 },
+  // Its neighbours: square posts, a thin beam, the name on a board over it.
+  plain: { eaveBottomM: 3.08, eaveTopM: 3.28, roofAtEdgeM: 3.3, roofAtWallM: 3.85, post: 'square', board: { bottomM: 3.34, topM: 4.04, share: 0.7 }, bulgeM: 0 },
+  // Further north: a roof of bent iron.
+  curved: { eaveBottomM: 3.02, eaveTopM: 3.24, roofAtEdgeM: 3.24, roofAtWallM: 3.9, post: 'turned', board: { bottomM: 3.3, topM: 3.98, share: 0.62 }, bulgeM: 0.42 },
+};
 
 export const SHOP_BODY = {
   /** Front parapet top above the footpath; hides the shop roof from the street. */
@@ -84,18 +111,19 @@ export const SHOP_BODY = {
 } as const;
 
 export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
-  { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8 },
-  { id: 'E1c', side: 'east', zMin: 53, zMax: 58.6, depthM: 8 },
-  { id: 'E1a', side: 'east', zMin: 58.6, zMax: 64.2, depthM: 8, abutsPrevious: true },
-  { id: 'E5', side: 'east', zMin: 64.2, zMax: 69.8, depthM: 8, abutsPrevious: true },
-  { id: 'E3', side: 'east', zMin: 69.8, zMax: 75.5, depthM: 8, abutsPrevious: true },
-  { id: 'E2', side: 'east', zMin: 36.5, zMax: 42.5, depthM: 8 },
-  { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8 },
-  { id: 'W4', side: 'west', zMin: 94.5, zMax: 99.6, depthM: 8 },
-  { id: 'W2', side: 'west', zMin: 99.6, zMax: 104.8, depthM: 8, abutsPrevious: true },
+  { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8, veranda: 'panelled' },
+  { id: 'E1c', side: 'east', zMin: 53, zMax: 58.6, depthM: 8, abutsPrevious: true, veranda: 'plain' },
+  { id: 'E1a', side: 'east', zMin: 58.6, zMax: 64.2, depthM: 8, abutsPrevious: true, veranda: 'plain' },
+  { id: 'E5', side: 'east', zMin: 64.2, zMax: 69.8, depthM: 8, abutsPrevious: true, veranda: 'panelled' },
+  { id: 'E3', side: 'east', zMin: 69.8, zMax: 75.5, depthM: 8, abutsPrevious: true, veranda: 'curved' },
+  { id: 'E2', side: 'east', zMin: 36.5, zMax: 43, depthM: 8, veranda: 'curved' },
+  { id: 'empire-hotel', side: 'east', zMin: 43, zMax: 53, depthM: 0, abutsPrevious: true, veranda: 'panelled', verandaOnly: true },
+  { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8, veranda: 'plain' },
+  { id: 'W4', side: 'west', zMin: 94.5, zMax: 99.6, depthM: 8, veranda: 'plain' },
+  { id: 'W2', side: 'west', zMin: 99.6, zMax: 104.8, depthM: 8, abutsPrevious: true, veranda: 'panelled' },
 ];
 
-/** Who keeps each slot. Names and trades are H-062's wording; positions other than E1b are licence. */
+/** Who keeps each slot (none for a veranda alone). Names and trades are H-062's wording; positions other than E1b are licence. */
 export const SHOP_OCCUPANTS: Readonly<Record<string, ShopOccupant>> = {
   E1a: { name: 'N. M. Hood', trade: 'Tailor', room: 'draper', joinery: 'joinery.red', roof: 'iron.redOxide' },
   E1b: { name: "J. M'Diarmid", trade: 'Boot Manufacturer', room: 'boot shop', joinery: 'joinery.green', roof: 'iron.galvanised' },
@@ -116,15 +144,16 @@ export interface ShopLayout {
   frontX: number;
   /** Body box in world x (min/max), along the street z (min/max). */
   body: { xMin: number; xMax: number; zMin: number; zMax: number };
-  /** Outer face of the fascia. */
+  veranda: VerandaShape;
+  /** Outer face of the board along the kerb. */
   verandaEdgeX: number;
   /** Post centres (world x, z). */
   posts: { x: number; z: number }[];
-  /** Fascia aspect (width / height), for the sign atlas. */
+  /** The name board's width, and width / height for the sign atlas. */
+  boardWidthM: number;
   fasciaAspect: number;
 }
 
-/** Posts on the kerb, at most `maxPostSpacingM` apart, kept clear of declared street posts. */
 /** Wall to the fascia's outer face on one side of the street: the footpath width less the inset. */
 export function verandaDepthM(side: StreetSide): number {
   return Math.abs(THAMES_CARRIAGEWAY_X[side] - THAMES_FRONT_X[side]) - VERANDA.edgeInsetFromKerbM;
@@ -135,6 +164,7 @@ export function verandaPostOutM(side: StreetSide): number {
   return Math.abs(THAMES_CARRIAGEWAY_X[side] - THAMES_FRONT_X[side]) - VERANDA.postInsetFromKerbM;
 }
 
+/** Posts on the kerb, at most `maxPostSpacingM` apart, kept clear of declared street posts. */
 export function placeVerandaPosts(slot: ShopfrontSlot): { x: number; z: number }[] {
   const outward = slot.side === 'west' ? 1 : -1;
   const x = THAMES_FRONT_X[slot.side] + outward * verandaPostOutM(slot.side);
@@ -153,7 +183,7 @@ export function placeVerandaPosts(slot: ShopfrontSlot): { x: number; z: number }
     if (i === 0 && slot.abutsPrevious) continue;
     const want = z0 + ((z1 - z0) * i) / spans;
     let placed: number | null = null;
-    for (const step of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
+    for (const step of [0, 0.3, -0.3, 0.6, -0.6]) {
       const z = want + step;
       if (z < slot.zMin + inset - 1e-6 || z > slot.zMax - inset + 1e-6) continue;
       if (!clashes(x, z)) {
@@ -175,6 +205,8 @@ export function layoutShopfronts(slots: readonly ShopfrontSlot[] = SHOPFRONT_SLO
       joinery: 'joinery.green' as const,
       roof: 'iron.galvanised' as const,
     };
+    const veranda = VERANDA_KINDS[slot.veranda];
+    const boardWidthM = (slot.zMax - slot.zMin) * veranda.board.share;
     const outward: 1 | -1 = slot.side === 'west' ? 1 : -1;
     const frontX = THAMES_FRONT_X[slot.side];
     const backX = frontX - outward * slot.depthM;
@@ -189,9 +221,11 @@ export function layoutShopfronts(slots: readonly ShopfrontSlot[] = SHOPFRONT_SLO
         zMin: slot.zMin,
         zMax: slot.zMax,
       },
+      veranda,
       verandaEdgeX: frontX + outward * verandaDepthM(slot.side),
       posts: placeVerandaPosts(slot),
-      fasciaAspect: (slot.zMax - slot.zMin) / (VERANDA.fasciaTopM - VERANDA.fasciaBottomM),
+      boardWidthM,
+      fasciaAspect: boardWidthM / (veranda.board.topM - veranda.board.bottomM),
     };
   });
 }

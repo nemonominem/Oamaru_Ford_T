@@ -25,6 +25,7 @@ import {
   type PlantedPlot,
   type ShadePatch,
   type ShadowBox,
+  type StreetTree,
   type SunDirection,
   type VerandahRoof,
 } from '../vegetation';
@@ -278,9 +279,17 @@ export function buildVegetation(opts: {
 
   // ---- guards and fences
   const guardGeo = track(guardGeometry());
-  const guardSets = new Map(STREET_TREES.map((t) => [`${t.site} from day ${t.plantedDay}`, t]));
-  for (const [key, { site, plantedDay }] of guardSets) {
-    const trees = STREET_TREES.filter((t) => t.site === site && t.plantedDay === plantedDay);
+  // So many to a mesh that the draw budget does not cut it into tiles: the tiles would lose the planting day.
+  const guardsPerMesh = Math.floor((DRAW_RULES.instanceMinTriangles - 1) / (guardGeo.getAttribute('position').count / 3));
+  const guardSets = new Map<string, StreetTree[]>();
+  for (const t of STREET_TREES) {
+    let n = 0;
+    const keyOf = () => `${t.site} ${n} from day ${t.plantedDay}`;
+    while ((guardSets.get(keyOf())?.length ?? 0) >= guardsPerMesh) n++;
+    guardSets.set(keyOf(), [...(guardSets.get(keyOf()) ?? []), t]);
+  }
+  for (const [key, trees] of guardSets) {
+    const { plantedDay } = trees[0];
     const guards = new THREE.InstancedMesh(guardGeo, opts.whitePaint, trees.length);
     guards.name = `tree guards ${key}`;
     trees.forEach((t, i) => {

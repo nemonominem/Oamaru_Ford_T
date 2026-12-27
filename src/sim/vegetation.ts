@@ -16,7 +16,7 @@
  *
  * Plain numbers: no DOM, no three.js, no import of terrain.ts (which imports this).
  */
-import { behindKerb } from './thamesStreet';
+import { THAMES_CENTRE_X, THAMES_TREE_ROW, fromFront } from './thamesStreet';
 import { FOLIAGE_CELLS, type FoliagePicture } from './foliageCells';
 
 // ---------------------------------------------------------------- kinds
@@ -173,10 +173,11 @@ function widthAt(x: number, z: number): number {
 const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - lo) * t;
 
 /**
- * The guarded trees (H-068). In the picture of July 1914 they stand in two lines in the roadway of a street two chains wide. The game's Thames Street is 15 m wide (A-031), so here they stand at both kerbs, clear of the
- * traffic: that is licence, and so is every distance between them. They run from the south end past the Post Office and on
- * north, because in June 1914 lamps were asked for "between the trees" from the Post Office to Ribble Street (H-064). They stop short
- * of the corner at the north end, where every cart and race car turns, and none stands under a shop's verandah (shopfrontPlan.ts).
+ * The guarded trees (H-068): two rows down the middle of the roadway, 6.6 m apart, as measured on a photograph of about 1920 that looks
+ * north from the Post Office (REF-059, H-154), with the traffic on either side (THAMES_AVENUE in roadIslands.ts). They run from the south
+ * end past the Post Office and on north, because in June 1914 lamps were asked for "between the trees" from the Post Office to Ribble
+ * Street (H-064). Assumed: the distance from tree to tree (7 to 8 m on the photograph, whose lens is not known), and that the rows were
+ * open at the street corners and the railway.
  * Harbour Street had such trees in the game until 25 Dec 2026: no source shows a tree there.
  */
 /**
@@ -186,14 +187,14 @@ const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - l
  * before the vote are left out. Gilles, 25 Dec 2026: "Only from June 1914".
  */
 export const THAMES_STREET_PLANTED_DAY = 178;
-/** The two rows stood in the roadway (picture printed on 23 July 1914, H-068); how far from the kerb is a guess: a cart has room between. */
-export const STREET_TREE_ROW_M = 4.8;
-const GUARD_WEST_X = behindKerb('west', -STREET_TREE_ROW_M);
-const GUARD_EAST_X = behindKerb('east', -STREET_TREE_ROW_M);
-const GUARD_ROWS: readonly { site: string; plantedDay: number; west: readonly number[]; east: readonly number[] }[] = [
-  { site: 'thames-north', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-116, -94, -84], east: [-116, -94, -84] },
-  { site: 'thames-post-office', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-56, -42, -28, -14], east: [-56, -42] },
-  { site: 'thames-south', plantedDay: THAMES_STREET_PLANTED_DAY, west: [16, 28.5, 44, 60.5, 72, 91], east: [16, 30, 45, 55, 65.5, 86] },
+/** From tree to tree along a row. */
+export const STREET_TREE_STEP_M = 7.5;
+/** The stretches with trees: first and last tree on z. Open between them: the wharf road's end, Itchen Street, the railway. */
+export const STREET_TREE_STRETCHES: readonly { site: string; from: number; to: number }[] = [
+  { site: 'thames-north', from: -119, to: -111.5 },
+  { site: 'thames-north', from: -96.5, to: -81.5 },
+  { site: 'thames-post-office', from: -55.5, to: -18 },
+  { site: 'thames-south', from: 18, to: 100.5 },
 ];
 export interface StreetTree {
   x: number;
@@ -201,10 +202,11 @@ export interface StreetTree {
   site: string;
   plantedDay: number;
 }
-export const STREET_TREES: readonly StreetTree[] = GUARD_ROWS.flatMap(({ site, plantedDay, west, east }) => [
-  ...west.map((z) => ({ x: GUARD_WEST_X, z, site, plantedDay })),
-  ...east.map((z) => ({ x: GUARD_EAST_X, z, site, plantedDay })),
-]);
+export const STREET_TREES: readonly StreetTree[] = STREET_TREE_STRETCHES.flatMap(({ site, from, to }) =>
+  Array.from({ length: Math.round((to - from) / STREET_TREE_STEP_M) + 1 }, (_, i) => from + i * STREET_TREE_STEP_M).flatMap((z) =>
+    [-THAMES_TREE_ROW, THAMES_TREE_ROW].map((off) => ({ x: THAMES_CENTRE_X + off, z, site, plantedDay: THAMES_STREET_PLANTED_DAY }))
+  )
+);
 /** The guard: four battens that lean in towards the top, with rails between (H-068). Metres. */
 export const TREE_GUARD = { baseHalf: 0.34, topHalf: 0.22, heightM: 1.75, battenM: 0.06, railsAt: [0.62, 1.55], railM: 0.07, radius: 0.53 } as const;
 
@@ -245,7 +247,7 @@ export const PLANTED_PLOTS: readonly PlantedPlot[] = [
     assumed: 'The second of the three plots, a quarter of its size: no more room is left below the gardens (hillStreet.ts). It stands between Thames Street and the villas, which are not to be seen from there. No pines: in winter their shade would climb the bank under the villas. The third plot has no room beside the sheep and the signal station.',
   },
   {
-    id: 'itchen-bank', label: 'Native shrubbery, Itchen Street', minX: -140, maxX: behindKerb('west', 6.5), minZ: -98, maxZ: -80,
+    id: 'itchen-bank', label: 'Native shrubbery, Itchen Street', minX: -140, maxX: fromFront('west', 3), minZ: -98, maxZ: -80,
     fence: 'white-rail', spacingM: 2.7, mix: { 'native-shrubs': 7, flax: 3, 'cabbage-tree': 1 },
     sourced: 'H-090: "the unsightly bank which falls away from Itchen Street" planted with native shrubs, and the old eyesore called the Hump "neatly railed off", by August 1910.',
     assumed: 'Which end of Itchen Street; the ground is level here, not a bank; the rail is white like that of other public ground.',

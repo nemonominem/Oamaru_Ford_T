@@ -110,7 +110,7 @@ test('C-026: without the crossing the same traffic drives into the train', async
 test('C-026: Arthur stops his lap short of a closed crossing and does not try to pass round it', () => {
   const at = projectToCircuitLoop(-104 + 1.6, MAIN_LINE_Z - 22);
   const plan = planTourTraffic(at.dist, TOUR_BASE_LANE_OFFSET, [{ x: -104, z: MAIN_LINE_Z, radius: 4 }], 6);
-  assert.equal(plan.targetLane, TOUR_BASE_LANE_OFFSET);
+  assert.ok(plan.targetLane < -5 && plan.targetLane > -5.4, `beside the trees, not out round the train: ${plan.targetLane}`);
   assert.ok(plan.speedCapMps < 8, `cap ${plan.speedCapMps}`);
   const near = projectToCircuitLoop(-104 + 1.6, MAIN_LINE_Z - 9);
   assert.equal(planTourTraffic(near.dist, TOUR_BASE_LANE_OFFSET, [{ x: -104, z: MAIN_LINE_Z, radius: 4 }], 0).speedCapMps, 0);
