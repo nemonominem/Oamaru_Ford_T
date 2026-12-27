@@ -124,6 +124,8 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   cloth, carries the legs on inside and hangs the kilt on six bones that the thighs push out. `plaid.py` lays a separate cloth on the figure in his playing pose
   from one table; `added_cloth.py` puts a strip of tartan and plain patches on top of the figure's own picture, so everything stays one mesh with one picture. In the
   figure check `PLEATS` says how far a kilt's pleats may open.
+- `organic.face` rounds a nose that the few triangles leave with an edge and lays its outline on the profile of the reference picture, in
+  millimetres from the tip (`builders/organic_face.py`). Measure first: outline of the picture against outline of the model at the same height.
 - `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and
@@ -132,7 +134,8 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   forearm, and works out the hand closed round a bar of `gripBarRadius` lying `gripLean` degrees aslant in the palm (clip `grip`; the
   log prints how far each finger's skin is from the bar). `inCarScale` is the size the game seats him at. The input picture needs the
   hands open or half open with the fingers apart, arms away from the coat. `pressBack` presses the coat's back flat between two
-  depths, or it comes out through the seat back. The numbers belong to that figure; `tests/driverRig.test.mjs` measures the result.
+  depths, or it comes out through the seat back. Only the shape `seated` is pressed (for plain trousers that shape holds nothing else): whoever stands or walks
+  keeps the back he was modelled with (U-090). The numbers belong to that figure; `tests/driverRig.test.mjs` measures the result.
   Never go back to tubes and code-made hands on a generated figure.
 - The same figure's long coat (`builders/organic_coat.py`, `builders/organic_lap.py`): a generated coat skirt bent at the hip and knee
   folds into boards and shards, whatever its weights. So the seated man between waist and shin is modelled afresh: two trouser legs in
@@ -257,12 +260,13 @@ when somebody sits down, stops the build instead of reaching the game (C-163).
 | Part | Question | Where |
 |---|---|---|
 | Provenance | Which surface is still the source model's? | `builders/figure_stamp.py` marks the prepared source, `figure_check.py` reads the marks |
+| Shape | Does a standing figure's trunk or head lie more than 2 cm forward or back of its place in the source? | `provenance()` in `figure_check.py`, reported as `moved` (U-090) |
 | Poses | Is anything torn, crumpled, inside out, buried or bent wrong, as the game shows it? | `figureCheck/poses.mjs` (one row per figure, posed by the game's own code), `measure.mjs`, limits in `check.mjs` |
 | Arms | Are a person's arms too long, unequal, or the forearm too long for the upper arm? | `armBuild()` in `measure.mjs`, limits `ARMS` in `check.mjs`; reported with the pose `idle` |
 | Arms at the wheel | Does an elbow fold too far, stand out sideways, or a sleeve swell or pinch? | `armsAtWheel()` in `measure.mjs`, limits `AT_WHEEL` in `check.mjs`; reported with the three poses at the wheel |
-| Picture | Does it look like the source? | `previews/check/<id>.jpg`: source above, poses below, hands, joints and face close up. **Never committed: some are portraits** |
+| Picture | Does it look like the source? | `previews/check/<id>.jpg`: source above, poses below, whole and close up. People also from straight ahead, in true profile from both sides and from straight behind: that is where a nose, a neck and a back show. **Never committed: some are portraits** |
 
-- A part replaced on purpose is named in the spec, `"figureCheck": {"replaced": [{"part", "bones", "why"}]}` (`"lost"` likewise).
+- A part replaced on purpose is named in the spec, `"figureCheck": {"replaced": [{"part", "bones", "why"}]}` (`"lost"` and `"moved"` likewise).
 - A fault that waits for its repair is named in `"known": [{"poses", "why"}]`; `why` starts with its row in ISSUES.md. The build
   then goes on, the figure stays `"passed": false`, and `tests/figureCheck.test.mjs` asks for the row's removal once it is mended.
 - The result is `figureCheck` in `manifest.json`: `passed` for the figure, `ok` and the measured numbers for each pose.

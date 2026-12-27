@@ -1,0 +1,3 @@
+2026-12-27 Backs that are backs again, on foot, and a mended nose
+the player's figure, Archie, Arthur and Miss Upperlip walked and stood with the back pressed flat for the car seat, up to 6 cm hollow under the collar; now only the seated shape is pressed (`tools/assets/builders/organic.py`). The nose of the player's figure follows the profile picture (`builders/organic_face.py`). The figure check looks at people in true profile and from straight behind, and measures trunk and head against the source model (`tools/assets/figure_check.py`; `tests/figureCheck.test.mjs`).
+Measured: no reference, the figures' own source models and the profile picture they were made from (not in the repository)
