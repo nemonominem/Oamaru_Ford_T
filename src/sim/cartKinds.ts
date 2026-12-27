@@ -36,8 +36,9 @@ export const CART_PAINTS = {
   redOxide: 0x8c3a2a,
   breweryGreen: 0x2c4632,
   stone: 0xb09f7c,
-  bakerBrown: 0x4b2b1f,
-  bakerTrim: 0xa98a52,
+  bakerBoard: 0x2a211d,
+  bakerGear: 0xcdbd9c,
+  bakerBody: 0x9c7a58,
   canvas: 0xa39a82,
   oak: 0x7c5432,
   oakEnd: 0x8d6540,
@@ -56,8 +57,7 @@ type Outline = readonly (readonly [number, number])[];
 export const CART_SIGNS = {
   pureNewMilk: { text: 'PURE NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.82, 0.15] },
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
-  baker: { text: 'BAKER', ground: '#4b2b1f', letters: '#dfc27c', size: [1.0, 0.25] },
-  bread: { text: 'BREAD', ground: '#4b2b1f', letters: '#dfc27c', size: [0.92, 0.23] },
+  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#2a211d', letters: '#dcb866', size: [0.9, 0.084] },
   carrier: { text: 'CARRIER', ground: '#d8d2c0', letters: '#39414a', size: [0.36, 0.13] },
   brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
 } as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
@@ -69,8 +69,8 @@ export type CartPiece =
   | { k: 'box'; at: V3; size: V3; paint: CartPaint; both?: true; turnX?: number; turnY?: number }
   /** A side board seen from the side: its upper edge as [z, y] from back to front, over a straight or shaped foot. */
   | { k: 'side'; x: number; thick: number; top: Outline; foot: number | Outline; paint: CartPaint; lean?: number }
-  /** A cross board seen from the front: its upper edge as [x, y] from right to left, over a straight foot. */
-  | { k: 'cross'; z: number; thick: number; top: Outline; foot: number; paint: CartPaint }
+  /** A cross board seen from the front: its upper edge as [x, y] from right to left, over a straight or shaped foot; `rake` m ahead for each metre up. */
+  | { k: 'cross'; z: number; thick: number; top: Outline; foot: number | Outline; paint: CartPaint; rake?: number }
   /** A round or square bar from one point to another. */
   | { k: 'bar'; from: V3; to: V3; r: number; rEnd?: number; paint: CartPaint; both?: true; sides?: 4 }
   /** A turned thing standing at `at`: [radius, height, paint of the band below this point]. */
@@ -204,6 +204,106 @@ const carrierBody = (paint: CartPaint): CartPiece[] => {
 const carrierSacks = (lots: readonly (readonly [number, number, number])[]): CartPiece[] =>
   lots.map(([z, up, turn]) => ({ k: 'sack', at: [0, carrierAt(CARRIER_CART.floor, z) + up, z], size: [0.58, 0.29, 1.02], turnY: Math.PI / 2 + turn, paint: 'sack' }));
 
+/**
+ * The baker's cart, measured on the picture of an Oamaru baker, "Jamieson?, 1920" (H-144, REF-051; camera and marks in
+ * tools/measure/solid/bakers-cart.json): an open body, square behind and swept down to a low front, and a lettered board that stands out
+ * over the wheels on a ledge. Outlines are [place from the axle, height], metres, from the tail to the nose, for a wheel of 1.42 m (5 %
+ * either way, as for the carrier's cart). `half`, how far out floor, body top and board stand, comes from J. Murray's cart of 1913
+ * (REF-052), 5 cm either way. Guesses: what is written (the picture shows only the letters' thick strokes), the load under its
+ * cover, the seat, everything behind the tailboard's edge, and the hues: the picture gives light wheels, panels a quarter darker and a
+ * dark board; pale brown is Gilles's choice (27 Dec 2026), as a baker's cart of 1908 "finished in the natural wood" (H-145).
+ */
+export const BAKER_CART = {
+  wheel: 0.71, track: 1.53,
+  half: { floor: 0.55, top: 0.68, board: 0.72 },
+  floor: [[-0.676, 1.008], [0.859, 1.043]],
+  bodyTop: [[-0.802, 1.504], [0.242, 1.52]],
+  /** From the body's top down to the low front. */
+  sweep: [[0.283, 1.495], [0.315, 1.465], [0.347, 1.414], [0.379, 1.371], [0.42, 1.32], [0.487, 1.27], [0.561, 1.238], [0.691, 1.217], [0.859, 1.208]],
+  ledge: [[-0.826, 1.627], [0.186, 1.645]],
+  boardTop: [[-0.853, 1.712], [-0.812, 1.74], [-0.644, 1.742], [-0.526, 1.751], [-0.487, 1.779], [-0.33, 1.791], [-0.167, 1.794], [-0.149, 1.778], [-0.09, 1.766], [0.179, 1.762], [0.204, 1.713]],
+  basket: { from: -0.877, to: -0.255, rim: 1.96, handle: 2.14, handleZ: -0.567 },
+  seat: 1.77,
+} as const;
+const BAKER_AXLE_Z = -0.42;
+const between = ([[z0, y0], [z1, y1]]: Outline, z: number): number => y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
+/** A woven hamper with cut corners: walls of willow, darker rods round them, a stout rim. Middle, size and heights. */
+const hamper = (x: number, z: number, wide: number, long: number, y0: number, y1: number): CartPiece[] => {
+  const cut = 0.1;
+  const [a, b] = [wide / 2 - 0.012, long / 2 - 0.012];
+  const walls = [
+    ...[1, -1].map((m) => [m * a, 0, 0.018, long - cut * 2, 0] as const), ...[1, -1].map((m) => [0, m * b, wide - cut * 2, 0.018, 0] as const),
+    ...[1, -1].flatMap((m) => [1, -1].map((n) => [m * (a - cut / 2), n * (b - cut / 2), 0.018, cut * Math.SQRT2, -m * n * (Math.PI / 4)] as const)),
+  ];
+  const rods = [0.2, 0.42, 0.64].map((t) => [y0 + (y1 - y0) * t, 0.016, 0.01] as const);
+  return walls.flatMap(([dx, dz, w, l, turnY]): CartPiece[] => [
+    { k: 'box', at: [x + dx, (y0 + y1) / 2, z + dz], size: [w, y1 - y0, l], paint: 'wicker', turnY },
+    ...[...rods, [y1 - 0.014, 0.034, 0.02] as const].map(([y, high, proud]): CartPiece => (
+      { k: 'box', at: [x + dx, y, z + dz], size: [w + proud, high, l + proud], paint: 'timber', turnY })),
+  ]);
+};
+const bakerBody = (): CartPiece[] => {
+  const { half, floor, bodyTop, sweep, ledge, boardTop, basket, seat } = BAKER_CART;
+  const A = BAKER_AXLE_Z;
+  const put = (o: Outline, up = 0): Outline => o.map(([z, y]) => [A + z, y + up] as const);
+  const [[tail], [nose]] = floor;
+  const [[topTail, tailTop], [topNose]] = bodyTop;
+  const lean = (half.top - half.floor) / (tailTop - floor[0][1]);
+  const rake = (topTail - tail) / (tailTop - floor[0][1]);
+  const out = (y: number) => half.floor + (y - floor[0][1]) * lean;
+  // The raked tail edge: at its top corner the side has no height yet.
+  const top: Outline = [bodyTop[0], [tail, between(bodyTop, tail)], bodyTop[1], ...sweep];
+  const foot: Outline = top.map(([z], i) => (i === 0 ? bodyTop[0] : [z, between(floor, z)]));
+  const lying = (o: Outline, x: number, up: number, size: readonly [number, number], paint: CartPaint, both?: true): CartPiece => {
+    const [[z0, y0], [z1, y1]] = o;
+    return { k: 'box', at: [x, (y0 + y1) / 2 + up, A + (z0 + z1) / 2], size: [size[0], size[1], z1 - z0], paint, both, turnX: -Math.atan((y1 - y0) / (z1 - z0)) };
+  };
+  const [cover, basketMid, basketLong] = [1.72, A + (basket.from + basket.to) / 2, basket.to - basket.from];
+  const post = (z: number, up: number, z1 = z): CartPiece => (
+    { k: 'bar', from: [out(between(floor, z)) + 0.022, between(floor, z), A + z], to: [out(up) + 0.022, up, A + z1], r: 0.014, paint: 'bakerGear', both: true, sides: 4 });
+  return [
+    { k: 'side', x: half.top, thick: 0.028, top: put(top), foot: put(foot), paint: 'bakerBody', lean },
+    lying(floor, 0, 0.0, [half.floor * 2 - 0.02, 0.035], 'deck'),
+    lying(floor, half.floor, -0.015, [0.07, 0.06], 'bakerGear', true),
+    ...row(3, tail + 0.12, nose - 0.12).map((z): CartPiece => ({ k: 'box', at: [0, between(floor, z) - 0.045, A + z], size: [half.floor * 2 - 0.08, 0.05, 0.07], paint: 'timber' })),
+    // Tailboard and front board.
+    { k: 'cross', z: A + tail, thick: 0.03, top: [[-half.top, tailTop], [-half.floor, tailTop], [half.floor, tailTop], [half.top, tailTop]], foot: [[-half.top, tailTop], [-half.floor, floor[0][1]], [half.floor, floor[0][1]], [half.top, tailTop]], paint: 'bakerBody', rake },
+    { k: 'cross', z: A + nose - 0.015, thick: 0.03, top: [[-out(1.208), 1.208], [-0.3, 1.225], [0.3, 1.225], [out(1.208), 1.208]], foot: floor[1][1], paint: 'bakerBody' },
+    // Posts outside the panels, as they lean in the picture.
+    post(-0.36, 1.468, -0.45), post(-0.02, 1.478, -0.131), post(0.28, 1.472, 0.199), post(0.462, 1.24),
+    // The plank along the top, the ledge over the wheel on its irons, and the name board on it.
+    lying([[-0.813, 1.541], [0.23, 1.556]], half.top + 0.01, 0, [0.04, 0.072], 'bakerBody', true),
+    lying(ledge, half.board - 0.005, -0.021, [0.1, 0.042], 'bakerGear', true),
+    ...[-0.6, 0.027].flatMap((z): CartPiece[] => [-0.03, 0.03].map((d) => ({ k: 'bar', from: [half.board, 1.59, A + z], to: [out(1.42) + 0.016, 1.42, A + z + d], r: 0.01, paint: 'iron', both: true }))),
+    { k: 'side', x: half.board, thick: 0.02, top: put(boardTop), foot: put(boardTop.map(([z]) => [z, between(ledge, z) - 0.005] as const)), paint: 'bakerBoard' },
+    { k: 'side', x: half.board, thick: 0.028, top: put(boardTop, 0.004), foot: put(boardTop, -0.009), paint: 'bakerGear' },
+    { k: 'sign', sign: 'baker', face: 'sides', at: [half.board + 0.0125, 1.693, A - 0.325] },
+    { k: 'cross', z: A + ledge[0][0] + 0.012, thick: 0.02, top: [[-half.board, 1.712], [half.board, 1.712]], foot: 1.585, paint: 'bakerBody' },
+    { k: 'cross', z: A + topTail + 0.002, thick: 0.03, top: [[-half.top, 1.6], [half.top, 1.6]], foot: tailTop - 0.004, paint: 'bakerBody' },
+    // The load under its cover, the seat board and what carries the feet.
+    { k: 'box', at: [0, cover - 0.08, A - 0.43], size: [half.board * 2 - 0.04, 0.16, 0.76], paint: 'canvas' },
+    { k: 'box', at: [0, seat - 0.02, A + 0.1], size: [half.board * 2 - 0.03, 0.04, 0.3], paint: 'timber' },
+    { k: 'box', at: [0, (1.045 + seat) / 2, A - 0.03], size: [half.floor * 2 + 0.02, seat - 1.09, 0.025], paint: 'deck' },
+    ...footboard(SEATS.bread.soles, 0.94, [1.05, A + 0.62]),
+    { k: 'bar', from: [-out(1.1) - 0.02, 1.03, A + 0.51], to: [-out(1.1) - 0.02, 1.47, A + 0.48], r: 0.013, paint: 'iron' },
+    // The basket, woven, with its hoop, and a bread tin on the far side.
+    ...hamper(0, basketMid, 0.44, basketLong, cover, basket.rim),
+    { k: 'bar', from: [0.21, basket.rim - 0.02, A + basket.handleZ], to: [0.13, basket.handle, A + basket.handleZ], r: 0.016, paint: 'wicker', both: true },
+    { k: 'bar', from: [-0.13, basket.handle, A + basket.handleZ], to: [0.13, basket.handle, A + basket.handleZ], r: 0.016, paint: 'wicker' },
+    ...([[-0.08, -0.13, 0.12], [0.08, -0.12, -0.08], [-0.08, 0.13, -0.1], [0.08, 0.12, 0.08]] as const).map(([x, z, turnY]): CartPiece => ({ k: 'sack', at: [x, 1.87, basketMid + z], size: [0.17, 0.15, 0.27], paint: 'loaf', turnY })),
+    { k: 'box', at: [0.45, cover + 0.165, A - 0.6], size: [0.34, 0.33, 0.34], paint: 'bakerBody' },
+    // Springs on the axle, the step on the off side before the wheel, and the one that hangs behind.
+    { k: 'box', at: [0.53, 0.85, A], size: [0.055, 0.03, 0.6], paint: 'iron', both: true },
+    { k: 'box', at: [0.53, 0.885, A], size: [0.055, 0.03, 1.0], paint: 'iron', both: true },
+    { k: 'box', at: [0.53, 0.78, A], size: [0.07, 0.11, 0.09], paint: 'iron', both: true },
+    ...[-0.48, 0.48].map((z): CartPiece => ({ k: 'bar', from: [0.53, 0.88, A + z], to: [0.52, between(floor, z), A + z], r: 0.014, paint: 'iron', both: true })),
+    { k: 'bar', from: [-0.56, 1.03, A + nose - 0.02], to: [-0.6, 0.6, A + 0.93], r: 0.012, paint: 'iron' },
+    { k: 'box', at: [-0.6, 0.6, A + 0.948], size: [0.16, 0.035, 0.156], paint: 'timber' },
+    { k: 'bar', from: [0.17, 0.99, A + tail + 0.02], to: [0.17, 0.77, A - 0.81], r: 0.012, paint: 'iron', both: true },
+    ...[-0.79, -0.85].map((z): CartPiece => ({ k: 'box', at: [0, 0.68, A + z], size: [0.42, 0.22, 0.04], paint: 'timber' })),
+  ];
+};
+
 /** The brewery's two-wheeled dray: open deck on two long sills between the wheels. */
 const DRAY = { deckTop: 1.02, front: 0.2, tail: -2.08, half: 0.66 } as const;
 const drayDeck = (paint: CartPaint): CartPiece[] => {
@@ -242,7 +342,7 @@ const drayBench = (paint: CartPaint, { at: [, y, z], soles }: { at: V3; soles: F
 
 /** The drivers' seats: the load behind them says how far back a man can sit, the horse's rump how far his feet may reach. */
 const SEATS = {
-  bread: { at: [0, 1.75, -0.1], soles: [1.34, 0.31] },
+  bread: { at: [0, BAKER_CART.seat, BAKER_AXLE_Z + 0.1], soles: [1.33, BAKER_AXLE_Z + 0.5] },
   grain: { at: [0, 1.57, -0.1], soles: [1.16, 0.29] },
   brewery: { at: [0, 1.45, 0.08], soles: [1.03, 0.44] },
 } as const satisfies Record<string, { at: V3; soles: Footboard }>;
@@ -297,62 +397,15 @@ export const CART_KINDS = {
     box: { halfWidth: 0.95, front: 3.05, rear: 1.4 },
   },
 
-  /** Baker's cart: a shut box high over the axle, doors behind, basket on the railed roof, driver on top in front. */
+  /** Baker's cart: open, a lettered board out over the wheels, the front swept low, basket on the covered load (H-144). */
   bread: {
     label: "baker's cart",
-    wheel: { radius: 0.74, width: 0.055, spokes: 14, x: 0.79, dish: 0.03, paint: 'bakerTrim' },
-    axle: { z: -0.62, drop: 0 },
-    shaft: { from: [0.46, 0.93, 0.0], paint: 'bakerTrim' },
-    pieces: [
-      { k: 'box', at: [0.46, 0.89, -0.66], size: [0.07, 0.08, 1.6], paint: 'bakerTrim', both: true },
-      { k: 'box', at: [0, 0.945, -0.68], size: [1.12, 0.04, 1.5], paint: 'bakerBrown' },
-      { k: 'side', x: 0.57, thick: 0.03, top: [[-1.42, 1.62], [0.04, 1.62]], foot: 0.94, paint: 'bakerBrown', lean: 0.09 },
-      // The cheek that runs forward and down to the driver's toe board.
-      { k: 'side', x: 0.57, thick: 0.03, top: [[0.04, 1.5], [0.14, 1.3], [0.28, 1.2], [0.4, 1.18]], foot: [[0.04, 0.94], [0.14, 0.96], [0.28, 1.04], [0.4, 1.12]], paint: 'bakerBrown', lean: 0.09 },
-      { k: 'box', at: [0, 1.13, 0.3], size: [1.1, 0.03, 0.26], paint: 'deck', turnX: -0.25 },
-      { k: 'cross', z: 0.04, thick: 0.03, top: [[-0.6, 1.62], [0.6, 1.62]], foot: 0.94, paint: 'bakerBrown' },
-      { k: 'cross', z: -1.42, thick: 0.03, top: [[-0.6, 1.62], [0.6, 1.62]], foot: 0.94, paint: 'bakerBrown' },
-      // Mouldings along the sides, and the corner posts.
-      { k: 'box', at: [0.606, 1.075, -0.69], size: [0.025, 0.03, 1.46], paint: 'bakerTrim', both: true },
-      { k: 'box', at: [0.64, 1.4, -0.69], size: [0.025, 0.03, 1.46], paint: 'bakerTrim', both: true },
-      { k: 'sign', sign: 'baker', face: 'sides', at: [0.632, 1.235, -0.69] },
-      // Doors behind: two leaves, the trade painted across them, a slatted vent above, strap hinges.
-      { k: 'box', at: [0.26, 1.21, -1.44], size: [0.46, 0.44, 0.02], paint: 'bakerBrown', both: true },
-      { k: 'box', at: [0, 1.21, -1.452], size: [0.03, 0.44, 0.02], paint: 'bakerTrim' },
-      ...[1.0, 1.42].map((y): CartPiece => ({ k: 'box', at: [0, y, -1.45], size: [1.02, 0.025, 0.02], paint: 'bakerTrim' })),
-      ...[1.48, 1.52, 1.56].map((y): CartPiece => ({ k: 'box', at: [0, y, -1.447], size: [0.7, 0.018, 0.03], paint: 'bakerTrim', turnX: 0.6 })),
-      { k: 'box', at: [0.42, 1.1, -1.456], size: [0.16, 0.022, 0.012], paint: 'iron', both: true },
-      { k: 'sign', sign: 'bread', face: 'back', at: [0, 1.28, -1.468] },
-      // Roof: three slopes for the camber, a moulding under it, rails all round.
-      { k: 'box', at: [0, 1.625, -0.69], size: [1.36, 0.035, 1.56], paint: 'bakerTrim' },
-      { k: 'box', at: [0, 1.66, -0.69], size: [1.24, 0.045, 1.52], paint: 'canvas' },
-      { k: 'box', at: [0, 1.69, -0.69], size: [0.8, 0.03, 1.5], paint: 'canvas' },
-      { k: 'bar', from: [0.6, 1.83, -1.4], to: [0.6, 1.83, -0.18], r: 0.009, paint: 'iron', both: true },
-      { k: 'bar', from: [-0.6, 1.83, -1.4], to: [0.6, 1.83, -1.4], r: 0.009, paint: 'iron' },
-      ...[-1.4, -0.8, -0.18].map((z): CartPiece => ({ k: 'bar', from: [0.6, 1.66, z], to: [0.6, 1.83, z], r: 0.009, paint: 'iron', both: true })),
-      // Seat pad for the driver, and the delivery basket behind.
-      { k: 'box', at: [0, 1.725, -0.1], size: [0.7, 0.05, 0.36], paint: 'black' },
-      ...footboard(SEATS.bread.soles, 0.9, [1.3, 0.055]),
-      {
-        k: 'turned', at: [0, 1.7, -0.82],
-        profile: [
-          [0.23, 0, 'wicker'], [0.25, 0.07, 'wicker'], [0.262, 0.08, 'timber'], [0.27, 0.12, 'timber'], [0.262, 0.13, 'wicker'],
-          [0.285, 0.21, 'wicker'], [0.305, 0.215, 'timber'], [0.305, 0.25, 'timber'], [0.275, 0.25, 'timber'], [0.25, 0.13, 'timber'], [0, 0.13, 'timber'],
-        ],
-      },
-      { k: 'bar', from: [0.29, 1.93, -0.82], to: [0.17, 2.18, -0.82], r: 0.014, paint: 'wicker', both: true },
-      { k: 'bar', from: [-0.17, 2.18, -0.82], to: [0.17, 2.18, -0.82], r: 0.014, paint: 'wicker' },
-      { k: 'sack', at: [-0.14, 1.96, -0.8], size: [0.16, 0.16, 0.36], paint: 'loaf' },
-      { k: 'sack', at: [0.02, 1.99, -0.84], size: [0.16, 0.17, 0.38], paint: 'loaf', turnY: 0.2 },
-      { k: 'sack', at: [0.17, 1.96, -0.82], size: [0.15, 0.16, 0.32], paint: 'loaf', turnY: -0.15 },
-      // Long springs under the sills.
-      { k: 'box', at: [0.6, 0.83, -0.62], size: [0.05, 0.03, 1.05], paint: 'iron', both: true },
-      { k: 'box', at: [0.6, 0.8, -0.62], size: [0.05, 0.03, 0.6], paint: 'iron', both: true },
-      { k: 'bar', from: [0.3, 0.86, -1.44], to: [0.3, 0.56, -1.47], r: 0.012, paint: 'iron', both: true },
-      { k: 'box', at: [0, 0.55, -1.47], size: [0.7, 0.03, 0.14], paint: 'timber' },
-    ],
+    wheel: { radius: BAKER_CART.wheel, width: 0.055, spokes: 14, x: BAKER_CART.track / 2, dish: 0.03, paint: 'bakerGear' },
+    axle: { z: BAKER_AXLE_Z, drop: 0 },
+    shaft: { from: [0.46, 1.03, 0.3], paint: 'bakerGear' },
+    pieces: bakerBody(),
     driver: { pose: 'sits', ...SEATS.bread },
-    box: { halfWidth: 0.95, front: 3.05, rear: 1.6 },
+    box: { halfWidth: 0.95, front: 3.05, rear: 1.32 },
   },
 
   /** Carrier's cart with sacks of grain: planked sides and rails (H-142), blue body and red wheels. He sits on a board across the sides. */
