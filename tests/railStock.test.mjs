@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const { SHUNTER_CONSIST, SHUNTER_OFFSETS, F_CLASS_MOTION, RAIL_FLANGE_DEPTH, fClassMotion } = await import(
+const { SHUNTER_CONSIST, SHUNTER_OFFSETS, F_CLASS_MOTION, RAIL_FLANGE_DEPTH, F_CLASS_CHIMNEY, fClassMotion, motionAt } = await import(
   '../src/sim/railStock.ts'
 );
 const manifest = JSON.parse(readFileSync(join(ROOT, 'tools/assets/manifest.json'), 'utf8')).assets;
@@ -30,9 +30,10 @@ test('each train vehicle matches its spec and its built model (length, width, wh
   const f = spec('loco-nzr-f-1914').dimensions;
   assert.equal(f.crankRadius, F_CLASS_MOTION.crankRadius);
   assert.equal(f.wheelRadius, F_CLASS_MOTION.wheelRadius);
-  assert.equal(f.crossheadRestZ, F_CLASS_MOTION.crossheadRestZ);
-  const axles = [0, 1, 2].map((i) => f.wheelbaseCentreZ + f.wheelbase / 2 - (i * f.wheelbase) / 2);
-  axles.forEach((z, i) => assert.ok(Math.abs(z - F_CLASS_MOTION.axleZ[i]) < 1e-9));
+  assert.equal(f.pistonTilt, F_CLASS_MOTION.pistonTilt);
+  assert.equal(f.conrodLength, F_CLASS_MOTION.conrodLength);
+  assert.ok(Math.abs(f.chimney.topY + RAIL_FLANGE_DEPTH - F_CLASS_CHIMNEY.topY) < 1e-9 && f.chimney.z === F_CLASS_CHIMNEY.z, 'smoke beside the chimney');
+  assert.deepEqual(f.axleZ, [...F_CLASS_MOTION.axleZ]);
   assert.ok(RAIL_FLANGE_DEPTH > 0 && RAIL_FLANGE_DEPTH < 0.04);
 });
 
@@ -44,25 +45,27 @@ test('vehicles are coupled buffer to buffer, engine first', () => {
   }
 });
 
-test('engine motion: connecting rod keeps its length, crosshead stays between the slide bar ends', () => {
+test('engine motion: connecting rod keeps its length, crosshead stays on its bars and out of the cylinder', () => {
   const f = spec('loco-nzr-f-1914').dimensions;
-  for (const phase of [F_CLASS_MOTION.phaseL, F_CLASS_MOTION.phaseR]) {
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-    for (let a = 0; a < Math.PI * 2; a += 0.05) {
-      const m = fClassMotion(a, phase);
-      const restPinY = F_CLASS_MOTION.wheelRadius + F_CLASS_MOTION.crankRadius * Math.cos(phase);
-      const restPinZ = F_CLASS_MOTION.axleZ[1] + F_CLASS_MOTION.crankRadius * Math.sin(phase);
-      const pinY = restPinY + m.conDy;
-      const pinZ = restPinZ + m.conDz;
-      const headZ = f.crossheadRestZ + m.crossDz;
-      const len = Math.hypot(headZ - pinZ, F_CLASS_MOTION.wheelRadius - pinY);
-      assert.ok(Math.abs(len - m.conLength) < 1e-6, `rod length ${len} vs ${m.conLength}`);
-      minZ = Math.min(minZ, headZ);
-      maxZ = Math.max(maxZ, headZ);
+  const rest = manifest['loco-nzr-f-1914'].nodes;
+  assert.ok(rest, 'no nodes');
+  let min = Infinity;
+  let max = -Infinity;
+  for (let a = 0; a < Math.PI * 2; a += 0.05) {
+    const m = motionAt(a);
+    assert.ok(Math.abs(Math.hypot(m.headZ - m.pinZ, m.headY - m.pinY) - f.conrodLength) < 1e-9, 'rod length');
+    assert.ok(Math.abs(m.headY - f.wheelRadius - f.pistonTilt * (m.headZ - f.axleZ[1])) < 1e-9, 'crosshead off its line');
+    assert.ok(Math.abs(m.pinY - f.conrodLength * Math.sin(m.pitch) - m.headY) < 1e-9, 'pitch');
+    min = Math.min(min, m.headZ);
+    max = Math.max(max, m.headZ);
+    for (const phase of [F_CLASS_MOTION.phaseL, F_CLASS_MOTION.phaseR]) {
+      const from = motionAt(phase);
+      const to = motionAt(a + phase);
+      const moved = fClassMotion(a, phase);
+      assert.ok(Math.abs(from.headZ + moved.crossDz - to.headZ) < 1e-9 && Math.abs(from.headY + moved.crossDy - to.headY) < 1e-9);
+      assert.ok(Math.abs(from.pinZ + moved.rodDz - to.pinZ) < 1e-9 && Math.abs(from.pinY + moved.rodDy - to.pinY) < 1e-9);
     }
-    // Stroke = two crank radii; the crosshead stays behind the cylinder's rear cover.
-    assert.ok(Math.abs(maxZ - minZ - 2 * F_CLASS_MOTION.crankRadius) < 0.02, `stroke ${maxZ - minZ}`);
-    assert.ok(maxZ < f.cylinder.z0, `crosshead at ${maxZ.toFixed(2)} reaches the cylinder (${f.cylinder.z0})`);
   }
+  assert.ok(Math.abs(max - min - 2 * f.crankRadius) < 0.02, `stroke ${max - min}`);
+  assert.ok(max + 0.1 < f.cylinder.z0, `crosshead at ${max.toFixed(2)} reaches the cylinder (${f.cylinder.z0})`);
 });

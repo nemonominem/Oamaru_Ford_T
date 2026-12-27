@@ -4,7 +4,7 @@ import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mountModel } from './assetModels';
-import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
+import { F_CLASS_CHIMNEY, RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
 import { SHOP_GOODS, isGoodsGroup } from './streetGoods';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
@@ -1626,13 +1626,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const trainGroup = trainVehicles[0].group;
   const trainPose = trainVehicles[0].pose;
 
-  // Rising steam puffs above the chimney (engine model: chimney at z 2.5, top 3.45 m).
+  // Rising steam puffs above the chimney (F_CLASS_CHIMNEY).
   const steamPuffs: THREE.Mesh[] = [];
   const puffGeo = track(new THREE.SphereGeometry(0.24, 8, 6));
   for (let p = 0; p < 7; p++) {
     for (const engine of [trainGroup, mainTrain[0].group]) {
       const puff = new THREE.Mesh(puffGeo, steamPuffMat);
-      puff.position.set(0, 3.6 + p * 0.55, 2.5);
+      puff.position.set(0, F_CLASS_CHIMNEY.topY + 0.15 + p * 0.55, F_CLASS_CHIMNEY.z);
       engine.add(puff);
       steamPuffs.push(puff);
     }
@@ -4219,8 +4219,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const puff = steamPuffs[i];
         puff.position.set(
           Math.sin(elapsedTime * 2.1 + i) * 0.25 * phase,
-          3.55 + phase * 3.1,
-          2.5 - phase * 1.4
+          F_CLASS_CHIMNEY.topY + 0.1 + phase * 3.1,
+          F_CLASS_CHIMNEY.z - phase * 1.4
         );
         const sc = 0.65 + phase * 1.7;
         puff.scale.setScalar(sc);

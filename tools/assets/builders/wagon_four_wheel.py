@@ -112,7 +112,7 @@ def build(spec: dict):
                 count += 1
         # Second tier lying across on top, fewer bales, centred.
         n_top = load["count"] - count
-        tier_y = floor_y + bh + bw / 2
+        tier_y = floor_y + bh + (bw - 0.03) / 2
         zt0 = -(n_top * bd) / 2 + bd / 2
         for k in range(max(0, n_top)):
             c = (lrng.uniform(-0.03, 0.03), tier_y, zt0 + k * bd)

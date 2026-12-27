@@ -207,15 +207,22 @@ async function loco() {
   const box = await modelBox('loco-nzr-f-1914');
   const up = (y) => y - RAIL_FLANGE_DEPTH;
   return {
-    ...box, high: up(box.high), plateTop: up(d.runningPlateY), eave: up(d.cab.eaveY), cabLong: d.cab.z1 - d.cab.z0,
-    tankLong: d.saddleTank.z1 - d.saddleTank.z0, tankWide: d.saddleTank.halfWidth * 2, tankTop: up(d.saddleTank.topY), domeTop: up(d.dome.topY),
+    ...box, high: up(box.high), plateTop: d.runningPlateY, eave: d.cab.eaveY, cabLong: d.cab.z1 - d.cab.z0 + 2 * d.cab.overhang, roofTop: d.cab.roofY,
+    tankLong: d.saddleTank.z1 - d.saddleTank.z0, tankWide: d.saddleTank.halfWidth * 2, tankTop: d.saddleTank.topY, domeTop: d.dome.topY,
     frontAxle: F_CLASS_MOTION.axleZ[0], rearAxle: -F_CLASS_MOTION.axleZ[2],
+    chimneyAt: d.chimney.z, domeAt: d.dome.z, domeWide: d.dome.radius * 2, chimneyWide: d.chimney.stemRadius * 2, tankFront: d.saddleTank.z1,
+    boxTop: d.toolbox.topY, waist: d.bunker.waistY, lampTop: d.headlamp.funnelTopY, sandTop: d.sandbox.topY,
   };
+}
+
+async function wagon() {
+  const { dimensions: d } = JSON.parse(readFileSync(new URL('../assets/specs/wagon-nzr-l-coal-1914.json', import.meta.url), 'utf8'));
+  return { ...(await modelBox('wagon-nzr-l-coal-1914')), floor: d.floorY, sideTop: d.floorY + d.sideHeight, sideHigh: d.sideHeight, wheel: d.wheelRadius * 2 };
 }
 
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
   ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, 'brewery-dray': breweryDray, harbour, memorial, goods, road, streetLamp,
   loco,
-  wagon: () => modelBox('wagon-nzr-l-coal-1914'),
+  wagon,
 };

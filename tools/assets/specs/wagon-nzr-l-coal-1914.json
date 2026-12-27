@@ -6,7 +6,7 @@
   "description": "Coal on an L wagon, heaped (L wagons carried coal: The Plains Railway, La class; H-081). Harbour line train (src/sim/railStock.ts). Nodes: body, axle_0, axle_1.",
   "period": {
     "summary": "NZR L class four-wheel high-side wagon (L-1, about 1890-1900): timber body of 4 or 5 boards on steel solebars, coil springs, drop doors in the sides, 15 ft body, 6 ft 10 in wide, 17 ft 6 in over buffers, 8 tons load. HISTORY.md H-081.",
-    "status": "class and main dimensions verified (MOTAT L 3496, L 533, L6); wheel size, floor height, wheelbase and brake gear are proportioned, not measured; paint colour unverified (period photographs are black and white), so the timber is left a weathered neutral.",
+    "status": "class and main dimensions verified (MOTAT L 3496, L 533, L6); wheels, floor and height of the sides are read off the wagon behind F 223, about 1908 (H-156); the sides agree with the written 234 cu ft; wheelbase and brake gear are proportioned, not measured; paint colour unverified (period photographs are black and white), so the timber is left a weathered neutral.",
     "notes": [
       "L wagons were the general-purpose open wagon; wool, grain and coal loads are in H-081 and H-082.",
       "No running number or lettering: none is sourced for 1914."
@@ -23,12 +23,12 @@
     "bodyLength": 4.57,
     "bodyWidth": 2.08,
     "lengthOverBuffers": 5.33,
-    "sideHeight": 0.72,
+    "sideHeight": 0.75,
     "boardsPerSide": 4,
     "boardThickness": 0.045,
     "doorWidth": 1.2,
-    "floorY": 1.0,
-    "wheelRadius": 0.381,
+    "floorY": 0.87,
+    "wheelRadius": 0.311,
     "wheelTread": 0.11,
     "spokes": 8,
     "wheelbase": 2.74
