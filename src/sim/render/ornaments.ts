@@ -93,6 +93,8 @@ function spiral(x: number, y: number, r: number, side: 1 | -1, from: number, tur
 /** A line that leaves `from` towards `mid` and bends to `to`. */
 const swing = (from: readonly [number, number], mid: readonly [number, number], to: readonly [number, number], steps = 6): [number, number][] =>
   Array.from({ length: steps + 1 }, (_, k) => { const t = k / steps; return [0, 1].map((c) => (1 - t) ** 2 * from[c] + 2 * t * (1 - t) * mid[c] + t * t * to[c]) as [number, number]; });
+/** Outline of Dalgety's crest from its middle outwards, in heights of the piece, read off the straightened photograph. */
+const CREST_BACK: readonly (readonly [x: number, y: number])[] = [[0, 0.9], [0.5, 0.885], [0.58, 0.78], [0.7, 0.7], [0.82, 0.61], [0.92, 0.49], [1.08, 0.46], [1.2, 0.49], [1.32, 0.52], [1.42, 0.44], [1.52, 0.42], [1.69, 0.38], [1.76, 0.25], [1.9, 0.17], [1.97, 0.03]];
 /** Half of a round body before the wall: radii and heights. */
 const turned = (outline: readonly (readonly [r: number, y: number])[], sides = 10): THREE.BufferGeometry =>
   new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), sides, -Math.PI / 2, Math.PI);
@@ -375,18 +377,27 @@ export const ORNAMENTS = {
   yearCrest: {
     deep: 1, shadow: true,
     near: () => [
-      ...both(net(1, 1, (t, s) => [(s - 0.5) * (0.62 + 0.1 * t), 0.12 + t * 0.76, 0.5]), 0.3),
-      cord([[-0.3, 0.14], [-0.38, 0.5], [-0.36, 0.88]], 0.1, 1, 0.3, 0.45), cord([[0.3, 0.14], [0.38, 0.5], [0.36, 0.88]], 0.1, 1, 0.3, 0.45),
-      levelMoulding('cap', -0.42, 0.42, 0.86, 1, 0, 0.8, [], false),
+      // One block: the back of the whole piece, highest against the stone, as its outline stands against the sky.
+      ...([-1, 1] as const).flatMap((e) => both(net(CREST_BACK.length - 1, 2, (t, s) => {
+        const [x, y] = CREST_BACK[Math.round((e > 0 ? 1 - t : t) * (CREST_BACK.length - 1))];
+        return [e * x, y * s, [0.42, 0.36, 0.06][Math.round(s * 2)]];
+      }, (_, s) => 0.62 + 0.3 * s), 0.1)),
+      // The year stone: a shield under a cap, its foot rounded.
+      ...both(net(6, 2, (t, s) => [(s * 2 - 1) * [0.17, 0.27, 0.3, 0.29, 0.29, 0.32, 0.36][Math.round(t * 6)], 0.2 + t * 0.68, s === 0.5 ? 0.62 : 0.6]), 0.1),
+      levelMoulding('cap', -0.4, 0.4, 0.87, 1, 0, 0.78, [], false),
       ...([-1, 1] as const).flatMap((e) => [
-        ...both(net(6, 1, (t, s) => { const k = Math.round(t * 6); return [e * (e > 0 ? 0.38 + 1.12 * t : 1.5 - 1.12 * t), s * (e > 0 ? 1 : 1) * [0.78, 0.8, 0.66, 0.5, 0.42, 0.34, 0.1][e > 0 ? k : 6 - k], 0.3]; }), 0.3),
-        cord(spiral(e * 0.68, 0.42, 0.33, e, 0.3, 1.7, 16), 0.17, 0.5, 0.45, 0.3),
-        cord([[e * 0.8, 0.5], [e * 0.98, 0.4], ...spiral(e * 1.17, 0.26, 0.2, e, 0.5, 1.4, 12)], 0.13, 0.5, 0.3, 0.3),
-        move(leaf(0.2, 0.42, 0.3, 0.2, 2), e * 0.86, 0.36, 0.3, -e * 0.7),
-        move(leaf(0.16, 0.34, 0.25, 0.2, 2), e * 1.24, 0.08, 0.3, -e * 1.3),
+        // A band leaves the cap, follows the shield and rolls up in the large scroll with a boss for its eye.
+        cord([[e * 0.42, 0.87], [e * 0.37, 0.6], [e * 0.37, 0.32], ...spiral(e * 0.62, 0.41, 0.26, e, e > 0 ? 0.62 : 0.88, 1.45, 14)], 0.17, 0.75, 0.26, 0.4),
+        knob(e * 0.62, 0.41, 0.42, 0.12),
+        // Broad leaves fill what lies between: over the scroll, down its back, and under the small one.
+        move(leaf(0.4, 0.44, 0.16, 0.1, 2), e * 0.56, 0.52, 0.34, -e * 0.2),
+        move(leaf(0.4, 0.66, 0.2, 0.12, 2), e * 1.06, 0.02, 0.34, e * 0.42),
+        cord([[e * 1.08, 0.08], ...spiral(e * 1.31, 0.29, 0.19, e, e > 0 ? 0.62 : 0.88, 1.2, 10)], 0.14, 0.8, 0.22, 0.36),
+        knob(e * 1.31, 0.29, 0.38, 0.08),
+        ...([[1.5, 0, 0.48, -0.3], [1.66, 0, 0.4, -0.8]] as const).map(([x, y, high, turn]) => move(leaf(0.34, high, 0.12, 0.08, 2), e * x, y, 0.32, e * turn)),
       ]),
     ],
-    far: () => [levelMoulding('plain', -0.42, 0.42, 0, 1, 0, 0.5, [], false, true), levelMoulding('plain', -1.4, 1.4, 0, 0.4, 0, 0.3, [], false, true)],
+    far: () => [levelMoulding('plain', -0.4, 0.4, 0, 1, 0, 0.6, [], false, true), ...([-1, 1] as const).flatMap((e) => both(net(CREST_BACK.length - 1, 1, (t, s) => { const [x, y] = CREST_BACK[Math.round((e > 0 ? 1 - t : t) * (CREST_BACK.length - 1))]; return [e * x, y * s, 0.42]; }), 0.1))],
   },
 } as const satisfies Record<string, Ornament>;
 export type OrnamentShape = keyof typeof ORNAMENTS;

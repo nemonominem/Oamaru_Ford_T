@@ -2630,7 +2630,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
         sky.dome.position.copy(eye.position);
-        distanceTiers.update(eye);
+        distanceTiers.update(eye, spec.full);
         renderer.render(scene, eye);
         const picture = renderer.domElement.toDataURL('image/jpeg', 0.88);
         const { triangles, calls } = renderer.info.render;

@@ -79,6 +79,7 @@
           }
         },
         "lost": {},
+        "moved": {},
         "poses": {
           "seated front": {
             "ok": true,
@@ -326,6 +327,7 @@
         "passed": true,
         "replaced": {},
         "lost": {},
+        "moved": {},
         "poses": {
           "seated front": {
             "ok": true,
@@ -732,9 +734,9 @@
       "id": "driver-gilles-1914",
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
-      "triangles": 11066,
-      "bytes": 590268,
-      "sha256": "b6eba034e7dea8e65ed6226ce13c7672e88b49f5e98448dec935998f49c26541",
+      "triangles": 11112,
+      "bytes": 591272,
+      "sha256": "9e0ee2449ae89583d0d71b6d1c4ffb35e796bc3603618932e97eb48af8592b22",
       "boundsMin": [
         -0.2744,
         -0.0,
@@ -749,7 +751,7 @@
         "body"
       ],
       "nodes": {
-        "body": 11066
+        "body": 11112
       },
       "blender": "5.3.1",
       "bones": 60,
@@ -765,7 +767,7 @@
         "passed": true,
         "replaced": {
           "seated": {
-            "hips": 2468,
+            "hips": 2447,
             "thigh_L": 2255,
             "thigh_R": 2100,
             "shin_R": 699,
@@ -777,27 +779,40 @@
           }
         },
         "lost": {},
+        "moved": {},
         "poses": {
           "at the wheel": {
             "ok": true,
             "insideCm2": 39,
             "crumpledCm2": 13,
             "pulledMm": 58,
-            "buriedMm": 0
+            "buriedMm": 0,
+            "elbowBends": 41,
+            "elbowSideways": 22,
+            "forearmThick": 0.79,
+            "elbowKept": 0.96
           },
           "wheel hard left": {
             "ok": true,
             "insideCm2": 34,
             "crumpledCm2": 22,
             "pulledMm": 58,
-            "buriedMm": 0
+            "buriedMm": 0,
+            "elbowBends": 47,
+            "elbowSideways": 25,
+            "forearmThick": 0.8,
+            "elbowKept": 0.95
           },
           "wheel hard right": {
             "ok": true,
             "insideCm2": 39,
             "crumpledCm2": 13,
             "pulledMm": 59,
-            "buriedMm": 0
+            "buriedMm": 0,
+            "elbowBends": 46,
+            "elbowSideways": 21,
+            "forearmThick": 0.78,
+            "elbowKept": 0.95
           },
           "seated front": {
             "ok": true,
@@ -809,7 +824,7 @@
           "seated front, head left": {
             "ok": true,
             "insideCm2": 32,
-            "crumpledCm2": 16,
+            "crumpledCm2": 15,
             "pulledMm": 67,
             "buriedMm": 0
           },
@@ -864,28 +879,28 @@
           },
           "seated in the bus left1": {
             "ok": true,
-            "insideCm2": 3,
+            "insideCm2": 2,
             "crumpledCm2": 1,
             "pulledMm": 50,
             "buriedMm": 0
           },
           "seated in the bus left1, head left": {
             "ok": true,
-            "insideCm2": 3,
-            "crumpledCm2": 10,
+            "insideCm2": 2,
+            "crumpledCm2": 9,
             "pulledMm": 50,
             "buriedMm": 0
           },
           "seated in the bus left1, head right": {
             "ok": true,
-            "insideCm2": 3,
+            "insideCm2": 2,
             "crumpledCm2": 1,
             "pulledMm": 50,
             "buriedMm": 0
           },
           "idle": {
             "ok": true,
-            "insideCm2": 11,
+            "insideCm2": 2,
             "crumpledCm2": 0,
             "pulledMm": 7,
             "buriedMm": 1,
@@ -895,58 +910,58 @@
           },
           "walk 1/8": {
             "ok": true,
-            "insideCm2": 2,
+            "insideCm2": 1,
             "crumpledCm2": 27,
-            "pulledMm": 36,
+            "pulledMm": 53,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
-            "insideCm2": 4,
+            "insideCm2": 1,
             "crumpledCm2": 27,
             "pulledMm": 37,
             "buriedMm": 0
           },
           "walk 3/8": {
             "ok": true,
-            "insideCm2": 13,
+            "insideCm2": 2,
             "crumpledCm2": 26,
-            "pulledMm": 17,
+            "pulledMm": 28,
             "buriedMm": 0
           },
           "walk 4/8": {
             "ok": true,
-            "insideCm2": 21,
+            "insideCm2": 3,
             "crumpledCm2": 104,
-            "pulledMm": 42,
+            "pulledMm": 62,
             "buriedMm": 0
           },
           "walk 5/8": {
             "ok": true,
-            "insideCm2": 24,
+            "insideCm2": 2,
             "crumpledCm2": 33,
-            "pulledMm": 34,
+            "pulledMm": 51,
             "buriedMm": 0
           },
           "walk 6/8": {
             "ok": true,
-            "insideCm2": 21,
+            "insideCm2": 1,
             "crumpledCm2": 40,
-            "pulledMm": 29,
+            "pulledMm": 33,
             "buriedMm": 0
           },
           "walk 7/8": {
             "ok": true,
-            "insideCm2": 13,
+            "insideCm2": 2,
             "crumpledCm2": 0,
-            "pulledMm": 19,
+            "pulledMm": 27,
             "buriedMm": 0
           },
           "walk 8/8": {
             "ok": true,
-            "insideCm2": 4,
-            "crumpledCm2": 29,
-            "pulledMm": 51,
+            "insideCm2": 1,
+            "crumpledCm2": 30,
+            "pulledMm": 66,
             "buriedMm": 0
           }
         }
@@ -1005,6 +1020,7 @@
           }
         },
         "lost": {},
+        "moved": {},
         "poses": {
           "at the wheel": {
             "ok": true,
@@ -1731,6 +1747,7 @@
           }
         },
         "lost": {},
+        "moved": {},
         "poses": {
           "seated front": {
             "ok": true,
@@ -1854,9 +1871,9 @@
       "id": "seated-man-1914",
       "spec": "tools/assets/specs/seated-man-1914.json",
       "output": "public/models/seated-man-1914.glb",
-      "triangles": 8789,
-      "bytes": 97296,
-      "sha256": "75c12b2ded76f6b956029925d65566af103d3c2decef50769312dad9cbc2cdf3",
+      "triangles": 8787,
+      "bytes": 97488,
+      "sha256": "7bc0e6f174d0930a4f2dd415498f08519db2319919e8873acd0ed59c70994060",
       "boundsMin": [
         -0.2736,
         -0.007,
@@ -1871,7 +1888,7 @@
         "body"
       ],
       "nodes": {
-        "body": 5068,
+        "body": 5066,
         "head-gentleman": 1806,
         "head-worker": 1915
       },
@@ -1884,12 +1901,12 @@
       "spec": "tools/assets/specs/driver-archie-1914.json",
       "output": "public/models/driver-archie-1914.glb",
       "triangles": 10972,
-      "bytes": 543356,
-      "sha256": "73bb0ffb0108958c53ac7148f6ebea571ee22bb91d7923051eee4fe422b3d9cd",
+      "bytes": 540100,
+      "sha256": "b37b86ab3041469477eb38c997d2e5c87643f766db766148f05fa7e02ba3e363",
       "boundsMin": [
         -0.2684,
         -0.0,
-        -0.2313
+        -0.232
       ],
       "boundsMax": [
         0.2723,
@@ -1929,6 +1946,7 @@
           }
         },
         "lost": {},
+        "moved": {},
         "poses": {
           "at the wheel": {
             "ok": true,
@@ -2049,9 +2067,9 @@
           },
           "idle": {
             "ok": true,
-            "insideCm2": 1,
+            "insideCm2": 3,
             "crumpledCm2": 0,
-            "pulledMm": 6,
+            "pulledMm": 7,
             "buriedMm": 0,
             "forearmShare": 0.79,
             "wristAt": 0.482,
@@ -2060,113 +2078,113 @@
           "walk 1/8": {
             "ok": true,
             "insideCm2": 3,
-            "crumpledCm2": 0,
-            "pulledMm": 34,
+            "crumpledCm2": 2,
+            "pulledMm": 45,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
             "insideCm2": 2,
             "crumpledCm2": 0,
-            "pulledMm": 24,
+            "pulledMm": 28,
             "buriedMm": 0
           },
           "walk 3/8": {
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 8,
-            "pulledMm": 25,
+            "pulledMm": 29,
             "buriedMm": 0
           },
           "walk 4/8": {
             "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 45,
+            "crumpledCm2": 4,
+            "pulledMm": 55,
             "buriedMm": 0
           },
           "walk 5/8": {
             "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 34,
+            "crumpledCm2": 2,
+            "pulledMm": 41,
             "buriedMm": 0
           },
           "walk 6/8": {
             "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 23,
+            "crumpledCm2": 4,
+            "pulledMm": 27,
             "buriedMm": 0
           },
           "walk 7/8": {
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 0,
-            "pulledMm": 22,
+            "pulledMm": 30,
             "buriedMm": 0
           },
           "walk 8/8": {
             "ok": true,
             "insideCm2": 2,
             "crumpledCm2": 4,
-            "pulledMm": 45,
+            "pulledMm": 59,
             "buriedMm": 0
           },
           "waitSway 1/8": {
             "ok": true,
             "insideCm2": 2,
-            "crumpledCm2": 5,
-            "pulledMm": 27,
+            "crumpledCm2": 14,
+            "pulledMm": 54,
             "buriedMm": 11
           },
           "waitSway 2/8": {
             "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 5,
-            "pulledMm": 29,
+            "crumpledCm2": 14,
+            "pulledMm": 56,
             "buriedMm": 15
           },
           "waitSway 3/8": {
             "ok": true,
-            "insideCm2": 2,
-            "crumpledCm2": 5,
-            "pulledMm": 31,
+            "insideCm2": 1,
+            "crumpledCm2": 14,
+            "pulledMm": 58,
             "buriedMm": 14
           },
           "waitSway 4/8": {
             "ok": true,
-            "insideCm2": 5,
-            "crumpledCm2": 6,
-            "pulledMm": 32,
+            "insideCm2": 1,
+            "crumpledCm2": 14,
+            "pulledMm": 58,
             "buriedMm": 11
           },
           "waitSway 5/8": {
             "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 6,
-            "pulledMm": 31,
+            "crumpledCm2": 15,
+            "pulledMm": 58,
             "buriedMm": 13
           },
           "waitSway 6/8": {
             "ok": true,
             "insideCm2": 2,
-            "crumpledCm2": 5,
-            "pulledMm": 29,
+            "crumpledCm2": 14,
+            "pulledMm": 56,
             "buriedMm": 15
           },
           "waitSway 7/8": {
             "ok": true,
-            "insideCm2": 3,
-            "crumpledCm2": 5,
-            "pulledMm": 28,
+            "insideCm2": 2,
+            "crumpledCm2": 13,
+            "pulledMm": 55,
             "buriedMm": 14
           },
           "waitSway 8/8": {
             "ok": true,
-            "insideCm2": 5,
-            "crumpledCm2": 5,
-            "pulledMm": 27,
+            "insideCm2": 1,
+            "crumpledCm2": 15,
+            "pulledMm": 54,
             "buriedMm": 11
           }
         }
@@ -2177,8 +2195,8 @@
       "spec": "tools/assets/specs/driver-upperlip-1914.json",
       "output": "public/models/driver-upperlip-1914.glb",
       "triangles": 10748,
-      "bytes": 504952,
-      "sha256": "741c4383efe46844005d55bf9a186b41c946d6d01a578f50d71c901ad707e2ae",
+      "bytes": 501836,
+      "sha256": "3b5e286a914f7a6d5a07a7d338550338f906d887fa3210a44df29f36e5961353",
       "boundsMin": [
         -0.2385,
         0.0,
@@ -2226,6 +2244,7 @@
           }
         },
         "lost": {},
+        "moved": {},
         "poses": {
           "at the wheel": {
             "ok": true,
@@ -2348,7 +2367,7 @@
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 0,
-            "pulledMm": 6,
+            "pulledMm": 7,
             "buriedMm": 0,
             "forearmShare": 0.81,
             "wristAt": 0.46,
@@ -2357,28 +2376,28 @@
           "walk 1/8": {
             "ok": true,
             "insideCm2": 28,
-            "crumpledCm2": 32,
+            "crumpledCm2": 48,
             "pulledMm": 58,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
             "insideCm2": 29,
-            "crumpledCm2": 0,
+            "crumpledCm2": 25,
             "pulledMm": 49,
             "buriedMm": 0
           },
           "walk 3/8": {
             "ok": true,
             "insideCm2": 31,
-            "crumpledCm2": 0,
-            "pulledMm": 17,
+            "crumpledCm2": 2,
+            "pulledMm": 25,
             "buriedMm": 0
           },
           "walk 4/8": {
             "ok": true,
             "insideCm2": 17,
-            "crumpledCm2": 0,
+            "crumpledCm2": 6,
             "pulledMm": 51,
             "buriedMm": 0
           },
@@ -2392,21 +2411,21 @@
           "walk 6/8": {
             "ok": true,
             "insideCm2": 30,
-            "crumpledCm2": 5,
+            "crumpledCm2": 8,
             "pulledMm": 49,
             "buriedMm": 0
           },
           "walk 7/8": {
             "ok": true,
             "insideCm2": 30,
-            "crumpledCm2": 0,
-            "pulledMm": 15,
+            "crumpledCm2": 2,
+            "pulledMm": 22,
             "buriedMm": 0
           },
           "walk 8/8": {
             "ok": true,
             "insideCm2": 15,
-            "crumpledCm2": 33,
+            "crumpledCm2": 51,
             "pulledMm": 48,
             "buriedMm": 0
           },
@@ -2414,14 +2433,14 @@
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 6,
-            "pulledMm": 24,
+            "pulledMm": 25,
             "buriedMm": 0
           },
           "waitFolded 2/2": {
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 6,
-            "pulledMm": 24,
+            "pulledMm": 25,
             "buriedMm": 0
           }
         }
@@ -2432,8 +2451,8 @@
       "spec": "tools/assets/specs/driver-arthur-1914.json",
       "output": "public/models/driver-arthur-1914.glb",
       "triangles": 9352,
-      "bytes": 474732,
-      "sha256": "b63c5621d65b8868d9d57ca75fa7cfbe9c5b02c170e29553499942bb510c5a07",
+      "bytes": 513588,
+      "sha256": "9b56280a272fd59169296011e87c6a0b92cec4549fcdc2860f3ecadca3ec21d1",
       "boundsMin": [
         -0.2552,
         0.0,
@@ -2466,6 +2485,7 @@
         "passed": true,
         "replaced": {},
         "lost": {},
+        "moved": {},
         "poses": {
           "at the wheel": {
             "ok": true,
@@ -2558,9 +2578,9 @@
           },
           "idle": {
             "ok": true,
-            "insideCm2": 1,
+            "insideCm2": 0,
             "crumpledCm2": 0,
-            "pulledMm": 5,
+            "pulledMm": 6,
             "buriedMm": 0,
             "forearmShare": 0.79,
             "wristAt": 0.471,
@@ -2568,14 +2588,14 @@
           },
           "walk 1/8": {
             "ok": true,
-            "insideCm2": 3,
+            "insideCm2": 0,
             "crumpledCm2": 16,
             "pulledMm": 50,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
-            "insideCm2": 2,
+            "insideCm2": 1,
             "crumpledCm2": 17,
             "pulledMm": 61,
             "buriedMm": 0
@@ -2617,37 +2637,37 @@
           },
           "walk 8/8": {
             "ok": true,
-            "insideCm2": 2,
+            "insideCm2": 1,
             "crumpledCm2": 16,
             "pulledMm": 74,
             "buriedMm": 0
           },
           "wave 1/4": {
             "ok": true,
-            "insideCm2": 2,
+            "insideCm2": 0,
             "crumpledCm2": 18,
-            "pulledMm": 34,
+            "pulledMm": 38,
             "buriedMm": 0
           },
           "wave 2/4": {
             "ok": true,
-            "insideCm2": 2,
+            "insideCm2": 0,
             "crumpledCm2": 21,
-            "pulledMm": 34,
+            "pulledMm": 38,
             "buriedMm": 0
           },
           "wave 3/4": {
             "ok": true,
-            "insideCm2": 2,
+            "insideCm2": 0,
             "crumpledCm2": 18,
-            "pulledMm": 34,
+            "pulledMm": 38,
             "buriedMm": 0
           },
           "wave 4/4": {
             "ok": true,
-            "insideCm2": 2,
-            "crumpledCm2": 17,
-            "pulledMm": 36,
+            "insideCm2": 0,
+            "crumpledCm2": 18,
+            "pulledMm": 39,
             "buriedMm": 0
           }
         }
@@ -3339,6 +3359,7 @@
           "kilt3": 39,
           "kilt1": 25
         },
+        "moved": {},
         "poses": {
           "idle 1/4": {
             "ok": true,

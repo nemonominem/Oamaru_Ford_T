@@ -35,6 +35,8 @@ What went wrong before, so that it does not again:
 
 - **Two photographs solved apart** are worth more than one. If they disagree by more than their margins, find out why before building.
 - **A photograph from the corner ties depth to width.** A width that is assumed sets the length. The Ford's folded hood was assumed 27 cm too narrow and came out 26 cm too long. Find the width from both ends of the part, or from a written size, first.
+- **Two standpoints give the depth.** The same edge read from two places along the street shifts by how far it lies before or behind the wall. The Farmers' arched field lies 40 cm behind its short piers; read as if it were level with them, it came out 2 % of the front too small, and everything over it was squeezed. Where a record has two views, take the depth from them; write how far the wall lies behind the plane that was read as `behind`.
+- **Take a wide picture with every part in its near shape** (`full` in `pictureFrom()`): a wide angle counts as a great distance and swaps carving for its plain shape. For a day the sheets showed tall fronts plainer than the game does.
 - **What stands out from a wall reads too high** from the street, because it covers wall above itself; what lies back shifts towards the viewer. Take a cornice where it meets the wall, and a door by the edge of its opening.
 - **A height read off a photograph is not yet a height.** The camera stands higher or lower than the thing, so 70 % up the windscreen in the picture can be 62 % in the car. Draw the level line through the solved camera and read it there.
 - **Close pictures for detail.** The whole front gives the sizes; carving is read from pictures about four times closer, taken from the same stand and tied to the same camera.
@@ -63,7 +65,7 @@ The route is a generated mesh, cleaned and rigged by scripts (`tools/assets/READ
 
 1. **Look at the source model before planning**, close up: head in profile, hands, elbows, cuffs, neck, back, feet or paws.
 2. **Stop before replacing.** If old code would make a generated figure lose or replace a part (hands, sleeves, coat), report it before building. A part replaced on purpose is declared in the spec.
-3. **Every build runs the figure check** (`tools/assets/figure_check.py`): replaced parts, torn or crumpled skin, impossible joints, arm lengths, arms at the wheel. A new figure is a row in `tools/assets/figureCheck/poses.mjs`.
+3. **Every build runs the figure check** (`tools/assets/figure_check.py`): replaced parts, torn or crumpled skin, impossible joints, arm lengths, arms at the wheel, and a standing trunk or head more than 2 cm forward or back of the source model (`moved`). Its picture shows people whole and close up, in true profile and from straight behind. A new figure is a row in `tools/assets/figureCheck/poses.mjs`.
 4. **Passing is not enough: look.** Compare source and game side by side, in the real pose, and name every visible difference. No merge with an unexplained one.
    - **Head from straight ahead and in true profile, the back in profile and from straight behind**, on foot as well as seated. These views were missing: four drivers walked with a back pressed up to 7 cm hollow for the car seat, and a nose had a hump and a tip cut off below. Draw sheets with the game's own renderer: another one showed a second nose that was not there.
    - **At the wheel: both elbows, from the side and from above**, beside a driver already accepted. Broken elbows got through because only the face was looked at.
@@ -105,7 +107,7 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 | Measured sizes stay right; a mended one loses its mark | `tests/measures.test.mjs` |
 | Each part of a front matches its record within 2 % of the width | `tests/frontMeasures.test.mjs` |
 | Every change says what it was measured against | `tests/changelog.test.mjs`, from 28 Dec 2026 |
-| Figures: skin, joints, arms, declared replacements | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
+| Figures: skin, joints, arms, declared replacements, trunk and head in the source's place | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
 | Seated animals: breast over the fore legs, shoulders not pulled | `tests/quadrupedSit.test.mjs` (PR 194) |
 | Walks with planted feet | `tests/gait.test.mjs` |
 | One name, one character | `tests/characterNames.test.mjs` |

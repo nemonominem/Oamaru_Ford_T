@@ -310,7 +310,7 @@ function wedgeOutlines(p: Extract<Placed['part'], { is: 'wedges' }>, mid: number
   return p.joints.slice(1).flatMap((b, i) => {
     const a = p.joints[i];
     // A hair's breadth between two stones, where the joint shows.
-    const gap = 0.35;
+    const gap = Math.max(0.35, ((0.007 / (a[1] * unit)) * 180) / Math.PI);
     // Back and belly of a stone are bent: one corner more in the middle of each.
     const half = (a[0] + b[0]) / 2;
     const right: Point[] = [at(a[0] + gap, a[1], 1), at(a[0] + gap, a[2], 1), at(half, (a[2] + b[2]) / 2, 1), at(b[0] - gap, b[2], 1), at(b[0] - gap, b[1], 1), at(half, (a[1] + b[1]) / 2, 1)];
@@ -339,21 +339,21 @@ function roughStones(p: Extract<Placed['part'], { is: 'rough stones' }>, x0: num
 }
 
 /** Everything of a front that is carved in low relief, as pictures: middle, size, how far out, turn. */
-export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: number; y: number; w: number; h: number; out: number; turn: number; /** Only this much of the picture, laid in metres. */ outline?: Point[] }[] {
-  const worked = (outline: Point[], out: number, margin: number): ReturnType<typeof frontCarvings>[number] => {
+export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: number; y: number; w: number; h: number; out: number; turn: number; /** Only this much of the picture, laid in metres, `coarse` times larger. */ outline?: Point[]; coarse?: number }[] {
+  const worked = (outline: Point[], out: number, margin: number, coarse = 1): ReturnType<typeof frontCarvings>[number] => {
     const field = insetOutline(outline, margin);
     const [xs, ys] = [field.map((q) => q[0]), field.map((q) => q[1])];
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return { motif: 'worm', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, out: out - SUNK + 0.004, turn: 0, outline: field };
+    return { motif: coarse > 1 ? 'deep worm' : 'worm', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, out: out - SUNK + 0.004, turn: 0, outline: field, coarse };
   };
   return parts.flatMap(({ part: p, box: [x0, y0, x1, y1], unit, at }): ReturnType<typeof frontCarvings> => {
     const [x, y, w, h] = [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
     if (p.is === 'carving') return [{ motif: p.motif, x, y, w, h, out: p.out ?? 0.03, turn: 0 }];
     if (p.is === 'leaf') return [{ motif: 'leaf', x, y, w, h, out: (p.out ?? LEAF_OUT) + 0.01, turn: 0 }];
     if (p.is === 'pier' && p.capital) return [{ motif: 'capital', x, y: y1 - p.capital * unit * 0.57, w: w + 0.12, h: p.capital * unit * 0.86, out: p.out + 0.07, turn: 0 }];
-    if (p.is === 'wedges' && p.face === 'worm') return wedgeOutlines(p, x, y0, unit).map((o) => worked(o, p.out, p.margin * unit));
-    if (p.is === 'key' && p.face === 'worm') return [worked(keyOutline(p, x0, y0, x1, y1), p.out, (p.margin ?? 0) * unit)];
-    if (p.is === 'stone' && p.face === 'worm') return [worked(rectangle(x0, y0, x1, y1), p.out, p.margin * unit)];
+    if (p.is === 'wedges' && p.face === 'worm') return wedgeOutlines(p, x, y0, unit).map((o) => worked(o, p.out, p.margin * unit, p.coarse));
+    if (p.is === 'key' && p.face === 'worm') return [worked(keyOutline(p, x0, y0, x1, y1), p.out, (p.margin ?? 0) * unit, p.coarse)];
+    if (p.is === 'stone' && p.face === 'worm') return [worked(rectangle(x0, y0, x1, y1), p.out, p.margin * unit, p.coarse)];
     if (p.is === 'rough stones') return roughStones(p, x0, x1, y1, at).map(([sx, sy, sw, sh, turn]) => ({ motif: 'pits', x: sx, y: sy, w: sw, h: sh, out: p.out + 0.01, turn }));
     return [];
   });
@@ -416,6 +416,8 @@ function rope(at: (t: number) => { c: readonly number[]; n: readonly number[] },
 }
 
 /** Where the board of a hanging sign has its middle: height, and how far along the arm. */
+/** A hanging board, m: how thick it is, and its dark rim. */
+export const BOARD = { thick: 0.032, rim: 0.022 } as const;
 export const hungBoard = (p: Extract<Placed['part'], { is: 'hung sign' }>, top: number, zf: number): [y: number, z: number] => [top - 0.12 - p.size[1] / 2, zf + p.reach - p.size[0] / 2 - 0.05];
 
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
@@ -850,7 +852,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
         }
         for (const s of [-1, 1]) iron(new THREE.BoxGeometry(0.015, 0.1, 0.015).translate(mid, y1 - 0.07, zf + reach - bw / 2 - 0.05 + s * bw * 0.4));
       }
-      iron(new THREE.BoxGeometry(0.045, bh, bw).translate(mid, ...hungBoard(p, y1, zf)), 0.95);
+      // A pale board with a dark rim: in the stone's own colour its edge read as a second board behind the first.
+      const at = hungBoard(p, y1, zf);
+      iron(new THREE.BoxGeometry(BOARD.thick - 0.004, bh, bw).translate(mid, ...at));
+      iron(new THREE.BoxGeometry(BOARD.thick, bh - 2 * BOARD.rim, bw - 2 * BOARD.rim).translate(mid, ...at), 0.95);
       break;
     }
     case 'opening':

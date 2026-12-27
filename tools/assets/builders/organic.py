@@ -33,7 +33,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import figure_stamp, kilt, organic_arms, organic_coat, organic_skirt, organic_trousers, piper, rig
+from . import figure_stamp, kilt, organic_arms, organic_coat, organic_face, organic_skirt, organic_trousers, piper, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -395,7 +395,9 @@ def _finish_textured(obj, spec: dict) -> None:
 def _press_back(obj, h: float, rule: dict) -> None:
     """A coat hangs clear of the back; a driver leans on it. From the hips to the shoulders nothing stands further back
     than `to` (metres behind the figure's middle); what is behind `from` is pressed in between the two, evenly.
-    The arms hang further back in the rest pose: the upper arms have their own pair, `sleeves`, and from the elbow (`sleevesDownTo`) down they stay."""
+    The arms hang further back in the rest pose: the upper arms have their own pair, `sleeves`, and from the elbow (`sleevesDownTo`) down they stay.
+    Only who sits is pressed: how far each point went is kept on the mesh for _back_when_standing()."""
+    kept = obj.data.attributes.new(PRESSED, "FLOAT_VECTOR", "POINT").data
     body, sleeves = Vector((rule["from"], rule["to"])), Vector(rule["sleeves"])
     lo, hi = (r * h for r in rule["heights"])
     fade = 0.04 * h
@@ -413,7 +415,27 @@ def _press_back(obj, h: float, rule: dict) -> None:
             continue
         room = end - start
         pressed = start + room * (1 - math.exp(-over / room))
-        v.co = rig.g2b(Vector((p.x, p.y, p.z + (-p.z - pressed) * inside)))
+        to = rig.g2b(Vector((p.x, p.y, p.z + (-p.z - pressed) * inside)))
+        kept[v.index].vector = to - v.co
+        v.co = to
+
+
+PRESSED = "pressed"
+
+
+def _back_when_standing(obj) -> None:
+    """Whoever stands has the back he was modelled with. The pressed one stays in the shape "seated", which the game takes for good for
+    a figure in a car and never for one on foot (src/sim/seatedShape.ts); a figure without a second lower body gets that shape for its back alone."""
+    mesh = obj.data
+    if not mesh.shape_keys:
+        obj.shape_key_add(name="Basis")
+        obj.shape_key_add(name="seated")
+    stands = mesh.shape_keys.key_blocks["Basis"].data
+    for i, move in enumerate(mesh.attributes[PRESSED].data):
+        if move.vector.length > 0:
+            stands[i].co = stands[i].co - move.vector
+            mesh.vertices[i].co = stands[i].co
+    mesh.attributes.remove(mesh.attributes[PRESSED])
 
 
 def finish(obj, spec: dict) -> None:
@@ -453,6 +475,8 @@ def build(spec: dict):
     seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting; "trousers": his own legs, with half-way bones
     fists = organic_arms.landmarks(spec) if o.get("piper") else None
     obj = prepare(spec, o.get("withHat", h), rig_tris, marks or fists)  # a feather stands up over his height
+    if o.get("face"):
+        organic_face.shape(obj, h, o["face"])
     cloth = kilt.open_below(obj, h) if o.get("piper") else None
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
@@ -562,6 +586,8 @@ def build(spec: dict):
         _press_back(obj, h, back)
     if seated:
         {"coat": organic_coat, "skirt": organic_skirt, "trousers": organic_trousers}[seated].dress(obj, J, h, **o.get("seatedFit", {}), **({"back": back["to"]} if back and seated == "coat" else {}))
+    if back:
+        _back_when_standing(obj)
     finish(obj, spec)
     if cloth:
         hands = {s: {k: lowered[s] @ fists[s][k] for k in "dn"} for s in ("L", "R")}

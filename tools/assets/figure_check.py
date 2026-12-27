@@ -4,7 +4,8 @@ build.py runs it on every figure of the organic route (builders/organic.py, orga
 
   1. provenance (here): stamp() marks every vertex of the prepared source model before the builders touch it. After the
      build, surface without the mark was made by code: a replaced part. Source surface that no marked vertex comes from is
-     a lost part. Both are listed by bone; what the spec does not declare in "figureCheck" fails the build.
+     a lost part. Trunk or head that lies forward or back of its place in the source model while the figure stands was pushed out of shape:
+     the third list, "moved" (a coat's back pressed flat for the car seat showed on foot, U-090). All are listed by bone; what the spec does not declare in "figureCheck" fails the build.
   2. poses (figureCheck/check.mjs, in Node): the exported GLB in every pose the game puts it in, posed by the game's own
      code, measured for skin that is torn, crumpled or inside out, for buried hands and for joints beyond what a body does.
      A fault that is known and waits for its repair is named in the spec's figureCheck.known; the pose stays marked as failed.
@@ -32,12 +33,20 @@ from builders import figure_stamp
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 SMALL_CM2 = 12.0  # surface that may change hands without being named: a thumb's nail, the ring of faces at a cut
+MOVED_BEYOND_M = 0.02  # farther than this forwards or back from its place in the source model, a standing figure's trunk or head has another shape
+TRUNK = ("hips", "spine", "chest", "neck", "head")
 LOST_BEYOND_M = 0.015  # farther than this from the surface that is left, a piece of the source is gone; fewer triangles move it less
 
 
 def _bone_of(obj) -> list[str]:
     names = [g.name for g in obj.vertex_groups]
     return [names[max(v.groups, key=lambda g: g.weight).group] if v.groups else "none" for v in obj.data.vertices]
+
+
+def _free_of_arms(obj) -> list[bool]:
+    """Whether a vertex stays when the arms are lowered from the source's pose: the side under the arm goes along a little, and may."""
+    arms = {g.index for g in obj.vertex_groups if g.name.startswith(("upperarm", "forearm", "elbow"))}
+    return [sum(g.weight for g in v.groups if g.group in arms) < 0.05 for v in obj.data.vertices]
 
 
 def _area(p) -> float:
@@ -52,24 +61,27 @@ def _shapes(obj) -> dict[str, np.ndarray]:
 
 
 def provenance(objs) -> dict | None:
-    """{"replaced": {shape: {bone: cm2}}, "lost": {bone: cm2}} of the figure just built, or None if nothing was stamped."""
+    """{"replaced": {shape: {bone: cm2}}, "lost": {bone: cm2}, "moved": {bone: cm2}} of the figure just built, or None if nothing was stamped."""
     source = figure_stamp.source()
     body = [o for o in objs if o.type == "MESH" and figure_stamp.PLACE in o.data.attributes]
     if source is None or not body:
         return None
     replaced: dict[str, dict[str, float]] = {}
+    moved: dict[str, float] = {}
     kept_at, kept_bones, kept_faces = [], [], []
     for obj in objs:
         if obj.type != "MESH":
             continue
-        bones = _bone_of(obj)
+        bones, still = _bone_of(obj), _free_of_arms(obj)
         marked = figure_stamp.read(obj)
         for shape, at in _shapes(obj).items():
             for f in obj.data.polygons:
                 ids = list(f.vertices)
-                if marked is not None and all(marked[1][i] > 0.5 for i in ids):
-                    continue
                 area = sum(_area(at[[ids[0], ids[k], ids[k + 1]]]) for k in range(1, len(ids) - 1))
+                if marked is not None and all(marked[1][i] > 0.5 for i in ids):
+                    if not shape and all(bones[i] in TRUNK and still[i] and abs(at[i][1] - marked[0][i][1]) > MOVED_BEYOND_M for i in ids):
+                        moved[bones[ids[0]]] = moved.get(bones[ids[0]], 0.0) + area
+                    continue
                 if area > 1e-4:
                     by = replaced.setdefault(shape or "standing", {})
                     by[bones[ids[0]]] = by.get(bones[ids[0]], 0.0) + area
@@ -86,13 +98,13 @@ def provenance(objs) -> dict | None:
             bone = kept_bones[kept_faces[face][0]]
             lost[bone] = lost.get(bone, 0.0) + f.area * 1e4
     tidy = lambda by: {b: round(a) for b, a in sorted(by.items(), key=lambda x: -x[1]) if a >= 1}
-    return {"replaced": {s: tidy(by) for s, by in replaced.items()}, "lost": tidy(lost)}
+    return {"replaced": {s: tidy(by) for s, by in replaced.items()}, "lost": tidy(lost), "moved": tidy(moved)}
 
 
 def undeclared(found: dict, declared: dict) -> list[str]:
-    """What the spec's figureCheck block does not name. {"replaced": [{"part", "bones", "why"}], "lost": [...]}"""
+    """What the spec's figureCheck block does not name. {"replaced": [{"part", "bones", "why"}], "lost": [...], "moved": [...]}"""
     out = []
-    for kind, what in (("replaced", "was replaced by code"), ("lost", "of the source model is gone")):
+    for kind, what in (("replaced", "was replaced by code"), ("lost", "of the source model is gone"), ("moved", "lies forward or back of its place while the figure stands")):
         prefixes = tuple(b for row in declared.get(kind, []) for b in row["bones"])
         shapes = found[kind].items() if kind == "replaced" else [("", found[kind])]
         for shape, by in shapes:
@@ -132,7 +144,7 @@ def check(spec: dict, objs, picture: bool) -> tuple[dict, list[str]] | None:
     dump.unlink()
     entry = {
         "passed": not failures and not any(p["problems"] for p in measured.values()),
-        "replaced": found["replaced"], "lost": found["lost"],
+        "replaced": found["replaced"], "lost": found["lost"], "moved": found["moved"],
         "poses": {n: {"ok": not p["problems"], **{k: v for k, v in p.items() if k != "problems"}} for n, p in measured.items()},
     }
     return entry, failures
@@ -141,9 +153,11 @@ def check(spec: dict, objs, picture: bool) -> tuple[dict, list[str]] | None:
 # --- the picture -------------------------------------------------------------------------------------------------------------------
 
 TILE = 380
-WHOLE = [("from the front", (0.55, 0.25, 1.0)), ("from behind", (-0.8, 0.3, -0.9))]
+WHOLE = {"person": [("from the front", (0.55, 0.25, 1.0)), ("in profile", (1, 0, 0)), ("from behind", (0, 0, -1)), ("behind, three quarters", (-0.8, 0.3, -0.9))],
+         "animal": [("from the front", (0.55, 0.25, 1.0)), ("from behind", (-0.8, 0.3, -0.9))]}
 CLOSE = {  # name: (bones whose middle it looks at, width as a share of the figure's size, side it looks from)
-    "person": {"head": (("head",), 0.24, (0.35, 0.05, 1)), "left hand": (("hand_L",), 0.16, (0.5, 0.6, 1)), "right hand": (("hand_R",), 0.16, (-0.5, 0.6, 1)),
+    "person": {"head": (("head",), 0.24, (0.35, 0.05, 1)), "head, straight on": (("head",), 0.24, (0, 0, 1)), "head and neck, left": (("head", "neck"), 0.3, (1, 0, 0)),
+               "head and neck, right": (("head", "neck"), 0.3, (-1, 0, 0)), "left hand": (("hand_L",), 0.16, (0.5, 0.6, 1)), "right hand": (("hand_R",), 0.16, (-0.5, 0.6, 1)),
                "lap and knees": (("thigh_L", "shin_L", "thigh_R", "shin_R"), 0.42, (0.5, 0.8, 1)), "shoulders": (("upperarm_L", "upperarm_R"), 0.38, (-0.6, 0.5, 1))},
     "animal": {"head": (("head",), 0.4, (0.9, 0.1, 0.8)), "shoulder": (("front_L_upper", "front_L_lower"), 0.45, (1, 0.1, 0.4)),
                "hip": (("hind_L_upper", "hind_L_lower"), 0.45, (1, 0.1, -0.4)), "fore paws": (("front_L_cannon", "front_R_cannon"), 0.35, (0.8, 0.15, 0.8)),
@@ -204,7 +218,8 @@ def _studio():
 
 
 def sheet(spec: dict, objs, posed: dict, measured: dict, out: Path) -> None:
-    """One row for the source model, one for each pose that is not a mere turn of the head: the whole figure twice, then close-ups."""
+    """One row for the source model, one for each pose that is not a mere turn of the head: the whole figure, then close-ups. A person is also
+    drawn in true profile and from straight behind: a nose, a neck and a back are judged by their outline, and three quarters hide it."""
     body = next(o for o in objs if o.type == "MESH" and figure_stamp.PLACE in o.data.attributes)
     kind = "animal" if spec["organic"]["kind"] in ("quadruped", "bird") else "person"
     box = lambda o: max((Vector(o.bound_box[0]) - Vector(o.bound_box[k])).length for k in (1, 3, 4))
@@ -227,7 +242,7 @@ def sheet(spec: dict, objs, posed: dict, measured: dict, out: Path) -> None:
             nearby = lambda names, j=pose["joints"], f=nearby: f(tuple({"hand_L": "grip_L", "hand_R": "grip_R"}.get(n, n) for n in names))
         rows.append((name, _figure(name, pose, body.data.materials[0]), nearby, measured[name]["problems"]))
     scene, camera = _studio()
-    views = [(label, None, 1.12, d) for label, d in WHOLE] + [(label, *c) for label, c in CLOSE[kind].items()]
+    views = [(label, None, 1.12, d) for label, d in WHOLE[kind]] + [(label, *c) for label, c in CLOSE[kind].items()]
     page = Image.new("RGB", (TILE * len(views), (TILE + 44) * len(rows)), "white")
     draw = ImageDraw.Draw(page)
     tile = out.with_suffix(".tile.png")

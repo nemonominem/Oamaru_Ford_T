@@ -21,7 +21,7 @@ export interface OpeningPart {
   recess?: Span;
 }
 /** What is carved, drawn in render/storeLetters.ts. */
-export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm';
+export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm' | 'deep worm';
 export type ProfileName = keyof typeof import('../render/mouldings').PROFILES;
 export type OrnamentShape = keyof typeof import('../render/ornaments').ORNAMENTS;
 /** Where a moulding breaks forward: from, to, by how much, m. */
@@ -32,12 +32,13 @@ export type StonePart =
   | { is: 'moulding'; box: Box; profile: ProfileName; out: number; breaks?: Breaks; turned?: true; /** How far the pier it goes round stands out, m: `out` counts from the wall all the same. */ on?: number; shadow?: true }
   /** The same round an arch: `box` is its outer edge from the spring up, `ring` its width. */
   | { is: 'arch moulding'; box: Box; profile: ProfileName; ring: number; out: number; base?: number }
-  /** Separate wedge stones round an arch whose middle lies at the foot of the box: at each joint its angle over the level, inner and outer radius. Left and right alike. */
-  | { is: 'wedges'; box: Box; joints: readonly (readonly [deg: number, inner: number, outer: number])[]; out: number; face: 'worm' | 'plain'; margin: number }
+  /** Separate wedge stones round an arch whose middle lies at the foot of the box: at each joint its angle over the level, inner and outer radius. Left and right alike.
+   * `coarse`: how much larger than the Harbour Board's the tracks of a worm-eaten face are; they are cut deeper too. */
+  | { is: 'wedges'; box: Box; joints: readonly (readonly [deg: number, inner: number, outer: number])[]; out: number; face: 'worm' | 'plain'; margin: number; coarse?: number }
   /** The key stone: `foot` is its width at the bottom as a share of the box's, `base` where its back lies. */
-  | { is: 'key'; box: Box; foot: number; out: number; face: 'worm' | 'plain'; margin?: number }
+  | { is: 'key'; box: Box; foot: number; out: number; face: 'worm' | 'plain'; margin?: number; coarse?: number }
   /** One squared stone with a smooth margin round its face, or a plain slab. */
-  | { is: 'stone'; box: Box; out: number; face: 'worm' | 'plain'; margin: number }
+  | { is: 'stone'; box: Box; out: number; face: 'worm' | 'plain'; margin: number; coarse?: number }
   /** A painted timber across an opening, in the dark green of the frames (H-031). */
   | { is: 'timber'; box: Box; out: number }
   /** A sunk or raised panel in a plain face: only its moulded frame is drawn. */
