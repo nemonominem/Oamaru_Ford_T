@@ -48,10 +48,15 @@ export class Skin {
   private readonly lit: number[] = [];
   /** `lit`: how much of the sky each corner sees, 1 for all of it. */
   quad(p: readonly (readonly number[])[], n: readonly (readonly number[])[], lit: readonly number[] = [1, 1, 1, 1]): void {
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      this.at.push(...p[i]);
-      this.lit.push(lit[i]);
-      this.normals.push(...n[Math.min(i, n.length - 1)]);
+    const same = (i: number, j: number) => p[i][0] === p[j][0] && p[i][1] === p[j][1] && p[i][2] === p[j][2];
+    for (const [a, b, c] of [[0, 1, 2], [0, 2, 3]]) {
+      // Two corners in one place, as in a fan: nothing to see, and nothing to pay for.
+      if (same(a, b) || same(b, c) || same(a, c)) continue;
+      for (const i of [a, b, c]) {
+        this.at.push(...p[i]);
+        this.lit.push(lit[i]);
+        this.normals.push(...n[Math.min(i, n.length - 1)]);
+      }
     }
   }
   /** Four corners against the clock as seen from outside; its own normal. */

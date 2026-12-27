@@ -22,7 +22,6 @@ test('C-122: every shop name is written as HISTORY.md H-062 writes it, once, wit
   assert.ok(h062, 'H-062 row present');
   const seen = new Set();
   for (const slot of SHOPFRONT_SLOTS) {
-    if (slot.verandaOnly) continue;
     const o = SHOP_OCCUPANTS[slot.id];
     assert.ok(o, `${slot.id} has an occupant entry (name null = plain fascia)`);
     if (!o.name) continue;
@@ -75,10 +74,15 @@ test('C-122: slots on one side never overlap, and every veranda has posts at a s
   }
 });
 
-test('C-220: the footpath of the east side is covered without a break from Thorne to Marshall, over its whole width, as in REF-059', () => {
+test('C-220: the footpath of the east side is covered from Thorne to Marshall but for the Empire Hotel, over its whole width, as in REF-059', () => {
   const east = layoutShopfronts().filter((l) => l.slot.side === 'east' && l.slot.zMin >= 36 && l.slot.zMax <= 76).sort((a, b) => a.slot.zMin - b.slot.zMin);
-  assert.ok(east.length >= 6 && east[0].slot.zMin === 36.5 && east.at(-1).slot.zMax === 75.5);
-  for (let i = 1; i < east.length; i++) assert.equal(east[i].slot.zMin, east[i - 1].slot.zMax, `gap before ${east[i].slot.id}`);
+  assert.ok(east.length >= 5 && east[0].slot.zMin === 36.5 && east.at(-1).slot.zMax === 75.5);
+  // The hotel had none on the plate of the 1880s (REF-078), where its name is carved at the height a roof would take.
+  const hotel = TOWN_BUILDINGS.find((b) => b.row?.id === 'empire-hotel');
+  for (let i = 1; i < east.length; i++) {
+    const [from, to] = [east[i - 1].slot.zMax, east[i].slot.zMin];
+    if (from !== to) assert.ok(Math.abs(from - hotel.z + hotel.w / 2) < 0.01 && Math.abs(to - hotel.z - hotel.w / 2) < 0.01, `gap before ${east[i].slot.id}`);
+  }
   for (const l of layoutShopfronts()) {
     const v = l.veranda;
     const depth = Math.abs(l.verandaEdgeX - l.frontX);

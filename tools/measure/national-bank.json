@@ -2,7 +2,7 @@
  "id": "national-bank",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
- "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 17 m apart, settled together on points found in both pictures. Each part was read on its own plane, in shares of the width: pedestals 0, what lies on the columns -0.02, the columns' middles -0.063, pilasters -0.317, the wall -0.335 (2.9 m). The depths come from edges read in both views (the four columns agree within 0.004). Heights over 0.85 differ by about 0.008 between the views; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs.",
+ "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 17 m apart, settled together on points found in both pictures. Each part was read on its own plane, in shares of the width: pedestals 0, what lies on the columns -0.02, the columns' middles -0.063, pilasters -0.317, the wall -0.335 (2.9 m). The depths come from edges read in both views (the four columns agree within 0.004). Heights over 0.85 differ by about 0.008 between the views; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs. The Burton plate of the 1880s was solved on 27 points of this measure: they lie within 0.012 of it, most within 0.006; its lens is slid down. Low things read 0.010 to 0.015 lower on the plate than in the street view and are corrected by 0.013.",
  "box": [-0.35, -0.03, 1.4, 1.25],
  "views": [
   {
@@ -46,6 +46,28 @@
      [1.0005, 0.0244]
     ]
    ]
+  },
+  {
+   "name": "burton",
+   "file": "docs/history/buildings/national-bank-1880s-burton-tepapa-22854.jpg",
+   "link": "https://collections.tepapa.govt.nz/object/22854",
+   "size": [2400, 1844],
+   "camera": {
+    "focal": 3326,
+    "pitch": 0,
+    "turn": 23.56,
+    "shift": [-37, 401]
+   },
+   "places": [
+    [
+     [503.9, 1411.6],
+     [0, 0]
+    ],
+    [
+     [1278.4, 1426.3],
+     [1, 0]
+    ]
+   ]
   }
  ],
  "marks": {
@@ -81,6 +103,14 @@
   "pilaster 4": [0.6025, 0.107, 0.6835, 0.868],
   "pilaster 5": [0.8985, 0.107, 0.9795, 0.868],
   "pilaster 6": [1.1945, 0.107, 1.2755, 0.868],
-  "string course": [-0.361, 0.518, 1.361, 0.54]
+  "string course": [-0.361, 0.518, 1.361, 0.54],
+  "letters": [0.052, 0.9125, 0.486, 0.9575],
+  "letters of": [0.503, 0.9125, 0.561, 0.95],
+  "letters 2": [0.581, 0.9125, 0.968, 0.9575],
+  "letters below": [0.484, 0.8735, 0.536, 0.8835],
+  "gate post 2": [1.313, 0, 1.384, 0.168],
+  "gate post 3": [1.512, 0, 1.582, 0.168],
+  "side gate": [1.387, 0.031, 1.509, 0.17],
+  "low wall 5": [1.587, 0, 1.65, 0.08]
  }
 }

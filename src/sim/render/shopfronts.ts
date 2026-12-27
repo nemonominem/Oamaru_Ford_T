@@ -167,42 +167,40 @@ export function buildVerandaShopfronts(opts: {
     const z1 = slot.zMax - 0.02;
 
     const span = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)] as const;
-    if (!slot.verandaOnly) {
-      // Body, parapet cornice and the roof behind it.
-      box('whitestone.ashlar', body.xMin, body.xMax, bottom, g + SHOP_BODY.parapetTopM, z0, z1);
-      const cornX = frontX + outward * 0.16;
-      box('whitestone.dressed', Math.min(frontX - outward * 0.3, cornX), Math.max(frontX - outward * 0.3, cornX),
-        g + SHOP_BODY.parapetTopM - 0.24, g + SHOP_BODY.parapetTopM + 0.06, z0 - 0.06, z1 + 0.06);
-      const roofX0 = frontX - outward * 0.5;
-      const roofX1 = frontX - outward * (slot.depthM - 0.15);
-      box(occupant.roof, Math.min(roofX0, roofX1), Math.max(roofX0, roofX1),
-        g + SHOP_BODY.parapetTopM - 0.02, g + SHOP_BODY.parapetTopM + 0.04, z0 + 0.2, z1 - 0.2);
+    // Body, parapet cornice and the roof behind it.
+    box('whitestone.ashlar', body.xMin, body.xMax, bottom, g + SHOP_BODY.parapetTopM, z0, z1);
+    const cornX = frontX + outward * 0.16;
+    box('whitestone.dressed', Math.min(frontX - outward * 0.3, cornX), Math.max(frontX - outward * 0.3, cornX),
+      g + SHOP_BODY.parapetTopM - 0.24, g + SHOP_BODY.parapetTopM + 0.06, z0 - 0.06, z1 + 0.06);
+    const roofX0 = frontX - outward * 0.5;
+    const roofX1 = frontX - outward * (slot.depthM - 0.15);
+    box(occupant.roof, Math.min(roofX0, roofX1), Math.max(roofX0, roofX1),
+      g + SHOP_BODY.parapetTopM - 0.02, g + SHOP_BODY.parapetTopM + 0.04, z0 + 0.2, z1 - 0.2);
 
-      // Shopfront: pilasters and stallboards; the two display windows and the recessed door are openings.
-      const faceX = frontX + outward * 0.06;
-      const [px0, px1] = span(frontX, frontX + outward * 0.14);
-      const pil = SHOP_BODY.pilasterW;
-      box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, slot.zMin, z0 + pil);
-      box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, z1 - pil, slot.zMax);
-      const dHalf = SHOP_BODY.doorW / 2;
-      const winSpans: [number, number][] = [
-        [z0 + pil + 0.04, zMid - dHalf - 0.14],
-        [zMid + dHalf + 0.14, z1 - pil - 0.04],
-      ];
-      const [sx0, sx1] = span(frontX, faceX + outward * 0.05);
-      for (const [wa, wb] of winSpans) {
-        if (wb - wa < 0.6) continue;
-        box(occupant.joinery, sx0, sx1, g - 0.05, g + SHOP_BODY.stallboardM, wa, wb);
-        // Transom rail above the glass.
-        box(occupant.joinery, sx0, sx1, g + SHOP_BODY.windowTopM, g + SHOP_BODY.windowTopM + 0.14, wa, wb);
-      }
-      // A strip over the joints of each window's frame with the door's and with the pilaster.
-      for (const joint of winSpans.flat()) box(occupant.joinery, sx0, sx1, g - 0.05, g + SHOP_BODY.windowTopM + 0.14, joint - 0.05, joint + 0.05, [towardsWall, 2, 3]);
-      add('openings', openingPanes(layoutShop(l, g, row), openings.table, occupant.joinery === 'joinery.red'));
-      // A dressed stone step before the door.
-      const [st0, st1] = span(frontX, frontX + outward * 0.42);
-      box('whitestone.dressed', st0, st1, g - 0.3, g + 0.07, zMid - dHalf - 0.1, zMid + dHalf + 0.1);
+    // Shopfront: pilasters and stallboards; the two display windows and the recessed door are openings.
+    const faceX = frontX + outward * 0.06;
+    const [px0, px1] = span(frontX, frontX + outward * 0.14);
+    const pil = SHOP_BODY.pilasterW;
+    box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, slot.zMin, z0 + pil);
+    box(occupant.joinery, px0, px1, g - 0.05, g + l.veranda.roofAtWallM, z1 - pil, slot.zMax);
+    const dHalf = SHOP_BODY.doorW / 2;
+    const winSpans: [number, number][] = [
+      [z0 + pil + 0.04, zMid - dHalf - 0.14],
+      [zMid + dHalf + 0.14, z1 - pil - 0.04],
+    ];
+    const [sx0, sx1] = span(frontX, faceX + outward * 0.05);
+    for (const [wa, wb] of winSpans) {
+      if (wb - wa < 0.6) continue;
+      box(occupant.joinery, sx0, sx1, g - 0.05, g + SHOP_BODY.stallboardM, wa, wb);
+      // Transom rail above the glass.
+      box(occupant.joinery, sx0, sx1, g + SHOP_BODY.windowTopM, g + SHOP_BODY.windowTopM + 0.14, wa, wb);
     }
+    // A strip over the joints of each window's frame with the door's and with the pilaster.
+    for (const joint of winSpans.flat()) box(occupant.joinery, sx0, sx1, g - 0.05, g + SHOP_BODY.windowTopM + 0.14, joint - 0.05, joint + 0.05, [towardsWall, 2, 3]);
+    add('openings', openingPanes(layoutShop(l, g, row), openings.table, occupant.joinery === 'joinery.red'));
+    // A dressed stone step before the door.
+    const [st0, st1] = span(frontX, frontX + outward * 0.42);
+    box('whitestone.dressed', st0, st1, g - 0.3, g + 0.07, zMid - dHalf - 0.1, zMid + dHalf + 0.1);
 
     // Veranda roof: corrugated iron falling from the wall to the kerb, straight or bent over ribs.
     const v = l.veranda;
@@ -255,7 +253,6 @@ export function buildVerandaShopfronts(opts: {
       set.at.push({ x: p.x, y: pg - 0.04, z: p.z, h: top - (pg - 0.04) });
     }
 
-    if (slot.verandaOnly) return;
     footprints.push({
       id: `shopfront-${slot.id.toLowerCase()}`,
       title: occupant.name ?? `Thames St shop ${slot.id}`,

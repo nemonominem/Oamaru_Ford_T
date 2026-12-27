@@ -17,13 +17,14 @@ interface ThamesRow extends Pick<BuildingSpec, 'use' | 'roof' | 'record' | 'titl
   setBack?: number;
   basis: RowFront['basis'];
   chimneys?: number;
+  stackAt?: NonNullable<BuildingSpec['row']>['stackAt'];
 }
 
 const ROWS: readonly ThamesRow[] = [
   {
-    // Its true depth is not known: here it ends where the Star and Garter begins (itchenRows.ts).
-    id: 'national-bank', side: 'east', from: BANK_FORECOURT.zMin - 4 - 15, front: 15, depth: 14, floors: 2, use: 'bank', basis: 'stands',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'National Bank', subtitle: 'Thames Street · 1871',
+    // The gap to the bank next door is read off the plate of the 1880s (tools/measure/national-bank.json, view burton). Its true depth is not known: here it ends where the Star and Garter begins (itchenRows.ts).
+    id: 'national-bank', side: 'east', from: BANK_FORECOURT.zMin - 3.45 - 15, front: 15, depth: 14, floors: 2, use: 'bank', basis: 'stands',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'National Bank', subtitle: 'Thames Street · 1871', chimneys: 1, stackAt: [0.25, 2.4, 2.1],
   },
   {
     id: 'bank-nsw', side: BANK_FORECOURT.side, from: BANK_FORECOURT.zMin, front: BANK_FORECOURT.zMax - BANK_FORECOURT.zMin, setBack: BANK_FORECOURT.back, depth: 17, floors: 2, use: 'bank', basis: 'stands',
@@ -31,7 +32,8 @@ const ROWS: readonly ThamesRow[] = [
   },
   {
     // It adjoins the National Bank; here it stands across the stable lane from it, where the street has room.
-    id: 'empire-hotel', side: 'east', from: 43, front: 10, depth: 20, floors: 2, use: 'hotel', basis: 'stands',
+    // 8.1 m wide: the height of the street view camera (2.45 m) and the bank's measure on the Burton plate agree; the outline on the map holds more than the hotel.
+    id: 'empire-hotel', side: 'east', from: 43, front: 8.1, depth: 20, floors: 2, use: 'hotel', basis: 'stands',
     roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Empire Hotel', subtitle: 'Thames Street · Private hotel', chimneys: 2,
   },
   {
@@ -56,7 +58,7 @@ const ROWS: readonly ThamesRow[] = [
   },
 ];
 
-export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, ...look }) => ({
+export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, stackAt, ...look }) => ({
   x: onThamesFront(side, depth, THAMES_FRONT_BEHIND_KERB + setBack), z: from + front / 2, w: front, d: depth, facing: side === 'east' ? 'west' : 'east', variant: 'row-store', ...look,
-  row: { id, front: { basis }, through: false, chimneys },
+  row: { id, front: { basis }, through: false, chimneys, stackAt },
 }));

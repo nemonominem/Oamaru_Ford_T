@@ -6,6 +6,7 @@
 // of them read the same table. No size stands here but the thickness of sheet and upholstery.
 import * as THREE from 'three';
 import { PartBin, type Layer } from '../modelTFittings';
+import { collarStart, rubberBulb } from './bulbHorn';
 import { FORD, halfAt, sillAt } from './fordTable';
 import { V, box, rounded, skin, tube, type Vec3 } from './skins';
 
@@ -218,13 +219,16 @@ function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
 
 /** The bulb horn on the driver's side: the tube comes through the dash, turns over and ends in its bell; the bulb is by his hand. */
 function putHorn(put: Put, brass: Layer, dark: Layer) {
-  const { x, coil, bell, bellX, radius } = FORD.horn;
+  const { x, coil, bell, bellX, radius, bulbRadius, tube: r } = FORD.horn;
   const curve = new THREE.CatmullRomCurve3(coil.map(([z, y], i) => V(-lerp(x, bellX, i / (coil.length - 1)), y, z)));
   put('horn', brass, tube(curve.getPoints(15), (t) => 0.0125 + 0.006 * t, 6));
   const flare = [[0.018, -0.05], [0.022, -0.03], [0.034, -0.012], [radius, 0], [radius - 0.004, 0.004], [0.03, -0.01], [0.004, -0.03]].map(([r, y]) => new THREE.Vector2(r, y));
   put('horn', brass, new THREE.LatheGeometry(flare, 12), [-bellX, bell[1], bell[0]], [Math.PI / 2 + 0.05, 0, 0.12]);
-  put('horn', brass, tube([V(-x, coil[0][1], coil[0][0]), V(-x, 0.98, 0.56), V(-x - 0.03, 1.1, 0.42)], 0.0095, 5));
-  put('horn', dark, new THREE.SphereGeometry(0.036, 10, 8).scale(1, 1.3, 1), [-x - 0.032, 1.135, 0.4]);
+  const [bend, middle] = [FORD.horn.bend, FORD.horn.bulb].map(([right, y, z]) => V(-right, y, z));
+  const { rubber, collar } = rubberBulb(bend, middle, bulbRadius, r);
+  put('horn', brass, tube([V(-x, coil[0][1], coil[0][0]), bend, bend.clone().lerp(middle, 1 - collarStart(bulbRadius) / bend.distanceTo(middle))], r, 8));
+  put('horn', brass, collar);
+  put('horn', dark, rubber);
 }
 
 const block = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>

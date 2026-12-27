@@ -99,7 +99,12 @@ async function buick() {
 
 async function bus() {
   const { BUS: b } = await import('../../src/sim/vehicles/searleBusTable.ts');
-  return { boardTop: b.board.top, bodyTop: b.tub.top, screenFoot: b.screen.foot, doorLong: b.door.front - b.door.rear, radiatorTop: b.radiator.crown + 0.02 };
+  return {
+    boardTop: b.board.top, bodyTop: b.tub.top, screenFoot: b.screen.foot, screenWide: 2 * b.screen.halfWidth, screenBar: b.screen.bar, screenTop: b.screen.top,
+    roofPostsTop: 2 * b.roofPosts.line[1][0], roofPostsFoot: 2 * b.roofPosts.line[3][0], doorLong: b.door.front - b.door.rear, radiatorTop: b.radiator.crown + 0.02,
+    hornBulb: b.horn.bulbRadius * 2, hornBulbAt: b.horn.bulb[1], hornDrumAt: b.horn.foot[1], hornLean: (b.horn.foot[0] - b.horn.bulb[0]) / (b.horn.bulb[1] - b.horn.foot[1]), hornLow: Math.min(...b.horn.trumpets.map((t) => t.mouth[1])),
+    hornMouths: b.horn.trumpets.reduce((sum, t) => sum + 2 * t.radius, 0) / 3, hornSpread: b.horn.trumpets[1].mouth[0] - b.horn.trumpets[2].mouth[0],
+  };
 }
 
 async function carts() {
@@ -194,7 +199,7 @@ async function thamesStreet() {
   const t = await import('../../src/sim/thamesStreet.ts');
   const { STREET_TREE_STEP_M } = await import('../../src/sim/vegetation.ts');
   const { VERANDA_KINDS, layoutShopfronts } = await import('../../src/sim/shopfrontPlan.ts');
-  const posts = layoutShopfronts().find((l) => l.slot.verandaOnly).posts;
+  const posts = layoutShopfronts().filter((l) => l.slot.side === 'east').sort((a, b) => b.posts.length - a.posts.length)[0].posts;
   return {
     across: t.fromFront('east', 0) - t.fromFront('west', 0), footpath: t.THAMES_FRONT_BEHIND_KERB, rowsApart: t.THAMES_TREE_ROW * 2, treeStep: STREET_TREE_STEP_M,
     postStep: (posts.at(-1).z - posts[0].z) / (posts.length - 1), eaveBottom: VERANDA_KINDS.panelled.eaveBottomM, eaveTop: VERANDA_KINDS.panelled.eaveTopM,
