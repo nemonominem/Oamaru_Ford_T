@@ -92,13 +92,6 @@ jobs:
             artifact: interface-shots
             path: uishots-output/
             days: 30
-
-          # TEMPORARY, taken out before the merge: pictures for the review of C-141.
-          - part: People shots (temporary)
-            run: npx vite --port 3000 & sleep 8; BENCH_URL=http://localhost:3000 GAME_URL=http://localhost:4173 PEOPLE_LOG=1 node tools/visual/peopleshots.mjs
-            artifact: people-shots
-            path: people-output/
-            days: 3
     steps:
       - uses: actions/checkout@v4
 
