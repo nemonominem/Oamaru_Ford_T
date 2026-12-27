@@ -13,10 +13,12 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 | "Severn Street" is the west side of the circuit | That road is Wharfe Street; Severn Street leaves Thames Street at the memorial |
 | The railway crosses north of the memorial's square and turns to the harbour | It crosses Thames Street 41 m north of Itchen Street |
 
-## Open, Gilles's to decide
+## Decided by Gilles, 28 Dec 2026
 
-- **The Race's lap**: about 2.0 km with Thames Street to the memorial and back, 1.2 km now.
-- **Arthur's lesson**: about 1.0 km through the old town only, without Thames Street.
+- **The Race's lap grows to about 2.0 km**, up Thames Street to the memorial and back: "Absolutely requied indeed."
+- **Arthur's lesson goes down Thames Street too**: "he can takes us down Thams street toio and give a bit of an contemprary comment on how the 'new' car traffic is being handed", "and how the city is getting very modern". It drives the Race's circuit, so there is one circuit in the game: 2,050 m, some five and a half minutes at his pace, three now.
+- **The creek**: "We also need a good rendering of the crrek".
+- **Building waits** until the credits renew on 31 Dec 2026, 4 pm. Until then only plan and research.
 
 ## What hangs on the old layout
 
@@ -40,13 +42,73 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 
 The game on `main` can be played after each. A step that is meant to change nothing proves it: same traffic fingerprint (`tools/trafficTrace/run.mjs`), same reference views.
 
-1. **A street has a frame.** A frame is a corner and an angle; a road, footpath, kerb, front or crash box is a rectangle in its street's frame. Whoever asks for the ground at a point turns the point into the frame first, so the rectangles stay and no caller learns about angles. **Done for the ground, the crash boxes, the car, the camera and people on foot (C-231, `src/sim/streetFrame.ts`): nothing changed, same traffic fingerprint.** Left for step 3, with the first street that uses it: drawing roads, kerbs and footpaths in a frame, what buildings hide (`render/behindBuildings.ts`), the errand's direction along a footpath, the small map.
+1. **A street has a frame.** A frame is a corner and an angle; a road, footpath, kerb, front or crash box is a rectangle in its street's frame. Whoever asks for the ground at a point turns the point into the frame first, so the rectangles stay and no caller learns about angles. **Done for the ground, the crash boxes, the car, the camera and people on foot (C-231, `src/sim/streetFrame.ts`): nothing changed, same traffic fingerprint.** Roads, kerbs, footpaths, the small map, what buildings hide and a walk along a footpath: done too (C-234, `src/sim/render/streetGround.ts`).
 2. **Places by name.** Lesson beats, the start line, the race grid, carts, motorists, plaques, errands and fares take their place from the street, the building or a named leg of the circuit, no typed metres. **Done (C-232: `circuitDist()`, `START_LINE_DIST`, `stopBefore()`).** Left for step 3, because the new town needs others and not the same ones moved: the brewery dray's two rounds (`breweryRun.ts`), and Tommy, who waits in Severn Street behind the Courthouse, which will no longer be behind it.
-3. **The new town beside the old one**, built from `townPlan.ts` and reached by `?town=1911` only: streets, creek, railway, ground to the north, edge of the world, the buildings moved, both circuits, the map. The old town stays the game until this one passes every check and the drawing limits.
-4. **The change-over**, after Gilles has seen it: the new town is the game, the old layout and the switch are deleted in the same pull request.
-5. **What is new**: A.M.P. building, Church of England, then the shops of Thames Street, front by front by their pictures (`STANDARDS.md` §3). Until a shop is measured it is a plain front of the right width, depth and storeys, marked as a guess.
+3. **The new town beside the old one**, reached by `?town=1911` only; the old town stays the game until this one passes every check and the drawing limits. In pull requests of a day or less, each merged alone with the game unchanged for the player:
 
-**Speed.** Thames Street's view grows from about 100 m to 500 m and gains some fifty buildings. Its ceilings are 500,000 triangles, of them 250,000 for buildings, and 750 draw calls; 440,803 and 239,732 are used. So step 3 needs the far shape of a whole row in one piece before the shops are put in.
+   | | What | Size | Proof |
+   |---|---|---|---|
+   | 3a | **One switch.** `town.ts` picks the layout once, at the start. `ROAD_RIBBON_SPECS`, `FOOTPATH_RECTS`, `CIRCUIT_LOOP_POINTS`, the lots and the checkpoints of the new town are made from `townPlan.ts`, with a frame for Thames Street and all that leaves it | medium | old town: same traffic fingerprint, same pictures; new: `townPlan.test.mjs` compares roads with the plan |
+   | 3b | **The ground north**: `WORLD_EDGE`, `GROUND_MESH` and the fence to z -900 (the station, and Thames Street as far as Ribble Street); level ground for the town (`computeBaseDatumHeight` rises beyond z -160); far ground joined | medium | no step in the road over 2 cm, no hole at the edge |
+   | 3c | **Railway and creek**: main line by `PLAN_RAILWAY`, crossing 41 m north of Itchen Street with keeper and hut; the bridge, banks, water and the timber railway bridge (below) | large | train, crossing and crash tests on both layouts |
+   | 3d | **The measured buildings at their places**, turned with the street: Bank of New South Wales, National Bank, Empire Hotel, Post Office, Opera House, court, Athenaeum; St Luke's place kept free on its corner. `ThamesRow` gets its place from `PLAN_PLOTS`. Street things (trees, gutter, crossing, rails, verandas, carts, cars) are laid in the frame | large | fronts against their records; ceilings |
+   | 3e | **All other plots as plain buildings** (below) | medium | `PLAN_PLOTS`: right width, depth, storeys; ceilings |
+   | 3f | **The circuit**: Race and lesson, start line, ropes, grid, the turn round the memorial, brewery dray, blockades, people, dogs, Tommy's place, small map | large | race tests, no one stands over 10 s in six trial races, a lap by Arthur without touching anything |
+   | 3g | **Arthur's lines**, plaques, street names, help pages, `HISTORY` words in `whosWho.ts` | small | tour tests; Gilles reads the lines first |
+
+4. **The change-over**, after Gilles has seen it: the new town is the game, the old layout and the switch are deleted in the same pull request.
+5. **Fronts**, one or two in a pull request, by their pictures (`STANDARDS.md` §3), in the order in which one passes them closest:
+   1. A.M.P. building (REF-063, REF-067): it closes the view for the whole of Thames Street, first of all.
+   2. St Luke's on the corner of Tees and Itchen Streets (H-053), tower and spire of 1913 seen from everywhere.
+   3. The corners at the crossing and the bridge, where Race and lesson slow down.
+   4. The east side from the bridge to Wear Street, then the west side: covered footpaths, shops of 4 to 7 m (Snadden, Procter, Mackintosh have pictures).
+   5. North of Wear Street to the memorial.
+
+**A plain building until its front is measured**: a box of the plot's width and depth, its roof by `roofShape()`, wall by the plan's material, doors and windows from its trade (`USES`), a veranda where the plan draws one, no name, no ornament. Grey is not a colour of the game: it wears the pale stone or painted wood of its row, and `basis: 'guess'`. Nothing is invented on it.
+
+**Speed.** Thames Street's view grows from about 100 m to 500 m and gains some sixty buildings. Its ceilings are 500,000 triangles, of them 250,000 for buildings, and 750 draw calls; on 28 Dec 438,073, 239,732 and 543 are used. So:
+- Beyond 60 m a front is drawn plain (`DRAW_RULES.frontFineToM`); beyond 150 m a whole side of the street between two cross streets is one mesh of boxes with their openings, about 60 triangles a building. Sixty buildings cost under 10,000 triangles and about 12 draw calls that way.
+- The five measured fronts no longer stand within one view: Post Office and Opera House are 200 m apart. That frees more than the plain buildings take. To be counted after 3d, before 3e.
+- If a view still needs more than its ceiling, the frame-time thread gets the count first. No ceiling is raised without a timing on a device.
+
+## The creek
+
+What it looked like is H-164 (REF-080 to REF-084): a slow, dark, smooth pool between earth banks of 3 to 5 m with flax, grass, bushes and large trees, a basket arch of 7.3 m under the full width of Thames Street, a tall timber trestle for the railway.
+
+- **From the car** one sees two low stone parapets with railings and the tree tops, and the water only for a moment over them; from the crossing, the trestle and the wharf side, the pool itself. So banks, trees and trestle matter more than the water's surface.
+- **The ground**: the channel is cut by `PLAN_CREEK` in `terrain.ts`, as a cross-section along a line, the way `HARBOUR_SHORE` has its `SHORE_PROFILES`: a new row there, no new code for one bank.
+- **The water**: the harbour's material with other numbers. Its shader has the waves' height typed in (13 cm); that becomes a number, near 0 for the creek, with a brown-green depth colour and a slow drift down to the sea. Two materials with the same shader text share one program, so the limit of 58 is not touched. No second picture. What stands on the bank is not mirrored: the water mirrors the sky, and the dark mirror of the photographs comes from a strip of shade at the foot of the banks. A true mirror would draw the street twice.
+- **The bridge**: parapet, coping and railing from `PROFILES` and `RAILS`; the arch is only built on the sides that can be seen.
+- **The railway bridge**: posts, rakers and deck, one mesh, repeated by bay.
+- **The bank's plants**: rows in `vegetation.ts`; flax (harakeke) is a new kind, with a picture in the atlas.
+- **The car**: parapets are crash boxes; the banks are fenced off (guess), so nobody drives in.
+
+## The station and the way there
+
+For the farewell of August 1914 (its own thread). The station lies 235 m to the sea side and 825 m north of the corner (H-165, inferred), in the game about x 241, z -853. The way of the troops is known (North Otago Times, 18 August 1914): from the drill hall along Thames Street, then "the Ribble street corner to the station". Ribble Street meets Thames Street 768 m from Itchen Street, 260 m beyond the memorial. So Thames Street goes on past the memorial one day: the road's north end stays open, nothing solid is built across it. Step 3b makes the ground wide enough; that end of Thames Street, Ribble Street and the station itself belong to the farewell and are not needed for the change-over.
+
+## Arthur in Thames Street: draft lines
+
+Gilles, 28 Dec 2026, on the last line: two or three more of that tone, "the akmw of progress", to contrast with the war to come, and one on where the money of the town and region comes from. Arthur himself never hints at the war. The picture theatres have their own thread; the line on the Opera House waits for it.
+
+For Gilles to read before they are built. Each rests on a finding; a line with a day is only said from then on. No line quotes an Oamaru speed limit: there was none in 1912 and none is known for 1914 (H-022).
+
+| Where | Line | Rests on |
+|---|---|---|
+| Turning in at the A.M.P. corner | "Now, Thames Street. Two chains wide, they laid it out, so a bullock team could turn. Turns out it suits a motor car just as well." | width H-048; the bullocks are a common explanation, not sourced for Oamaru |
+| The bridge | "You'd not know there's a creek under us. They built the bridge as wide as the street, so nobody notices it but the trout." | H-164 |
+| Between the tree rows | "The cabs had their stand in the middle of the street before there was a motor in the town. Where a motor's to stand, nobody has told me yet. So I ask the horses." | H-162: cab stand in the middle, January 1893. No by-law or report on where motors stood was found up to 1914 (searched 28 Dec 2026); horses in the middle and cars at the kerb are the 1920s (REF-059) |
+| Behind a dray | "Ease off behind him. The Council was asked to fix a speed for motors, and wouldn't. They leave it to the Magistrate to say what's too fast. So don't give him an opinion to form." | H-022 |
+| A corner | "Slow at the corners, mind. There is a by-law for that one, and Constable Finch knows it by heart. It's the only one he does." | H-022; Finch is invented |
+| Opera House | "Electric light in there, since nineteen-seven. And moving pictures now. You can watch a train come in without getting smuts in your eye." | H-033, H-069 |
+| Gas lamps, from 30 April | "Four to one, they voted for the electric light, all through the town. Thirty thousand pounds! In a year or two the lamplighter'll be out of a job, and I'll be mending dynamos." | H-166 (510 to 129) |
+| The young trees, from 27 June | "Plane trees down the middle, just planted. Half the town writes to the paper for them and half against. Don't you run one over and settle it." | H-068 |
+| Turning at the memorial | "Ten years ago I'd have shod a horse to come up here. Now look: motors, telephones, water in the pipes. I don't know what they'll find left to invent." | the telephone poles H-040; his own words otherwise |
+| On the way back: poles | "The girls at the telephone exchange know every voice in town, and most of its business. Now the Government has ordered a machine to do it. You turn a dial, and nobody says good morning. Who's going to tell us the news?" | H-168: the machine is verified as ordered, 1913; that women worked Oamaru's board is inferred. Changed after Gilles's word of 28 Dec 2026 ("Women used to man these"); his yes to this wording is open |
+| On the way back: a tap or trough | "That water comes all the way from the Waitaki, through the hills and over the gullies, and out of a tap in my kitchen. My father had two buckets and a bad back. Some nights I turn it on just to hear it." | H-168, verified; father and kitchen invented |
+| On the way back: the port in view, from 18 May | "A lamb goes into the cold here, sails right round the world, and comes out fresh on a plate in London. The big steamers call for them now. And I can't keep a chop till Tuesday." | H-060, H-067, verified |
+| A yard or workshop | "There's a builder here made his own motor car. Drives it to the job, hitches the engine to a saw, and it cuts his timber. Give it ten years and a man'll have nothing to do but steer." | H-168, verified (1909) |
+| The banks, or Harbour Street | "What paid for all this stone? Wool, wheat and mutton. The farmer grows it, the merchant stores it, the harbour sends it off, and the bank has the best columns. Draw your own conclusion." | H-058 (wool, grain, frozen meat, the quarries; secondary), H-127 (the merchants' stores, verified) |
 
 ## Where the game departs from the plan
 

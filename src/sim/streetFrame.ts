@@ -57,6 +57,10 @@ export function groundHas(g: FramedGround, x: number, z: number, pad = 0): boole
   return lx >= g.xMin - pad && lx <= g.xMax + pad && lz >= g.zMin - pad && lz <= g.zMax + pad;
 }
 
+/** Its four corners in the world, in order round it. */
+export const cornersOf = ({ frame: f, xMin, xMax, zMin, zMax }: FramedGround): [x: number, z: number][] =>
+  [[xMin, zMin], [xMax, zMin], [xMax, zMax], [xMin, zMax]].map(([x, z]) => [worldX(f, x, z), worldZ(f, x, z)]);
+
 /** Squared, so that the nearest of many is found without a root for each; 0 inside. */
 export function rectDistSq(r: FramedRect, x: number, z: number, pad = 0): number {
   return outsideSq(localX(r.frame, x, z), localZ(r.frame, x, z), r.minX - pad, r.maxX + pad, r.minZ - pad, r.maxZ + pad);

@@ -853,7 +853,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       others.every((o) => Math.hypot(o.x - x, o.z - z) > ERRAND.clear) &&
       !walls.some((b) => rectHas(b, x, z, pad)) &&
       things.every((c) => Math.hypot(c.x - x, c.z - z) > c.radius + pad);
-    const goes = errandFor(seed, sp.baseX, sp.baseZ, sp.group.rotation.y, path.xMax - path.xMin > path.zMax - path.zMin, free);
+    const goes = errandFor(seed, sp.baseX, sp.baseZ, sp.group.rotation.y, path.xMax - path.xMin > path.zMax - path.zMin, free, path.frame);
     if (goes) {
       const there = alongErrand(goes, goes.lengthM);
       standing.push({ x: sp.baseX + there.x, z: sp.baseZ + there.z });
