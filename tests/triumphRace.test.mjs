@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withTraffic } from './trafficHarness.mjs';
 import { balancedLean, LEAN, RACE_ENTRANTS, RIVAL_VEHICLES, rockAfterBlow } from '../src/sim/rivalVehicles.ts';
-import { noWayBetween, ROAD_EDGE_LANE } from '../src/sim/circuitDriving.ts';
+import { noWayBetween } from '../src/sim/circuitDriving.ts';
+import { roadEdgeLane } from '../src/sim/roadIslands.ts';
 import { sampleCircuitLoop } from '../src/sim/circuitPath.ts';
 import { standingMotorcyclePlace } from '../src/sim/standingCarts.ts';
 import { createTriumphModel, triumphGeometry } from '../src/sim/vehicles/triumph.ts';
@@ -113,9 +114,10 @@ test('C-206: nobody in the field is wedged or follows a dray at a walk for good 
 });
 
 test('C-206: no room between a thing near the kerb and the kerb: he goes round the other side', () => {
-  assert.ok(noWayBetween(5.6, 3.8, 2.4) && noWayBetween(-5, -4, 2.4));
-  assert.ok(!noWayBetween(2, 3.8, 2.4), 'he is on the open side');
-  assert.ok(!noWayBetween(4, 1, 2.4) && ROAD_EDGE_LANE > 3.4, 'room enough');
+  const at = 400; // away from the wide sides of Thames Street
+  assert.ok(noWayBetween(5.6, 3.8, 2.4, at) && noWayBetween(-5, -4, 2.4, at));
+  assert.ok(!noWayBetween(2, 3.8, 2.4, at), 'he is on the open side');
+  assert.ok(!noWayBetween(4, 1, 2.4, at) && roadEdgeLane(at) > 3.4, 'room enough');
 });
 
 test('C-206: lean by speed and bend, rocking that dies away', () => {
