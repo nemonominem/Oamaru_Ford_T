@@ -75,6 +75,8 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'Beg pardon. That was the motor. This time.',
         'My round! No. Sorry. Force of habit.',
         'I was looking for the brake.',
+        'Just testing the reed. Still drier than this town.',
+        'My elbow leaned on it. Entirely the elbow’s fault.',
       ],
       skid: [
         'We appear to be leaving by the side door.',
@@ -88,6 +90,8 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'Good Lord, somebody has trodden on a goose.',
         'I hear music. Does anybody else hear music? Oh, thank heaven.',
         'All that wind, and not a drop to show for it.',
+        'Lovely note. Sounds just like a cork arguing with a bottle.',
+        'If that fellow needs a breath, he is welcome to half of mine. No, perhaps not.',
       ],
     },
     passing: {
