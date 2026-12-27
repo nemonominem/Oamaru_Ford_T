@@ -1,0 +1,3 @@
+2026-12-27 The brewery dray after a photograph
+Measured on Speight's drays in Dunedin (H-148): wheels of 1.50 m, a flat deck without sides, six hogsheads 90 cm high with pale rims, an iron rail over each wheel, pale wheels and dark shafts; the drayman sits high on the front casks in a brimmed hat. `BREWERY_DRAY` in `src/sim/cartKinds.ts`; the casks that roll in the Race are the same casks. `tools/measure/camera.py` now reads level circles (`rings`), such as the rims of casks. The brewery's name moved from an invented side board to the tail, still a guess. Left: chains and tackle at the tail.
+Measured: brewery-dray
