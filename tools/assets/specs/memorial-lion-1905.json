@@ -1,0 +1,34 @@
+{
+  "$schema": "../spec.schema.json",
+  "id": "memorial-lion-1905",
+  "builder": "memorial_lion",
+  "output": "public/models/memorial-lion-1905.glb",
+  "description": "Recumbent marble lion at the foot of the Troopers' Memorial, front side.",
+  "period": {
+    "summary": "Carved marble lion on its own plinth, head raised and turned to the front and a little to its left, the near hind leg stretched out.",
+    "status": "measured on Waitaki 100658 (c. 1905); what no picture shows is a guess, listed in the builder",
+    "notes": [
+      "Sources and sizes: H-158, REF-076; the memorial's table is src/sim/troopersMemorial.ts."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the front of the memorial",
+    "origin": "middle of the plinth, on its underside"
+  },
+  "step": 0.0075,
+  "triangles": 9000,
+  "materials": {
+    "stone": {
+      "color": "#ddd8cc",
+      "roughness": 0.8,
+      "metallic": 0.0
+    }
+  },
+  "vertexColors": true,
+  "budget": {
+    "maxTriangles": 9200,
+    "maxBytes": 170000
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "../spec.schema.json",
+  "id": "memorial-trooper-1905",
+  "builder": "memorial_trooper",
+  "output": "public/models/memorial-trooper-1905.glb",
+  "description": "'Trooper Jack' on top of the Troopers' Memorial.",
+  "period": {
+    "summary": "Carved marble soldier: slouch hat turned up on his left, tunic, strap, breeches and leggings, a rifle held across his body, a stump behind his leg.",
+    "status": "measured on Waitaki 100658 (c. 1905); what no picture shows is a guess, listed in the builder",
+    "notes": [
+      "Sources and sizes: H-158, REF-076; the memorial's table is src/sim/troopersMemorial.ts."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the front of the memorial",
+    "origin": "top of the rock, in its middle"
+  },
+  "step": 0.008,
+  "triangles": 7000,
+  "materials": {
+    "stone": {
+      "color": "#ddd8cc",
+      "roughness": 0.8,
+      "metallic": 0.0
+    }
+  },
+  "vertexColors": true,
+  "budget": {
+    "maxTriangles": 7200,
+    "maxBytes": 170000
+  }
+}
