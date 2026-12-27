@@ -505,7 +505,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const steerAxis = columnAxis();
   const columnLen = STEERING_MOUNT.wheelAlongColumn - STEERING_WHEEL.dish;
   const column = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(STEERING_MOUNT.columnRadius, STEERING_MOUNT.columnRadius, columnLen, 10)),
+    track(new THREE.CylinderGeometry(STEERING_MOUNT.columnRadius, STEERING_MOUNT.columnRadius, columnLen, 18)),
     blackEnamel
   );
   column.position.copy(STEERING_MOUNT.columnFoot).addScaledVector(steerAxis, columnLen / 2);
@@ -557,7 +557,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   quadrantGroup.add(quadrantSector);
 
   const leverBarGeo = track(new THREE.BoxGeometry(0.128, 0.005, 0.011));
-  const leverKnobGeo = track(new THREE.SphereGeometry(0.0105, 10, 8));
+  const leverKnobGeo = track(new THREE.SphereGeometry(0.0105, 14, 10));
 
   const sparkLeverPivot = new THREE.Group();
   sparkLeverPivot.position.set(0.014, -0.01, 0);
