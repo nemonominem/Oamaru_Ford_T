@@ -1,0 +1,34 @@
+{
+ "thing": "The public buildings of Thames Street",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "Good enough for betya"
+  }
+ ],
+ "made": [
+  "src/sim/thamesRows.ts",
+  "src/sim/fronts/operaHouse.ts",
+  "src/sim/fronts/courthouse.ts",
+  "src/sim/fronts/athenaeum.ts",
+  "src/sim/fronts/postOffice.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-149"
+ ],
+ "guesses": [
+  {
+   "guess": "What stands today at the post office, Opera House, Courthouse and Athenaeum stood so in 1914, except where a change is dated",
+   "settle": "A dated photograph of each front, 1907 to 1918, laid beside street view",
+   "searched": "Street view of July 2025; a change since 1914 is dated for few parts",
+   "state": "open"
+  },
+  {
+   "guess": "No lamps before the post office's door",
+   "settle": "A photograph of the door before 1918",
+   "searched": "The lamps of today have no source for 1914, so they are left out",
+   "state": "open"
+  }
+ ]
+}

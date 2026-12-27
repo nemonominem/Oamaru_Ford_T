@@ -1,0 +1,37 @@
+{
+ "thing": "The roofs of the town",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "words": "Yes",
+   "of": "the plan to give each building its real roof"
+  },
+  {
+   "day": "2026-12-27",
+   "words": "Superb work",
+   "of": "Harbour and Tyne Streets with their roofs"
+  }
+ ],
+ "made": [
+  "src/sim/townRoofs.ts",
+  "src/sim/townBuildings.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-126"
+ ],
+ "guesses": [
+  {
+   "guess": "The kind of roof on every row marked `guess`",
+   "settle": "The insurers' plan, sheets 1 to 11, if its signs give the roofing; a view from the clock tower or Cape Wanbrow, 1900 to 1918",
+   "searched": "The view from the clock tower of about 1937 (REF-029); Heritage NZ's listings for the roofs they describe",
+   "state": "open"
+  },
+  {
+   "guess": "Which roofs were painted red in 1914; most are pale grey",
+   "settle": "A dated tinted view checked against a second source; painters' tenders",
+   "searched": "REF-029, black and white and 23 years later; the district's colour factsheet allows bare iron or red oxide (H-031)",
+   "state": "open"
+  }
+ ]
+}

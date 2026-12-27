@@ -1,0 +1,47 @@
+{
+ "thing": "Breakwater, mole and town shore",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "reported": "approved on a card; the beach good enough for beta"
+  }
+ ],
+ "made": [
+  "src/sim/harbour1914.ts",
+  "src/sim/harbourModel.ts"
+ ],
+ "register": [
+  "harbour"
+ ],
+ "findings": [
+  "H-115",
+  "H-116",
+  "H-118"
+ ],
+ "guesses": [
+  {
+   "guess": "A shut timber gate across the mole's track",
+   "settle": "A photograph of the root of the mole, 1907 to 1918",
+   "searched": "Waitaki 102382 and 100301 and the plan of 28 July 1914: no gate on record",
+   "state": "open"
+  },
+  {
+   "guess": "The shed on Holmes Wharf is plain",
+   "settle": "A near photograph of the shed of 1908",
+   "searched": "Its date is on record (H-116), its look is not",
+   "state": "open"
+  },
+  {
+   "guess": "Pale paint and a light of assumed colour on the tower of 1911",
+   "settle": "The notice to mariners of March 1911; the Harbour Board's reports",
+   "searched": "Heritage NZ List 7536 and the council's timeline: height and date only",
+   "state": "open"
+  },
+  {
+   "guess": "The look of the ballast and of the quay's edge",
+   "settle": "Photographs of the quay, 1905 to 1918",
+   "searched": "Waitaki 102695 (about 1899) and 102727 (about 1936, too late to prove 1914)",
+   "state": "open"
+  }
+ ]
+}

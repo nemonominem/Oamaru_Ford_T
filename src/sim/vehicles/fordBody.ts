@@ -207,11 +207,10 @@ function putHoodDown(put: Put, canvas: Layer, steel: Layer) {
 function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
   const { half, stations, bend, band, back, side, window: w, irons, strap } = FORD.hoodUp;
   // The cloth from the front bow back. [share of the width, share of the way from shoulder to edge]; inside the shoulder it arches.
-  const section = [[1, 1], [1.002, 0.5], [0.97, 0.2], [0.88, 0], [0.5, null], [0, null]] as const;
+  const section = [[1, 1], [1.004, 0.6], [1, 0.36], [0.984, 0.17], [0.952, 0.05], [0.9, 0], [0.5, null], [0, null]] as const;
   const row = ([z, middle, shoulder, edge]: (typeof stations)[number], first: boolean) => across(section.map(([u, fall]) => [
-    u * half, fall === null ? lerp(middle, shoulder, (u / 0.88) ** 2) : lerp(shoulder, edge, fall), first ? z - bend * u ** 12 : z] as Vec3));
+    u * half, fall === null ? lerp(middle, shoulder, (u / 0.9) ** 2) : lerp(shoulder, edge, fall), first ? z - bend * u ** 12 : z] as Vec3));
   const rows = stations.map((s, i) => row(s, i === 0));
-  put('hood', canvas, skin(rows, { facing: V(0, 1, 0), crease: 50 }));
   // The front bow in its hem: a band down over the screen's top rail.
   put('hood', canvas, skin([rows[0], rows[0].map((p) => V(p.x * 0.985, Math.max(stations[0][3] - 0.008, p.y - band), p.z - 0.004))], { facing: V(0, 0, 1), crease: 60 }));
   // The back hangs from the last bow; its side pieces come round to the uprights by the back seat.
@@ -223,14 +222,17 @@ function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
     const t = Math.max(0, (stations[0][3] - low) / (stations[0][3] - back[back.length - 1][1]));
     return V(p.x * lerp(1, halfAt(-1.6) / half, t), low, z + 0.03 * (Math.abs(p.x) / half) ** 6);
   }));
-  put('hood', canvas, skin([last, ...fall], { facing: V(0, 0, -1), crease: 60 }));
+  /** From this row on the back hangs straight: level with the top of the side pieces. */
+  const straight = back.findIndex(([, y]) => y <= side[0][1]);
+  // Roof and back are one cloth, rolled over the last bow.
+  put('hood', canvas, skin([...rows, ...fall], { facing: V(0, 1, -0.5), crease: 80 }));
   for (const s of SIDES) {
     const corner = (y: number) => fall.map((r) => (s > 0 ? r[r.length - 1] : r[0])).reduce((a, p) => (Math.abs(p.y - y) < Math.abs(a.y - y) ? p : a));
     const outer = side.map(([z, y]) => {
       const t = (side[0][1] - y) / (side[0][1] - side[side.length - 1][1]);
       const at = (zz: number) => V(s * lerp(half, halfAt(zz) + 0.006, t), y, zz);
       const end = corner(y);
-      const [a, b] = [fall[1][0], fall[fall.length - 1][0]];
+      const [a, b] = [fall[straight][0], fall[fall.length - 1][0]];
       const x = lerp(Math.abs(a.x), Math.abs(b.x), t);
       return [at(z), at(lerp(z, end.z, 0.5)), V(s * (x - 0.004), y, lerp(a.z, b.z, t) - 0.003)];
     });
@@ -242,7 +244,7 @@ function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
   for (const i of [3, 5]) put('hood-irons', steel, tube(rows[i].slice(1, -1).map((p) => V(p.x * 0.985, p.y - 0.013, p.z)), 0.011, 4));
   const arch = new THREE.Shape().moveTo(-w.half, w.low).lineTo(w.half, w.low).lineTo(w.half, w.high - 0.03).quadraticCurveTo(0, w.high + 0.03, -w.half, w.high - 0.03);
   // Seen from both sides of the cloth.
-  for (const [turn, dz] of [[Math.PI, -0.012], [0, 0.012]]) put('hood', glass, new THREE.ShapeGeometry(arch, 4), [0, 0, back[1][0] + dz], [0, turn, 0]);
+  for (const [turn, dz] of [[Math.PI, -0.012], [0, 0.012]]) put('hood', glass, new THREE.ShapeGeometry(arch, 4), [0, 0, back[straight][0] + dz], [0, turn, 0]);
 }
 
 /** The bulb horn on the driver's side: the tube comes through the dash, turns over and ends in its bell; the bulb is by his hand. */

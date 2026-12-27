@@ -90,10 +90,10 @@ export const FORD = {
    */
   hoodUp: {
     half: 0.648,
-    stations: [[0.525, 1.872, 1.864, 1.79], [0.2, 1.924, 1.914, 1.795], [-0.18, 1.993, 1.983, 1.8], [-0.42, 2.036, 2.018, 1.8], [-0.8, 2.046, 2.032, 1.792], [-1.18, 2.07, 2.052, 1.785], [-1.59, 2.05, 2.029, 1.79]] as readonly (readonly [number, number, number, number])[],
+    stations: [[0.525, 1.872, 1.864, 1.79], [0.2, 1.924, 1.914, 1.795], [-0.18, 1.993, 1.983, 1.8], [-0.42, 2.036, 2.018, 1.8], [-0.8, 2.046, 2.032, 1.792], [-1.18, 2.07, 2.052, 1.785], [-1.54, 2.056, 2.035, 1.79], [-1.59, 2.044, 2.024, 1.79]] as readonly (readonly [number, number, number, number])[],
     bend: 0.145, band: 0.1,
     /** The back, [z, y] down its middle, and the front edge of its side pieces. */
-    back: [[-1.635, 1.99], [-1.656, 1.784], [-1.668, 1.392], [-1.664, 1.172]] as readonly ZY[],
+    back: [[-1.624, 2.022], [-1.643, 1.985], [-1.656, 1.784], [-1.668, 1.392], [-1.664, 1.172]] as readonly ZY[],
     side: [[-1.52, 1.79], [-1.575, 1.7], [-1.62, 1.6], [-1.64, 1.4], [-1.645, 1.17]] as readonly ZY[],
     window: { half: 0.165, low: 1.6, high: 1.79 },
     /** Irons, [x, y, z]: an upright on the front seat's arm and one by the back seat; from the first an arm goes up to the front bow, from the second one leans back to the rear corner. */

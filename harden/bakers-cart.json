@@ -1,0 +1,44 @@
+{
+ "thing": "The baker's cart",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "Looks good but I am not sure of the color of the cart"
+  },
+  {
+   "day": "2026-12-27",
+   "words": "Pale brown mabe?"
+  }
+ ],
+ "made": [
+  "src/sim/cartKinds.ts"
+ ],
+ "register": [
+  "bakers-cart"
+ ],
+ "findings": [
+  "H-144",
+  "H-145",
+  "H-146"
+ ],
+ "guesses": [
+  {
+   "guess": "The words on the board, FAMILY BREAD BAKER",
+   "settle": "The original of Waitaki 101110 at full size, or a second picture of the same cart; the baker's name in the Oamaru papers of 1908 to 1921",
+   "searched": "162 words laid over the straightened board, none fits (H-146). Gilles agreed on 27 Dec 2026 to stop the newspaper search for bakers: take it up again only with a new picture",
+   "state": "open"
+  },
+  {
+   "guess": "Pale brown, the natural wood",
+   "settle": "A description of an Oamaru baker's cart",
+   "searched": "H-145: natural wood at Paeroa in 1908, dark green, blue and tan elsewhere; Gilles chose the pale brown",
+   "state": "open"
+  },
+  {
+   "guess": "The load under its cover, the seat and the tailboard",
+   "settle": "A photograph of such a cart from behind",
+   "searched": "Waitaki 101110 and the carts at Studholme Junction, 1913",
+   "state": "open"
+  }
+ ]
+}
