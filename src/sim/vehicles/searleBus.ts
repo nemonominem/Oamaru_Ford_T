@@ -267,7 +267,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
     const from = drumFoot.clone().add(V((n.x - x) * 0.3, 0.004, 0));
     const end = hornAt(mouth, x);
     const long = from.distanceTo(end);
-    put('horn', 'brass', turnedOn(from, end, [[0.006, 0], [0.0075, long * 0.4], [0.0105, long * 0.72], [m * 0.8, long * 0.93], [m, long], [m * 0.72, long * 0.94], [0.004, long * 0.75]], 12));
+    put('horn', 'brass', turnedOn(from, end, [[0.006, 0], [0.0075, long * 0.4], [0.0105, long * 0.72], [m * 0.8, long * 0.93], [m, long], [m * 0.72, long * 0.94], [0.004, long * 0.75]], 9));
   }
 
   // --- The driver's floor lies above the frame; the column of the shared cab (modelTGeometry.ts) goes through it ---

@@ -24,7 +24,7 @@ export function rubberBulb(from: THREE.Vector3, middle: THREE.Vector3, R: number
   const mid = from.distanceTo(middle);
   const pear = new THREE.CatmullRomCurve3(PEAR.map(([r, d]) => V(r * R, mid + d * R, 0)), false, 'centripetal').getPoints(16);
   return {
-    rubber: turnedOn(from, middle, pear.map((p) => [Math.max(0, p.x), p.y] as const), 22),
+    rubber: turnedOn(from, middle, pear.map((p) => [Math.max(0, p.x), p.y] as const), 20),
     collar: turnedOn(from, middle, COLLAR.map(([r, d]) => [r === null ? tube : r * R, mid + d * R] as const), 14),
   };
 }
