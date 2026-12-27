@@ -8,34 +8,64 @@
  * A lamp on a granite pier stands at each corner of the lowest step, with a low rail between the piers on the two sides:
  * two postcards of the street, sent from Oamaru on 24 August 1914. In June 1914 the Gasworks Manager asked for two of the
  * lamps to be lit (H-064), so two burn after dark; which two is our choice.
- * Estimated: every size but the 12 m, measured off the postcards and photographs of 1986 and 2008.
+ * Sizes (H-158): the report of the unveiling (Otago Witness, 8 February 1905) writes the foundation, the steps, the base, the
+ * curved stone, the panels and the total height; everything between is read off two photographs of 1905 solved together
+ * (tools/measure/solid/troopers-memorial.json), margins 1 to 7 cm. Drawn at its full size since Thames Street has its true
+ * width (C-221); until then it stood at three quarters.
  * Licence: the game has no Coquet Street and its Severn Street runs beside Thames Street, so the memorial stands at the
- * north end of Thames Street, just short of the corner where the road round to Severn Street begins. The carriageway
- * here is 15 m wide and the foot of the real one takes about 6.4 m, so the whole is drawn at three quarters of its size:
- * 5 m of road stay open on each side.
+ * north end of Thames Street, just short of the corner where the road round to Severn Street begins.
  *
  * World axes: east is +x, north is -z. Pure data: no three.js, no DOM.
  */
-export const MEMORIAL_SCALE = 0.75;
-/** Width of the lowest step, real metres (estimate). */
-const FOOT_M = 6.4;
+
+/** Half widths and heights above the road, metres. `W` in a note: written in 1905; the rest is read off the photographs. */
+export const MEMORIAL = {
+  /**
+   * First tier; each tier 1 ft high with a tread of 18 in (W). The report gives the foundation 22 ft 4 in square, 6.81 m; the
+   * photographs scaled by the written height give 6.65 m. The written 7 ft 6 in panels agree with the height, so it leads.
+   */
+  foot: { half: 3.325, top: 0.305 },
+  step: { half: 2.868, top: 0.61 },
+  /** Splayed bluestone base, 2 ft 6 in (W 0.76): an upright lip, then a slope to the foot of the block. */
+  lip: { half: 2.456, top: 0.925 },
+  block: { half: 1.846, foot: 1.394, top: 2.84 },
+  /** Curved base of grey granite, about 6 ft (W 1.83) from the ox moulding at its foot to its cap. */
+  sweep: { footHalf: 1.571, foot: 3.02, topHalf: 0.974, top: 4.59 },
+  cap: { half: 1.051, top: 4.743 },
+  /** Marble band with the shields, crown and rifles, front and rear. */
+  frieze: { half: 0.96, top: 5.0 },
+  socle: { half: 0.87, top: 5.42 },
+  pedestal: { half: 0.78, capHalf: 0.867, top: 6.08 },
+  /** Columns at the corners and four slabs 7 ft 6 in high (W 2.29) between them. */
+  order: { half: 0.645, column: 0.103, panelHalf: 0.53, top: 8.38 },
+  entablature: { half: 0.745, corniceHalf: 0.975, top: 8.965, gable: 0.31 },
+  attic: { half: 0.684, top: 9.546 },
+  rock: { half: 0.475, top: 9.868 },
+  /** Top of the trooper's hat: 40 ft 6 in from the ground (W). */
+  top: 12.34,
+  /** Lion on its platform before the block, and the basin. */
+  lion: { half: 1.285, high: 1.29, platformHalf: 1.265, lowerHalf: 1.6, front: 2.8 },
+  basin: { radius: 0.4, rim: 1.92 },
+  /** Corner piers, middle to middle along both axes, and their lamps. */
+  pier: { at: 3.023, half: 0.265, topHalf: 0.215, top: 1.552, lampTop: 3.843 },
+  /** Two stanchions between the piers on the three closed sides, with a rail below and chains hung above. */
+  stanchion: { high: 0.74, rail: 0.1, chain: 0.6, sag: 0.18 },
+} as const;
 
 export const TROOPERS_MEMORIAL = {
   id: 'troopers-memorial',
   x: -104,
   z: -134,
-  /** Half the width of the lowest step as drawn: the solid part. */
-  half: (FOOT_M / 2) * MEMORIAL_SCALE,
-  /** Real height; drawn at MEMORIAL_SCALE. */
-  heightM: 12,
+  /** Half the width of the foundation: the solid part. */
+  half: MEMORIAL.foot.half,
+  heightM: MEMORIAL.top,
 } as const;
 
-/** The four corner lamps, real metres from the middle of the memorial and above the road (estimates, off the postcards). */
+/** The four corner lamps, metres from the middle of the memorial and above the road. */
 export const MEMORIAL_LAMPS = {
-  /** Middle of each pier, along both axes: the piers stay inside the lowest step, so inside the solid part. */
-  at: 2.9,
+  at: MEMORIAL.pier.at,
   /** Middle of the lantern's glass. */
-  flameM: 3.54,
-  /** The two that burn: the pair beside the lion, towards the business street. Signs of x and z. */
+  flameM: 3.35,
+  /** The two that burn: the pair beside the lion, towards the business street (a guess). Signs of x and z. */
   lit: [[-1, 1], [1, 1]],
 } as const;

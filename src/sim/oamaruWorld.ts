@@ -49,7 +49,7 @@ import {
 import { trackWear, HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, MOLE_LINK, type Railway } from './railway';
 import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
-import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
+import { MEMORIAL_LAMPS, TROOPERS_MEMORIAL } from './troopersMemorial';
 import { buildMemorialLitGlass, buildTroopersMemorial, MEMORIAL_GLASS } from './troopersMemorialModel';
 
 /** U-059: one part of the shunting train as the car meets it. */
@@ -3890,9 +3890,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   for (const [sx, sz] of MEMORIAL_LAMPS.lit) {
     const halo = new THREE.Sprite(haloMat);
     halo.position.set(
-      TROOPERS_MEMORIAL.x + sx * MEMORIAL_LAMPS.at * MEMORIAL_SCALE,
-      memorialPl.floorY + MEMORIAL_LAMPS.flameM * MEMORIAL_SCALE,
-      TROOPERS_MEMORIAL.z + sz * MEMORIAL_LAMPS.at * MEMORIAL_SCALE
+      TROOPERS_MEMORIAL.x + sx * MEMORIAL_LAMPS.at,
+      memorialPl.floorY + MEMORIAL_LAMPS.flameM,
+      TROOPERS_MEMORIAL.z + sz * MEMORIAL_LAMPS.at
     );
     halo.scale.set(2.4, 2.4, 1);
     halo.visible = false;
