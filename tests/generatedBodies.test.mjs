@@ -175,16 +175,15 @@ test('further off: fewer triangles with distance, and the outline stays', () => 
   const { errorM } = DRAW_RULES.generatedPeople;
   assert.equal(errorM.length, DRAW_RULES.skinTiers.length);
   for (const id of IDS) for (const [kind, m, row, most] of [
-    // A whole person with a built hat (150 to 500 triangles) comes to about 3,000 at 12 to 125 m, 1,500 and 700; built from rings 2,200, 1,000 and 700.
-    ['body', cut[id].body, GENERATED_BODIES[id], [2800, 2700, 2700, 1200, 400]],
-    ['head', cut[id].head, GENERATED_HEADS[id], [1550, 1500, 1500, 750, 280]],
-    ['bare head', bare[id], GENERATED_HEADS[id], [680, 660, 660, 360, 150]],
+    // A whole person with a built hat (150 to 500 triangles) comes to about 2,700 from 12 m, 2,300 from 24 to 125 m, then 1,500 and 700; built from rings 2,200, 1,000 and 700.
+    ['body', cut[id].body, GENERATED_BODIES[id], [2350, 2000, 2000, 1200, 400]],
+    ['head', cut[id].head, GENERATED_HEADS[id], [1400, 1250, 1250, 750, 280]],
+    ['bare head', bare[id], GENERATED_HEADS[id], [620, 560, 560, 360, 150]],
   ]) {
     const near = fitted(m, row, wearers(id)[0].d);
     const shapes = finish(lighterSteps(m, m.rest[BONE.head * 3 + 1], errorM)).map((index) => lightened(near, finish(lighterOf(m, index))));
     const triangles = shapes.map((s) => s.indices.length / 3);
-    // 12 to 125 m: coarser until the light grass of C-174 showed what was left out (DRAW_RULES.generatedPeople). The fourth is finer since Thames Street is
-    // 40 m wide (C-200): the coarser one showed in the picture check.
+    // The fourth is finer since Thames Street is 40 m wide (C-200): the coarser one showed in the picture check.
     most.forEach((n, i) => assert.ok(triangles[i] <= n, `${id} ${kind}: ${triangles} triangles`));
     const box = (p) => [0, 1, 2].flatMap((c) => { const v = Array.from(p).filter((_, i) => i % 3 === c); return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))]; });
     shapes.forEach((s, i) => box(s.positions).forEach((v, k) => assert.ok(Math.abs(v - box(near.positions)[k]) < 0.05, `${id} ${kind} shape ${i}: its outline moved`)));
