@@ -46,13 +46,13 @@ export interface WhosWhoGroup {
 
 export const WHOS_WHO: readonly WhosWhoGroup[] = [
   {
-    id: 'time-travellers',
-    title: 'Two Time Travellers',
+    id: 'two-motorists',
+    title: 'Two Motorists',
     origin: 'today',
     intro: 'They always travel together. Choose one as the driver and the other rides along; choose somebody else and both are out walking the dogs, and come with you if you stop for them.',
     entries: [
-      { key: 'Gilles', title: 'Gilles', brief: 'Courteous time traveller', about: 'Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.' },
-      { key: 'Amanda', title: 'Amanda', brief: 'Dry-witted time traveller', about: 'Dry, good-humoured and on the driver’s side. Teases the driving, never the driver, and is happiest at walking pace.' },
+      { key: 'Gilles', title: 'Gilles', brief: 'Courteous motorist', about: 'Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.' },
+      { key: 'Amanda', title: 'Amanda', brief: 'Dry-witted motorist', about: 'Dry, good-humoured and on the driver’s side. Teases the driving, never the driver, and is happiest at walking pace.' },
     ],
   },
   {
