@@ -229,7 +229,10 @@ function addPiece(shape: { painted: Triangles; metal: Triangles }, p: CartPiece)
         (z, y, d) => [s * (p.x + (y - base) * lean + (d - 0.5) * p.thick), y, z], paints(p.paint));
     }
   }
-  if (p.k === 'cross') board(t, p.top, p.foot, (x, y, d) => [x, y, p.z + (d - 0.5) * p.thick], paints(p.paint));
+  if (p.k === 'cross') {
+    const low = typeof p.foot === 'number' ? p.foot : Math.min(...p.foot.map(([, y]) => y));
+    board(t, p.top, p.foot, (x, y, d) => [x, y, p.z + (y - low) * (p.rake ?? 0) + (d - 0.5) * p.thick], paints(p.paint));
+  }
   if (p.k === 'sign') {
     if (p.face === 'sides') {
       lettering(t, p.sign, [0, 0, -1], p.at);

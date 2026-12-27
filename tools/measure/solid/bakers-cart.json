@@ -1,0 +1,32 @@
+{
+ "id":"bakers-cart",
+ "note":"\"Jamieson?, Baker, 1920. Horse and cart.\": Culture Waitaki 101110. The wheel is taken as 1.40 m across; every size is a share of it. The picture is cut below the hubs, and only one side is seen: how far the sides lean out (0.55 at the floor, 0.72 at the name board) comes from J. Murray's two carts (Waimate P2169), and the distance between the wheels (1.51) from delivery-cart.json. What keeps the picture upright are the two steps, which hang from the body (3 px either way).",
+ "size":[1200,722],"eye":[-6,1.16,-0.5],"markPx":2,
+ "unknowns":{"floorTailZ":-0.9,"floorTailY":0.95,"floorNoseZ":1.0,"floorNoseY":1.05,
+  "bodyTailZ":-1.0,"bodyTailY":1.4,"bodyNoseZ":0.4,"bodyNoseY":1.45,
+  "boardTailZ":-1.0,"boardTailY":1.55,"boardNoseZ":0.3,"boardNoseY":1.6,"boardEndY":1.65,"boardMidY":1.75,"boardMidZ":-0.4,
+  "cheekZ":0.5,"cheekY":1.3,"lowTailZ":0.7,"lowTailY":1.2,"lowNoseZ":1.0,"lowNoseY":1.2,"stepZ":1.1,"stepTopY":1.0,"stepY":0.7,"backStepZ":-1.05,"backTopY":0.75,"backFootY":0.55},
+ "tyres":[
+  {"name":"near tyre","at":[-0.755,0.7,0],"radius":0.7,"tube":0.035,"box":[84,359,543,null]},
+  {"name":"far tyre","at":[0.755,0.7,0],"radius":0.7,"tube":0.035,"box":[109,null,458,null],"markPx":2.5}
+ ],
+ "points":[
+  {"name":"near nave","at":[-0.86,0.7,0],"px":[324,586],"markPx":4},
+  {"name":"far wheel, middle","at":[0.755,0.7,0],"px":[283,554],"markPx":4},
+  {"name":"floor, tail","at":[-0.55,"floorTailY","floorTailZ"],"px":[97,498]},
+  {"name":"floor, nose","at":[-0.55,"floorNoseY","floorNoseZ"],"px":[566,466]},
+  {"name":"body top, tail","at":[-0.68,"bodyTailY","bodyTailZ"],"px":[48,339]},
+  {"name":"body top, nose","at":[-0.68,"bodyNoseY","bodyNoseZ"],"px":[388,328]},
+  {"name":"name board foot, tail","at":[-0.72,"boardTailY","boardTailZ"],"px":[28,293]},
+  {"name":"name board foot, nose","at":[-0.72,"boardNoseY","boardNoseZ"],"px":[368,286]},
+  {"name":"name board top, tail end","at":[-0.72,"boardEndY","boardTailZ+0.05"],"px":[42,261],"markPx":4},
+  {"name":"name board top, middle","at":[-0.72,"boardMidY","boardMidZ"],"px":[205,244]},
+  {"name":"cheek, foot of the sweep","at":[-0.64,"cheekY","cheekZ"],"px":[430,374]},
+  {"name":"low side, top, back","at":[-0.6,"lowTailY","lowTailZ"],"px":[482,412]},
+  {"name":"low side, top, nose","at":[-0.6,"lowNoseY","lowNoseZ"],"px":[562,418]},
+  {"name":"front step, top of the iron","at":[-0.6,"stepTopY","stepZ"],"px":[588,482],"markPx":3},
+  {"name":"front step, foot of the iron","at":[-0.6,"stepY","stepZ"],"px":[593,585],"markPx":3},
+  {"name":"back step, top","at":[-0.3,"backTopY","backStepZ"],"px":[49,566],"markPx":3},
+  {"name":"back step, foot","at":[-0.3,"backFootY","backStepZ"],"px":[47,631],"markPx":3}
+ ]
+}
