@@ -46,8 +46,9 @@ export type StonePart =
   /** The wall's face brought forward, but for the arches cut out of it: middle, spring and radius of each. */
   | { is: 'forward wall'; box: Box; out: number; /** How far behind its plane its back lies, m. */ back?: number; arches: readonly (readonly [u: number, v: number, r: number])[] }
   /** Teeth under a cornice (dentils), one `every` so much. `from`: where their back lies, m; `breaks` as in a moulding.
-   *  With a `ring` they follow an arch, that high: `box` is its outer edge from the spring up. */
-  | { is: 'teeth'; box: Box; every: number; out: number; ring?: number; from?: number; breaks?: Breaks }
+   *  With a `ring` they follow an arch, that high: `box` is its outer edge from the spring up. `rake`: they climb from both ends to the middle
+   *  under the slope of a pediment, that much for each share along the front; `box` is then the place of the first one, at the ends. */
+  | { is: 'teeth'; box: Box; every: number; out: number; ring?: number; from?: number; breaks?: Breaks; rake?: number }
   /** Level joints cut in a flat wall, one `every` so much from the foot of the box up. They stop at the arches: outer edge of each from its spring up, and
    *  below that at the jambs, `ring` further in. */
   | { is: 'joints'; box: Box; every: number; arches: readonly Box[]; ring: number }
@@ -78,8 +79,10 @@ export type StonePart =
   | { is: 'carving'; box: Box; motif: Motif; out?: number }
   /** A plain block or slab: below the wall's top it stands on the wall's face, above it on the wall. */
   | { is: 'block'; box: Box; out?: number; /** A solid that goes back this far behind its plane, m: a pedestal, the attic of a portico. */ back?: number }
-  /** One ornament again and again under a cornice, one `every` so much (modillions). `from` and `deep` as in an ornament. */
-  | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number }
+  /** One ornament again and again under a cornice, one `every` so much (modillions). `from` and `deep` as in an ornament, `breaks` and `rake` as in teeth. */
+  | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number; breaks?: Breaks; rake?: number }
+  /** Cast-iron railing on a low wall: two rails on uprights, one `every` so much, every other one with a spear head over the upper rail (the top of the box). */
+  | { is: 'railing'; box: Box; every: number; out: number }
   /** Foot, turned balusters and coping, both as high as M.baluster says unless they are measured. */
   | { is: 'balustrade'; box: Box; n: number; foot?: number; coping?: number; /** Radius of a belly, share of a baluster's height; left out: 0.18. */ belly?: number }
   /** The moulded ring over an opening; `box` is its outer edge from the spring up. */
@@ -91,8 +94,8 @@ export type StonePart =
   | { is: 'hood'; box: Box; shoulder: number; half: number; rim: number; out: number; body?: true }
   /** A pediment: with a `profile` only its raking moulding, `rim` wide. */
   | { is: 'triangle'; box: Box; rim: number; out: number; profile?: ProfileName }
-  /** A parapet's own outline, from left to right, closed along its foot. */
-  | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number }
+  /** A parapet's own outline, from left to right, closed along its foot. `back`: how deep the solid is, m; left out: a parapet's thickness. */
+  | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number; back?: number }
   /** `ball` is a low dome on a coping, `globe` a round stone on a short neck. */
   | { is: 'urn' | 'ball' | 'globe'; box: Box }
   | { is: 'leaf'; box: Box; out?: number }
@@ -117,8 +120,8 @@ export interface MeasuredFront {
   /** Where the ends of the building's wall lie, when the width that was measured is not the wall's own: 0 and 1 are then the ends of its portico. */
   wall?: Span;
   /** What stands before the wall on columns: `by` is how far, a share like all places (read from two standpoints), and `parts` are placed on the plane
-   *  so far out. The building's depth includes it. */
-  portico?: { by: number; parts: Readonly<Record<string, FrontPart>> };
+   *  so far out. The building's depth includes it. `over`: what lies on the columns, where its face is another plane than the pedestals'. */
+  portico?: { by: number; parts: Readonly<Record<string, FrontPart>>; over?: { by: number; parts: Readonly<Record<string, FrontPart>> } };
   /** The building stands free: mouldings, teeth and rows that run the whole length of its wall go round its other sides too. */
   free?: true;
   /** The measure is of one bay; a wide front has several side by side. */

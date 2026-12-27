@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FrontLayout, Placed } from '../frontLayout';
-import type { Motif } from '../frontMeasures';
+import type { Breaks, Motif } from '../frontMeasures';
 import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
 import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding, squareMoulding } from './mouldings';
@@ -13,6 +13,8 @@ import { ORNAMENTS, type OrnamentShape } from './ornaments';
 const M = {
   /** The openings' own green (openingsMaterial.ts), over the light stone of the fronts. */
   frameGreen: [0.028, 0.085, 0.058],
+  /** How light painted iron is beside the stone. */
+  iron: 0.2,
   pilaster: { cap: 0.3, foot: 0.4 },
   /** Joints every `everyM` over a plinth, heavy blocks at both ends; the skin of dressed stone stands `out` before the wall. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, joint: 0.045, round: 0.5 },
@@ -444,6 +446,9 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
   const reveal = to.reveal ?? 0;
   const stone = (outline: Point[], out: number, margin: number) => relief.add(dressedStone(outline, zf, out, margin, SUNK, far || margin === 0).stone);
   const bed = (outline: Point[], out: number = Infinity) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + Math.min(BED, out - 0.03)));
+  /** How much further out a thing at x stands, and under a pediment how much higher, with the slope there. */
+  const breakAt = (breaks: Breaks | undefined, x: number) => breaks?.find(([a, b]) => x > at(a, 0)[0] && x < at(b, 0)[0])?.[2] ?? 0;
+  const climb = (rake: number | undefined, x: number): [up: number, lean: number] => (rake ? [rake * (w / 2 - Math.abs(x - mid)), Math.abs(x - mid) < 0.01 ? 0 : x < mid ? rake : -rake] : [0, 0]);
   switch (p.is) {
     case 'moulding':
       (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (p.back ?? to.root ?? (stands ? back : reveal))));
@@ -530,7 +535,29 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'row': {
       if (far) break;
       const n = Math.max(1, Math.round(w / (p.every * unit)));
-      for (let i = 0; i < n; i++) to.ornaments?.push({ shape: p.shape, at: new THREE.Matrix4().makeTranslation(x0 + ((i + 0.5) * w) / n, y0, zf + p.from).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
+      for (let i = 0; i < n; i++) {
+        const c = x0 + ((i + 0.5) * w) / n;
+        const [up, lean] = climb(p.rake, c);
+        // Under a slope its sides stay upright and its top follows the slope.
+        const slant = new THREE.Matrix4().set(1, 0, 0, 0, lean, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+        to.ornaments?.push({ shape: p.shape, at: new THREE.Matrix4().makeTranslation(c, y0 + up, zf + p.from + breakAt(p.breaks, c)).multiply(slant).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
+      }
+      break;
+    }
+    case 'railing': {
+      if (far) break;
+      const z = zf + p.out;
+      const bar = (g: THREE.BufferGeometry) => { const flat = g.toNonIndexed(); flat.setAttribute('lit', new THREE.Float32BufferAttribute(new Array(flat.attributes.position.count).fill(M.iron), 1)); relief.add(flat); };
+      for (const y of [y1, y0 + h * 0.58]) bar(new THREE.BoxGeometry(w, 0.025, 0.03).translate(mid, y - 0.0125, z));
+      const n = Math.max(2, Math.round(w / (p.every * unit)));
+      for (let i = 1; i < n; i++) {
+        const [x, tall] = [x0 + (i * w) / n, (i + Math.floor(n / 2)) % 2 === 0];
+        const up = y1 + h * (tall ? 0.28 : 0.08);
+        bar(new THREE.BoxGeometry(0.022, up - y0, 0.022).translate(x, (up + y0) / 2, z));
+        bar(new THREE.ConeGeometry(tall ? 0.045 : 0.035, h * (tall ? 0.45 : 0.22), 4).translate(x, up + h * (tall ? 0.2 : 0.1), z));
+        // A tall one stands on two scrolled feet.
+        if (tall) for (const s of [-1, 1]) bar(new THREE.TorusGeometry(h * 0.17, 0.011, 3, 7, Math.PI * 1.5).rotateZ(s > 0 ? Math.PI * 0.75 : -Math.PI * 1.25).translate(x + s * h * 0.24, y0 + h * 0.19, z));
+      }
       break;
     }
     case 'block':
@@ -638,7 +665,13 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     }
     case 'outline': {
       const points = p.points.map(([u, v]) => at(u, v));
-      extrude(wall, [[x0, y0], ...points, [x1, y0]], 0);
+      const outline: Point[] = [[x0, y0], ...points, [x1, y0]];
+      if (p.back === undefined) extrude(wall, outline, 0);
+      else {
+        const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.back, bevelEnabled: false }).translate(0, 0, zf - p.back);
+        metresUv(g);
+        faces.add(g);
+      }
       break;
     }
     case 'urn':
@@ -692,12 +725,14 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       const g = new Skin();
       for (let i = 0; i < n; i++) {
         const c = x0 + ((i + 0.5) * w) / n;
-        const more = p.breaks?.find(([a, b]) => c > at(a, 0)[0] && c < at(b, 0)[0])?.[2] ?? 0;
+        const more = breakAt(p.breaks, c);
+        const [up, lean] = climb(p.rake, c);
         const [a, b, z0, z1] = [c - step * 0.29, c + step * 0.29, zf + (p.from ?? 0) + more, zf + (p.from ?? 0) + more + p.out];
-        g.flat([[a, y0, z1], [b, y0, z1], [b, y1, z1], [a, y1, z1]], [0.95, 0.95, 0.8, 0.8]);
-        g.flat([[b, y0, z1], [b, y0, z0], [b, y1, z0], [b, y1, z1]], [0.7, 0.45, 0.4, 0.6]);
-        g.flat([[a, y0, z0], [a, y0, z1], [a, y1, z1], [a, y1, z0]], [0.45, 0.7, 0.6, 0.4]);
-        g.flat([[a, y0, z0], [b, y0, z0], [b, y0, z1], [a, y0, z1]], [0.5, 0.5, 0.6, 0.6]);
+        const [a0, a1, b0, b1] = [y0 + up + lean * (a - c), y1 + up + lean * (a - c), y0 + up + lean * (b - c), y1 + up + lean * (b - c)];
+        g.flat([[a, a0, z1], [b, b0, z1], [b, b1, z1], [a, a1, z1]], [0.95, 0.95, 0.8, 0.8]);
+        g.flat([[b, b0, z1], [b, b0, z0], [b, b1, z0], [b, b1, z1]], [0.7, 0.45, 0.4, 0.6]);
+        g.flat([[a, a0, z0], [a, a0, z1], [a, a1, z1], [a, a1, z0]], [0.45, 0.7, 0.6, 0.4]);
+        g.flat([[a, a0, z0], [b, b0, z0], [b, b0, z1], [a, a0, z1]], [0.5, 0.5, 0.6, 0.6]);
       }
       relief.add(g.geometry());
       break;

@@ -1,4 +1,4 @@
-import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
+import { BANK_FORECOURT, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
@@ -691,7 +691,10 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
     { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin, zMax, kerbEdge: 'west' },
   ]),
   { xMin: behindKerb('west', 3.7), xMax: THAMES_KERB.west, zMin: -57.8, zMax: -10.8, kerbEdge: 'east' },
-  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin: -57.8, zMax: -10.8, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin: -57.8, zMax: BANK_FORECOURT.zMin, kerbEdge: 'west' },
+  // The bank that stands back has its flagstones up to its pedestals.
+  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9 + BANK_FORECOURT.back), zMin: BANK_FORECOURT.zMin, zMax: BANK_FORECOURT.zMax, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: behindKerb('east', 2.9), zMin: BANK_FORECOURT.zMax, zMax: -10.8, kerbEdge: 'west' },
   { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
 ];
 

@@ -71,8 +71,8 @@ function place(front: Pick<MeasuredFront, 'parts' | 'bay' | 'wall' | 'portico'>,
   const bays = front.bay ? Math.max(1, Math.round(w / 16)) : 1;
   const [from, to] = front.wall ?? [0, 1];
   const unit = w / bays / (to - from);
-  const by = (front.portico?.by ?? 0) * unit;
-  const all = [...Object.entries(front.parts).map(([n, p]) => [n, p, 0] as const), ...Object.entries(front.portico?.parts ?? {}).map(([n, p]) => [n, p, by] as const)];
+  const planes = [{ by: 0, parts: front.parts }, ...(front.portico ? [front.portico, ...(front.portico.over ? [front.portico.over] : [])] : [])];
+  const all = planes.flatMap(({ by, parts }) => Object.entries(parts).map(([n, p]) => [n, p, by * unit] as const));
   return Array.from({ length: bays }, (_, bay) => all.filter(([, p]) => p.is !== 'letters' || p.only === undefined || p.only === bay).map(([name, part, fore]): Placed => {
     const at = (u: number, v: number): [number, number] => [(bay * (to - from) + u - from) * unit - w / 2, v * unit];
     const box: Box = part.is === 'outline'

@@ -1,5 +1,5 @@
 // The measured fronts of Thames Street (A-031, C-211). What is said of every place and size: kit.ts.
-import { along, block, each, frame, keys, letters, many, moulding, opening, openings, ornament, over, pilasters, teeth, wide, type FrontPart, type MeasuredFront, type Parts, type Span } from './kit';
+import { along, block, each, frame, keys, letters, many, moulding, opening, openings, ornament, over, pilasters, teeth, wide, type Breaks, type FrontPart, type MeasuredFront, type Parts, type ProfileName, type Span } from './kit';
 
 /**
  * Bank of New South Wales, Thames Street (1883). 0 and 1 are the outer edges of the portico's pedestals; the wall behind it reaches a little further
@@ -100,4 +100,129 @@ const BANK_NSW: MeasuredFront = (() => {
   };
 })();
 
-export const THAMES_STREET: Readonly<Record<string, MeasuredFront>> = { 'bank-nsw': BANK_NSW };
+/**
+ * National Bank, Thames Street (R. A. Lawson, 1871, for the Bank of Otago). 0 and 1 are the outer edges of the portico's pedestals. Read from two
+ * standpoints: the columns stand 6 % of that width behind the pedestals' faces, the wall 33 % (tools/measure/national-bank.json).
+ */
+const NATIONAL_BANK: MeasuredFront = (() => {
+  const columns = [0.061, 0.3515, 0.643, 0.939];
+  const behind = [-0.233, ...columns, 1.235];
+  const bays = [-0.086, 0.206, 0.497, 0.791, 1.087];
+  const [outer, inner] = [[bays[0], bays[4]], bays.slice(1, 4)];
+  const WALL: Span = [-0.361, 1.361];
+  /** The wall's middle part, pilasters and all that lies on them, stands forward of its ends. */
+  const MID: Span = [-0.27, 1.27];
+  const FORWARD = 0.157;
+  const PORTICO: Span = [0.0265, 0.9695];
+  const forward = [[MID[0], MID[1], FORWARD]] as const;
+  const entablature = ([a, b]: Span, name = '', breaks: Breaks | undefined = undefined): Parts => Object.fromEntries(Object.entries<FrontPart>({
+    architrave: along('architrave', 0.868, 0.912, 0.09, breaks, [a, b]),
+    'bed moulding': along('impost', 0.969, 0.981, 0.1, breaks, [a, b]),
+    dentils: teeth(0.981, 0.997, 0.015, 0.13, 0.07, breaks, [a - 0.006, b + 0.006]),
+    'dentil bed': along('plain', 0.981, 0.998, 0.08, breaks, [a, b]),
+    'modillion bed': along('impost', 0.997, 1.004, 0.22, breaks, [a, b]),
+    'modillion wall': along('plain', 1.003, 1.022, 0.13, breaks, [a, b]),
+  }).map(([n, p]) => [`${name}${n}`, p]));
+  /** The pediment: its upper edge at u, and the bands under it, each so far below that edge. All of them stop on the level cornice. */
+  const P = { mid: 0.498, top: 1.272, rake: 0.424, foot: 1.04 };
+  const slope = Math.cos(Math.atan(P.rake));
+  const raking = (profile: ProfileName, from: number, to: number, out: number): FrontPart => {
+    const half = (P.top - from - P.foot) / P.rake;
+    return { is: 'triangle', profile, box: [P.mid - half, P.foot, P.mid + half, P.top - from], rim: (to - from) * slope, out };
+  };
+  const under = (half: number, down: number) => P.top - down - P.rake * half;
+  /** Stones at a corner of the building, a long one and a short one in turn. */
+  const quoins = (name: string, v0: number, v1: number, n: number, short: number, face: 'worm' | 'plain'): Parts => Object.assign({}, ...Array.from({ length: n }, (_, i): Parts => {
+    const [foot, head] = [v0 + ((v1 - v0) * i) / n + 0.002, v0 + ((v1 - v0) * (i + 1)) / n - 0.002];
+    const long = i % 2 ? short : 0.054;
+    const make = (u0: number): FrontPart => ({ is: 'stone', box: [u0, foot, u0 + long, head], out: 0.06, face, margin: face === 'worm' ? 0.006 : 0 });
+    return { [`${name} left ${i + 1}`]: make(WALL[0]), [`${name} right ${i + 1}`]: make(WALL[1] - long) };
+  }));
+  const lowWalls: readonly Span[] = [[-0.31, -0.002], [0.124, 0.2885], [0.706, 0.876], [1.002, 1.31]];
+  return {
+    record: 'national-bank', read: true, levels: [0, 0.52, 1.049], wall: WALL, free: true, reveal: 0.024,
+    assumed: 'the name on the frieze (today that of the bank\'s successor), the doors, the steps, the wall and gate post left of the portico, the side walls',
+    portico: {
+      by: 0.335,
+      parts: {
+        ...Object.assign({}, ...columns.map((c, i): Parts => {
+          const [a, b] = [c - 0.063, c + 0.063];
+          return {
+            [`pedestal ${i + 1}`]: { is: 'block', box: [a, 0, b, 0.106], back: 1.1 },
+            // The slab over it slopes back to the foot of the column.
+            [`pedestal ${i + 1} head`]: moulding('plinth', [a + 0.013, 0.106, b - 0.013, 0.119], 0, { on: -0.11, back: 0.88 }), [`pedestal ${i + 1} seat`]: { is: 'block', box: [a + 0.013, 0.106, b - 0.013, 0.1185], out: -0.11, back: 0.99 },
+          };
+        })),
+        ...many('column', columns, (c) => ornament('flutedColumn', wide(c, 0.129, 0.119, 0.757), 0.129 * 8.71, -1.11)),
+        ...many('capital', columns, (c) => ornament('roundCapital', wide(c, 0.126, 0.757, 0.868), 0.126 * 8.71, -1.1)),
+        'floor 1': { is: 'block', box: [0.01, 0, 0.4145, 0.065], out: -0.3, back: 2.9 }, 'floor 2': { is: 'block', box: [0.58, 0, 0.99, 0.065], out: -0.3, back: 2.9 },
+        'floor 3': { is: 'block', box: [0.4145, 0, 0.58, 0.065], out: -1, back: 2.9 }, 'step 1': { is: 'block', box: [0.4145, 0, 0.58, 0.01625], out: -0.1, back: 1 }, 'step 2': { is: 'block', box: [0.4145, 0, 0.58, 0.0325], out: -0.4, back: 1 }, 'step 3': { is: 'block', box: [0.4145, 0, 0.58, 0.04875], out: -0.7, back: 1 },
+        // Low walls with a cast-iron railing run between the pedestals and on to both ends of the bank.
+        ...Object.assign({}, ...lowWalls.map(([a, b], i): Parts => ({
+          [`low wall ${i + 1}`]: { is: 'block', box: [a, 0, b, 0.08], out: -0.12, back: 0.42 },
+          [`low wall ${i + 1} coping`]: moulding('cap', [a, 0.077, b, 0.0885], -0.06, { on: -0.12, back: 0.3, turned: undefined }),
+          [`railing ${i + 1}`]: { is: 'railing', box: [a, 0.0885, b, 0.117], every: 0.0415, out: -0.27 },
+        }))),
+        ...Object.assign({}, ...[[-0.387, -0.31], [1.31, 1.387]].map(([a, b], i): Parts => ({
+          [`gate post ${i + 1}`]: { is: 'block', box: [a + 0.004, 0, b - 0.004, 0.168], out: 0, back: 0.6 },
+          [`gate post ${i + 1} foot`]: moulding('plinth', [a, 0, b, 0.045], 0.05, { on: 0, back: 0.6 }), [`gate post ${i + 1} cap`]: moulding('cap', [a + 0.004, 0.162, b - 0.004, 0.18], 0.06, { on: 0, back: 0.6 }),
+        }))),
+      },
+      // What lies on the columns stands 0.02 of the width behind the pedestals' faces.
+      over: {
+        by: 0.315,
+        parts: {
+          ceiling: { is: 'block', box: [PORTICO[0], 0.9, PORTICO[1], 1.04], back: 2.9 },
+          beam: { is: 'block', box: [PORTICO[0], 0.868, PORTICO[1], 0.902], back: 0.75 }, 'beam 1': { is: 'block', box: [PORTICO[0], 0.868, 0.103, 0.902], back: 2.9 }, 'beam 2': { is: 'block', box: [0.893, 0.868, PORTICO[1], 0.902], back: 2.9 },
+          ...entablature(PORTICO),
+          modillions: { is: 'row', shape: 'modillion', box: [-0.025, 1.003, 1.021, 1.021], every: 0.0615, wide: 0.022, from: 0.1, deep: 0.44 },
+          cornice: along('cap', 1.02, 1.04, 0.57, undefined, PORTICO, { shadow: true, back: 2.9 }),
+          letters: letters('raised', 'NATIONAL BANK', [0.24, 0.924, 0.756, 0.957], { out: 0.03 }),
+          pediment: { is: 'outline', points: [[-0.03, 1.043], [P.mid, P.top - 0.004], [1.026, 1.043]], foot: 1.04, back: 2.9 },
+          'raking cornice': raking('crown', 0, 0.034, 0.66),
+          'raking modillion wall': raking('plain', 0.033, 0.052, 0.13), 'raking modillion bed': raking('impost', 0.0505, 0.061, 0.22),
+          'raking dentil bed': raking('plain', 0.06, 0.0785, 0.08), 'raking bed moulding': raking('impost', 0.0775, 0.09, 0.1),
+          'raking modillions': { is: 'row', shape: 'modillion', box: [P.mid - 0.46125, under(0.46125, 0.052), P.mid + 0.46125, under(0.46125, 0.034)], every: 0.0615, wide: 0.022, from: 0.1, deep: 0.44, rake: P.rake },
+          'raking dentils': { is: 'teeth', box: [P.mid - 0.36, under(0.36, 0.0775), P.mid + 0.36, under(0.36, 0.061)], every: 0.015, out: 0.13, from: 0.07, rake: P.rake },
+        },
+      },
+    },
+    parts: {
+      door: opening('doorway', 0, 0.4195, 0.065, 0.5745, 0.447),
+      ...openings('window', 'plate sash', 0, [inner[0], inner[2]], 0.123, 0.174, 0.447),
+      ...openings('arched window', 'plate sash', 0, outer, 0.126, 0.158, 0.447, true),
+      ...openings('upper window', 'plate sash', 1, outer, 0.118, 0.568, 0.805),
+      ...openings('upper arched window', 'plate sash', 1, inner, 0.117, 0.568, 0.818, true),
+      dado: along('plinth', 0, 0.05, 0.1, undefined, WALL),
+      ...many('pilaster foot', behind, (c) => block(c - 0.0545, 0, c + 0.0545, 0.107, 0.21)),
+      ...pilasters('pilaster', behind.map((c) => [c - 0.0405, c + 0.0405] as const), 0.107, 0.868, { out: FORWARD, base: 0.031, cap: 0.097, capital: 'capital', wide: 0.128, flutes: 7 }),
+      ...many('pilaster ring', behind, (c) => moulding('neck', [c - 0.0405, 0.762, c + 0.0405, 0.77], FORWARD + 0.03)),
+      // Ground floor: arched windows outside, level ones and the door inside, each with a moulded surround.
+      ...many('level surround', [inner[0], inner[2]], (c) => ({ is: 'surround', box: [c - 0.088, 0.174, c + 0.088, 0.472], ring: 0.0255, profile: 'architrave', out: 0.09 })),
+      'door surround': { is: 'surround', box: [0.394, 0.065, 0.6, 0.472], ring: 0.0255, profile: 'architrave', out: 0.09 },
+      transom: { is: 'block', box: [0.4195, 0.365, 0.5745, 0.373], out: -0.12 },
+      ...many('level head', inner, (c) => moulding('impost', wide(c, c === inner[1] ? 0.216 : 0.186, 0.483, 0.497), 0.16)),
+      ...many('level sill', [inner[0], inner[2]], (c) => moulding('cap', wide(c, 0.2, 0.158, 0.174), 0.15)),
+      ...Object.assign({}, ...[inner[0], inner[2]].map((c, i): Parts => ({ [`sill bracket ${i + 1}a`]: ornament('console', wide(c - 0.083, 0.024, 0.107, 0.158), 0.13), [`sill bracket ${i + 1}b`]: ornament('console', wide(c + 0.083, 0.024, 0.107, 0.158), 0.13), [`apron ${i + 1}`]: frame(wide(c, 0.13, 0.062, 0.148), 0.005, 0, 0.03) }))),
+      ...many('arch', outer, (c) => ({ is: 'arch moulding', profile: 'archivolt', box: [c - 0.1, 0.384, c + 0.1, 0.484], ring: 0.037, out: 0.12 })),
+      ...Object.assign({}, ...outer.map((c, i): Parts => Object.fromEntries([-1, 1].flatMap((s) => [[`arch pier ${i + 1}${s}`, block(Math.min(c + s * 0.066, c + s * 0.092), 0.158, Math.max(c + s * 0.066, c + s * 0.092), 0.355, 0.05)], [`arch impost ${i + 1}${s}`, moulding('impost', [Math.min(c + s * 0.0645, c + s * 0.098), 0.352, Math.max(c + s * 0.0645, c + s * 0.098), 0.386], 0.12)]])))),
+      ...keys('arch key', outer, 0.031, 0.447, 0.497, 0.2, false),
+      ...many('arched sill', outer, (c) => moulding('cap', wide(c, 0.19, 0.14, 0.158), 0.13)),
+      ...many('arched apron', outer, (c) => frame(wide(c, 0.13, 0.062, 0.13), 0.005, 0, 0.03)),
+      'string course': along('impost', 0.518, 0.54, 0.13, undefined, WALL),
+      // Upper floor.
+      ...many('upper surround', outer, (c) => ({ is: 'surround', box: [c - 0.0855, 0.54, c + 0.0855, 0.831], ring: 0.0265, profile: 'architrave', out: 0.08 })),
+      ...many('upper arched surround', inner, (c) => ({ is: 'surround', round: true, box: [c - 0.0835, 0.54, c + 0.0835, 0.843], ring: 0.025, profile: 'architrave', out: 0.08 })),
+      ...keys('upper key', inner, 0.036, 0.812, 0.8665, 0.16, false),
+      ...many('upper sill', bays, (c) => moulding('cap', wide(c, 0.118, 0.551, 0.568), 0.06, { turned: undefined })),
+      ...quoins('ground stone', 0.107, 0.518, 11, 0.034, 'worm'), ...quoins('upper stone', 0.54, 0.868, 9, 0.054, 'plain'),
+      'wall forward': block(MID[0], 0.868, MID[1], 1.021, FORWARD),
+      ...entablature(WALL, 'wall ', forward),
+      'wall modillions': { is: 'row', shape: 'modillion', box: [-0.40275, 1.003, 1.39875, 1.021], every: 0.0615, wide: 0.022, from: 0.1, deep: 0.44, breaks: [[-0.32, 1.32, FORWARD]] },
+      'wall cornice': along('crown', 1.02, 1.049, 0.62, forward, WALL, { shadow: true }),
+      parapet: block(WALL[0], 1.049, WALL[1], 1.137), 'parapet forward': block(MID[0], 1.049, MID[1], 1.143, FORWARD),
+    },
+  };
+})();
+
+export const THAMES_STREET: Readonly<Record<string, MeasuredFront>> = { 'bank-nsw': BANK_NSW, 'national-bank': NATIONAL_BANK };

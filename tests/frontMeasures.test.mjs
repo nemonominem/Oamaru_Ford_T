@@ -106,7 +106,7 @@ test('C-196: the stone is drawn where the pictures show it', () => {
 test('C-196: every part of the table is measured, read off the pictures, or named as assumed', () => {
   for (const [id, front] of Object.entries(MEASURED)) {
     const { marks } = record(front.record);
-    const loose = Object.entries({ ...front.parts, ...front.portico?.parts }).filter(([n, p]) => !marks[n] && p.is !== 'outline').map(([n]) => n);
+    const loose = Object.entries({ ...front.parts, ...front.portico?.parts, ...front.portico?.over?.parts }).filter(([n, p]) => !marks[n] && p.is !== 'outline').map(([n]) => n);
     if (loose.length) assert.ok(front.assumed || front.read, `${id}: ${loose.join(', ')} without a mark, not read off a picture and nothing assumed`);
     if (front.read) assert.ok(record(front.record).views.length, `${id}: read off no picture`);
   }
