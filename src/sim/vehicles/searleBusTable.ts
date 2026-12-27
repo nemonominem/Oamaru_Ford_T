@@ -42,7 +42,15 @@ export const BUS = {
   headLamp: { x: 0.41, y: 0.85, z: 1.5, radius: 0.15, rim: 0.017, length: 0.2 },
   sideLamp: { x: 0.66, y: 0.98, z: 0.6, size: 0.13 },
   generator: { x: 0.7, z: 0.42, foot: 0.44, height: 0.36, radius: 0.055 },
-  horn: { x: 0.63, y: 1.3, z: -0.62 },
+  /**
+   * Bulb horn outside the driver's side, read off the photograph 12 times enlarged (H-159), +- 1 cm: bulb, collar, stem and drum lie on
+   * one line that leans back 23 degrees going up; from the drum hang three trumpets. [z, y] of each. guess: how far each stands out (`x`),
+   * the drum's bracket, brass (it shows bright), black rubber.
+   */
+  horn: {
+    x: 0.63, bulb: [-0.637, 1.294], foot: [-0.542, 1.066], bulbRadius: 0.0495, stem: 0.006, drum: 0.019,
+    trumpets: [{ mouth: [-0.472, 0.91], radius: 0.019, x: 0.66 }, { mouth: [-0.397, 0.862], radius: 0.02, x: 0.63 }, { mouth: [-0.474, 0.778], radius: 0.0165, x: 0.63 }],
+  },
   runningBoard: { inner: 0.58, outer: 0.82, top: 0.39, front: 0.3, rear: -0.86, apron: 0.13 },
   mudguard: {
     inner: 0.57,

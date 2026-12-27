@@ -212,12 +212,31 @@ export function putCanvas(put: Put): void {
   })), { crease: 50, facing: V(0, 0, 1) }));
 }
 
-/** A padded block: `ring` is its outline across at each place along it, pressed in at every other seam. */
-function pad(ring: (press: number) => THREE.Vector3[], along: THREE.Vector3, pleats: number): THREE.BufferGeometry {
-  const rows = Array.from({ length: pleats + 1 }, (_, i) => {
-    const t = i / pleats;
-    return ring(i === 0 || i === pleats ? 1 : i % 2 ? 0 : 0.5).map((p) => p.addScaledVector(along, t - 0.5));
-  });
+/** How far in from an end a padded block is drawn together, and by how much: its ends are stuffed too, not sawn off. */
+const PAD_END = { near: [[0, 0.016], [0.005, 0.007], [0.018, 0.0015], [0.04, 0]], far: [[0, 0.014], [0.012, 0]] } as const;
+
+/** A padded block: `ring` is its outline across at each place along it, pressed in at every other seam. The driver's bench, close to his eye
+ * (`near`), is bent round between its points too. */
+function pad(ring: (press: number) => THREE.Vector3[], along: THREE.Vector3, pleats: number, detail: 'near' | 'far' = 'far'): THREE.BufferGeometry {
+  const ends = PAD_END[detail];
+  const long = along.length();
+  const row = (t: number, press: number, drawnIn = 0) => {
+    const corners = ring(press);
+    const n = corners.length;
+    const middle = corners.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(n);
+    // Between two corners a point on the curve through their neighbours; the flat foot keeps its edge.
+    const round = corners.flatMap((p, i) => {
+      if (i === n - 1 || detail === 'far') return [p.clone()];
+      const [before, next, after] = [corners[Math.max(0, i - 1)], corners[i + 1], corners[Math.min(n - 1, i + 2)]];
+      return [p.clone(), p.clone().add(next).multiplyScalar(9 / 16).addScaledVector(before, -1 / 16).addScaledVector(after, -1 / 16)];
+    });
+    return round.map((p) => p.addScaledVector(middle.clone().sub(p).normalize(), drawnIn).addScaledVector(along, t - 0.5));
+  };
+  const rows = [
+    ...ends.map(([at, by]) => row(at / long, 1, by)),
+    ...Array.from({ length: pleats - 1 }, (_, i) => row((i + 1) / pleats, (i + 1) % 2 ? 0 : 0.5)),
+    ...[...ends].reverse().map(([at, by]) => row(1 - at / long, 1, by)),
+  ];
   return skin(rows, { wrap: true, caps: true, crease: 80 });
 }
 
@@ -232,12 +251,12 @@ export function putBenches(put: Put): void {
   const inside = tub.halfWidth - tub.sheet - 0.008;
   // The driver's: a cushion on a box, and a back that leans.
   const thick = 0.1;
-  put('driver-bench', 'leather', pad((press) => cushionRing(driver.depth, thick, press).map(([a, b]) => V(0, driver.y - thick + b - 0.006, driver.z - a)), V(2 * inside, 0, 0), 6));
+  put('driver-bench', 'leather', pad((press) => cushionRing(driver.depth, thick, press).map(([a, b]) => V(0, driver.y - thick + b - 0.006, driver.z - a)), V(2 * inside, 0, 0), 6, 'near'));
   put('driver-bench', 'wood', box(-inside, inside, back.floor, driver.y - thick - 0.004, driver.z - driver.depth / 2, driver.z + driver.depth / 2 - 0.04));
   const foot = driver.z - driver.depth / 2;
   const lean = 0.045;
-  const backRing = (press: number): [number, number][] => [[-0.075, 0], [-0.08, 0.2], [-0.085, 0.38], [-0.07, 0.425], [-0.03, 0.43], [0.005, 0.41], [0.004 - 0.014 * press, 0.34], [-0.012 * press, 0.2], [0.008 - 0.012 * press, 0.06], [0, 0]];
-  put('driver-bench', 'leather', pad((press) => backRing(press).map(([a, b]) => V(0, driver.y + b - 0.02, foot + a - lean * (b / 0.42))), V(2 * inside, 0, 0), 6));
+  const backRing = (press: number): [number, number][] => [[-0.075, 0], [-0.08, 0.2], [-0.085, 0.36], [-0.079, 0.403], [-0.058, 0.426], [-0.035, 0.43], [-0.012, 0.421], [0.004, 0.396], [0.007 - 0.006 * press, 0.355], [0.003 - 0.014 * press, 0.29], [-0.012 * press, 0.2], [0.008 - 0.012 * press, 0.06], [0, 0]];
+  put('driver-bench', 'leather', pad((press) => backRing(press).map(([a, b]) => V(0, driver.y + b - 0.02, foot + a - lean * (b / 0.42))), V(2 * inside, 0, 0), 6, 'near'));
 
   // Along the sides: a cushion on a boarded front, and a padded back that stands on the body's rail and rolls over at the top.
   const wall = back.halfWidth - 0.05;

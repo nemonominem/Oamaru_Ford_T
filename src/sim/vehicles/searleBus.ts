@@ -15,6 +15,7 @@ import { FINISH, dresser, mudguard, type Dress, type Finish } from './coachwork'
 import { putBenches, putCanvas, putPanels, putRoof, type Stuff as CoachStuff } from './searleBusCoach';
 import { BUS, BUS_PAINT, roofEdgeAt } from './searleBusTable';
 import { V, box, rounded, skin, tube, type Vec3 } from './skins';
+import { collarStart, rubberBulb, turnedOn } from './bulbHorn';
 import { VEHICLE_SPECS } from './vehicleSpecs';
 
 export { BUS, BUS_PAINT, roofEdgeAt };
@@ -253,12 +254,21 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   put('generator', 'brass', turned([[g.radius, 0], [g.radius, g.height * 0.44], [g.radius * 1.09, g.height * 0.45], [g.radius * 1.09, g.height * 0.5], [g.radius * 0.88, g.height * 0.52], [g.radius * 0.88, g.height * 0.93], [g.radius * 0.5, g.height], [0, g.height * 1.02]], 9), [-g.x, g.foot, g.z]);
   pipe('generator', 'brass', 0.006, [V(-g.x, g.foot + g.height, g.z), V(-g.x, g.foot + g.height + 0.05, g.z), V(-g.x + 0.05, g.foot + g.height + 0.05, g.z + 0.08), V(-g.x + 0.12, g.foot + g.height - 0.03, g.z + 0.18)], 0.03);
   put('generator', 'steel', box(-g.x - 0.08, -g.x + 0.1, g.foot - 0.05, g.foot, g.z - 0.08, g.z + 0.08));
-  // Bulb horn on the driver's side, its two trumpets hanging against the panel.
+  // Bulb horn on the driver's side: trumpets, drum, stem, collar and bulb, the last four on one line.
   const n = BUS.horn;
-  put('horn', 'dark', turned([[0, 0.055], [0.028, 0.047], [0.045, 0.02], [0.046, -0.008], [0.036, -0.034], [0.013, -0.06]], 10), [-n.x, n.y, n.z]);
-  pipe('horn', 'brass', 0.011, [V(-n.x, n.y - 0.05, n.z), V(-n.x, n.y - 0.22, n.z + 0.03)]);
-  for (const [dz, len] of [[0.02, 0.3], [0.13, 0.24]])
-    put('horn', 'brass', turned([[0.009, 0], [0.014, -len * 0.5], [0.022, -len * 0.82], [0.036, -len]], 7), [-n.x - 0.005, n.y - 0.2, n.z + 0.03], [-dz * 2.4, 0, 0]);
+  const hornAt = ([z, y]: readonly [number, number], x: number = n.x) => V(-x, y, z);
+  const [drumFoot, bulb] = [hornAt(n.foot), hornAt(n.bulb)];
+  const { rubber, collar } = rubberBulb(drumFoot, bulb, n.bulbRadius, n.stem);
+  put('horn', 'dark', rubber);
+  put('horn', 'brass', collar);
+  put('horn', 'brass', turnedOn(drumFoot, bulb, [[0, 0], [n.drum, 0], [n.drum, 0.006], [n.drum * 0.72, 0.012], [n.drum * 0.72, 0.044], [n.drum, 0.05], [n.drum, 0.056], [n.stem, 0.06], [n.stem, drumFoot.distanceTo(bulb) - collarStart(n.bulbRadius)]], 14));
+  pipe('horn', 'steel', 0.009, [V(-BUS.tub.halfWidth + 0.01, drumFoot.y + 0.024, drumFoot.z - 0.01), V(-n.x, drumFoot.y + 0.024, drumFoot.z - 0.01)]);
+  for (const { mouth, radius: m, x } of n.trumpets) {
+    const from = drumFoot.clone().add(V((n.x - x) * 0.3, 0.004, 0));
+    const end = hornAt(mouth, x);
+    const long = from.distanceTo(end);
+    put('horn', 'brass', turnedOn(from, end, [[0.006, 0], [0.0075, long * 0.4], [0.0105, long * 0.72], [m * 0.8, long * 0.93], [m, long], [m * 0.72, long * 0.94], [0.004, long * 0.75]], 12));
+  }
 
   // --- The driver's floor lies above the frame; the column of the shared cab (modelTGeometry.ts) goes through it ---
   const { driver: db } = BUS.benches;

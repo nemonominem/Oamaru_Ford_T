@@ -2140,7 +2140,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       ctx2.fillStyle = '#6f5d43';
       ctx2.font = '12px monospace';
       ctx2.fillText(
-        `1914 Ford Model T Touring · ${Math.round(st.speedMph)} mph · ${st.gear} Gear`,
+        `${st.vehicle === 'model-t' ? '1914 Ford Model T Touring' : VEHICLE_SPECS[st.vehicle].name} · ${Math.round(st.speedMph)} mph · ${st.gear} Gear`,
         snapCanvas.width - pad,
         textTop + 23
       );
