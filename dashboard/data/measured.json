@@ -1,5 +1,5 @@
 {
- "commit": "main 2f71786",
+ "commit": "main d736a8f",
  "objects": [
   {
    "id": "ford",
@@ -732,7 +732,7 @@
    ],
    "state": "right",
    "source": "H-144, REF-051 (Jamieson?, baker, 1920); how far the sides lean out REF-052; distance between the wheels REF-049",
-   "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: lettering, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge.",
+   "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: the words, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge.",
    "sizes": [
     {
      "what": "wheels, across",
@@ -812,6 +812,51 @@
      "game": 1.794,
      "off_percent": 0,
      "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "letters at the left, length together",
+     "real": 0.359,
+     "game": 0.355,
+     "off_percent": 1,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "letters at the left, height",
+     "real": 0.07,
+     "game": 0.07,
+     "off_percent": 0,
+     "sure": 0.007,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "letters in the middle, length together",
+     "real": 0.335,
+     "game": 0.33,
+     "off_percent": 1,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "letters in the middle, height",
+     "real": 0.08,
+     "game": 0.08,
+     "off_percent": 0,
+     "sure": 0.007,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "middle letters above the left ones",
+     "real": 0.059,
+     "game": 0.059,
+     "off_percent": 0,
+     "sure": 0.008,
      "unit": "m",
      "right": true
     }
@@ -1020,16 +1065,101 @@
    "sizes": []
   },
   {
-   "id": "other-carts",
+   "id": "brewery-dray",
    "name": "Brewery dray",
    "kind": "vehicle",
-   "basis": "none",
+   "basis": "photograph",
    "refs": [
-    "H-084"
+    "H-148",
+    "REF-055",
+    "REF-049"
    ],
-   "state": "no reference",
-   "source": "photograph named in H-084, no copy held",
-   "sizes": []
+   "state": "right",
+   "source": "H-148, REF-055 (Speight's drays, Dunedin, undated); distance between the wheels REF-049",
+   "note": "Margins are those of the picture (660 px wide); the wheel's own size, 5 % either way, comes from the casks' 54 gallons and the man's height. Guesses: front of the deck, sills, seat, hues, the name at the tail. Shafts and horse are those of every cart, so the horse stands nearer than on the photograph.",
+   "sizes": [
+    {
+     "what": "wheels, across",
+     "real": 1.5,
+     "game": 1.5,
+     "off_percent": 0,
+     "sure": 0.07,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "between the wheels",
+     "real": 1.62,
+     "game": 1.64,
+     "off_percent": 1,
+     "sure": 0.07,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "deck under the casks, height",
+     "real": 1.061,
+     "game": 1.06,
+     "off_percent": 0,
+     "sure": 0.031,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "casks",
+     "real": 6,
+     "game": 6,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cask, height",
+     "real": 0.902,
+     "game": 0.902,
+     "off_percent": 0,
+     "sure": 0.032,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cask, across the belly",
+     "real": 0.696,
+     "game": 0.696,
+     "off_percent": 0,
+     "sure": 0.012,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cask, across the end",
+     "real": 0.618,
+     "game": 0.618,
+     "off_percent": 0,
+     "sure": 0.022,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "first casks ahead of the axle",
+     "real": 0.97,
+     "game": 0.97,
+     "off_percent": 0,
+     "sure": 0.054,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "side rail, highest",
+     "real": 1.59,
+     "game": 1.59,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    }
+   ]
   },
   {
    "id": "keepers-hut",
