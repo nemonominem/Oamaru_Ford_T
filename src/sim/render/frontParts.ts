@@ -92,16 +92,31 @@ export class Parts {
   }
   /** Leaves out the triangles that lie wholly in or against a solid block: the backs of mouldings and pilasters. */
   dropInside(solid: THREE.Box3): void {
-    const at = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const { min, max } = solid;
     this.list.forEach((g, n) => {
-      const flat = g.index ? g.toNonIndexed() : g;
-      const keep: number[] = [];
-      for (let i = 0; i < flat.attributes.position.count; i += 3) {
-        if (!at.every((v, k) => solid.containsPoint(v.fromBufferAttribute(flat.attributes.position, i + k)))) keep.push(i, i + 1, i + 2);
+      const p = g.attributes.position.array;
+      const inside = new Uint8Array(p.length / 3);
+      for (let i = 0; i < inside.length; i++) {
+        const [x, y, z] = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+        inside[i] = +(x >= min.x && x <= max.x && y >= min.y && y <= max.y && z >= min.z && z <= max.z);
       }
+      const index = g.index?.array;
+      const corners = index?.length ?? inside.length;
+      const keep = new Uint32Array(corners);
+      let kept = 0;
+      for (let i = 0; i < corners; i += 3) {
+        const [a, b, c] = index ? [index[i], index[i + 1], index[i + 2]] : [i, i + 1, i + 2];
+        if (inside[a] && inside[b] && inside[c]) continue;
+        keep[kept++] = a;
+        keep[kept++] = b;
+        keep[kept++] = c;
+      }
+      if (kept === corners) return;
       const out = new THREE.BufferGeometry();
-      for (const [name, a] of Object.entries(flat.attributes)) {
-        out.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap((i) => Array.from({ length: a.itemSize }, (_, c) => a.getComponent(i, c))), a.itemSize));
+      for (const [name, { array, itemSize }] of Object.entries(g.attributes)) {
+        const to = new Float32Array(kept * itemSize);
+        for (let i = 0; i < kept; i++) for (let c = 0; c < itemSize; c++) to[i * itemSize + c] = array[keep[i] * itemSize + c];
+        out.setAttribute(name, new THREE.BufferAttribute(to, itemSize));
       }
       this.list[n] = out;
     });
