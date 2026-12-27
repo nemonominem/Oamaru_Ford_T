@@ -38,8 +38,17 @@ export const FORD = {
     front: { top: 1.05, front: 0.02, rear: -0.42, half: 0.5, back: [[-0.12, 0.535, 1.19], [-0.28, 0.55, 1.225], [-0.42, 0.545, 1.3], [-0.52, 0.49, 1.35], [-0.555, 0.34, 1.36], [-0.56, 0, 1.36]] },
     rear: { top: 1.06, front: -1.01, rear: -1.45, half: 0.5, back: [[-1.08, 0.535, 1.19], [-1.25, 0.548, 1.225], [-1.42, 0.54, 1.31], [-1.54, 0.485, 1.36], [-1.585, 0.33, 1.37], [-1.595, 0, 1.37]] },
   },
-  /** The lower pane leans back from its foot on the dash to the bar, the upper one stands. */
-  screen: { half: 0.5, foot: [0.629, 1.173] as ZY, bar: [0.488, 1.514] as ZY, top: 1.827, tube: 0.013, post: 0.43 },
+  /**
+   * The lower pane is fixed and leans back from its foot on the dash to the bar; the upper one stands, and folds back on two friction
+   * discs. From each disc a stay runs down to the body, bent at its foot so that the folded pane clears it: that is the pattern of 1914
+   * (H-161). Discs, stays and hinges, [x, y, z], off four photographs of a 1914 Touring solved together (REF-079); they give the frame's own sizes within 2 cm.
+   */
+  screen: {
+    half: 0.5, foot: [0.629, 1.173] as ZY, bar: [0.488, 1.514] as ZY, top: 1.827, tube: 0.013,
+    disc: { x: 0.522, y: 1.516, z: 0.462, radius: 0.028 },
+    stay: [[0.528, 1.5, 0.455], [0.532, 1.31, 0.42], [0.522, 1.245, 0.41], [0.488, 1.178, 0.396], [0.549, 1.162, 0.392]],
+    hinge: 0.29,
+  },
   mudguard: {
     inner: 0.585, outer: 0.845,
     front: [[0.42, 0.418], [0.52, 0.49], [0.71, 0.622], [0.89, 0.735], [1.02, 0.835], [1.19, 0.885], [1.39, 0.9], [1.605, 0.905]] as readonly ZY[],
@@ -75,10 +84,28 @@ export const FORD = {
     ] as readonly (readonly ZY[])[],
   },
   /**
-   * No picture with the hood up. Width and front edge (1 in ahead of the screen's frame) from the bows of a 1914 top, whose uprights
-   * stand 30 3/4 and 32 1/4 in over the eye (H-141): 2.00 and 2.04. The line between is a guess.
+   * The hood raised, off the same four photographs, within 3 cm (H-161); before them its shape was a guess and stood 6 to 10 cm too high.
+   * `stations`: [z, height in the middle, height of its shoulder, height of its lower edge], from the front bow back. The front bow is
+   * bent forward: its ends lie `bend` further back than its middle.
    */
-  hoodUp: { half: 0.69, drop: 0.13, line: [[0.515, 1.93], [0.05, 2.01], [-0.5, 2.05], [-1.1, 2.05], [-1.68, 1.98]] as readonly ZY[], foot: [-1.69, 1.17] as ZY },
+  hoodUp: {
+    half: 0.648,
+    stations: [[0.525, 1.872, 1.864, 1.79], [0.2, 1.924, 1.914, 1.795], [-0.18, 1.993, 1.983, 1.8], [-0.42, 2.036, 2.018, 1.8], [-0.8, 2.046, 2.032, 1.792], [-1.18, 2.07, 2.052, 1.785], [-1.54, 2.056, 2.035, 1.79], [-1.59, 2.044, 2.024, 1.79]] as readonly (readonly [number, number, number, number])[],
+    bend: 0.145, band: 0.1,
+    /** The back, [z, y] down its middle, and the front edge of its side pieces. */
+    back: [[-1.624, 2.022], [-1.643, 1.985], [-1.656, 1.784], [-1.668, 1.392], [-1.664, 1.172]] as readonly ZY[],
+    side: [[-1.52, 1.79], [-1.575, 1.7], [-1.62, 1.6], [-1.64, 1.4], [-1.645, 1.17]] as readonly ZY[],
+    window: { half: 0.165, low: 1.6, high: 1.79 },
+    /** Irons, [x, y, z]: an upright on the front seat's arm and one by the back seat; from the first an arm goes up to the front bow, from the second one leans back to the rear corner. */
+    irons: [
+      [[0.572, 1.185, -0.335], [0.637, 1.2, -0.337], [0.636, 1.8, -0.425]],
+      [[0.638, 1.67, -0.393], [0.642, 1.725, -0.1], [0.64, 1.812, 0.36]],
+      [[0.568, 1.2, -1.11], [0.637, 1.243, -1.113], [0.638, 1.79, -1.168]],
+      [[0.637, 1.255, -1.12], [0.645, 1.83, -1.5], [0.595, 1.955, -1.572]],
+    ],
+    /** A strap on each side ties the front bow down to the screen's disc. */
+    strap: [[0.628, 1.822, 0.372], [0.546, 1.596, 0.443], [0.526, 1.53, 0.458]],
+  },
   frame: { x: 0.3, y: 0.535, height: 0.08, front: 1.33, rear: -1.52 },
   crank: { y: 0.47, z: 1.4 },
 } as const;
@@ -102,4 +129,4 @@ export const halfAt = (z: number): number => (z <= FORD.plan.at(-1)![0] ? 0 : al
 /** Height of the body's lower edge there. */
 export const sillAt = (z: number): number => along(FORD.sill, z);
 /** Height of the raised hood over the middle there. */
-export const hoodAt = (z: number): number => along(FORD.hoodUp.line, z);
+export const hoodAt = (z: number): number => along(FORD.hoodUp.stations.map(([at, middle]) => [at, middle] as const), z);
