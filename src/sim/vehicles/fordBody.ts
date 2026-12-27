@@ -155,15 +155,15 @@ function putScreen(put: Put, frame: Layer, glass: THREE.Material, group: THREE.G
   const hoop = (low: readonly [number, number], high: readonly [number, number], roundLow: boolean) => {
     const at = (x: number, [z, y]: readonly [number, number]) => V(x, y, z);
     const pts = roundLow ? [at(-half, high), at(-half, low), at(half, low), at(half, high)] : [at(-half, low), at(-half, high), at(half, high), at(half, low)];
-    return rounded(pts, 0.05, 3);
+    return rounded(pts, 0.05, 6);
   };
   const upper: readonly [number, number] = [bar[0], top - r];
-  put('screen', frame, tube(hoop(foot, bar, true), r, 6));
-  put('screen', frame, tube(hoop(bar, upper, false), r, 6));
+  put('screen', frame, tube(hoop(foot, bar, true), r, 8));
+  put('screen', frame, tube(hoop(bar, upper, false), r, 8));
   // Each pane has its own rail there: two, one on the other.
   for (const dy of [-0.0085, 0.0085]) put('screen', frame, tube([V(-half, bar[1] + dy, bar[0]), V(half, bar[1] + dy, bar[0])], 0.009, 5));
   for (const s of SIDES) {
-    put('screen', frame, new THREE.CylinderGeometry(disc.radius, disc.radius, 0.022, 12), [s * disc.x, disc.y, disc.z], [0, 0, Math.PI / 2]);
+    put('screen', frame, new THREE.CylinderGeometry(disc.radius, disc.radius, 0.022, 20), [s * disc.x, disc.y, disc.z], [0, 0, Math.PI / 2]);
     put('screen', frame, tube(stay.map(([x, y, z]) => V(s * x, y, z)), 0.0085, 5));
     put('screen', frame, box(s * hinge - 0.009, s * hinge + 0.009, foot[1] - 0.065, foot[1] + r + 0.002, FORD.dash.front - 0.02, FORD.dash.front + 0.005));
   }

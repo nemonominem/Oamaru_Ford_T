@@ -109,7 +109,7 @@ export function putRoof(put: Put): void {
   for (const z of roof.hoops) put('hoop', 'wood', tube(steps(5).map((t) => 1 - 2 * t).map((u) => V(u * (w - 0.045), roofEdgeAt(z) + roof.crown * (1 - u * u) - 0.03, z)), 0.014, 3));
   for (const s of SIDES) {
     put('hoop', 'wood', tube([V(s * (w - 0.02), roofEdgeAt(front) - 0.03, front - 0.02), ...[-0.3, -1.4].map((z) => V(s * (w - 0.02), roofEdgeAt(z) - 0.03, z)), V(s * (w - 0.02), roofEdgeAt(rear) - 0.03, rear + 0.02)], 0.012, 3));
-    for (const z of BUS.posts) put('post', 'wood', tube([V(s * (back.halfWidth - 0.006), rail.y, z), V(s * (back.halfWidth - 0.006), roofEdgeAt(z) - 0.01, z)], 0.016, 8));
+    for (const z of BUS.posts) put('post', 'wood', tube([V(s * (back.halfWidth - 0.006), rail.y, z), V(s * (back.halfWidth - 0.006), roofEdgeAt(z) - 0.01, z)], 0.016, 6));
   }
 
   // Luggage rails: one bent tube each, on short uprights.
@@ -215,21 +215,25 @@ export function putCanvas(put: Put): void {
 /** How far in from an end a padded block is drawn together, and by how much: its ends are stuffed too, not sawn off. */
 const PAD_END = { near: [[0, 0.016], [0.005, 0.007], [0.018, 0.0015], [0.04, 0]], far: [[0, 0.014], [0.012, 0]] } as const;
 
+/** How far the curve must leave the straight line between two corners before it gets a corner of its own, in metres. */
+const PAD_BEND = 0.0015;
+
 /** A padded block: `ring` is its outline across at each place along it, pressed in at every other seam. The driver's bench, close to his eye
  * (`near`), is bent round between its points too. */
 function pad(ring: (press: number) => THREE.Vector3[], along: THREE.Vector3, pleats: number, detail: 'near' | 'far' = 'far'): THREE.BufferGeometry {
   const ends = PAD_END[detail];
   const long = along.length();
+  /** The point between corner i and the next on the curve through their neighbours. */
+  const between = (corners: THREE.Vector3[], i: number) =>
+    corners[i].clone().add(corners[i + 1]).multiplyScalar(9 / 16).addScaledVector(corners[Math.max(0, i - 1)], -1 / 16).addScaledVector(corners[Math.min(corners.length - 1, i + 2)], -1 / 16);
+  // Only where the curve leaves the straight line: a flat back needs no more corners. The same corners in every row.
+  const plain = ring(0.5);
+  const bends = plain.map((p, i) => detail === 'near' && i < plain.length - 1 && new THREE.Line3(p, plain[i + 1]).closestPointToPoint(between(plain, i), true, new THREE.Vector3()).distanceTo(between(plain, i)) > PAD_BEND);
   const row = (t: number, press: number, drawnIn = 0) => {
     const corners = ring(press);
     const n = corners.length;
     const middle = corners.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(n);
-    // Between two corners a point on the curve through their neighbours; the flat foot keeps its edge.
-    const round = corners.flatMap((p, i) => {
-      if (i === n - 1 || detail === 'far') return [p.clone()];
-      const [before, next, after] = [corners[Math.max(0, i - 1)], corners[i + 1], corners[Math.min(n - 1, i + 2)]];
-      return [p.clone(), p.clone().add(next).multiplyScalar(9 / 16).addScaledVector(before, -1 / 16).addScaledVector(after, -1 / 16)];
-    });
+    const round = corners.flatMap((p, i) => (bends[i] ? [p.clone(), between(corners, i)] : [p.clone()]));
     return round.map((p) => p.addScaledVector(middle.clone().sub(p).normalize(), drawnIn).addScaledVector(along, t - 0.5));
   };
   const rows = [
@@ -258,14 +262,14 @@ export function putBenches(put: Put): void {
   const backRing = (press: number): [number, number][] => [[-0.075, 0], [-0.08, 0.2], [-0.085, 0.36], [-0.079, 0.403], [-0.058, 0.426], [-0.035, 0.43], [-0.012, 0.421], [0.004, 0.396], [0.007 - 0.006 * press, 0.355], [0.003 - 0.014 * press, 0.29], [-0.012 * press, 0.2], [0.008 - 0.012 * press, 0.06], [0, 0]];
   put('driver-bench', 'leather', pad((press) => backRing(press).map(([a, b]) => V(0, driver.y + b - 0.02, foot + a - lean * (b / 0.42))), V(2 * inside, 0, 0), 6, 'near'));
 
-  // Along the sides: a cushion on a boarded front, and a padded back that stands on the body's rail and rolls over at the top.
+  // Along the sides, with no corners where they lie against the wall: a cushion on a boarded front, and a padded back that stands on the body's rail and rolls over at the top.
   const wall = back.halfWidth - 0.05;
   const [zMid, length] = [(side.front + side.rear) / 2, side.front - side.rear];
   for (const s of SIDES) {
-    put('side-bench', 'leather', pad((press) => cushionRing(side.depth, 0.07, press).map(([a, b]) => V(s * (wall - side.depth / 2 - a), side.y - 0.07 + b - 0.006, zMid)), V(0, 0, length), 8));
+    put('side-bench', 'leather', pad((press) => cushionRing(side.depth, 0.07, press).filter((_, i) => i !== 1).map(([a, b]) => V(s * (wall - side.depth / 2 - a), side.y - 0.07 + b - 0.006, zMid)), V(0, 0, length), 8));
     put('side-bench', 'wood', box(s * (wall - side.depth + 0.03), s * (wall - side.depth + 0.05), back.floor, side.y - 0.068, side.front, side.rear));
     const y0 = rail.y + 0.008;
-    const outline = (press: number): [number, number][] => [[0.668, y0], [0.674, y0 + 0.2], [0.68, y0 + 0.235], [0.668, y0 + 0.264], [0.634, y0 + 0.262], [0.617, y0 + 0.23], [0.634, y0 + 0.19], [0.622 + 0.014 * press, y0 + 0.09], [0.634, side.y - 0.01], [0.66, side.y - 0.01]];
+    const outline = (press: number): [number, number][] => [[0.668, y0], [0.68, y0 + 0.235], [0.668, y0 + 0.264], [0.634, y0 + 0.262], [0.617, y0 + 0.23], [0.634, y0 + 0.19], [0.622 + 0.014 * press, y0 + 0.09], [0.634, side.y - 0.01], [0.66, side.y - 0.01]];
     put('side-bench', 'leather', pad((press) => outline(press).map(([x, y]) => V(s * x, y, zMid)), V(0, 0, length), 8));
   }
 }

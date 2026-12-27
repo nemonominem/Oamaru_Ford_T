@@ -169,7 +169,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   const trace = (path: THREE.Path, w: number, foot: number, shoulder: number, crown: number) => {
     path.moveTo(-w, foot);
     path.lineTo(w, foot);
-    for (const [x, y] of arch(w, shoulder, crown, 7)) path.lineTo(x, y);
+    for (const [x, y] of arch(w, shoulder, crown, 11)) path.lineTo(x, y);
     path.closePath();
   };
   trace(shell, r.halfWidth, r.foot, r.shoulder, r.crown);
@@ -192,7 +192,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   const badge = (grow: number) => new THREE.CircleGeometry(1, 20).scale(r.badge.halfWidth + grow, r.badge.halfHeight + grow, 1);
   put('radiator', 'brass', badge(0.007), [0, r.badge.y, r.z + r.depth + 0.013]);
   put('radiator', 'dark', badge(0), [0, r.badge.y, r.z + r.depth + 0.016]);
-  put('radiator', 'steel', new THREE.CylinderGeometry(0.035, 0.03, 0.05, 10), [0, r.crown + 0.03, r.z + 0.04]);
+  put('radiator', 'steel', new THREE.CylinderGeometry(0.035, 0.03, 0.05, 16), [0, r.crown + 0.03, r.z + 0.04]);
 
   // --- Mudguards, running boards ---
   const rb = BUS.runningBoard;
@@ -217,11 +217,11 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   // One bent tube goes all the way round. The bar runs into it and is held there by a round clamp, where the brace starts too (H-092).
   // The upper corners show just under the storm flap, bent like the lower ones.
   const corner = (x: number, y: number) => V(x * ws.halfWidth, y, ws.z);
-  const hoop = rounded([corner(-1, ws.foot), corner(1, ws.foot), corner(1, ws.top), corner(-1, ws.top)], 0.06, 3, true);
-  put('screen', 'brass', tube(hoop, ws.tube, 6, true));
+  const hoop = rounded([corner(-1, ws.foot), corner(1, ws.foot), corner(1, ws.top), corner(-1, ws.top)], 0.06, 4, true);
+  put('screen', 'brass', tube(hoop, ws.tube, 7, true));
   pipe('screen', 'brass', 0.008, [corner(-1, ws.bar), corner(1, ws.bar)]);
   for (const s of SIDES) {
-    put('screen', 'brass', new THREE.CylinderGeometry(0.02, 0.02, 0.034, 8), [s * ws.halfWidth, ws.bar, ws.z], [0, 0, Math.PI / 2]);
+    put('screen', 'brass', new THREE.CylinderGeometry(0.02, 0.02, 0.034, 12), [s * ws.halfWidth, ws.bar, ws.z], [0, 0, Math.PI / 2]);
     pipe('screen', 'brass', 0.008, [corner(s, ws.bar), V(s * ws.stayFoot[0], ws.stayFoot[1], ws.stayFoot[2])]);
     pipe('screen', 'steel', 0.012, [V(s * (ws.halfWidth - 0.07), 1.1, ws.z + 0.06), V(s * (ws.halfWidth - 0.07), ws.foot, ws.z)]);
     put('roof-post', 'paint', tube(BUS.roofPosts.line.map(([x, y, z]) => V(s * x, y, z)), BUS.roofPosts.tube, 6));
@@ -233,13 +233,13 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   const h = BUS.headLamp;
   for (const s of SIDES) {
     const [R, l] = [h.radius, h.length];
-    put('head-lamp', 'steel', turned([[0, -l / 2 - 0.03], [R * 0.3, -l / 2 - 0.022], [R * 0.66, -l * 0.42], [R * 0.93, -l * 0.08], [R * 0.96, l / 2]], 11), [s * h.x, h.y, h.z], FORWARD);
-    put('head-lamp', 'brass', new THREE.TorusGeometry(R, h.rim, 3, 16), [s * h.x, h.y, h.z + l / 2]);
+    put('head-lamp', 'steel', turned([[0, -l / 2 - 0.03], [R * 0.3, -l / 2 - 0.022], [R * 0.66, -l * 0.42], [R * 0.93, -l * 0.08], [R * 0.96, l / 2]], 12), [s * h.x, h.y, h.z], FORWARD);
+    put('head-lamp', 'brass', new THREE.TorusGeometry(R, h.rim, 3, 20), [s * h.x, h.y, h.z + l / 2]);
     // The polished bowl behind the glass, with the burner in the middle.
     put('head-lamp', 'silver', turned([[R * 0.95, l / 2 - 0.004], [R * 0.62, l * 0.0], [0, -l * 0.34]], 10), [s * h.x, h.y, h.z], FORWARD);
     put('head-lamp', 'brass', new THREE.CylinderGeometry(0.012, 0.016, 0.07, 5, 1, true), [s * h.x, h.y - 0.02, h.z]);
     bin.add('head-lamp', glass, new THREE.CircleGeometry(R, 18), [s * h.x, h.y, h.z + l / 2 + 0.006]);
-    put('head-lamp', 'steel', turned([[0.05, 0], [0.05, 0.03], [0.032, 0.05], [0, 0.062]], 6), [s * h.x, h.y + R - 0.01, h.z - 0.02]);
+    put('head-lamp', 'steel', turned([[0.05, 0], [0.05, 0.03], [0.032, 0.05], [0, 0.062]], 10), [s * h.x, h.y + R - 0.01, h.z - 0.02]);
     pipe('head-lamp', 'steel', 0.012, [V(s * h.x, h.y - R * 0.9, h.z), V(s * h.x, h.y - R - 0.06, h.z), V(s * f.halfWidth, f.y + 0.03, h.z - 0.02)], 0.04);
     const q = BUS.sideLamp;
     const e = q.size / 2;
@@ -248,7 +248,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
     put('side-lamp', 'silver', new THREE.CircleGeometry(q.size * 0.35, 10), [s * q.x, q.y, q.z + e + 0.001]);
     put('side-lamp', 'brass', new THREE.TorusGeometry(q.size * 0.28, 0.006, 3, 10), [s * (q.x + e), q.y, q.z], [0, Math.PI / 2, 0]);
     // Its chimney: three caps, one over the other.
-    put('side-lamp', 'steel', turned([[0.058, 0], [0.05, 0.016], [0.034, 0.018], [0.05, 0.028], [0.03, 0.042], [0.04, 0.05], [0, 0.07]], 6), [s * q.x, q.y + e, q.z]);
+    put('side-lamp', 'steel', turned([[0.058, 0], [0.05, 0.016], [0.034, 0.018], [0.05, 0.028], [0.03, 0.042], [0.04, 0.05], [0, 0.07]], 8), [s * q.x, q.y + e, q.z]);
     put('side-lamp', 'steel', box(s * (tub.halfWidth - 0.1), s * q.x, q.y - 0.08, q.y - 0.06, q.z - 0.13, q.z));
   }
   const g = BUS.generator;

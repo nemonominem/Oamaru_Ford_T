@@ -332,3 +332,25 @@ test('U-091 nobody aboard talks about the driver as if they were not there', () 
   assert.ok(slow.some((l) => l.includes('Miss Upperlip')));
   assert.ok(!sayableTo(slow, 'upperlip').some((l) => l.includes('Upperlip')));
 });
+
+test('C-226 the driver sees the near shape of the wheel at any speed, however far the car went since the last picture', () => {
+  const car = new THREE.Group();
+  const seat = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.0143, 12, 48));
+  car.add(seat);
+  seat.add(rim);
+  const tiers = createRiderTiers();
+  tiers.addFitting(rim);
+  const near = rim.geometry;
+  car.updateMatrixWorld(true); // as the last picture left it
+  const camera = new THREE.PerspectiveCamera();
+  const follow = (gap) => {
+    camera.position.set(0, 0, car.position.z + gap);
+    camera.updateMatrixWorld(true);
+    tiers.follow(camera, 1, false);
+    return rim.geometry;
+  };
+  car.position.z = 12; // moved, and not drawn yet
+  assert.equal(follow(0.6), near, 'cornered wheel before the driver');
+  assert.notEqual(follow(7), near, 'the chase camera still gets the light one');
+});
