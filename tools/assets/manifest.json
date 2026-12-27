@@ -734,9 +734,9 @@
       "id": "driver-gilles-1914",
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
-      "triangles": 11112,
-      "bytes": 591272,
-      "sha256": "9e0ee2449ae89583d0d71b6d1c4ffb35e796bc3603618932e97eb48af8592b22",
+      "triangles": 11110,
+      "bytes": 591124,
+      "sha256": "f978d8a0d039843b70e1bf5cef0bbea9f04c2bab8a44d85881ce560c4ac95e31",
       "boundsMin": [
         -0.2744,
         -0.0,
@@ -751,7 +751,7 @@
         "body"
       ],
       "nodes": {
-        "body": 11112
+        "body": 11110
       },
       "blender": "5.3.1",
       "bones": 60,
@@ -783,98 +783,98 @@
         "poses": {
           "at the wheel": {
             "ok": true,
-            "insideCm2": 39,
-            "crumpledCm2": 13,
-            "pulledMm": 58,
+            "insideCm2": 30,
+            "crumpledCm2": 12,
+            "pulledMm": 53,
             "buriedMm": 0,
-            "elbowBends": 41,
-            "elbowSideways": 22,
-            "forearmThick": 0.79,
+            "elbowBends": 40,
+            "elbowSideways": 18,
+            "forearmThick": 0.8,
             "elbowKept": 0.96
           },
           "wheel hard left": {
             "ok": true,
-            "insideCm2": 34,
-            "crumpledCm2": 22,
-            "pulledMm": 58,
+            "insideCm2": 30,
+            "crumpledCm2": 19,
+            "pulledMm": 53,
             "buriedMm": 0,
-            "elbowBends": 47,
-            "elbowSideways": 25,
+            "elbowBends": 44,
+            "elbowSideways": 19,
             "forearmThick": 0.8,
-            "elbowKept": 0.95
+            "elbowKept": 0.96
           },
           "wheel hard right": {
             "ok": true,
-            "insideCm2": 39,
+            "insideCm2": 31,
             "crumpledCm2": 13,
-            "pulledMm": 59,
+            "pulledMm": 53,
             "buriedMm": 0,
-            "elbowBends": 46,
-            "elbowSideways": 21,
-            "forearmThick": 0.78,
-            "elbowKept": 0.95
+            "elbowBends": 44,
+            "elbowSideways": 18,
+            "forearmThick": 0.79,
+            "elbowKept": 0.96
           },
           "seated front": {
             "ok": true,
             "insideCm2": 32,
-            "crumpledCm2": 9,
+            "crumpledCm2": 16,
             "pulledMm": 67,
             "buriedMm": 0
           },
           "seated front, head left": {
             "ok": true,
             "insideCm2": 32,
-            "crumpledCm2": 15,
+            "crumpledCm2": 16,
             "pulledMm": 67,
             "buriedMm": 0
           },
           "seated front, head right": {
             "ok": true,
             "insideCm2": 32,
-            "crumpledCm2": 9,
+            "crumpledCm2": 16,
             "pulledMm": 67,
             "buriedMm": 0
           },
           "seated rear": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 8,
-            "pulledMm": 66,
+            "insideCm2": 3,
+            "crumpledCm2": 12,
+            "pulledMm": 61,
             "buriedMm": 0
           },
           "seated rear, head left": {
             "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 17,
-            "pulledMm": 66,
+            "insideCm2": 3,
+            "crumpledCm2": 15,
+            "pulledMm": 61,
             "buriedMm": 0
           },
           "seated rear, head right": {
             "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 8,
-            "pulledMm": 66,
+            "insideCm2": 3,
+            "crumpledCm2": 11,
+            "pulledMm": 61,
             "buriedMm": 0
           },
           "seated rearRight": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 7,
-            "pulledMm": 66,
+            "insideCm2": 3,
+            "crumpledCm2": 12,
+            "pulledMm": 61,
             "buriedMm": 0
           },
           "seated rearRight, head left": {
             "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 16,
-            "pulledMm": 66,
+            "insideCm2": 3,
+            "crumpledCm2": 15,
+            "pulledMm": 61,
             "buriedMm": 0
           },
           "seated rearRight, head right": {
             "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 7,
-            "pulledMm": 66,
+            "insideCm2": 3,
+            "crumpledCm2": 11,
+            "pulledMm": 61,
             "buriedMm": 0
           },
           "seated in the bus left1": {
