@@ -735,8 +735,8 @@
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
       "triangles": 11112,
-      "bytes": 591156,
-      "sha256": "69ac68ac305488577322a1bed2899598c4a0b844f66e42223adfef5b6ddea5ae",
+      "bytes": 591272,
+      "sha256": "9e0ee2449ae89583d0d71b6d1c4ffb35e796bc3603618932e97eb48af8592b22",
       "boundsMin": [
         -0.2744,
         -0.0,
