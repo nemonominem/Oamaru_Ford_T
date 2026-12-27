@@ -29,6 +29,7 @@ import {
 } from './terrain';
 import { getAllPropColliders } from './propColliders';
 import { createCharacterPool, type ArticulatedAnimalRig } from './characterModels';
+import type { Company } from './people/generatedBody';
 import { createStreetPeople, type StreetPerson } from './people/streetPerson';
 import { BUILDS } from './people/builds';
 import { RIDERS, type RiderId } from './people/riding';
@@ -979,8 +980,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     standingFigures.push(entry);
     figureByGroup.set(g, entry);
   };
-  const createPedestrian = (style: CitizenStyle, variantIdx: number): StreetPerson => {
-    const rig = streetPeople.create(style, variantIdx);
+  /** `company`: one set for each group that stands together, so that nobody in it meets their double (people/generatedBody.ts). */
+  const createPedestrian = (style: CitizenStyle, variantIdx: number, company?: Company): StreetPerson => {
+    const rig = streetPeople.create(style, variantIdx, company);
     registerFigure(rig.group, 0.34);
     return rig;
   };
@@ -1348,9 +1350,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       openWZ: number;
     }[] = [];
     const totalSpecs = blk.spectatorCount + 3;
+    const company: Company = new Set();
     for (let s = 0; s < totalSpecs; s++) {
       const style = s === 0 && idx % 3 === 0 ? 'constable' : citizenStyles[(idx + s) % citizenStyles.length];
-      const ped = createPedestrian(style, idx * 3 + s);
+      const ped = createPedestrian(style, idx * 3 + s, company);
       const px = -4.3 + (s / Math.max(1, totalSpecs - 1)) * 8.6;
       const pz = s % 2 === 0 ? -0.65 : -1.25;
       const { localX: openX, localZ: openZ } = blockadeOpenSpectatorPlace(blk, s, px);
@@ -1768,11 +1771,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   ];
 
   conversationClusters.forEach((cl, ci) => {
+    const company: Company = new Set();
     cl.members.forEach((m, mi) => {
       const wx = cl.cx + m.dx;
       const wz = cl.cz + m.dz;
       const wy = getRenderedGroundHeight(wx, wz);
-      const ped = createPedestrian(m.style, ci * 7 + mi);
+      const ped = createPedestrian(m.style, ci * 7 + mi, company);
       ped.group.position.set(wx, wy, wz);
       ped.group.rotation.y = m.yaw;
       addFootDisc(ped.group);
@@ -2761,8 +2765,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       { dx: -0.85, dz: -0.35, style: 'worker', mode: 'cheering', plays: 'horn' },
       { dx: 0.85, dz: -0.25, style: 'schoolboy', mode: 'watching', plays: 'drum' },
     ];
+    const company: Company = new Set();
     band.forEach((m, mi) => {
-      const ped = createPedestrian(m.style, 11 + mi);
+      const ped = createPedestrian(m.style, 11 + mi, company);
       ped.group.position.set(m.dx, 0.36, m.dz);
       ped.group.rotation.y = Math.atan2(-m.dx, -m.dz);
       if (mi < 2) {

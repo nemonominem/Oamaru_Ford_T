@@ -49,11 +49,17 @@ const pool = createCharacterPool();
 
 type Row = { style: StreetStyle; variant: number; action: ActionId; cycle?: number; at: number };
 const STYLE_LIST: StreetStyle[] = ['gentleman', 'lady', 'worker', 'farmer', 'constable', 'lady', 'newsboy', 'schoolgirl', 'mechanic', 'gentleman'];
-/** Nine people who wear a generated body, three of each. */
+/** Ten people who wear a generated body, no two with the same hat, body and head. */
 const wearers = (): Row[] =>
-  (['gentleman', 'lady', 'worker'] as const).flatMap((style) =>
-    Array.from({ length: 60 }, (_, variant) => ({ style, variant })).filter((p) => generatedFor(dressFor(p.style, p.variant))).slice(0, 3)
-  ).map((p, i) => ({ ...p, action: i % 3 === 2 ? 'walk' : i % 3 ? 'talk' : 'stand', cycle: i % 3 === 2 ? 0.1 + i * 0.05 : undefined, at: 30 + i * 9 }));
+  ([['gentleman', 4], ['lady', 4], ['worker', 2]] as const).flatMap(([style, n]) => {
+    const seen = new Set<string>();
+    return Array.from({ length: 80 }, (_, variant) => ({ style, variant })).filter((p) => {
+      const d = dressFor(p.style, p.variant);
+      const layers = generatedFor(d, p.variant);
+      const look = layers && `${layers.body} ${layers.head} ${d.hat}`;
+      return look && !seen.has(look) && seen.add(look);
+    }).slice(0, n);
+  }).map((p, i) => ({ ...p, action: i % 3 === 2 ? 'walk' : i % 3 ? 'talk' : 'stand', cycle: i % 3 === 2 ? 0.1 + i * 0.05 : undefined, at: 30 + i * 9 }));
 const rows: Row[] =
   set === 'generated'
     ? wearers()

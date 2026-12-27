@@ -761,13 +761,28 @@ export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = fa
   return c.s.build();
 }
 
-/** Only what the person carries, for a body that comes from a model (generatedBody.ts); `extra`: with the hat and the bow tie of the dress. */
-export function buildProp(d: Dress, errorM: number, hiddenM: number, extra?: { hat: HatFit | null; throat: readonly [number, number, number] }): FigureMesh {
+/** What is built on a figure that comes from models (generatedBody.ts), beside what the person carries. */
+export interface BuiltOn {
+  /** The hat of the dress, on a head that was made with another. */
+  hat?: HatFit | null;
+  /** A throat inside the collar: where the head of one model sits on the body of another, neither has the skin between them. */
+  neck?: boolean;
+  /** The bow tie of the dress, with its middle here. */
+  throat?: readonly [number, number, number];
+}
+export function buildProp(d: Dress, errorM: number, hiddenM: number, on: BuiltOn = {}): FigureMesh {
   const c = contextOf(d, errorM, hiddenM, false);
   prop(c);
-  if (extra?.hat) hatOf(c, extra.hat);
-  if (extra && d.bow) bowTie(c, extra.throat);
+  if (on.hat) hatOf(c, on.hat);
+  if (on.neck) neck(c);
+  if (on.throat && d.bow) bowTie(c, on.throat);
   return c.s.build();
+}
+
+function neck({ s, b, j, k, skin }: Ctx): void {
+  const u = b.head * (0.5 + 0.5 * k);
+  const ring = (at: number, o: number, r: number, share: number): Ring => ({ at, o: o * u, rx: r * u, rf: r * u, rb: r * 1.05 * u, color: skin, weights: mix(BONE.chest, BONE.head, share), keep: true });
+  s.loft([ring(j.shoulderY - 0.01 * k, 0.03, 0.04, 0.2), ring(j.chinY - 0.03 * u, 0.012, 0.05, 0.6), ring(j.chinY + 0.005 * u, -0.012, 0.062, 0.9), ring(j.chinY + 0.04 * u, -0.022, 0.062, 1)], { minSegments: 9 });
 }
 
 const colours = new Map<string, Rgb>();
