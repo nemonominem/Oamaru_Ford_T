@@ -3,6 +3,8 @@
 
 Sources (edit these, never dashboard/dashboard.html):
   dashboard/data/tasks.json      Gilles's tasks (the only to-do list)
+    An ask may carry "how" (what to do first), "questions", "steps", and "text": {"title", "file"}, something to read,
+    kept in dashboard/data/texts/ and folded on the card.
   dashboard/data/decisions.json  standing decisions, newest last
   dashboard/data/reviews.json    peer reviews and the state of their points
   dashboard/data/research.json   research notes (pointers + one-line summaries)
@@ -96,6 +98,8 @@ def tasks_with_thumbs():
             p = D / t["image"]
             if p.exists():
                 t["img"] = "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode()
+        if t.get("text") and t["status"] != "done":
+            t["text"]["md"] = (D / "data" / t["text"]["file"]).read_text()
     return out
 
 

@@ -294,5 +294,25 @@
    "Post it, with where it comes from and its date if known, in the thread “Correct the building shapes from above”."
   ],
   "detail": "We have no picture of one, so its size and shape cannot be measured. What was read about milk carts is in note N25."
+ },
+ {
+  "id": "T-027",
+  "ask": "A.s.5",
+  "title": "Archie Drysdale and Miss Upperlip: jokes and voices",
+  "status": "open",
+  "added": "2026-12-27",
+  "detail": "The voices are those of your own browser, so they can differ between the Mac and the phone; captions are always shown. The two do not talk in the Race or in Arthur's lesson. Their looks and arms are accepted. The picture only shows who they are.",
+  "kind": "look",
+  "image": "thumbs/T-027.jpg",
+  "how": "Choose Archie under “Who is playing?”, start Free drive and listen to what he says; drive past Miss Upperlip outside the Athenaeum. Then take the wheel as Miss Upperlip and drive past Archie outside the Criterion.",
+  "questions": [
+   "Are the jokes funny? Is there a line to drop or reword? Name the person, the heading and the number.",
+   "Do the voices suit them?"
+  ],
+  "text": {
+   "title": "All their lines",
+   "file": "texts/T-027.md"
+  },
+  "reference": "ISSUES.md U-078"
  }
 ]
