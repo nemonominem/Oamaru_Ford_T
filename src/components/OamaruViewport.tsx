@@ -53,6 +53,8 @@ import { playerOnFoot } from '../sim/seatSwap';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { createFiguresAtRest } from '../sim/render/figuresAtRest';
 import { simplifyShadows } from '../sim/render/shadowShape';
+import { FORD, halfAt, hoodAt } from '../sim/vehicles/fordTable';
+import { DRIVER_POSTURE } from '../sim/driverRig';
 import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
 import { dogCall } from '../sim/dogCalls';
@@ -230,6 +232,7 @@ interface OamaruViewportProps {
 // Pre-allocated math helpers outside render loop (zero GC)
 /** The player's eye on Arthur's tour: on the back seat, over the empty one in front. */
 const LESSON_EYE = eyeOn(LESSON_SEAT);
+const _seatEye = new THREE.Vector3();
 const _desiredCamPos = new THREE.Vector3();
 const _desiredLookAt = new THREE.Vector3();
 const _currentLookAt = new THREE.Vector3();
@@ -827,6 +830,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     world.drawFollowers.forEach(distanceTiers.follow);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
+    modelT.setSky(envTex);
     modelT.joinParts();
     simplifyShadows(modelT.root, DRAW_RULES.carShadowErrorM);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
@@ -1739,8 +1743,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           // The player's own way round the car (seatSwap.ts), at eye height: out of the back seat first, onto the driver's eye
           // (DRIVER_POSTURE) last, so neither cut jumps. Looks at the car while walking, down the road once seated.
           const walker = playerOnFoot(handoverT);
-          const seatEye = modelT.driverRig.skinned?.eyeInChassis; // the lesson is in the Ford, where the cab stands at the origin
-          const seated = handoverT < 0.5 ? LESSON_EYE : seatEye ?? { x: -0.23, y: 1.44, z: -0.32 };
+          const seated = handoverT < 0.5 ? LESSON_EYE : _seatEye.copy(modelT.driverRig.skinned?.eyeInCab ?? DRIVER_POSTURE.eye).add(modelT.cab.position);
           const up = THREE.MathUtils.smoothstep(Math.min(handoverT, 1 - handoverT), 0, 0.18); // 0 seated, 1 on foot
           const ex = THREE.MathUtils.lerp(seated.x, walker.x, up);
           const ey = THREE.MathUtils.lerp(seated.y, 1.6, up);
@@ -1755,9 +1758,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           // head the body shows from outside; the fixed eye only while the Blender figure is still loading.
           const driver = modelT.driverRig.skinned;
           if (occupantMode === 'arthur-driver') _offsetVec.copy(LESSON_EYE);
-          else if (driver) driver.eyeAt(headPitch, _offsetVec); // nods forward when he looks down (U-064)
-          else _offsetVec.set(-0.23, 1.44, -0.32);
-          _offsetVec.add(modelT.cab.position);
+          else {
+            if (driver) driver.eyeAt(headPitch, _offsetVec); // nods forward when he looks down (U-064)
+            else _offsetVec.copy(DRIVER_POSTURE.eye);
+            _offsetVec.add(modelT.cab.position);
+          }
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
           // Resting gaze 4 degrees down (was 1): the road stays in the upper two thirds and the hands on the rim are
           // in view (U-057 round 3).
@@ -1840,7 +1845,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       targetCam.lookAt(lookVec);
       const targetFov =
         modeToUse === 'cockpit'
-          ? 64 + portraitFactor * 10
+          ? DRIVER_POSTURE.lens.fov + portraitFactor * DRIVER_POSTURE.lens.portrait
           : modeToUse === 'bonnet'
             ? 52 + portraitFactor * 12
             : 50 + Math.min(3, st.speedMph * 0.06) + portraitFactor * 15;
@@ -2679,7 +2684,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             grip: r3(grip.applyMatrix4(inv)),
           };
         }
-        // Arm-sleeve vertices inside the dash / cowl block (chassis z > 0.15, y < 1.02, |x| < 0.46).
+        // Arm-sleeve vertices beyond the back of the Ford's dash and below its top, in the frame of the driver's place.
+        const [, cabY, cabZ] = FORD.cab;
         let armVerts = 0;
         let inDash = 0;
         const v = new THREE.Vector3();
@@ -2692,7 +2698,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             if (!onArm[skinIndex.getX(i)]) continue;
             sm.getVertexPosition(i, v).applyMatrix4(sm.matrixWorld).applyMatrix4(inv);
             armVerts++;
-            if (v.z > 0.15 && v.y < 1.02 && Math.abs(v.x) < 0.46) inDash++;
+            if (v.z > FORD.dash.back - cabZ && v.y < FORD.dash.top - cabY && Math.abs(v.x) < FORD.dash.half) inDash++;
           }
         });
         const eye = camera.position.clone().applyMatrix4(inv);
@@ -3240,7 +3246,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const matToChassis = new THREE.Matrix4();
         const v = new THREE.Vector3();
         const vBack = new THREE.Vector3();
-        const driverEye = modelT.driverRig.skinned?.eyeInChassis.clone() ?? new THREE.Vector3(-0.23, 1.44, -0.32);
+        const driverEye = (modelT.driverRig.skinned?.eyeInCab ?? DRIVER_POSTURE.eye).clone().add(modelT.cab.position);
         const arthurEye = LESSON_EYE;
 
         const prevOnboard = passengers.getOnboardId();
@@ -3300,10 +3306,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               if (v.z < minZ) minZ = v.z;
               if (v.z > maxZ) maxZ = v.z;
 
-              // Check inner side-wall envelope across full torso/shoulder/arm height (0.49..1.25 m) so elbows/coats never overhang panels
-              if (v.y >= 0.49 && v.y <= 1.25 && v.z >= -1.33 && v.z <= 0.29) {
-                if (v.x > 0.46) leftSidePen = Math.max(leftSidePen, v.x - 0.46);
-                if (v.x < -0.46) rightSidePen = Math.max(rightSidePen, -0.46 - v.x);
+              // The room inside, from the car's own table: the sides, to a hand above the rail so that elbows and coats never hang over them.
+              if (v.y >= FORD.floor && v.y <= FORD.rail + 0.1 && v.z >= -1.4 && v.z <= FORD.dash.back) {
+                const inside = halfAt(v.z) - 0.035;
+                if (v.x > inside) leftSidePen = Math.max(leftSidePen, v.x - inside);
+                if (v.x < -inside) rightSidePen = Math.max(rightSidePen, -inside - v.x);
               }
               vBack.copy(v).applyMatrix4(invSeatBack);
               if (Math.abs(vBack.x) <= 0.46 && Math.abs(vBack.y) <= 0.21) {
@@ -3311,14 +3318,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 if (bench === 'front' && vBack.z < 0.07 && vBack.z > -0.25) seatBackPen = Math.max(seatBackPen, 0.07 - vBack.z);
                 if (bench === 'rear' && vBack.z > -0.07) seatBackPen = Math.max(seatBackPen, vBack.z + 0.07);
               }
-              if (v.x >= -0.48 && v.x <= 0.48 && v.z >= -1.345 && v.z <= 0.305 && v.y < 0.50) {
-                floorPen = Math.max(floorPen, 0.50 - v.y);
+              if (Math.abs(v.x) <= 0.5 && v.z >= FORD.seats.rear.rear && v.z <= FORD.dash.back && v.y < FORD.floor) {
+                floorPen = Math.max(floorPen, FORD.floor - v.y);
               }
-              if (v.x >= -0.51 && v.x <= 0.51 && v.z >= -1.39 && v.z <= 0.27 && v.y > 1.695) {
-                roofPen = Math.max(roofPen, v.y - 1.695);
+              if (Math.abs(v.x) <= FORD.hoodUp.half && v.y > hoodAt(v.z)) {
+                roofPen = Math.max(roofPen, v.y - hoodAt(v.z));
               }
-              if (v.x >= -0.45 && v.x <= 0.45 && v.y >= 1.05 && v.y <= 1.62 && v.z > 0.24) {
-                wsPen = Math.max(wsPen, v.z - 0.24);
+              if (Math.abs(v.x) <= FORD.screen.half && v.y >= FORD.rail && v.y <= FORD.screen.top && v.z > FORD.screen.bar[0]) {
+                wsPen = Math.max(wsPen, v.z - FORD.screen.bar[0]);
               }
               if (!skipCamForMesh) {
                 const camD = v.distanceTo(checkCamEye);
@@ -5362,6 +5369,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         envKey = nextEnvKey;
         const nextEnv = pmremGenerator.fromScene(sky.captureScene, 0.04).texture;
         scene.environment = nextEnv;
+        modelT.setSky(nextEnv);
         envTex.dispose();
         envTex = nextEnv;
       }

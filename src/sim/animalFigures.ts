@@ -4,6 +4,7 @@ import type { ArticulatedAnimalRig } from './characterModels';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
 import { GALLOPS, makeGallop, type Gallop, type GallopId } from './quadrupedGallop';
 import { makeChew } from './quadrupedChew';
+import { easeSit } from './quadrupedSit';
 import { shadowWithoutPicture, throwSimpleShadow } from './render/shadowShape';
 import { onBones, type SharedSkeleton } from './sharedSkeleton';
 import { readGait, walkClipAdvance } from './gait';
@@ -150,7 +151,7 @@ export function createAnimalFigures(options: {
   const owned: { dispose: () => void }[] = [];
   const coats = new Map<string, THREE.MeshStandardMaterial>();
   /** What is worked out once a model: its shapes by distance, its fastest gait, and the place under its nose, in the model's frame. */
-  const models = new Map<ModelId, { plain: THREE.BufferGeometry[]; fast: Fast; chew: THREE.AnimationClip | null; mouth: THREE.Vector3; size: THREE.Vector3 }>();
+  const models = new Map<ModelId, { plain: THREE.BufferGeometry[]; fast: Fast; own: THREE.AnimationClip[]; chew: THREE.AnimationClip | null; mouth: THREE.Vector3; size: THREE.Vector3 }>();
   const prepare = ({ model: id, gallop = 'sheep', chews }: AnimalLook, model: LoadedModel) => {
     let kept = models.get(id);
     if (!kept) {
@@ -159,7 +160,7 @@ export function createAnimalFigures(options: {
       owned.push(...plain.slice(1));
       model.scene.updateMatrixWorld(true);
       const mouth = underTheNose(skin);
-      models.set(id, (kept = { plain, fast: ownRun(model) ?? gallopFor(model, gallop), chew: chews ? makeChew(model.scene, skin, mouth) : null, mouth, size: new THREE.Box3().setFromObject(model.scene).getSize(new THREE.Vector3()) }));
+      models.set(id, (kept = { plain, own: model.animations.map((clip) => (clip.name === 'sitUp' ? easeSit(model.scene, skin, clip) : clip)), fast: ownRun(model) ?? gallopFor(model, gallop), chew: chews ? makeChew(model.scene, skin, mouth) : null, mouth, size: new THREE.Box3().setFromObject(model.scene).getSize(new THREE.Vector3()) }));
     }
     return kept;
   };
@@ -178,9 +179,9 @@ export function createAnimalFigures(options: {
   let closed = false;
 
   const dress = (animal: Kept, model: LoadedModel) => {
-    const { plain, fast, chew, mouth, size } = prepare(animal.look, model);
+    const { plain, fast, own, chew, mouth, size } = prepare(animal.look, model);
     const added = [fast.clip, ...(chew ? [chew] : [])].filter((clip) => !model.animations.includes(clip));
-    const figure = attachSkinnedFigure({ group: animal.group, headPivot: animal.rig.headPivot, tailPivot: animal.rig.tailPivot }, { ...model, animations: [...model.animations, ...added] }, 'idle', {
+    const figure = attachSkinnedFigure({ group: animal.group, headPivot: animal.rig.headPivot, tailPivot: animal.rig.tailPivot }, { ...model, animations: [...own, ...added] }, 'idle', {
       offset: new THREE.Vector3(),
       scale: animal.look.scale ?? 1,
       layer: ['head', 'tail'],
