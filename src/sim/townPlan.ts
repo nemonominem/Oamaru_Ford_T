@@ -180,9 +180,9 @@ export function plotPlace(plot: PlanPlot, place = TOWN_PLACE): PlotPlace {
 
 /** Where the game knowingly leaves the plan, and why. `metres`: how far off at most; the test holds it. */
 export const TOWN_DEPARTURES: readonly { street: string; metres: number; why: string }[] = [
-  { street: 'tees', metres: 10, why: 'the road stays where it was built' },
-  { street: 'wansbeck', metres: 14, why: 'the road stays where it was built' },
-  { street: 'harbour', metres: 34, why: 'the buildings between it and Tyne Street have their true depth, the distance is drawn at 0.72' },
-  { street: 'wharfe', metres: 50, why: 'the villas and the edge of the world stand behind it' },
+  { street: 'tees', metres: 9, why: 'the road stays where it was built' },
+  { street: 'wansbeck', metres: 13, why: 'the road stays where it was built' },
+  { street: 'harbour', metres: 16, why: 'the buildings between it and Tyne Street have their true depth, the distance is drawn at 0.72' },
+  { street: 'wharfe', metres: 48, why: 'the villas and the edge of the world stand behind it' },
   { street: 'wharf-road', metres: 0, why: 'only a right of way in 1911 between Tees and Tyne Streets; kept as a road' },
 ];

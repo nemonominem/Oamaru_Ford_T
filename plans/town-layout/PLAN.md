@@ -54,7 +54,7 @@ Held by `TOWN_DEPARTURES` and its test.
 |---|---|
 | The old town south of Itchen Street is drawn at 0.72 of its distances, with buildings of true size | as built before; for the beta. Direction and scale are values in the table |
 | Wharfe Street 47 m too near | the villas and the edge of the world stand behind it |
-| Harbour Street up to 33 m too far to the sea | the stores between it and Tyne Street have their true depth |
-| Tees Street 8 m, Wansbeck Street up to 13 m off | the roads stay where they were built |
+| Harbour Street 15 m too far to the sea | the stores between it and Tyne Street have their true depth |
+| Tees Street 8 m, Wansbeck Street 12 m off | the roads stay where they were built |
 | The wharf road is a full road | in 1911 only a right of way ran there between Tees and Tyne Streets; every circuit uses it |
 | Quay and cape road run in straight lines | as built before |

@@ -64,13 +64,16 @@ test('with the old town at its angle, its streets follow the axes of the world',
 });
 
 test('the streets of the old town stand where the plan puts them, or the departure is written down', () => {
-  const place = { tees: ['thames', 'x'], tyne: ['tyne', 'x'], harbour: ['harbour-street-s', 'x'], wharfe: ['severn', 'x'], wansbeck: ['wansbeck', 'z'] };
+  const place = { tees: ['thames', 'x'], tyne: ['tyne', 'x'], harbour: ['harbour-street-south', 'x'], wharfe: ['severn', 'x'], wansbeck: ['wansbeck', 'z'] };
   for (const [id, [ribbon, axis]] of Object.entries(place)) {
-    const r = road(ribbon) ?? ROAD_RIBBON_SPECS.find((q) => q.id.startsWith('harbour-street'));
+    const r = road(ribbon);
+    let worst = 0;
     const at = axis === 'x' ? (r.xMin + r.xMax) / 2 : (r.zMin + r.zMax) / 2;
     const allowed = P.TOWN_DEPARTURES.find((d) => d.street === id)?.metres ?? 6;
     const { line, part } = P.PLAN_STREETS.find((s) => s.id === id);
-    for (const [x, y] of line) assert.ok(Math.abs(P.toGame(part, x, y)[axis] - at) <= allowed, `${id} at ${x},${y}: plan ${P.toGame(part, x, y)[axis].toFixed(1)}, game ${at}`);
+    for (const [x, y] of line) worst = Math.max(worst, Math.abs(P.toGame(part, x, y)[axis] - at));
+    assert.ok(worst <= allowed, `${id}: ${worst.toFixed(1)} m off, ${allowed} written down`);
+    if (allowed > 6) assert.ok(worst > allowed - 2, `${id}: only ${worst.toFixed(1)} m off, ${allowed} written down`);
   }
 });
 
