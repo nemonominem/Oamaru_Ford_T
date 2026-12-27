@@ -12,7 +12,7 @@ import {
   bareheaded, BODY_PARTS, fitted, GENERATED_BODIES, GENERATED_HEADS, generatedFor, headAndBody, joinedModel, lightened, lighterOf, lighterSteps,
 } from '../src/sim/people/generatedBody.ts';
 import { buildProp } from '../src/sim/people/figure.ts';
-import { armClear, frontOf } from '../src/sim/people/armsClear.ts';
+import { armClear, frontOf, tooStoutToFold } from '../src/sim/people/armsClear.ts';
 import { outOf, plus, turned, within } from '../src/sim/people/limbs.ts';
 import { ACTION_IDS, PersonMotion, POSE, POSE_LENGTH, STANCES, stancePose } from '../src/sim/people/motion.ts';
 import { CLOTH, dressFor } from '../src/sim/people/outfits.ts';
@@ -188,6 +188,7 @@ test('folded, clasped and pointing arms lie on the coat, not in it; hanging arms
     const where = `${id} ${w.d.build}`;
     const deep = (y) => front[Math.max(0, Math.floor(y / 0.04))];
     assert.ok(deep(j.waistY) > 0.12 && deep(j.waistY) < 0.32, `${where}: ${deep(j.waistY).toFixed(2)} m deep at the waist`);
+    if (/Stout|Lean/.test(w.d.build) && !/woman/.test(w.d.build)) assert.equal(tooStoutToFold(front, j), w.d.build === 'manStout', `${where}: folds arms`);
     const check = (what) => {
       for (const s of [0, 1]) {
         const a = POSE.arm[s];
@@ -202,7 +203,7 @@ test('folded, clasped and pointing arms lie on the coat, not in it; hanging arms
         const more = Math.hypot(...plus(p, was, -1));
         assert.ok(Math.abs(p[1] - was[1]) < 0.09, `${where} ${what}: hand ${s} went ${((p[1] - was[1]) * 100).toFixed(0)} cm up`);
         const [x, y] = [Math.abs((s === 0 ? -1 : 1) * j.shoulderX + p[0]), j.shoulderY + p[1]];
-        if (x < j.shoulderX * 0.62 && p[2] > 0.06 && y > j.hipY && y < j.shoulderY) assert.ok(p[2] > deep(y) + 0.005, `${where} ${what}: hand ${s} ${((deep(y) - p[2]) * 100).toFixed(1)} cm inside the coat`);
+        if (x < j.shoulderX * 0.62 && p[2] > 0.06 && y > j.hipY && y < j.shoulderY) assert.ok(p[2] > deep(y) * Math.sqrt(1 - (x / j.shoulderX) ** 2) + 0.005, `${where} ${what}: hand ${s} ${((deep(y) - p[2]) * 100).toFixed(1)} cm inside the coat`);
         if (/hang|behind|even/.test(what)) assert.ok(more < 0.02, `${where} ${what}: arm ${s} moved by ${more.toFixed(2)} m`);
         if (more > 0.03) moved++;
       }

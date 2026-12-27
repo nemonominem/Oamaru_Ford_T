@@ -4,7 +4,7 @@ import { loadModel, type LoadedModel, type ModelId } from '../assetModels';
 import { DRAW_RULES, setFarShapes, type TieredSkin } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
 import { finishInSlices, type Steps } from '../render/slices';
-import { armClear, frontOf, type Front } from './armsClear';
+import { armClear, frontOf, tooStoutToFold, type Front } from './armsClear';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT, BUILDS, jointsOf } from './builds';
 import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
@@ -288,7 +288,10 @@ export function createStreetPeople(
         if (closed) return;
         const { shapes, front } = await finishInSlices(generatedShapes(generated, layers, dress, wornAs));
         if (closed) return;
-        if (!sits) trunkFront = front;
+        if (!sits) {
+          trunkFront = front;
+          motion.tooStoutToFold = tooStoutToFold(front, motion.joints);
+        }
         const own = onEachBones(shapes, ownBones).map(track);
         const body = new THREE.SkinnedMesh(own[0], cloth);
         body.name = generated.name;

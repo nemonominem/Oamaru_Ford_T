@@ -14,7 +14,7 @@ const BAND_M = 0.04;
 /** Beside this the hands hang, m from the middle, for shoulders one metre from it. */
 const [BEFORE, BESIDE] = [0.62, 0.88];
 /** Half the thickness of a hand or a sleeve, m. */
-const HALF = { hand: 0.035, sleeve: 0.045 };
+const HALF = { hand: 0.02, sleeve: 0.035 };
 /** From the wrist to the middle of the hand, m. */
 const PALM_M = 0.07;
 
@@ -35,6 +35,12 @@ export function frontOf(f: Pick<FigureMesh, 'positions'>, m: Pick<BodyModel, 'sk
   return front;
 }
 
+/** Folded arms need the elbows beside the chest: past this share of the upper arm in front of the shoulders they only reach out. */
+const FOLDS_TO = 0.7;
+export function tooStoutToFold(front: Front, j: Joints): boolean {
+  return Math.max(...front.slice(Math.floor((j.elbowY - 0.04) / BAND_M), Math.ceil((j.elbowY + 0.12) / BAND_M))) > FOLDS_TO * j.upperArm;
+}
+
 /** Turns of the upper arm (x, y, z) and of the elbow that lay the arm on the cloth; null for an arm that is clear of it, or raised, or behind the back. */
 export function armClear(pose: Pose, side: 0 | 1, j: Joints, front: Front): readonly [number, number, number, number] | null {
   const a = POSE.arm[side];
@@ -47,15 +53,17 @@ export function armClear(pose: Pose, side: 0 | 1, j: Joints, front: Front): read
   /** What is missing at a point `half` thick, m. */
   const short = (p: V3, half: number): number => {
     const y = j.shoulderY + p[1];
-    const body = y < j.hipY ? 0 : (front[Math.floor(y / BAND_M)] ?? 0);
-    return body > 0 ? Math.max(0, body + half - p[2]) * smooth(BESIDE, BEFORE, Math.abs(shoulderX + p[0]) / j.shoulderX) * smooth(0, 0.06, p[2]) : 0;
+    const x = Math.abs(shoulderX + p[0]) / j.shoulderX;
+    // A trunk is round: at the sides less of it is in the way.
+    const body = y < j.hipY || x > 1 ? 0 : (front[Math.floor(y / BAND_M)] ?? 0) * Math.sqrt(1 - x * x);
+    return body > 0 ? Math.max(0, body + half - p[2]) * smooth(BESIDE, BEFORE, x) * smooth(0, 0.06, p[2]) : 0;
   };
   let elbow = elbow0;
   let ahead = 0;
   let found: readonly [number, number, number, number] | null = null;
   for (let round = 0; round < 4; round++) {
     const wrist = plus(wrist0, [0, 0, ahead]);
-    const missing = Math.max(short(plus(wrist, palmFromWrist), HALF.hand), short(wrist, HALF.sleeve), short(plus(elbow, plus(wrist, elbow, -1), 0.5), HALF.sleeve));
+    const missing = Math.max(short(plus(wrist, palmFromWrist), HALF.hand), short(wrist, HALF.sleeve), short(plus(elbow, plus(wrist, elbow, -1), 0.6), 0.02));
     if (missing < 0.002) break;
     ahead = Math.min(ahead + missing, 0.25);
     const r = reach(plus(wrist0, [0, 0, ahead]), j.upperArm, j.forearm, elbow0, 1);
