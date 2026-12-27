@@ -15,6 +15,7 @@ import { FINISH, dresser, mudguard, type Dress, type Finish } from './coachwork'
 import { putBenches, putCanvas, putPanels, putRoof, type Stuff as CoachStuff } from './searleBusCoach';
 import { BUS, BUS_PAINT, roofEdgeAt } from './searleBusTable';
 import { V, box, rounded, skin, tube, type Vec3 } from './skins';
+import { collarStart, rubberBulb, turnedOn } from './bulbHorn';
 import { VEHICLE_SPECS } from './vehicleSpecs';
 
 export { BUS, BUS_PAINT, roofEdgeAt };
@@ -212,13 +213,19 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
     for (const z of [-0.1, -2.1]) pipe('board', 'steel', 0.007, [V(s * (x - 0.1), roofEdgeAt(z) + 0.015, z), V(s * x, roofEdgeAt(z) + 0.02, z), V(s * x, BUS.board.top - 0.04, z)], 0.02);
   }
 
-  // --- Windscreen: two panes in a tube frame, braced to the bonnet ---
+  // --- Windscreen: two panes in a tube frame, braced to the frame ---
+  // One bent tube goes all the way round. The bar runs into it and is held there by a round clamp, where the brace starts too (H-092).
+  // The upper corners show just under the storm flap, bent like the lower ones.
+  const corner = (x: number, y: number) => V(x * ws.halfWidth, y, ws.z);
+  const hoop = rounded([corner(-1, ws.foot), corner(1, ws.foot), corner(1, ws.top), corner(-1, ws.top)], 0.06, 3, true);
+  put('screen', 'brass', tube(hoop, ws.tube, 6, true));
+  pipe('screen', 'brass', 0.008, [corner(-1, ws.bar), corner(1, ws.bar)]);
   for (const s of SIDES) {
-    pipe('screen', 'brass', ws.tube, [V(s * (ws.halfWidth - 0.05), ws.foot, ws.z), V(s * ws.halfWidth, ws.foot + 0.05, ws.z), V(s * ws.halfWidth, ws.top, ws.z)]);
-    pipe('screen', 'brass', 0.008, [V(s * ws.halfWidth, ws.bar, ws.z), V(s * ws.stayFoot[0], ws.stayFoot[1], ws.stayFoot[2])]);
-    pipe('screen', 'steel', 0.012, [V(s * 0.4, 1.0, ws.z - 0.01), V(s * 0.46, ws.foot, ws.z)]);
+    put('screen', 'brass', new THREE.CylinderGeometry(0.02, 0.02, 0.034, 8), [s * ws.halfWidth, ws.bar, ws.z], [0, 0, Math.PI / 2]);
+    pipe('screen', 'brass', 0.008, [corner(s, ws.bar), V(s * ws.stayFoot[0], ws.stayFoot[1], ws.stayFoot[2])]);
+    pipe('screen', 'steel', 0.012, [V(s * (ws.halfWidth - 0.07), 1.1, ws.z + 0.06), V(s * (ws.halfWidth - 0.07), ws.foot, ws.z)]);
+    put('roof-post', 'paint', tube(BUS.roofPosts.line.map(([x, y, z]) => V(s * x, y, z)), BUS.roofPosts.tube, 6));
   }
-  for (const y of [ws.foot, ws.bar, ws.top]) pipe('screen', 'brass', y === ws.bar ? 0.008 : ws.tube, [V(-ws.halfWidth + 0.04, y, ws.z), V(ws.halfWidth - 0.04, y, ws.z)]);
   for (const [y0, y1] of [[ws.foot, ws.bar], [ws.bar, ws.top]]) bin.add('screen-glass', glass, new THREE.PlaneGeometry(2 * ws.halfWidth, y1 - y0), [0, (y0 + y1) / 2, ws.z]);
 
   // --- Lamps, generator, horn ---
@@ -227,7 +234,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   for (const s of SIDES) {
     const [R, l] = [h.radius, h.length];
     put('head-lamp', 'steel', turned([[0, -l / 2 - 0.03], [R * 0.3, -l / 2 - 0.022], [R * 0.66, -l * 0.42], [R * 0.93, -l * 0.08], [R * 0.96, l / 2]], 11), [s * h.x, h.y, h.z], FORWARD);
-    put('head-lamp', 'brass', new THREE.TorusGeometry(R, h.rim, 3, 18), [s * h.x, h.y, h.z + l / 2]);
+    put('head-lamp', 'brass', new THREE.TorusGeometry(R, h.rim, 3, 16), [s * h.x, h.y, h.z + l / 2]);
     // The polished bowl behind the glass, with the burner in the middle.
     put('head-lamp', 'silver', turned([[R * 0.95, l / 2 - 0.004], [R * 0.62, l * 0.0], [0, -l * 0.34]], 10), [s * h.x, h.y, h.z], FORWARD);
     put('head-lamp', 'brass', new THREE.CylinderGeometry(0.012, 0.016, 0.07, 5, 1, true), [s * h.x, h.y - 0.02, h.z]);
@@ -248,12 +255,22 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   put('generator', 'brass', turned([[g.radius, 0], [g.radius, g.height * 0.44], [g.radius * 1.09, g.height * 0.45], [g.radius * 1.09, g.height * 0.5], [g.radius * 0.88, g.height * 0.52], [g.radius * 0.88, g.height * 0.93], [g.radius * 0.5, g.height], [0, g.height * 1.02]], 9), [-g.x, g.foot, g.z]);
   pipe('generator', 'brass', 0.006, [V(-g.x, g.foot + g.height, g.z), V(-g.x, g.foot + g.height + 0.05, g.z), V(-g.x + 0.05, g.foot + g.height + 0.05, g.z + 0.08), V(-g.x + 0.12, g.foot + g.height - 0.03, g.z + 0.18)], 0.03);
   put('generator', 'steel', box(-g.x - 0.08, -g.x + 0.1, g.foot - 0.05, g.foot, g.z - 0.08, g.z + 0.08));
-  // Bulb horn on the driver's side, its two trumpets hanging against the panel.
+  // Bulb horn on the driver's side: trumpets, drum, stem, collar and bulb, the last four on one line.
   const n = BUS.horn;
-  put('horn', 'dark', turned([[0, 0.055], [0.028, 0.047], [0.045, 0.02], [0.046, -0.008], [0.036, -0.034], [0.013, -0.06]], 10), [-n.x, n.y, n.z]);
-  pipe('horn', 'brass', 0.011, [V(-n.x, n.y - 0.05, n.z), V(-n.x, n.y - 0.22, n.z + 0.03)]);
-  for (const [dz, len] of [[0.02, 0.3], [0.13, 0.24]])
-    put('horn', 'brass', turned([[0.009, 0], [0.014, -len * 0.5], [0.022, -len * 0.82], [0.036, -len]], 7), [-n.x - 0.005, n.y - 0.2, n.z + 0.03], [-dz * 2.4, 0, 0]);
+  const hornAt = ([z, y]: readonly [number, number], x: number = n.x) => V(-x, y, z);
+  const [drumFoot, bulb] = [hornAt(n.foot), hornAt(n.bulb)];
+  const { rubber, collar } = rubberBulb(drumFoot, bulb, n.bulbRadius, n.stem);
+  put('horn', 'dark', rubber);
+  put('horn', 'brass', collar);
+  put('horn', 'brass', turnedOn(drumFoot, bulb, [[0, 0], [n.drum, 0], [n.drum, 0.006], [n.drum * 0.72, 0.012], [n.drum * 0.72, 0.044], [n.drum, 0.05], [n.drum, 0.056], [n.stem, 0.06], [n.stem, drumFoot.distanceTo(bulb) - collarStart(n.bulbRadius)]], 12));
+  pipe('horn', 'steel', 0.009, [V(-BUS.tub.halfWidth + 0.01, drumFoot.y + 0.024, drumFoot.z - 0.01), V(-n.x, drumFoot.y + 0.024, drumFoot.z - 0.01)]);
+  for (const { from: [fz, fy, fx], mouth: [mz, my, mx], radius: m } of n.trumpets) {
+    const [from, end] = [V(-fx, fy, fz), V(-mx, my, mz)];
+    const long = from.distanceTo(end);
+    // Outside down to the mouth, and back up the dark inside.
+    put('horn', 'brass', turnedOn(from, end, [[n.throat, 0], ...n.flare.map(([d, r]) => [r * m, d * long] as const)], 10));
+    put('horn', 'dark', turnedOn(from, end, [[m * 0.95, long - 0.001], [0, long * 0.75]], 10));
+  }
 
   // --- The driver's floor lies above the frame; the column of the shared cab (modelTGeometry.ts) goes through it ---
   const { driver: db } = BUS.benches;
@@ -286,7 +303,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   putWheel('rim', 'dark', turned([[inTyre + 0.016, -0.03], [inTyre - 0.004, -0.032]], ROUND), [0, 0, 0], AXLE);
   putWheel('rim', 'wheel', turned([[inTyre + 0.01, 0.03], [W.felloe - 0.02, 0.02], [W.felloe - 0.02, -0.02], [inTyre - 0.003, -0.03]], ROUND), [0, 0, 0], AXLE);
   for (let i = 0; i < W.spokes; i++) putWheel('spokes', 'wheel', turned([[0.0195, W.hub * 0.85], [0.0145, W.felloe - 0.018]], 5), [0, 0, 0], [(i * 2 * Math.PI) / W.spokes, 0, 0]);
-  putWheel('hub', 'wheel', turned([[0, 0.036], [W.hub, 0.036], [W.hub, -0.036], [0.03, -0.04]], 14), [0, 0, 0], AXLE);
+  putWheel('hub', 'wheel', turned([[0, 0.036], [W.hub, 0.036], [W.hub, -0.036], [0.03, -0.04]], 12), [0, 0, 0], AXLE);
   putWheel('hub', 'steel', turned([[0.046, -0.038], [0.036, -0.06], [0.03, -0.1], [0, -0.105]], 9), [0, 0, 0], AXLE);
   for (let i = 0; i < 6; i++) {
     const a = ((i + 0.5) * Math.PI) / 3;

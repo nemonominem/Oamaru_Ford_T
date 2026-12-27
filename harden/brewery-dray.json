@@ -1,0 +1,46 @@
+{
+ "thing": "The brewery's dray",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "ok",
+   "of": "the stool; he had asked for the dray to be changed before it"
+  }
+ ],
+ "made": [
+  "src/sim/cartKinds.ts"
+ ],
+ "register": [
+  "brewery-dray"
+ ],
+ "findings": [
+  "H-147",
+  "H-148"
+ ],
+ "guesses": [
+  {
+   "guess": "The North Otago Brewery's dray was like Speight's in Dunedin",
+   "settle": "A photograph of the Oamaru brewery's yard or dray",
+   "searched": "Te Ara, \"Beer carts\": eight of Speight's drays, not dated",
+   "state": "open"
+  },
+  {
+   "guess": "The brewery's name at the tail",
+   "settle": "The same photograph",
+   "searched": "On Speight's drays no board with a name shows on the side that is seen",
+   "state": "open"
+  },
+  {
+   "guess": "The stool under the drayman's boots",
+   "settle": "A dray photographed from the side with its driver up",
+   "searched": "Seven drays of H-148 and the carts of H-142, H-144 and H-150: the horses hide it",
+   "state": "open"
+  },
+  {
+   "guess": "Wheel of 1.50 m and the colours",
+   "settle": "A surviving town dray in a museum, measured",
+   "searched": "The wheel follows from the casks' 54 gallons and a man's height, 5 % either way",
+   "state": "open"
+  }
+ ]
+}

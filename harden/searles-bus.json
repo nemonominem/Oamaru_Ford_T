@@ -1,0 +1,46 @@
+{
+ "thing": "Searle's town bus",
+ "accepted": [
+  {
+   "day": "2026-12-26",
+   "words": "Bus is good"
+  }
+ ],
+ "made": [
+  "src/sim/vehicles/searleBusTable.ts"
+ ],
+ "register": [
+  "bus"
+ ],
+ "findings": [
+  "H-092",
+  "H-093",
+  "H-096"
+ ],
+ "guesses": [
+  {
+   "guess": "The tyres are 34 inches across, which sets the scale of the whole bus: all sizes may be 6 % out together",
+   "settle": "The make and year of the chassis, or any written size of it",
+   "searched": "The photograph, Waitaki 105714, solved and laid over; its record names an Overland of about 1912, not confirmed",
+   "state": "open"
+  },
+  {
+   "guess": "The body is blue-grey",
+   "settle": "A description in a newspaper or a record of the business",
+   "searched": "The photograph, a black and white plate that shows only a light body and pale wheels; Gilles, 26 Dec 2026, on the blue-grey: \"good enough for beta\"",
+   "state": "open"
+  },
+  {
+   "guess": "Benches, rear axle, tail and the way in at the back",
+   "settle": "A second photograph from behind or from the left; a report of its seats",
+   "searched": "The photograph: the man on the motorcycle and the shade hide them; other small buses of the time (H-096)",
+   "state": "open"
+  },
+  {
+   "guess": "It ran in Oamaru in 1914 with these stops and fares",
+   "settle": "The date it began, its make, timetable and fares in the Oamaru Mail and North Otago Times of 1912 to 1915, read on Papers Past in the Mac's browser (not in the DigitalNZ index)",
+   "searched": "The photograph's record says \"about 1914\" in one place and \"post 1915\" in another",
+   "state": "open"
+  }
+ ]
+}

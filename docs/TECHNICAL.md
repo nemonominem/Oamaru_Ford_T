@@ -186,6 +186,17 @@ These frames lacked some carts: a fault in the draw budget (C-201) left carts, l
 - **Rapier is not the cause.** Game logic with it and with the old rules: 3.8 and 3.7 ms at 60 frames a second, 7.9 and 6.2 at 20. Both rise as frames get longer, because a slow frame has more 1/120 s ticks to run: a faster draw makes the game logic cheaper too.
 - There is no post-processing. The interface takes about 1 ms on the frames that refresh it.
 
+**The same method on the build published on 27 December 2026, 22:30 NZ** (new Harbour Street fronts, Thames Street at 40 m, C-199, C-204, C-205, C-209 in; every cart drawn, C-201; car standing; two runs of 60 frames, both given where they differ):
+
+| ms a frame | Harbour x 95 | Harbour x 65 | Harbour x 5 | Thames z -25 |
+|---|---|---|---|---|
+| Draw calls, shadows in | 1,344 | 1,229 | 978 | 528 |
+| Triangles, shadows in | 767,000 | 770,000 | 697,000 | 450,000 |
+| Main thread in all, median (95th percentile) | 11.2 to 12.1 (15) | 11.2 to 11.5 (14) | 9.7 to 10.2 (12) | 8.4 to 8.5 (11) |
+| Graphics card | 7.8 | 7.9 | 7.5 to 7.9 | 5.6 to 5.8 |
+
+The aim of 12 ms at x 65 is met, with 1.5 to 2 times the triangles of the build before. The list that follows is from that earlier build. Not timed: the rate while driving, and any phone.
+
 **What is left, in order of gain (fa1fd97, Harbour Street x 65).** Each kind was taken out of the scene and the draw timed again, so the figures are good to about 1 ms and the order below the second row is not firm:
 
 | Kind | ms | Calls |
