@@ -13,6 +13,8 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 - **Current pool sizes (`v1.9.5`)**: Baa-bara (`src/sim/passengers.ts`, `pickPassengerRideLine`, `id === 'sheep'`) holds 6 each in `bump`, `speeding`, `horn`, `skid`, `near_piper`, `slow_cruise`, `race_pressure`, and `raceSpeedLines`; street warnings (`src/sim/streetVoices.ts`, `SCOLDING_LINES`) hold 9 each in `skid`, `offroad`, `hornSpam`, `piperHit`, `beerBarrel`, and `kiwiGrudge`.
 
+**Who is told (U-088)**: the player may be Amanda or Miss Upperlip as well as Gilles or Archie. Words of address go in braces (`{sir}`, `{mister}`, `{lad}`, `{young man}`; table in `src/sim/address.ts`), and nobody aboard speaks of the driver by name as if they were not there (`sayableTo()`).
+
 #### Still fixed (for Claude)
 - **`src/sim/passengers.ts` — `PASSENGERS`**: for all 5 passengers (`mechanic`, `sheep`, `lady`, `schoolboy`, `captain`), each `greetingLine`, `fullCarLine`, `dropoffSuccessLine`, `earlyUnloadLine`, and `raceDeclineLine` (non-sheep) is one fixed sentence.
 - **`src/sim/passengers.ts` — `pickPassengerRideLine`**: `mechanicLessons` (used for `mechanic` on `speeding`, `slow_cruise`, and `race_pressure` mapped to `speeding`) holds 4 fixed tips at indices 1–4 (indices 2 and 3 have touch/desktop phrasing only; index 0 calls `getMechanicLiveLesson`, listed below).

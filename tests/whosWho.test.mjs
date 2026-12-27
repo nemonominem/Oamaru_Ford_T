@@ -5,7 +5,7 @@ import { readLedger } from './ledgers.mjs';
 import { CHARACTER_NAMES, nameWords } from '../src/sim/characterNames.ts';
 import { COMPANY } from '../src/sim/roster.ts';
 import { PASSENGERS } from '../src/sim/passengers.ts';
-import { WHOS_WHO, isShown, rowOf, whosWhoMarkdown } from '../src/help/whosWho.ts';
+import { WHOS_WHO, briefOf, isShown, rowOf, whosWhoMarkdown } from '../src/help/whosWho.ts';
 import { compileHelpMarkdown } from '../src/help/markdown.ts';
 
 const entries = WHOS_WHO.flatMap((group) => group.entries);
@@ -50,4 +50,13 @@ test('the page compiles into one section for each group', () => {
   const { sections } = compileHelpMarkdown(page);
   const shown = WHOS_WHO.filter((group) => group.entries.some(isShown));
   assert.deepEqual(sections.filter((s) => s.level === 2).map((s) => s.id), shown.map((group) => group.id));
+});
+
+test('U-088 a stranger learns from the card who somebody is: a few words, true whoever is playing', () => {
+  const briefs = COMPANY.map(({ id }) => briefOf(id));
+  for (const [i, brief] of briefs.entries()) {
+    assert.ok(brief.length >= 10 && brief.length <= 30, `${COMPANY[i].name}: "${brief}"`);
+    assert.doesNotMatch(brief, /\b(you|your|rides|street|friend)\b/i);
+  }
+  assert.equal(new Set(briefs).size, briefs.length, 'two share their words');
 });

@@ -46,7 +46,7 @@ export const OAMARU_ACHIEVEMENTS: AchievementSpec[] = [
   },
   {
     id: 'oamaru-gentleman',
-    title: 'Oamaru Gentleman',
+    title: 'Oamaru Courtesy',
     subtitle: 'Completed a full circuit lap with 90%+ Courtesy and intact citizens.',
     yearTag: 'Road Etiquette',
   },

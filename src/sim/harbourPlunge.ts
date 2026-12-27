@@ -328,13 +328,13 @@ export const HARBOUR_SURFACING_LINES: Readonly<Record<HarbourSurfacer, readonly 
   ],
   lady: [
     "Mrs. Kensington is hauled up the ladder, hat intact. 'I shall be writing to the Harbour Board.'",
-    "Mrs. Kensington surfaces. 'This is not the way to the bank, young man.'",
+    "Mrs. Kensington surfaces. 'This is not the way to the bank, {young man}.'",
     "Mrs. Kensington, dripping on the planks: 'I asked to be set down, not set adrift.'",
   ],
   schoolboy: [
     "Tommy surfaces whooping. 'Again! Can we do it again?'",
     "Tommy swims ashore faster than you. 'Wait till I tell the whole school.'",
-    "Tommy, delighted: 'Best ride ever, mister. Mother will have your hide.'",
+    "Tommy, delighted: 'Best ride ever, {mister}. Mother will have your hide.'",
   ],
   captain: [
     "Captain Pike treads water, unmoved. 'Forty years at sea and never once sunk alongside. Until today.'",
