@@ -57,6 +57,8 @@ export interface ColliderBox {
   maxZ: number;
   label?: string;
   isBlockade?: boolean;
+  /** Led away for the Race. */
+  notInRace?: boolean;
 }
 
 export interface Landmark {

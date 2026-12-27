@@ -377,33 +377,40 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const stripedAwning = configureTexture(awnCanvas, 2, 1, maxAnisotropy, true);
   createdTextures.push(stripedAwning);
 
-  // 5d. Dressed Limestone Flagstone Sidewalk Paving
+  // 5d. Footpaths: rolled gravel, a little darker where people walk; no flags in any photograph of the town (H-161). 4.8 m across.
   const fpCanvas = document.createElement('canvas');
   fpCanvas.width = 512;
   fpCanvas.height = 512;
   const fpCtx = fpCanvas.getContext('2d')!;
-  fpCtx.fillStyle = '#c8bca3';
+  fpCtx.fillStyle = '#857962';
   fpCtx.fillRect(0, 0, 512, 512);
   const randFp = seededNoise(1885);
-  const fpRows = 6;
-  const fpCols = 4;
-  const fpH = 512 / fpRows;
-  const fpW = 512 / fpCols;
-  for (let r = 0; r < fpRows; r++) {
-    const off = (r % 2) * (fpW * 0.5);
-    for (let c = -1; c <= fpCols; c++) {
-      const fx = c * fpW + off;
-      const fy = r * fpH;
-      const tone = Math.floor((randFp() - 0.5) * 16);
-      fpCtx.fillStyle = `rgb(${205 + tone},${194 + tone},${170 + tone})`;
-      fpCtx.fillRect(fx + 2, fy + 2, fpW - 4, fpH - 4);
-      for (let g = 0; g < 26; g++) {
-        fpCtx.fillStyle = randFp() > 0.5 ? 'rgba(128,116,96,0.16)' : 'rgba(244,238,224,0.18)';
-        fpCtx.fillRect(fx + 4 + randFp() * (fpW - 8), fy + 4 + randFp() * (fpH - 8), 3, 2);
-      }
-    }
-    fpCtx.fillStyle = 'rgba(92,82,68,0.38)';
-    fpCtx.fillRect(0, r * fpH, 512, 2);
+  /** Everything is drawn again over the edges, so that the picture repeats without a seam. */
+  const fpAround = (x: number, y: number, r: number, draw: (px: number, py: number) => void) => {
+    for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) if (x + dx > -r && x + dx < 512 + r && y + dy > -r && y + dy < 512 + r) draw(x + dx, y + dy);
+  };
+  for (let i = 0; i < 46; i++) {
+    const r = 34 + randFp() * 62;
+    const tone = randFp() > 0.5 ? '84,73,56' : '158,146,122';
+    fpAround(randFp() * 512, randFp() * 512, r, (px, py) => {
+      const g = fpCtx.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, `rgba(${tone},0.2)`);
+      g.addColorStop(1, `rgba(${tone},0)`);
+      fpCtx.fillStyle = g;
+      fpCtx.fillRect(px - r, py - r, 2 * r, 2 * r);
+    });
+  }
+  // Gravel of 0.5 to 3 cm, dark gaps between pale stones.
+  for (let i = 0; i < 26000; i++) {
+    const big = randFp() > 0.94;
+    const v = 74 + Math.floor(randFp() * 112);
+    const r = big ? 1 + randFp() * 0.8 : 0.35 + randFp() * 0.65;
+    fpCtx.fillStyle = `rgba(${v + 9},${v},${v - 20},${big ? 0.55 : 0.42})`;
+    fpAround(randFp() * 512, randFp() * 512, r, (px, py) => {
+      fpCtx.beginPath();
+      fpCtx.ellipse(px, py, r, r * 0.8, 0, 0, Math.PI * 2);
+      fpCtx.fill();
+    });
   }
   const footpathStone = configureTexture(fpCanvas, 1, 1, maxAnisotropy, true);
   createdTextures.push(footpathStone);
@@ -502,8 +509,10 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   // 8b. Thames & Tyne Streets: Pale Unsealed Limestone Shingle / Macadam with Faint Wheel Ruts & Horse Dung Patches (C-066 / H-039)
   const ttCanvas = document.createElement('canvas');
   ttCanvas.width = 1024;
-  ttCanvas.height = 512;
+  // Twice as fine along the street as the numbers below, which count 512 to the 14 m of the picture.
+  ttCanvas.height = 1024;
   const ttCtx = ttCanvas.getContext('2d')!;
+  ttCtx.scale(1, 2);
   const randTT = seededNoise(191401);
 
   // Pale dusty limestone shingle base (warmer & noticeably lighter than general town macadam)
@@ -516,22 +525,38 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   ttCtx.fillStyle = roadGrad;
   ttCtx.fillRect(0, 0, 1024, 512);
 
-  // Helper to draw seamlessly wrapping vertically along road length (y = 0..512)
-  const fillWrappedRect = (x: number, y: number, w: number, h: number) => {
-    ttCtx.fillRect(x, y, w, h);
-    if (y < h) ttCtx.fillRect(x, y + 512, w, h);
-    if (y + h > 512) ttCtx.fillRect(x, y - 512, w, h);
+  /** A round stone or crumb of `cm` centimetres (the picture is 15.5 m across and 14 m along), drawn again over the edge it crosses. */
+  const crumb = (x: number, y: number, cm: number, stretch = 1) => {
+    const [rx, ry] = [cm / 1.51 / 2, ((cm / 2.73) * stretch) / 2];
+    for (const dy of [0, -512, 512]) {
+      if (y + dy < -ry || y + dy > 512 + ry) continue;
+      ttCtx.beginPath();
+      ttCtx.ellipse(x, y + dy, rx, ry, 0, 0, Math.PI * 2);
+      ttCtx.fill();
+    }
   };
-
-  // Crushed limestone shingle grit & dust flecking
-  for (let i = 0; i < 18000; i++) {
-    const x = randTT() * 1024;
-    const y = randTT() * 512;
-    const sz = 1.2 + randTT() * 3.4;
-    const tone = 162 + Math.floor(randTT() * 58);
-    const warm = 8 + Math.floor(randTT() * 10);
-    ttCtx.fillStyle = `rgba(${Math.min(242, tone + warm)},${Math.min(234, tone + Math.floor(warm * 0.4))},${Math.max(120, tone - 18)},0.52)`;
-    fillWrappedRect(x, y, sz, sz * (0.8 + randTT() * 0.5));
+  // Broad soft patches where the road is dustier or barer: at a distance they are all that a gravel road shows (REF-059).
+  for (let i = 0; i < 70; i++) {
+    const [x, y, r] = [randTT() * 1024, randTT() * 512, 30 + randTT() * 90];
+    const tone = randTT() > 0.5 ? '126,113,92' : '226,217,198';
+    for (const dy of [0, -512, 512]) {
+      const g = ttCtx.createRadialGradient(x, y + dy, 0, x, y + dy, r);
+      g.addColorStop(0, `rgba(${tone},0.16)`);
+      g.addColorStop(1, `rgba(${tone},0)`);
+      ttCtx.fillStyle = g;
+      ttCtx.fillRect(x - r, y + dy - r, 2 * r, 2 * r);
+    }
+  }
+  // Drawn-out scratches of hooves and tyres along the street.
+  for (let i = 0; i < 900; i++) {
+    ttCtx.fillStyle = randTT() > 0.5 ? 'rgba(122,110,90,0.05)' : 'rgba(232,224,206,0.06)';
+    crumb(randTT() * 1024, randTT() * 512, 2 + randTT() * 3, 12 + randTT() * 26);
+  }
+  // The gravel itself, 1.5 to 4 cm: many, small and faint, never a flat fleck.
+  for (let i = 0; i < 42000; i++) {
+    const tone = 128 + Math.floor(randTT() * 96);
+    ttCtx.fillStyle = `rgba(${tone + 10},${tone + 2},${tone - 16},0.34)`;
+    crumb(randTT() * 1024, randTT() * 512, 1.5 + randTT() * randTT() * 3);
   }
 
   // Windblown pale limestone dust drifts along carriageway shoulders & crown
@@ -540,11 +565,14 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     const dy = randTT() * 512;
     const dw = 28 + randTT() * 56;
     const dh = 40 + randTT() * 90;
-    const dustGrad = ttCtx.createRadialGradient(side, dy, 4, side, dy, Math.max(dw, dh));
-    dustGrad.addColorStop(0, 'rgba(232, 224, 206, 0.22)');
-    dustGrad.addColorStop(1, 'rgba(232, 224, 206, 0)');
-    ttCtx.fillStyle = dustGrad;
-    fillWrappedRect(side - dw, dy - dh, dw * 2, dh * 2);
+    const reach = Math.max(dw, dh);
+    for (const shift of [0, -512, 512]) {
+      const dustGrad = ttCtx.createRadialGradient(side, dy + shift, 4, side, dy + shift, reach);
+      dustGrad.addColorStop(0, 'rgba(232, 224, 206, 0.22)');
+      dustGrad.addColorStop(1, 'rgba(232, 224, 206, 0)');
+      ttCtx.fillStyle = dustGrad;
+      ttCtx.fillRect(side - reach, dy + shift - reach, reach * 2, reach * 2);
+    }
   }
 
   // Faint wheel ruts along direction of travel (vertical Y -> world Z): left & right carriageway tracks
@@ -579,36 +607,31 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     const laneCenter = horseCenters[p % horseCenters.length];
     const px = laneCenter + (randTT() - 0.5) * 95;
     const py = randTT() * 512;
-    const clusterCount = 4 + Math.floor(randTT() * 5);
+    const clusterCount = 7 + Math.floor(randTT() * 8);
     for (let c = 0; c < clusterCount; c++) {
-      const cx = px + (randTT() - 0.5) * 16;
-      const cy = py + (randTT() - 0.5) * 18;
-      const cw = 3.5 + randTT() * 5.5;
-      const ch = 3 + randTT() * 5;
-      ttCtx.fillStyle = randTT() > 0.4 ? 'rgba(86, 68, 44, 0.52)' : 'rgba(104, 83, 52, 0.45)';
-      fillWrappedRect(cx, cy, cw, ch);
-      if (randTT() > 0.45) {
-        ttCtx.fillStyle = 'rgba(164, 140, 96, 0.42)';
-        fillWrappedRect(cx + 1, cy + 1, 2.5, 1.2);
-      }
+      const [cx, cy] = [px + (randTT() + randTT() - 1) * 17, py + (randTT() + randTT() - 1) * 9];
+      ttCtx.fillStyle = randTT() > 0.4 ? 'rgba(86, 68, 44, 0.5)' : 'rgba(104, 83, 52, 0.42)';
+      crumb(cx, cy, 5 + randTT() * 5);
+      ttCtx.fillStyle = 'rgba(164, 140, 96, 0.3)';
+      crumb(cx + randTT() * 6 - 3, cy + randTT() * 3 - 1.5, 1.6, 2);
     }
   }
 
   const thamesTyneMacadam = configureTexture(ttCanvas, 1, 1, maxAnisotropy, true);
   createdTextures.push(thamesTyneMacadam);
 
-  // 8c. Narrow Stone-Paved Kerb Channel (Gutter) for Thames & Tyne Streets
+  // 8c. One sheet for the edge of the road (KERB_SHEET): setts of a channel, long pale kerb stones, crossing slabs, the earth of a sunken gutter. 5.6 m along.
   const chCanvas = document.createElement('canvas');
-  chCanvas.width = 128;
+  chCanvas.width = 192;
   chCanvas.height = 512;
   const chCtx = chCanvas.getContext('2d')!;
   const randCh = seededNoise(191402);
   chCtx.fillStyle = '#5d574f';
   chCtx.fillRect(0, 0, 128, 512);
 
-  const chCols = 2;
-  const chRows = 12;
-  const chW = 128 / chCols;
+  const chCols = 1;
+  const chRows = 14;
+  const chW = 56 / chCols;
   const chH = 512 / chRows;
   for (let r = 0; r < chRows; r++) {
     for (let c = 0; c < chCols; c++) {
@@ -627,14 +650,50 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
       if (sy + chH > 512) drawSett(sy - 512);
     }
   }
-  // Shallow dished shadow & fine limestone silt near kerb edge (u = 0)
-  const dishGrad = chCtx.createLinearGradient(0, 0, 128, 0);
-  dishGrad.addColorStop(0, 'rgba(68, 60, 50, 0.34)');
-  dishGrad.addColorStop(0.28, 'rgba(182, 170, 146, 0.16)');
-  dishGrad.addColorStop(0.55, 'rgba(72, 66, 58, 0.12)');
+  // The dish lies deepest and darkest under the kerb (u = 0), as in REF-059.
+  const dishGrad = chCtx.createLinearGradient(0, 0, 56, 0);
+  dishGrad.addColorStop(0, 'rgba(34, 30, 25, 0.78)');
+  dishGrad.addColorStop(0.35, 'rgba(48, 43, 36, 0.5)');
+  dishGrad.addColorStop(0.7, 'rgba(72, 66, 58, 0.22)');
   dishGrad.addColorStop(1, 'rgba(202, 190, 166, 0.18)');
   chCtx.fillStyle = dishGrad;
-  chCtx.fillRect(0, 0, 128, 512);
+  chCtx.fillRect(0, 0, 56, 512);
+  // Kerb stones of 1.2 to 1.7 m, as long as the worn ones in the Burton plate (REF-078).
+  let kerbAt = 0;
+  for (const long of [1.45, 1.2, 1.7, 1.25]) {
+    const [y, h] = [(kerbAt / 5.6) * 512, (long / 5.6) * 512];
+    const v = 176 + Math.floor(randCh() * 18);
+    chCtx.fillStyle = `rgb(${v + 6},${v - 3},${v - 24})`;
+    chCtx.fillRect(56, y, 48, h);
+    for (let g = 0; g < 420; g++) {
+      chCtx.fillStyle = randCh() > 0.5 ? 'rgba(92,82,66,0.12)' : 'rgba(232,224,204,0.14)';
+      chCtx.beginPath();
+      chCtx.ellipse(57 + randCh() * 46, y + 1 + randCh() * (h - 2), 0.5 + randCh() * 1.1, 0.4 + randCh() * 0.6, 0, 0, Math.PI * 2);
+      chCtx.fill();
+    }
+    chCtx.fillStyle = 'rgba(66,57,45,0.75)';
+    chCtx.fillRect(56, y, 48, 1);
+    kerbAt += long;
+  }
+  chCtx.fillStyle = '#7d766a';
+  chCtx.fillRect(104, 0, 24, 512);
+  for (let g = 0; g < 500; g++) {
+    chCtx.fillStyle = randCh() > 0.5 ? 'rgba(60,54,46,0.2)' : 'rgba(168,160,144,0.2)';
+    chCtx.fillRect(104 + randCh() * 22, randCh() * 509, 2.5, 2.5);
+  }
+
+  // The sunken gutter (128 to 192): wet earth at the foot of the kerb, washed gravel up the cut edge of the road.
+  const earthGrad = chCtx.createLinearGradient(128, 0, 192, 0);
+  for (const [at, colour] of [[0, '#2f2a23'], [0.3, '#3d372e'], [0.68, '#4a4338'], [0.8, '#5a5144'], [1, '#93866e']] as const) earthGrad.addColorStop(at, colour);
+  chCtx.fillStyle = earthGrad;
+  chCtx.fillRect(128, 0, 64, 512);
+  for (let g = 0; g < 1500; g++) {
+    const [x, y, r] = [129 + randCh() * 62, randCh() * 512, 0.4 + randCh() * 1.1];
+    chCtx.fillStyle = randCh() > 0.45 ? 'rgba(24,20,15,0.32)' : 'rgba(150,138,116,0.2)';
+    chCtx.beginPath();
+    chCtx.ellipse(x, y, r, r * (0.7 + randCh()), 0, 0, Math.PI * 2);
+    chCtx.fill();
+  }
 
   const gutterChannel = configureTexture(chCanvas, 1, 1, maxAnisotropy, true);
   gutterChannel.wrapS = THREE.ClampToEdgeWrapping;

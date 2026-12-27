@@ -9,7 +9,9 @@ import {
   TREE_GUARD,
   allPlants,
   cardExtent,
+  GUARD_DENSITY,
   crownShade,
+  guardShade,
   inShadowBox,
   layPatch,
   leafState,
@@ -345,6 +347,8 @@ export function buildVegetation(opts: {
   };
   for (const p of plants)
     addSource(p.x, p.z, { patch: (sun, onDay) => (stands(p, onDay) ? crownShade(p, sun) : null), share: (patch, onDay) => patchShare(p, patch, leafState(p.kind, onDay)), soft: true, y: ground(p.x, p.z) });
+  for (const t of STREET_TREES)
+    addSource(t.x, t.z, { patch: (sun, onDay) => (stands(t, onDay) ? guardShade(t, sun) : null), share: () => GUARD_DENSITY, soft: false, y: ground(t.x, t.z) });
   for (const r of opts.roofs.flatMap(roofPieces))
     addSource(r.x, r.z, { patch: (sun) => verandahShade(r, sun), share: () => 1, soft: false, y: ground(r.x + r.outX, r.z + r.outZ) });
   for (const [key, tile] of tiles) {

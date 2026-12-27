@@ -7,7 +7,7 @@ import { tagKind } from '../qa/renderBreakdown';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
 import { buildRaceCourse } from './render/raceCourseMesh';
 import { COURSE_BALES, courseCrowdX } from './raceCourse';
-import { STANDING_CARTS, standingCartPlace, standingMotorcyclePlace } from './standingCarts';
+import { STANDING_CARS, STANDING_CARTS, awayInRace, standingCarPlace, standingCartPlace, standingMotorcyclePlace } from './standingCarts';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -1957,7 +1957,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
-  // Carts standing at the kerbs of Thames Street: standingCarts.ts; what the car hits is in terrain.ts.
+  // Carts standing in the middle of Thames Street: standingCarts.ts; what the car hits is in terrain.ts.
+  const cartsAwayInRace: { root: THREE.Object3D; horse: number }[] = [];
   STANDING_CARTS.forEach((c, idx) => {
     const at = standingCartPlace(c);
     const dray = createParkedDray({ bay: bayHorseHex, chestnut: chestnutHorseHex, grey: dappleGreyHex }[c.coat], c.kind);
@@ -1966,6 +1967,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     dray.root.position.set(at.x, pose.y, at.z);
     dray.root.rotation.set(pose.rotX, at.yaw, pose.rotZ, 'YXZ');
     group.add(dray.root);
+    if (awayInRace(c)) cartsAwayInRace.push({ root: dray.root, horse: idleAnimals.length });
     idleAnimals.push({
       kind: 'horse',
       x: at.x + Math.sin(at.yaw) * CART_JOINT.horseZ,
@@ -2064,7 +2066,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const parkedCarSpecs: { x: number; z: number; yaw: number; coat: BuickCoat; hood: HoodState }[] = [
     { x: -16, z: -5.2, yaw: Math.PI / 2, coat: 'blue', hood: 'up' },
     { x: 56, z: 5.2, yaw: -Math.PI / 2, coat: 'grey', hood: 'down' },
-    { x: behindKerb('west', -3), z: -34, yaw: 0, coat: 'grey', hood: 'up' },
+    ...STANDING_CARS.map((c) => ({ ...standingCarPlace(c), coat: c.coat, hood: c.hood })),
   ];
   const parkedCarMeshes: { x: number; z: number; yaw: number; group: THREE.Group }[] = [];
   parkedCarSpecs.forEach((spec) => {
@@ -3026,8 +3028,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   // Register dynamic actor obstacle slots synced each frame in update()
   const horseObsOffset = obstacles.length;
+  const IDLE_HORSE_RADIUS = 0.95;
   idleAnimals.forEach((an, idx) => {
-    obstacles.push({ x: an.x, z: an.z, radius: 0.95, kind: 'animal', restitution: 0.72, actorType: 'horse', actorIdx: idx });
+    obstacles.push({ x: an.x, z: an.z, radius: IDLE_HORSE_RADIUS, kind: 'animal', restitution: 0.72, actorType: 'horse', actorIdx: idx });
     if (an.yawGroup) addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.horse, an.yawGroup);
   });
   const dogObsOffset = obstacles.length;
@@ -3515,6 +3518,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     marshalGroup.visible = isRace;
     waitingCycle.visible = !isRace;
     waitingObstacle.radius = isRace ? 0 : RIVAL_VEHICLES.triumph.radius;
+    for (const { root, horse } of cartsAwayInRace) {
+      root.visible = !isRace;
+      obstacles[horseObsOffset + horse].radius = isRace ? 0 : IDLE_HORSE_RADIUS;
+    }
     movingCars.forEach((mc, i) => {
       if (!mc.vehicle.raceOnly) return;
       mc.group.visible = isRace;
