@@ -1,0 +1,5 @@
+HISTORY.md > 8. People and street life
+| H-169 | People | Women at the telephone exchange before the machines | verified (an "exchange girl" at work in Auckland, 1912; Oamaru's exchange worked by hand until the automatic one ordered in 1913); inferred (women at Oamaru's board) | Every call went through an operator, who asked for the number and joined the two lines by hand. It was a common job for women, and an important one in the history of women's work (Gilles, 28 Dec 2026). The machine ordered in 1913 was to do away with it. **To find:** who worked at Oamaru, where the exchange stood, the hours, the pay | Poverty Bay Herald, 28 Dec 1912; Evening Post, 12 Jul 1913; Marlborough Express, 17 Oct 1913 (Papers Past, read through DigitalNZ records 15419393, 18260811, 25382643), 28 Dec 2026; H-168 |
+
+APPLICATIONS.md > 8. People and street life
+| A-086 | H-169 | Available | Oamaru's telephone exchange and its operators as a subject of their own: a woman's voice on the line, the exchange as a stop or an errand, somebody who knows all the news of the town | first the open questions of H-169 |
