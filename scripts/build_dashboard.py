@@ -18,6 +18,7 @@ Sources (edit these, never dashboard/dashboard.html):
   PIPELINE.md                    who does what, when
   PLAN_TONIGHT.md                tonight's Gemini plan, if present
   main: STANDARDS.md             the standards and methods, shown whole in the tab Standards
+  main: harden/                  accepted for the beta but still partly a guess: the later research (harden/README.md)
   main: ISSUES.md, HISTORY.md, APPLICATIONS.md, entries/   from origin/main (scripts/main_tree.py, scripts/history_data.py)
 
 Output: dashboard/dashboard.html. Publish it as index.html to the dashboard artifact, patch mode, so that the pictures
@@ -103,6 +104,14 @@ def tasks_with_thumbs():
     return out
 
 
+def harden(tree):
+    """The research that goes on after the beta, one file a thing on main; settled guesses are left out."""
+    out = [{"id": p.stem, **json.loads(p.read_text())} for p in sorted((pathlib.Path(tree) / "harden").glob("*.json"))]
+    for x in out:
+        x["guesses"] = [g for g in x["guesses"] if g["state"] == "open"]
+    return sorted((x for x in out if x["guesses"]), key=lambda x: x["accepted"][-1]["day"], reverse=True)
+
+
 def main():
     tree, label = main_tree()
     history, unpublished = history_data.research(tree)
@@ -115,6 +124,7 @@ def main():
         "reviews": load("reviews.json"),
         "notes": load_numbered("research.json", r"N[1-9]\d*"),
         "history": history,
+        "harden": harden(tree),
         "runs": runs(),
         "state": state(),
         "plan": plan(),

@@ -109,7 +109,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <div class="tools"><input type="search" id="q" placeholder="Search the findings" aria-label="Search the findings"><select id="fdomain" aria-label="Subject"></select><select id="fplace" aria-label="Place"></select><select id="fgrade" aria-label="Grade"></select><select id="fuse" aria-label="Use in the game"></select></div>
 <div class="row"><label><input type="checkbox" id="fpic">With pictures</label><span id="count" class="mute" aria-live="polite"></span><button class="txt" id="clear" type="button">Clear filters</button></div>
 <div id="findings"></div></div>
-<div id="sub-research-pictures"></div><div id="sub-research-names"></div><div id="sub-research-ideas"></div><div id="sub-research-sizes"></div><div id="sub-research-notes"></div>
+<div id="sub-research-pictures"></div><div id="sub-research-names"></div><div id="sub-research-ideas"></div><div id="sub-research-sizes"></div><div id="sub-research-harden"></div><div id="sub-research-notes"></div>
 </section>
 
 <section id="tab-progress" role="tabpanel"><h2>Progress</h2><p class="mute" id="psum">Loading the pictures…</p>
@@ -149,6 +149,7 @@ const md=src=>{const out=[],L=String(src).split("\n");let i=0;const cells=l=>l.t
     else{const b=[];do b.push(L[i++].replace(/^>\s?/,""));while(i<L.length&&L[i].trim()&&!/^(#|\||```|\s*([-*]|\d+\.)\s)/.test(L[i]));out.push(`<p>${rich(b.join(" "))}</p>`)}}
   return out.join("")};
 const nz=iso=>{const d=new Date(iso);return isNaN(d)?iso:new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)+" NZ"};
+const day=(d,o={day:"numeric",month:"short"})=>new Intl.DateTimeFormat("en-NZ",{timeZone:"UTC",...o}).format(new Date(d.slice(0,10)+"T00:00Z"));
 const n=(k,one,many=one+"s")=>`${k} ${k===1?one:many}`;
 const opts=(id,first,list)=>$(id).innerHTML=`<option value="">${first}</option>`+list.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");
 $("built").textContent=`Built ${nz(D.built)} from branch qa and ${D.main}.`;
@@ -203,6 +204,9 @@ const table=(head,rows)=>`<div class="scroll"><table class="stack"><thead><tr>${
 $("sub-research-names").innerHTML=`<p>V: the building and its name are verified for the time. A: the name is of another time. U: no source found. Only V names may stand on signs.</p>${table(["Name in the game","Grade","What it was in 1914","Source"],H.names)}<div class="block"><h3>Real buildings whose user in 1914 is still to be found</h3>${table(["Building","Where","Source"],H.candidates)}</div>`;
 const later=H.apps.filter(a=>/^(Available|Deferred)/.test(a.decision));
 $("sub-research-ideas").innerHTML=`<p class="mute">Ideas that rest on a finding and are not built. Say the word in the project chat and one becomes work.</p><div class="cards">${later.map(a=>`<div class="card"><p>${rich(a.text)}</p><p class="mute">${a.id} · rests on ${hs(a.findings)}${/^Def/.test(a.decision)?" · put off":""}</p></div>`).join("")}</div><div class="block"><h3>Departures from fact that you approved</h3>${md(H.licences)}</div><div class="block md"><h3>To look up next</h3>${md(H.tocheck)}</div>`;
+/* Research that goes on after the beta: harden/ on main, one file a thing. */
+const guesses=D.harden.reduce((k,x)=>k+x.guesses.length,0);
+$("sub-research-harden").innerHTML=`<p class="mute">What you accepted for the beta while part of it is still a guess: ${n(D.harden.length,"thing")}, ${n(guesses,"open guess","open guesses")}. The research is Claude's work after the beta; nothing here waits for you. It is read from the folder harden in the game's repository.</p>`+D.harden.map(x=>`<details class="fold" id="harden-${esc(x.id)}"><summary>${esc(x.thing)} <span class="mute">${n(x.guesses.length,"guess","guesses")}</span></summary><p class="mute">${x.accepted.map(a=>`${day(a.day,{day:"numeric",month:"long"})}: ${a.words?`“${esc(a.words)}”`:esc(a.reported)}${a.of?` (${esc(a.of)})`:""}`).join(" · ")}${x.findings.length?` · Findings ${hs(x.findings)}`:""}</p>${table(["Guess now","What would settle it","Already searched"],x.guesses.map(g=>[g.guess,g.settle,g.searched]))}</details>`).join("");
 $("sub-research-notes").innerHTML=`<div class="cards">${[...D.notes].reverse().map(x=>`<div class="card" id="${x.id.toLowerCase()}"><h3><span class="num">${x.id}</span> ${esc(x.title)}</h3><p class="mute">${esc(x.date||"No date")}</p><p>${rich(x.summary)}</p><p class="mute">Kept in: ${rich(x.where)}</p></div>`).join("")}</div>`;
 if(H.measured){const O=H.measured.objects,WORD={off:"To correct",accepted:"Kept as it is: you accepted the look","meant to differ":"Different on purpose",right:"Right","no reference":"Nothing to measure from"};
   const wrong=o=>o.sizes.filter(s=>!s.right),worst=o=>Math.max(0,...wrong(o).map(s=>Math.abs(s.off_percent||0)));
@@ -216,7 +220,6 @@ ${o.note?`<p style="margin-top:12px">${rich(o.note)}</p>`:""}<p class="mute">${r
 /* Progress: every picture shown for judgement. The page holds no list of its own: progress/index.json is published beside it
    by whoever adds a picture (project files, progress/README.md), so a new one needs no new build of this page. */
 let P=null;const pfields=["pq","psubject","pverdict","porder"];
-const day=(d,o={day:"numeric",month:"short"})=>new Intl.DateTimeFormat("en-NZ",{timeZone:"UTC",...o}).format(new Date(d.slice(0,10)+"T00:00Z"));
 const isClip=x=>!/\.json$/.test(x.large);
 /* An artifact holds 512 files at most, so the pictures travel in packs: {key: JPEG in base64}. Each pack is fetched once, when one of its pictures is near the screen. */
 const packs=new Map,packed=(name,key)=>{if(!packs.has(name))packs.set(name,fetch("progress/packs/"+name).then(r=>{if(!r.ok)throw r.status;return r.json()}));return packs.get(name).then(p=>{if(!p[key])throw key;return "data:image/jpeg;base64,"+p[key]})};
@@ -267,11 +270,11 @@ issues();
 
 /* Tabs: every tab, research part, subject of progress, finding and issue has its own link (#research, #research-pictures, #progress-harbour, #h-073, #c-116). */
 const T=[["for-you","For you",open.length],["research","Research"],["progress","Progress"],["standards","Standards"],["plan","Plan"],["issues","Issues"],["runs","Runs"],["decisions","Decisions"],["reviews","Reviews"],["pipeline","Pipeline"]];
-const S=[["research","Findings"],["research-pictures",`Pictures (${shots.length})`],["research-names","Building names"],["research-ideas",`Ideas kept (${later.length})`],...(H.measured?[["research-sizes","Sizes measured"]]:[]),["research-notes","Notes"]];
+const S=[["research","Findings"],["research-pictures",`Pictures (${shots.length})`],["research-names","Building names"],["research-ideas",`Ideas kept (${later.length})`],...(H.measured?[["research-sizes","Sizes measured"]]:[]),["research-harden",`To harden (${guesses})`],["research-notes","Notes"]];
 const bar=(el,x)=>el.innerHTML=x.map(([id,t,b])=>`<a role="tab" id="t-${el.id}-${id}" href="#${id}">${t}${b?`<b>${b}</b>`:""}</a>`).join("");
 bar($("tabs"),T);bar($("sub"),S);
 const pick=(el,x,id,pre)=>{for(const[i]of x){const on=i===id,a=$(`t-${el.id}-${i}`);a.setAttribute("aria-selected",on);$(pre+i).hidden=!on;if(on)el.scrollLeft=a.offsetLeft-el.offsetLeft-60}};
-for(const i of["pictures","names","ideas","sizes","notes"])$("sub-research-"+i).hidden=true;
+for(const i of["pictures","names","ideas","sizes","harden","notes"])$("sub-research-"+i).hidden=true;
 const go=first=>{const h=location.hash.slice(1).toLowerCase(),up=h.toUpperCase();let tab=/^(research|progress)-/.test(h)?h.split("-")[0]:h,sub=S.some(s=>s[0]===h)?h:"research",at;
   if(F.has(up)){tab="research";at=h}else if(I.has(up)){tab="issues";at=h}
   if(!T.some(t=>t[0]===tab))tab=T[0][0];
