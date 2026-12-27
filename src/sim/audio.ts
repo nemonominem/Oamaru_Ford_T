@@ -1277,8 +1277,11 @@ export class ModelTAudioEngine {
     }
   }
 
+  /** How a line of the tables is worded for whoever drives (say() in roster.ts); the subtitle goes through the same. */
+  public wording: (line: string) => string = (line) => line;
+
   public speakStreetLine(
-    text: string,
+    line: string,
     role: string,
     isScolding: boolean,
     volumeScale: number,
@@ -1294,6 +1297,7 @@ export class ModelTAudioEngine {
   ): void {
     sharedSpeechEngine = this;
     if (this.muted || this.paused || !this.initialized) return;
+    const text = this.wording(line);
     const nowMs = this.nowMs();
     if (role.toLowerCase() === 'sheep') {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {

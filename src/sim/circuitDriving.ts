@@ -4,7 +4,7 @@
  * three.js, so it runs and is tested in Node (tests/circuitDriving.test.mjs).
  */
 import { TOTAL_CIRCUIT_LEN, sampleCircuitLoop } from './circuitPath';
-import { insideIsland, islandSpeedCap, laneKeepOut, openLane } from './roadIslands';
+import { type LaneKeepOut, ISLAND_SIGHT_M, KEEP_LEFT_SIGHT_M, insideIsland, isBesideAvenue, islandSpeedCap, laneKeepOut, openLane, roadEdgeLane } from './roadIslands';
 
 const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 /** Same formula as three's MathUtils.damp, kept here so this file does not import it. */
@@ -19,11 +19,9 @@ export function shortestAngleDiff(from: number, to: number): number {
   return diff;
 }
 
-/** How far from the middle of the road anybody may be pushed, m. */
-export const ROAD_EDGE_LANE = 5.6;
 /** Whether there is no room for him between something that stands still at `stillLane` and the edge of the road he is on the side of. */
-export const noWayBetween = (lane: number, stillLane: number, reach: number): boolean =>
-  (lane - stillLane) * stillLane > 0 && Math.abs(stillLane) + reach > ROAD_EDGE_LANE;
+export const noWayBetween = (lane: number, stillLane: number, reach: number, progress: number): boolean =>
+  (lane - stillLane) * stillLane > 0 && Math.abs(stillLane) + reach > roadEdgeLane(progress);
 
 /** Someone or something on the road ahead, as one driver sees it. */
 export interface RoadUserAhead {
@@ -54,6 +52,8 @@ export interface CircuitDriver {
   racing?: boolean;
 }
 
+/** Below this pace a driver keeps to the kerb beside the trees of Thames Street: drays, carts and cyclists. */
+const SLOW_MPS = 6;
 /** Nearer across the road than this share of what he likes, whoever is ahead holds him up. */
 const HELD_UP_WITHIN = 0.94;
 /** What a racing driver pays for a lane that leaves him held up: more than moving over by the little that is missing. */
@@ -65,6 +65,34 @@ const SQUEEZE_GAP_M = 0.25;
 const SQUEEZE_MPS = 1.2;
 /** Half the width of a driver by its round body: a dray or car 0.95 m, a cyclist about half his circle. */
 const halfWidthOf = (radius: number): number => (radius > 1 ? 0.95 : radius * 0.55);
+
+/** Within this distance along the road two vehicles count as side by side: half a car, half a dray with its horse, and some room. */
+const ALONGSIDE_M = 5.6;
+const ALONGSIDE_GAP_M = 0.35;
+/**
+ * C-217: where everybody has to come over to one side of the street, nobody moves over into somebody beside him. He keeps his lane
+ * meanwhile; the one behind drops back and comes in after the other,
+ * and whoever is over already lets in the one ahead of him who is not.
+ */
+function letIn(me: CircuitDriver, users: readonly RoadUserAhead[], k: LaneKeepOut, lane: number, speed: number): { lane: number; speed: number } {
+  const way = Math.sign(lane - me.curLane);
+  for (const o of users) {
+    if (o.isStatic) continue;
+    const abreast = halfWidthOf(me.radius) + (o.isPlayer ? PLAYER_HALF_WIDTH_M : halfWidthOf(o.r)) + ALONGSIDE_GAP_M;
+    // In my way: nobody pushes through the one before him, who may wait for somebody else.
+    if (o.fwdArc > 0 && !o.isPlayer && Math.abs(o.lane - me.curLane) < abreast - ALONGSIDE_GAP_M)
+      speed = Math.min(speed, o.speed + Math.sqrt(3.2 * Math.max(0, o.fwdArc - ALONGSIDE_M)));
+    if (o.speed <= 0.25) continue; // goes round whoever stands still
+    // Ahead and not over yet: he comes in before me.
+    if (o.fwdArc > 0 && !o.isPlayer && o.lane > k.lo + 0.1) speed = Math.min(speed, o.speed * (o.fwdArc < ALONGSIDE_M ? 0.7 : 1));
+    if (Math.abs(o.fwdArc) > ALONGSIDE_M) continue;
+    const away = (o.lane - me.curLane) * way;
+    if (away <= 0 || (lane - me.curLane) * way <= away - abreast) continue;
+    lane = me.curLane + way * Math.max(0, away - abreast);
+    if (o.fwdArc > 0) speed = Math.min(speed, o.speed * 0.7);
+  }
+  return { lane, speed };
+}
 
 /** Adds the user at circuit distance `dist` to `out` when this driver has to mind it. */
 export function noteRoadUser(
@@ -96,8 +124,10 @@ export function chooseLaneAndSpeed(
   users: readonly RoadUserAhead[],
   shutSide = 0
 ): { targetLane: number; targetSpeed: number } {
-  const { curLane, baseLane, baseSpeed, radius: myRadius, maxLaneHalf, idx: selfIdx, lowSpeedSec: selfLowSpeedSec } = me;
-  const keepOut = laneKeepOut(me.progress, myRadius);
+  const { curLane, baseSpeed, radius: myRadius, idx: selfIdx, lowSpeedSec: selfLowSpeedSec } = me;
+  const beside = isBesideAvenue(me.progress);
+  const maxLaneHalf = beside ? Math.max(me.maxLaneHalf, roadEdgeLane(me.progress)) : me.maxLaneHalf;
+  const keepOut = laneKeepOut(me.progress, myRadius, me.racing ? ISLAND_SIGHT_M : KEEP_LEFT_SIGHT_M);
   /** Which side of the island may still be taken: -1, 1, or 0 for either. */
   let side = 0;
   if (keepOut) {
@@ -107,14 +137,18 @@ export function chooseLaneAndSpeed(
     const stripBlocked = users.some((o) => o.fwdArc > 0 && o.speed <= 0.25 && Math.abs(o.lane - curLane) < o.clearLat);
     if (keepOut.settled || !users.length || (inStrip && !stripBlocked)) side = Math.sign(curLane - (keepOut.lo + keepOut.hi) / 2) || 1;
     if (shutSide && !keepOut.settled) side = -shutSide;
+    if (keepOut.keepLeft && !me.racing) side = -1;
   }
   const open = (v: number): number => {
     if (!keepOut) return v;
     if (side) return side < 0 ? Math.min(v, keepOut.lo) : Math.max(v, keepOut.hi);
     return openLane(v, keepOut);
   };
-  const roundIsland = (lane: number, speed: number) =>
-    keepOut ? { targetLane: lane, targetSpeed: Math.min(speed, islandSpeedCap(curLane, lane, keepOut)) } : { targetLane: lane, targetSpeed: speed };
+  const baseLane = beside && baseSpeed < SLOW_MPS ? (open(me.baseLane) < 0 ? -maxLaneHalf : maxLaneHalf) : me.baseLane;
+  const roundIsland = (wanted: number, wantedSpeed: number) => {
+    const { lane, speed } = keepOut?.keepLeft && !me.racing ? letIn(me, users, keepOut, wanted, wantedSpeed) : { lane: wanted, speed: wantedSpeed };
+    return keepOut ? { targetLane: lane, targetSpeed: Math.min(speed, islandSpeedCap(curLane, wanted, keepOut)) } : { targetLane: lane, targetSpeed: speed };
+  };
   if (users.length === 0) {
     return roundIsland(open(baseLane), baseSpeed);
   }
@@ -157,6 +191,9 @@ export function chooseLaneAndSpeed(
       ) {
         cost += (o.isPlayer ? 60.0 : 28.0) * timeWeight;
       }
+      // Between the trees and somebody who stands in the lane there may be no way through: the wide side then, not a wait behind him.
+      if (keepOut?.keepLeft && o.isPlayer && o.fwdArc > 0 && o.speed <= 0.25 && latGapCand <= PLAYER_HALF_WIDTH_M + halfWidthOf(myRadius) + SQUEEZE_GAP_M)
+        cost += 90 * timeWeight;
     }
     if (cost < bestCost) {
       bestCost = cost;

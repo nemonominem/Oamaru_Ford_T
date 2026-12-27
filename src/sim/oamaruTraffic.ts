@@ -1,4 +1,4 @@
-import { behindKerb } from './thamesStreet';
+import { behindKerb, fromFront } from './thamesStreet';
 import { HARBOUR_SIDING_Z } from './harbourRail';
 import * as THREE from 'three';
 import { PIVOT_GAITS, pivotGaitPhase } from './gait';
@@ -58,7 +58,6 @@ import {
   type CircuitDriver,
   type RoadUserAhead,
   noWayBetween,
-  ROAD_EDGE_LANE,
   swingAfterBlow,
 } from './circuitDriving';
 import {
@@ -82,7 +81,7 @@ import { putDriverOn, type CartDriver } from './cartDriver';
 import { BREWERY_DRAY, CART_JOINT, CART_KINDS, type CartKind, type CartKindId } from './cartKinds';
 import { createCrossingKeeper } from './crossingKeeper';
 import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
-import { islandAhead, laneBesideIsland } from './roadIslands';
+import { islandAhead, laneBesideIsland, roadEdgeLane } from './roadIslands';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
@@ -922,7 +921,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // C-065: not into the memorial either; what the lane cannot hold stays an offset.
     actor.curLaneOffset = laneBesideIsland(
       actor.progress,
-      THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -ROAD_EDGE_LANE, ROAD_EDGE_LANE),
+      THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -roadEdgeLane(actor.progress), roadEdgeLane(actor.progress)),
       halfWidth
     );
     if (actor.totalDist !== undefined) actor.totalDist += along;
@@ -1834,7 +1833,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     { x1: 86.2, z1: -62, x2: 86.2, z2: -14, style: 'worker', speed: 1.44 },
     { x1: -82, z1: 109.2, x2: 74, z2: 109.2, style: 'lady', speed: 1.18 },
     { x1: -34, z1: 109.6, x2: 52, z2: 109.6, style: 'gentleman', speed: 1.34 },
-    { x1: behindKerb('east', 8.5), z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
+    { x1: fromFront('east', 5), z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
     { x1: -14, z1: 28, x2: -14, z2: 92, style: 'lady', speed: 1.22 },
     { x1: -15.5, z1: -9.8, x2: 46, z2: -9.8, style: 'newsboy', speed: 1.6 },
     { x1: behindKerb('west', 1.3), z1: -136, x2: behindKerb('west', 1.3), z2: -82, style: 'worker', speed: 1.32 },
@@ -1842,9 +1841,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // Brisk dry-town walkers along Harbour St South footpath (no licensed-pub loitering, H-010)
     { x1: -78, z1: 10.48, x2: -42, z2: 10.48, style: 'gentleman', speed: 1.24 },
     { x1: -66, z1: 10.02, x2: -46, z2: 10.02, style: 'worker', speed: 1.18 },
-    { x1: behindKerb('east', 10.5), z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
+    { x1: fromFront('east', 7), z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
     { x1: 18, z1: 9.62, x2: 74, z2: 9.62, style: 'farmer', speed: 1.1 },
-    { x1: behindKerb('east', 6.5), z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
+    { x1: fromFront('east', 3), z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
     { x1: 46, z1: -10.15, x2: 76, z2: -10.15, style: 'lady', speed: 1.06 },
     { x1: 86.35, z1: 18, x2: 86.35, z2: 90, style: 'captain', speed: 1.02 },
     { x1: -143.45, z1: 14, x2: -143.45, z2: 78, style: 'schoolboy', speed: 1.55 },
@@ -4677,7 +4676,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           );
         }
         const drayProj = projectToCircuitLoop(breweryDray.x, breweryDray.z);
-        if (Math.abs(drayProj.laneOffset) < 6.8) {
+        if (Math.abs(drayProj.laneOffset) < roadEdgeLane(drayProj.dist) + 1.2) {
           considerFrenetObstacle(drayProj.dist, drayProj.laneOffset, 1.75, breweryDray.curSpeedMps);
         }
         for (let k = 0; k < movingCyclists.length; k++) {
@@ -5211,7 +5210,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         // Between it and the edge of the road there is no way through: he is held back, not pressed into the corner, until he has steered round
         // the other side.
-        const shut = still && noWayBetween(actor.curLaneOffset, still.lane, still.reach);
+        const shut = still && noWayBetween(actor.curLaneOffset, still.lane, still.reach, actor.progress);
         const along = shut ? -Math.hypot(dx, dz) : dx * frame.fx + dz * frame.fz;
         // C-026: nobody is edged on, nor starts off, towards a closed crossing he waits at.
         const nose = groundKind === 'dray' ? 3.4 : groundKind === 'cyclist' ? 1.1 : groundKind.vehicle.noseM;
@@ -5221,7 +5220,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         actor.progress = (actor.progress + dLong + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
         actor.curLaneOffset = laneBesideIsland(
           actor.progress,
-          THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -ROAD_EDGE_LANE, ROAD_EDGE_LANE),
+          THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -roadEdgeLane(actor.progress), roadEdgeLane(actor.progress)),
           groundKind === 'cyclist' ? 0.4 : groundKind === 'dray' ? 1 : groundKind.vehicle.halfWidth
         );
         actor.curSpeedMps = Math.max(Math.min(1.4, hold ?? 1.4), actor.curSpeedMps * Math.pow(0.92, per60));

@@ -41,7 +41,7 @@ Every feature idea below carries an explicit implementation status verified agai
 - **Not done**: 5–10 difficulty-tiered routes and progressive route unlocking.
 
 ### 2. Achievement & Milestone System — `Status: done`
-- **Done**: 6 Oamaru 1914 heritage milestones (*First Ignition*, *Arthur's Apprentice*, *Oamaru Chauffeur*, *Cape Wanbrow Climber*, *Four Seasons in One Day*, *Oamaru Gentleman*) persisted in `localStorage` (`src/sim/achievements.ts`), complete with chime notifications, HUD unlock toasts, and a **Milestones** section inside **Pause (`Esc`) → Map & Journal** (`WorkshopSheet.tsx`); documented in `GAME_DESIGN.md` §1.
+- **Done**: 6 Oamaru 1914 heritage milestones (*First Ignition*, *Arthur's Apprentice*, *Oamaru Chauffeur*, *Cape Wanbrow Climber*, *Four Seasons in One Day*, *Oamaru Courtesy*) persisted in `localStorage` (`src/sim/achievements.ts`), complete with chime notifications, HUD unlock toasts, and a **Milestones** section inside **Pause (`Esc`) → Map & Journal** (`WorkshopSheet.tsx`); documented in `GAME_DESIGN.md` §1.
 
 ### 3. Weather & Season Progression — `Status: partial`
 - **Done**: Southern Hemisphere astronomical daylight and temperature curve (`src/sim/climate.ts`), `Auto` seasonal weather probabilities, 5 selectable weather states (`sunny`, `cloudy`, `rainy`, `snowy`, `windy`), time-of-day presets, wet/snow road traction, working windscreen wiper, and winter snow cover; documented in `GAME_DESIGN.md` §2.

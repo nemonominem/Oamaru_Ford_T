@@ -1,7 +1,7 @@
 // The town's buildings, one row each: where it stands, its size and style, its use, its roof and its sign. Plain data, no three.js.
 // oamaruWorld.ts builds the massing from a row, openings.ts its doors, windows and rooms (U-041). A new building is a new row.
 // Names and dates: the building register in HISTORY.md.
-import { behindKerb, onThamesFront } from './thamesStreet';
+import { THAMES_FRONT_BEHIND_KERB, fromFront, onThamesFront } from './thamesStreet';
 import type { SignStyle } from './textures';
 import type { BuildingUse } from './openings';
 import type { RoofSpec } from './townRoofs';
@@ -99,7 +99,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#232d26',
   },
   {
-    x: behindKerb('east', 17),
+    x: fromFront('east', 13.5),
     z: 24,
     w: 21,
     d: 24,
@@ -144,7 +144,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Denser Precinct Block Infills (North-West, Harbour North, South-West, South Quay, Civic)
   {
-    x: onThamesFront('east', 20, 4.5),
+    x: onThamesFront('east', 20, THAMES_FRONT_BEHIND_KERB + 1),
     z: 87,
     w: 22,
     d: 20,
