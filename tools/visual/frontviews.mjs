@@ -23,7 +23,9 @@ print(json.dumps([dict(name=v['name'], file=v['file'], size=v['size'], stand=[fl
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of process.argv.slice(2)) {
   const b = TOWN_BUILDINGS.find((q) => q.row?.id === id);
-  const { unit, zero, before } = frontLayout(b);
+  const { unit, zero, before: out, fore } = frontLayout(b);
+  // The measured plane is the portico's own, or that of the outermost piers of the wall behind the steps.
+  const before = out ? out - fore : 0;
   const look = b.facing === 'east' ? 1 : -1;
   for (const v of viewsOf(b.row.front.record ?? id)) {
     const page = await browser.newPage({ viewport: { width: v.size[0], height: v.size[1] } });

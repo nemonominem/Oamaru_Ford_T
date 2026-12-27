@@ -127,20 +127,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   ...thamesRows(),
   // Extended Thames–Severn Civic Block
   {
-    x: onThamesFront('west', 17),
-    z: 18,
-    w: 22,
-    d: 17,
-    floors: 3,
-    facing: 'east',
-    variant: 'corinthian-temple',
-    use: 'opera house',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Oamaru Town Hall & Opera House',
-    subtitle: 'Thames Street · 1907',
-    signBg: '#331d21',
-  },
-  {
     x: -132,
     z: 52,
     w: 20,

@@ -342,6 +342,22 @@ export const ORNAMENTS = {
     ],
     far: null,
   },
+  /** A shield hung before two pairs of scrolls, a leaf in the hollow between them: over the upper windows of the Opera House. */
+  shield: {
+    deep: 0.3, shadow: false,
+    near: () => [
+      // Bulging face, straight at its top with two small ears, pointed below.
+      net(6, 4, (t, s) => { const x = s * 2 - 1; return [x * [0, 0.1, 0.17, 0.2, 0.205, 0.2, 0.225][Math.round(t * 6)], [0.03, 0.12, 0.27, 0.45, 0.65, 0.88, 1][Math.round(t * 6)], 0.55 + 0.35 * (1 - x * x) * Math.sin(Math.PI * Math.min(1, t + 0.12))]; }),
+      ...([-1, 1] as const).flatMap((e) => [
+        net(6, 1, (t, s) => { const k = Math.round(t * 6); return [e * [0, 0.1, 0.17, 0.2, 0.205, 0.2, 0.225][k], [0.03, 0.12, 0.27, 0.45, 0.65, 0.88, 1][k], (e > 0 ? 1 - s : s) * 0.55]; }, () => 0.6),
+        cord([[e * 0.16, 0.78], [e * 0.24, 0.74], ...spiral(e * 0.31, 0.5, 0.16, e, e > 0 ? 0.3 : 0.2, 1.4, 12)], 0.075, 0.7, 0.4),
+        cord([[e * 0.1, 0.1], [e * 0.24, 0.12], [e * 0.36, 0.24], ...spiral(e * 0.43, 0.33, 0.1, e, e > 0 ? 0.8 : 0.7, 1.2, 9)], 0.06, 0.7, 0.35),
+        knob(e * 0.31, 0.5, 0.3, 0.05),
+        move(leaf(0.12, 0.3, 0.2, 0.15, 2), e * 0.36, 0.1, 0.12, -e * 0.9),
+      ]),
+    ],
+    far: null,
+  },
   /** The front half of one that stands against solid stone (Post Office). */
   halfBaluster: {
     deep: 0.5, shadow: false,

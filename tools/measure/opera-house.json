@@ -1,0 +1,111 @@
+{
+ "id": "opera-house",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "",
+ "box": [
+  -0.03,
+  -0.03,
+  1.03,
+  0.7
+ ],
+ "views": [
+  {
+   "name": "main",
+   "file": "op-main.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.09855,170.97045&heading=290&pitch=14&fov=80",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 517.2,
+    "pitch": 14,
+    "turn": 0.1
+   },
+   "places": [
+    [
+     [
+      737,
+      642
+     ],
+     [
+      0.4012,
+      0.0397
+     ]
+    ],
+    [
+     [
+      962,
+      620
+     ],
+     [
+      0.5685,
+      0.0397
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "left",
+   "file": "op-l.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.09855,170.97045&heading=262&pitch=15&fov=48",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 974.8,
+    "pitch": 15,
+    "turn": 28.1
+   }
+  },
+  {
+   "name": "middle",
+   "file": "op-m.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.09855,170.97045&heading=291&pitch=20&fov=48",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 974.8,
+    "pitch": 20,
+    "turn": -0.9
+   }
+  },
+  {
+   "name": "right",
+   "file": "op-r.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.09855,170.97045&heading=318&pitch=14&fov=48",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 974.8,
+    "pitch": 14,
+    "turn": -27.9
+   }
+  },
+  {
+   "name": "door",
+   "file": "op-door.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.09855,170.97045&heading=291&pitch=0&fov=48",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 974.8,
+    "pitch": 0,
+    "turn": -0.9
+   }
+  }
+ ],
+ "marks": {}
+}

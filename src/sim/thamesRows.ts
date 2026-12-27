@@ -38,6 +38,11 @@ const ROWS: readonly ThamesRow[] = [
     id: 'post-office', side: 'west', from: -43.4 + 0.83, front: 32.6 - 2 * 0.83, setBack: 0.83, depth: 13.3, floors: 2, use: 'post office', basis: 'stands',
     roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Chief Post Office', subtitle: 'Oamaru Postal & Telegraph · 1884',
   },
+  {
+    // Its steps begin at the line of the fronts, the wall stands 4.5 m behind them.
+    id: 'opera-house', side: 'west', from: 8, front: 30.3, depth: 17, floors: 2, use: 'opera house', basis: 'stands',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Oamaru Town Hall & Opera House', subtitle: 'Thames Street · 1907',
+  },
 ];
 
 export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, ...look }) => ({
