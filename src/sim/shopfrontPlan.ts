@@ -99,6 +99,9 @@ export const VERANDA_KINDS: Readonly<Record<VerandaKind, VerandaShape>> = {
   curved: { eaveBottomM: 3.02, eaveTopM: 3.24, roofAtEdgeM: 3.24, roofAtWallM: 3.9, post: 'turned', board: { bottomM: 3.3, topM: 3.98, share: 0.62 }, bulgeM: 0.42 },
 };
 
+/** Timbers under a veranda's roof, m. */
+export const VERANDA_TIMBER = { inWall: 0.05, plateOut: 0.2, plateHigh: 0.24, beamHigh: 0.14, beamThick: 0.07, boardThick: 0.07 } as const;
+
 export const SHOP_BODY = {
   /** Front parapet top above the footpath; hides the shop roof from the street. */
   parapetTopM: 5.1,
@@ -228,4 +231,24 @@ export function layoutShopfronts(slots: readonly ShopfrontSlot[] = SHOPFRONT_SLO
       fasciaAspect: boardWidthM / (veranda.board.topM - veranda.board.bottomM),
     };
   });
+}
+
+/** A timber across the street: from x0 to x1, from y0 to y1 over the footpath, `thick` along the street round z. */
+export interface VerandaTimber { x0: number; x1: number; y0: number; y1: number; z: number; thick: number }
+
+/**
+ * What carries a veranda's roof: a plate along the wall, a beam from it to every post, and a corbel in the wall under each beam. A beam ends in the
+ * plate at one end and in the board along the kerb, over its post, at the other. Plate and corbels are a builder's guess: no picture looks up under a roof.
+ */
+export function verandaFrame({ slot, frontX, outward, verandaEdgeX, veranda, posts }: ShopLayout): { plate: VerandaTimber; beams: VerandaTimber[]; corbels: VerandaTimber[]; board: VerandaTimber } {
+  const [z, thick] = [(slot.zMin + slot.zMax) / 2, slot.zMax - slot.zMin];
+  const out = (m: number) => frontX + outward * m;
+  const foot = veranda.eaveBottomM;
+  const { inWall, plateOut, plateHigh, beamHigh, beamThick, boardThick } = VERANDA_TIMBER;
+  return {
+    plate: { x0: out(-inWall), x1: out(plateOut), y0: foot, y1: foot + plateHigh, z, thick },
+    beams: posts.map((p) => ({ x0: out(plateOut / 2), x1: verandaEdgeX - outward * boardThick / 2, y0: foot + 0.02, y1: foot + 0.02 + beamHigh, z: p.z, thick: beamThick })),
+    corbels: posts.map((p) => ({ x0: out(-inWall), x1: out(plateOut * 0.8), y0: foot - 0.24, y1: foot, z: p.z, thick: beamThick * 1.5 })),
+    board: { x0: verandaEdgeX - outward * boardThick, x1: verandaEdgeX - outward * 0.005, y0: foot, y1: veranda.eaveTopM, z, thick },
+  };
 }
