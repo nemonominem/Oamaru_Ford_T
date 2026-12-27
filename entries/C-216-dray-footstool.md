@@ -1,0 +1,2 @@
+ISSUES.md > Ledger
+| C-216 | 2026-12-27 | U | P2 | The brewery dray's footboard hung on one thin iron over an upright panel; Gilles: "That looks a bit odd" (H-148) | fixed-unverified (27 Dec, Claude PR) | XS. Board and panel are gone; the drayman's boots stand on a stool of three boards on the deck (`stool` in `BREWERY_DRAY`, `src/sim/cartKinds.ts`). A guess: on the photograph the horses hide what the boots stand on. Held by `tests/carters.test.mjs` |

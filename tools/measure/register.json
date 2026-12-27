@@ -118,7 +118,7 @@
     {"what": "cask, across the belly", "game": "caskBelly", "real": 0.696, "margin": 0.012},
     {"what": "cask, across the end", "game": "caskHead", "real": 0.618, "margin": 0.022},
     {"what": "first casks ahead of the axle", "game": "firstCask", "real": 0.97, "margin": 0.054},
-    {"what": "side rail, highest", "game": "railUp", "real": 1.59, "margin": 0.05}], "note": "Margins are those of the picture (660 px wide); the wheel's own size, 5 % either way, comes from the casks' 54 gallons and the man's height. Guesses: front of the deck, sills, seat, hues, the name at the tail. Shafts and horse are those of every cart, so the horse stands nearer than on the photograph."},
+    {"what": "side rail, highest", "game": "railUp", "real": 1.59, "margin": 0.05}], "note": "Margins are those of the picture (660 px wide); the wheel's own size, 5 % either way, comes from the casks' 54 gallons and the man's height. Guesses: front of the deck, sills, seat, footstool, hues, the name at the tail. Shafts and horse are those of every cart, so the horse stands nearer than on the photograph."},
 {"id": "keepers-hut", "kind": "building", "name": "Keeper's hut and crossing gear", "near": "-", "basis": "none", "source": "no picture found"},
 {"id": "station", "kind": "building", "name": "Railway station, rails and points", "near": "-", "basis": "none", "source": "gauge is right by the book (1.067 m); nothing else measured"},
 {"id": "hand-goods", "kind": "street", "name": "Wheelbarrow, hand truck, packing cases", "near": "-", "basis": "none", "source": "type only, no picture measured"},
