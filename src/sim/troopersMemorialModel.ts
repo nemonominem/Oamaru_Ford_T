@@ -75,9 +75,10 @@ const SCROLL = 0.068;
 
 const CARVING_MODEL = 'memorial-statues-1905';
 /** Where each carved piece of the model stands: x, y, z and how far it is turned. The trophy is on the front and on the rear. */
-export const CARVING_PLACES: readonly { piece: 'lion' | 'trooper' | 'trophy'; at: V3; turn: number }[] = [
+export const CARVING_PLACES: readonly { piece: 'lion' | 'trooper' | 'rock' | 'trophy'; at: V3; turn: number }[] = [
   { piece: 'lion', at: [0, MEMORIAL.block.foot, MEMORIAL.lionZ], turn: 0 },
   { piece: 'trooper', at: [0, MEMORIAL.rock.top, 0], turn: 0 },
+  { piece: 'rock', at: [0, MEMORIAL.rock.top, 0], turn: 0 },
   { piece: 'trophy', at: [0, MEMORIAL.cap.top, MEMORIAL.frieze.half], turn: 0 },
   { piece: 'trophy', at: [0, MEMORIAL.cap.top, -MEMORIAL.frieze.half], turn: Math.PI },
 ];
@@ -291,18 +292,8 @@ export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carvin
   }
   slab(M.attic.half, E.top, E.top + 0.31, STONE.marble, 0.97);
   slab(M.attic.half - 0.035, E.top + 0.31, M.attic.top, STONE.marble, 1);
-  // Rock as the pick left it, under the trooper: a block whose faces go in and out.
-  const rock = new THREE.BoxGeometry(M.rock.half * 2, M.rock.top - M.attic.top, M.rock.half * 2, 5, 2, 5).toNonIndexed();
-  const lumpy = rock.attributes.position;
-  for (let i = 0; i < lumpy.count; i++) {
-    const [x, y, z] = [lumpy.getX(i), lumpy.getY(i), lumpy.getZ(i)];
-    const inwards = 0.045 * (0.5 + 0.5 * Math.sin(x * 23 + y * 31 + z * 41 + Math.sin(x * 57 - z * 37) * 2));
-    const middle = Math.hypot(x, z) < M.rock.half * 0.7; // where he stands it is level
-    const upper = y > 0.1 && !middle;
-    lumpy.setXYZ(i, x * (1 - inwards * 1.6), y - (upper ? inwards : 0), z * (1 - inwards * 1.6));
-  }
-  rock.computeVertexNormals();
-  add(rock.translate(0, (M.rock.top + M.attic.top) / 2, 0), STONE.marble, 0.93);
+  // The middle of the rock under the trooper; its broken faces are carved with him.
+  slab(M.rock.half - 0.1, M.attic.top, M.rock.top - 0.08, STONE.marble, 0.93);
 
   // Fluted basin of the fountain, standing out in front of the lion on a corbel.
   const bowl = M.basin;
@@ -390,7 +381,8 @@ export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carvin
   loadModel(CARVING_MODEL).then(({ scene }) => {
     const near = track(placeCarving(scene));
     const at = near.getAttribute('position').array;
-    const [shadow, far] = coarserIndices(at, near.index!.array, [DRAW_RULES.skinShadowErrorM, DRAW_RULES.tiers[0].outlineErrorM], near.getAttribute('color').array);
+    // Half the error of a figure in the street: he stands against the sky, and the change must not be seen from Thames Street.
+    const [shadow, far] = coarserIndices(at, near.index!.array, [DRAW_RULES.skinShadowErrorM, DRAW_RULES.tiers[0].outlineErrorM / 2], near.getAttribute('color').array);
     const plain = track(new THREE.BufferGeometry());
     for (const name of ['position', 'normal', 'color']) plain.setAttribute(name, near.getAttribute(name));
     plain.setIndex(far);

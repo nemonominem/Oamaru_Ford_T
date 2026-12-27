@@ -3,7 +3,8 @@
 Read off the photograph of 1905 taken from straight ahead (Waitaki 100658), scaled by the measured width of his rock and the
 written height of the memorial; metres from the rock's top: x to the right of the picture (his left), y up, z to the viewer.
 The camera looks up at him by 32 degrees, so whatever stands in front of him reads 0.62 of that distance too high; corrected.
-Seen: stance, hat turned up on one side, strap, hand at the strap, rifle and sling, breeches, the stump behind his leg.
+Seen: stance, head turned to his left, hat turned up on one side, strap, pocket flaps, slanting folds of the tunic, creases over the knee,
+hand at the strap, the picked rock, rifle and sling, breeches, the stump behind his leg.
 Guess: his back, bottle and haversack, how far the rifle stands out in front, the features of his face.
 """
 
@@ -11,9 +12,12 @@ from __future__ import annotations
 
 import math
 
-from .carving import block, egg, limb, smooth_line
+from .carving import block, egg, fold, limb, rough, smooth_line, strip
 
 HEIGHTS = ((0, 0), (0.18, 0.18), (0.44, 0.5), (0.88, 1.03), (1.0, 1.15), (1.17, 1.28), (1.4, 1.5), (1.55, 1.6), (1.8, 1.84), (2.0, 2.0), (3, 3))
+
+# The rough block he stands on: half its width and its height, MEMORIAL.rock in src/sim/troopersMemorial.ts (tests/memorial.test.mjs compares).
+ROCK_HALF, ROCK_DEEP = 0.475, 0.322
 
 
 def height(y: float) -> float:
@@ -21,6 +25,109 @@ def height(y: float) -> float:
         if a <= y <= b:
             return to_a + (y - a) / (b - a) * (to_b - to_a)
     return y
+
+
+def low(y: float) -> float:
+    """The first reading that belongs to a true height: folds are written down where they are."""
+    for (a, to_a), (b, to_b) in zip(HEIGHTS, HEIGHTS[1:]):
+        if to_a <= y <= to_b:
+            return a + (y - to_a) / (to_b - to_a) * (b - a)
+    return y
+
+
+def bent(line, n=4):
+    """The same line without corners."""
+    return [p[:2] for p in smooth_line([(*p, 0) for p in line], n)] if len(line) > 2 else line
+
+
+def cloth(line, half, high, near=0.0, flat=False):
+    return fold([(x, low(y)) for x, y in bent(line)], half, high, near, flat)
+
+
+# What the photograph shows on the cloth, seen from the front: [line], half width, height (below nought: a groove).
+TUNIC = (
+    # cloth drawn to the waist: slanting folds that run with the strap
+    ([(0.0, 1.62), (-0.08, 1.51), (-0.14, 1.41)], 0.018, 0.014),
+    ([(0.03, 1.56), (-0.05, 1.46), (-0.11, 1.38)], 0.013, -0.022),
+    ([(0.18, 1.62), (0.14, 1.5), (0.07, 1.4)], 0.013, -0.02),
+    # from the armpit over the breast
+    ([(-0.22, 1.76), (-0.14, 1.775), (-0.06, 1.765)], 0.011, -0.017),
+)
+SKIRT = (
+    ([(-0.12, 1.37), (-0.15, 1.17)], 0.016, -0.016),
+    ([(0.08, 1.37), (0.1, 1.17)], 0.016, -0.014),
+)
+STRAP = [(0.12, 1.87), (0.085, 1.77), (0.0, 1.67), (-0.09, 1.575), (-0.18, 1.475), (-0.22, 1.42)]
+
+
+# Laid on the cloth: [line], half width, thickness.
+LAID = (
+    ([(0.03, 1.705), (0.145, 1.705)], 0.026, 0.012),  # flaps of the breast pockets
+    ([(-0.19, 1.735), (-0.07, 1.735)], 0.026, 0.012),
+    *(([(x - 0.004, 1.695), (x + 0.004, 1.695)], 0.009, 0.02) for x in (0.0875, -0.13)),
+    (STRAP, 0.024, 0.022),
+)
+
+
+SLEEVES = (
+    # his right: creases round the bent elbow and where it leaves the shoulder
+    ([(-0.25, 1.62), (-0.32, 1.66), (-0.38, 1.63)], 0.011, -0.014),
+    ([(-0.27, 1.57), (-0.35, 1.6), (-0.42, 1.56)], 0.012, 0.012),
+    ([(-0.3, 1.52), (-0.38, 1.55), (-0.45, 1.5)], 0.01, -0.014),
+    ([(-0.22, 1.72), (-0.28, 1.74), (-0.32, 1.72)], 0.012, -0.01),
+    # his left
+    ([(0.22, 1.66), (0.29, 1.63), (0.36, 1.65)], 0.011, -0.012),
+    ([(0.24, 1.58), (0.31, 1.545), (0.38, 1.57)], 0.012, 0.012),
+    ([(0.24, 1.53), (0.31, 1.5), (0.39, 1.52)], 0.01, -0.014),
+)
+
+
+def breeches(x, out):
+    """Folds of one leg; `out` is the side away from the other leg."""
+    at = lambda line: [(x + out * a, y) for a, y in line]
+    k = 0.012 * out  # the two knees do not crease alike
+    return (
+        (at([(0.09, 1.04), (0.05, 0.94), (-0.03, 0.85)]), 0.018, 0.01),
+        (at([(0.1, 0.96), (0.05, 0.88), (-0.03, 0.8)]), 0.015, -0.011),
+        (at([(-0.05, 1.08), (-0.045, 0.96), (-0.01, 0.87)]), 0.015, -0.008),
+        (at([(0.12, 0.81 + k), (0.03, 0.775), (-0.06, 0.8)]), 0.013, 0.008),
+        (at([(0.12, 0.765), (0.04, 0.74 + k), (-0.04, 0.755)]), 0.009, -0.012),
+        (at([(0.1, 0.72), (0.0, 0.705), (-0.12, 0.73 + k)]), 0.013, 0.01),
+        (at([(0.12, 0.69), (0.02, 0.665 + k), (-0.12, 0.68)]), 0.009, -0.015),
+        (at([(0.12, 0.65), (0.0, 0.635), (-0.12, 0.65)]), 0.012, 0.007),
+        # leggings: strapped under the knee, laced down the front
+        ([(x - 0.12, 0.6), (x + 0.12, 0.6)], 0.008, -0.014),
+        ([(x - 0.12, 0.535), (x + 0.12, 0.54)], 0.007, -0.01),
+        ([(x, 0.52), (x, 0.2)], 0.005, -0.006),
+        ([(x - 0.1, 0.16), (x + 0.1, 0.16)], 0.007, -0.009),
+    )
+
+
+def rock() -> list[dict]:
+    """The rough block under his feet, its top at nought: ledges that slope to the front, and cracks (read off the photograph)."""
+    H, deep = ROCK_HALF, ROCK_DEEP
+    L = [
+        block((0, -deep / 2 - 0.01, 0), (H + 0.02, deep / 2 - 0.005, H + 0.02), round=0.025),
+        block((0, -deep / 2, 0), (H * 0.8, deep / 2, H * 0.74), round=0.02, blend=0.05),
+        block((-0.3, -0.07, 0.2), (0.17, 0.06, 0.25), (6, 8, 3), 0.03, 0.04),
+        block((0.31, -0.055, 0.2), (0.16, 0.05, 0.25), (8, -6, -9), 0.02, 0.03),
+        block((0.34, -0.07, -0.2), (0.13, 0.06, 0.24), (-6, 10, -6), 0.03, 0.04),
+        block((-0.34, -0.07, -0.22), (0.13, 0.06, 0.22), (-8, -12, 6), 0.03, 0.04),
+    ]
+    # The pick's marks, on the faces and the outer top; where he stands it is level.
+    for s in (-1, 1):
+        L.append(rough((0, -deep / 2, s * H), (H + 0.08, deep / 2 + 0.08, 0.16), 0.13, 0.06, 3 + s))
+        L.append(rough((s * H, -deep / 2, 0), (0.15, deep / 2 + 0.08, H - 0.1), 0.13, 0.06, 7 + s))
+    L += [
+        fold(bent(line), w, h, 0.2)
+        for line, w, h in (
+            ([(0.48, -0.06), (0.3, -0.1), (0.12, -0.18), (0.0, -0.21)], 0.011, -0.025),
+            ([(0.46, -0.14), (0.34, -0.17), (0.22, -0.23)], 0.01, -0.02),
+            ([(-0.1, -0.05), (-0.06, -0.14), (-0.13, -0.24)], 0.01, -0.022),
+            ([(-0.48, -0.12), (-0.36, -0.1), (-0.24, -0.17), (-0.2, -0.26)], 0.01, -0.022),
+        )
+    ]
+    return L
 
 
 def lumps() -> list[dict]:
@@ -38,34 +145,32 @@ def lumps() -> list[dict]:
         limb([(0.03, 1.25, 0, 0.17), (0.07, 1.1, 0.01, 0.18), (0.095, 0.95, 0.015, 0.19)], 0.08),
     ]
     C += [block((-0.02, 0.75, 0), (0.6, 0.25, 0.5), round=0.0, blend=0.006, cut=True)]
+    C += [cloth(*f) for f in TUNIC + SKIRT]
     # --- legs: riding breeches loose over the knee, wound puttees, boots
-    for x0, x1, x2, zf in ((-0.115, -0.13, -0.145, 0.0), (0.11, 0.16, 0.195, 0.03)):
+    for x0, x1, x2, zf in ((-0.115, -0.13, -0.145, 0.0), (0.135, 0.165, 0.195, 0.03)):
         C += [
             limb(
                 [
                     (x0, 1.1, -0.02, 0.13),
-                    (x0, 0.85, 0.0, 0.118),
-                    (x1, 0.66, 0.02, 0.112),
+                    (x0 + (0.012 if x0 > 0 else 0), 0.85, 0.0, 0.102 if x0 > 0 else 0.118),
+                    (x1, 0.66, 0.02, 0.095 if x0 > 0 else 0.105),
                     (x1, 0.56, 0.02, 0.098),
                     (x1, 0.5, 0.01, 0.078),
                 ],
                 0.03,
             )
         ]
-        C += [
-            limb([(x1 - 0.08, 0.565, 0.04, 0.016), (x1, 0.55, 0.11, 0.018), (x1 + 0.08, 0.575, 0.05, 0.014)], 0.015),
-            limb([(x1 - 0.085, 0.63, 0.03, 0.012), (x1 - 0.01, 0.65, 0.115, 0.014), (x1 + 0.08, 0.62, 0.05, 0.012)], 0.016),
-        ]
         C += [limb([(x1, 0.46, -0.005, 0.083), (x1, 0.34, -0.015, 0.085), (x2, 0.18, 0.0, 0.066), (x2, 0.1, 0.0, 0.066)], 0.012)]
         C.append(
             limb(
                 [
-                    (x1 + 0.088 * c, 0.44 + 0.006 * c, -0.007 + 0.09 * q, 0.011)
+                    (x1 + 0.088 * c, 0.44 + 0.006 * c, -0.007 + 0.086 * q, 0.007)
                     for c, q in ((math.cos(t * math.pi / 6), math.sin(t * math.pi / 6)) for t in range(13))
                 ],
                 0.008,
             )
         )
+        C += [cloth(*f) for f in breeches(x1, 1 if x1 > 0 else -1)]
         t = 8 if x1 > 0 else -8
         C += [
             egg((x2 + 0.0, 0.06, 0.04), (0.062, 0.062, 0.12), (0, t, 0), 0.03),
@@ -74,16 +179,10 @@ def lumps() -> list[dict]:
         ]
     # --- the stump behind him that carries the weight of the stone
     C += [
-        limb([(-0.035, 0.0, -0.1, 0.14), (-0.035, 0.3, -0.11, 0.1), (-0.03, 0.62, -0.1, 0.085), (-0.01, 0.95, -0.07, 0.1)], 0.03),
+        limb([(-0.04, 0.0, -0.1, 0.12), (-0.05, 0.3, -0.11, 0.092), (-0.07, 0.62, -0.1, 0.075), (-0.05, 0.95, -0.07, 0.09)], 0.03),
         limb([(-0.12, 0.02, -0.08, 0.05), (-0.05, 0.12, -0.1, 0.06)], 0.03),
         limb([(0.09, 0.02, -0.06, 0.045), (0.04, 0.14, -0.09, 0.05)], 0.03),
     ]
-    C += [limb([(-0.015, 1.25, 0.17, 0.006), (-0.015, 1.1, 0.2, 0.006), (-0.015, 0.96, 0.2, 0.007)], 0.01, cut=True)]
-    for x in (-0.115, 0.09):
-        C += [
-            block((x, 1.62, 0.158), (0.058, 0.05, 0.012), (-8, 0, 0), 0.01, 0.006),
-            block((x, 1.665, 0.163), (0.062, 0.02, 0.012), (-8, 0, 0), 0.008, 0.004),
-        ]
     for s in (-1, 1):
         C += [block((-0.01 + s * 0.2, 1.1, 0.12), (0.055, 0.06, 0.014), (0, s * 38, 0), 0.01, 0.006)]
     C += [
@@ -123,20 +222,10 @@ def lumps() -> list[dict]:
     for s in (-1, 1):
         C.append(limb([(-0.01 + s * 0.1, 1.853, 0.0, 0.022), (-0.01 + s * 0.23, 1.8, 0.0, 0.025)], 0.006))
     # --- bandolier from his left shoulder to his right hip, with its pouches
-    P = [
-        (0.13, 1.85, 0.02),
-        (0.09, 1.76, 0.13),
-        (0.02, 1.67, 0.185),
-        (-0.06, 1.58, 0.2),
-        (-0.14, 1.47, 0.185),
-        (-0.2, 1.36, 0.11),
-        (-0.215, 1.3, 0.0),
-        (-0.17, 1.38, -0.14),
-        (-0.03, 1.57, -0.19),
-        (0.09, 1.78, -0.13),
-        (0.13, 1.85, 0.0),
+    C += [
+        *(strip([(x, low(y)) for x, y in line], half, high) for line, half, high in LAID),
+        limb([(0.13, 1.85, 0.02, 0.02), (0.09, 1.76, -0.13, 0.02), (-0.03, 1.57, -0.19, 0.02), (-0.17, 1.38, -0.14, 0.02), (-0.215, 1.31, 0.0, 0.02)], 0.005),
     ]
-    C += [limb([(*p, 0.021) for p in P], 0.005)]
     # --- haversack on his left hip, water bottle on his right
     C += [
         block((0.25, 1.08, -0.07), (0.045, 0.11, 0.1), (0, 0, 6), 0.03, 0.01),
@@ -175,6 +264,7 @@ def lumps() -> list[dict]:
         limb([(0.325, 1.36, 0.04, 0.08), (0.26, 1.33, 0.16, 0.066), (0.2, 1.33, 0.24, 0.052)], 0.02),
         limb([(0.245, 1.27, 0.2, 0.012), (0.235, 1.31, 0.265, 0.012), (0.225, 1.38, 0.22, 0.012)], 0.008),
     ]
+    C += [cloth(*f) for f in SLEEVES]
     # --- the rifle: butt low by his right side, muzzle up and out to his left
     b0 = (-0.47, 1.17, 0.16)
     m = (0.79, 1.42, 0.5)
@@ -239,37 +329,32 @@ def lumps() -> list[dict]:
     ]
     H += [egg((hx + s * 0.05, 2.02, 0.06), (0.035, 0.04, 0.045), blend=0.03) for s in (-1, 1)]
     H += [
-        limb([(hx, 2.105, 0.108, 0.012), (hx, 2.055, 0.142, 0.018)], 0.012),
-        egg((hx, 2.043, 0.128), (0.026, 0.014, 0.02), blend=0.01),
+        limb([(hx, 2.105, 0.108, 0.012), (hx, 2.055, 0.126, 0.016)], 0.012),
+        egg((hx, 2.043, 0.116), (0.024, 0.013, 0.018), blend=0.01),
     ]
     H += [
         limb(
             [
                 (hx - 0.075, 2.1, 0.08, 0.014),
-                (hx - 0.03, 2.11, 0.114, 0.014),
+                (hx - 0.03, 2.11, 0.106, 0.012),
                 (hx, 2.105, 0.11, 0.01),
-                (hx + 0.03, 2.11, 0.114, 0.014),
+                (hx + 0.03, 2.11, 0.106, 0.012),
                 (hx + 0.075, 2.1, 0.08, 0.014),
             ],
             0.014,
         )
     ]
-    H += [egg((hx + s * 0.036, 2.083, 0.112), (0.026, 0.013, 0.014), blend=0.012, cut=True) for s in (-1, 1)] + [
-        egg((hx + s * 0.036, 2.083, 0.098), (0.017, 0.011, 0.011), blend=0.003) for s in (-1, 1)
-    ]
-    H += [
-        limb(
-            [
-                (hx - 0.042, 2.0, 0.1, 0.011),
-                (hx - 0.015, 2.014, 0.127, 0.013),
-                (hx + 0.015, 2.014, 0.127, 0.013),
-                (hx + 0.042, 2.0, 0.1, 0.011),
-            ],
-            0.008,
-        ),
-        limb([(hx - 0.026, 1.99, 0.11, 0.009), (hx, 1.988, 0.12, 0.011), (hx + 0.026, 1.99, 0.11, 0.009)], 0.008),
-    ]
+    # The brim shades his face in every picture: brow, nose and chin only, the eyes as hollows.
+    H += [egg((hx + s * 0.036, 2.083, 0.118), (0.022, 0.012, 0.016), blend=0.028, cut=True) for s in (-1, 1)]
     H += [egg((hx + s * 0.095, 2.055, -0.005), (0.012, 0.036, 0.022), blend=0.006) for s in (-1, 1)]
+
+    # He looks a little to his left.
+    c, q = math.cos(math.radians(22)), math.sin(math.radians(22))
+    for l in H:
+        for p in l["points"] if "points" in l else [l["at"]]:
+            p[0], p[2] = hx + (p[0] - hx) * c + p[2] * q, p[2] * c - (p[0] - hx) * q
+        if "turn" in l:
+            l["turn"][1] += 22
 
     # --- slouch hat: brim down on his right, turned up on his left; the band; the crown dented; the plume
     def brim(a):
@@ -322,8 +407,9 @@ def lumps() -> list[dict]:
     ]
     K = 1.1
     y0 = 1.93
+    chin = lambda y: 2.16 - (2.16 - y) * 0.82 if y < 2.16 else y  # his chin clears the collar by the height of the neck
     for l in H:
-        m = lambda p: [hx + (p[0] - hx) * K, 1.905 + (p[1] - y0) * K, p[2] * K]
+        m = lambda p: [hx + (p[0] - hx) * K, chin(1.905 + (p[1] - y0) * K), p[2] * K]
         if "points" in l:
             l["points"] = [m(p) + [p[3] * K] for p in l["points"]]
         else:

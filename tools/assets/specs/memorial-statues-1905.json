@@ -20,15 +20,21 @@
   "pieces": {
     "lion": {
       "step": 0.0075,
-      "triangles": 6500
+      "triangles": 4950
     },
     "trooper": {
-      "step": 0.008,
-      "triangles": 5000
+      "step": 0.0065,
+      "triangles": 6700,
+      "crease": 0.55
+    },
+    "rock": {
+      "step": 0.01,
+      "triangles": 700,
+      "crease": 0.3
     },
     "trophy": {
       "step": 0.006,
-      "triangles": 4000
+      "triangles": 2850
     }
   },
   "materials": {

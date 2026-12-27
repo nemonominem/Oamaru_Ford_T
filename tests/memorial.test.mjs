@@ -59,6 +59,11 @@ test('C-065, C-228: the drawn memorial fills the solid block, is 12.34 m high an
     if (who === 'stand-in') continue;
     assert.ok(Math.abs(beast.max.y - S.block.foot - S.lion.high) < 0.03, `lion ${beast.max.y - S.block.foot} m high`);
     assert.ok(Math.abs(beast.max.x - beast.min.x - S.lion.half * 2) < 0.1, `lion ${beast.max.x - beast.min.x} m long`);
+    // The rock under the trooper is carved with him: as wide as it was measured, from the attic to his feet.
+    const rock = new THREE.Box3();
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > S.attic.top - 0.05 && p.getY(i) < S.rock.top - 0.05) rock.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
+    for (const side of [rock.max.x, -rock.min.x, rock.max.z, -rock.min.z]) assert.ok(Math.abs(side - S.rock.half) < 0.04, `rock: a side at ${side} m`);
+    assert.ok(rock.min.y < S.attic.top + 0.01, `rock begins ${rock.min.y - S.attic.top} m over the attic`);
   }
 });
 
