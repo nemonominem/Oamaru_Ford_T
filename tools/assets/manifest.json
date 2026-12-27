@@ -3534,6 +3534,34 @@
           }
         }
       }
+    },
+    "memorial-statues-1905": {
+      "id": "memorial-statues-1905",
+      "spec": "tools/assets/specs/memorial-statues-1905.json",
+      "output": "public/models/memorial-statues-1905.glb",
+      "triangles": 16160,
+      "bytes": 132768,
+      "sha256": "7804bf710dce0e95ecdb162b0edb17f11c10db6d7add3eb6ea199d63997f834d",
+      "boundsMin": [
+        -1.3444,
+        -0.3378,
+        -0.4881
+      ],
+      "boundsMax": [
+        1.3012,
+        2.4496,
+        0.514
+      ],
+      "materials": [
+        "marble"
+      ],
+      "nodes": {
+        "lion": 4949,
+        "trooper": 7009,
+        "rock": 700,
+        "trophy": 3502
+      },
+      "blender": "5.3.1"
     }
   }
 }

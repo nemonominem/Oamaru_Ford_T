@@ -4,6 +4,8 @@
  * A new character gets a row here first; tests/characterNames.test.mjs fails on a shared name and on a name used in the game
  * without a row.
  */
+import { MEMORIAL_INSCRIPTION } from './troopersMemorial';
+
 export interface CharacterName {
   /** What they are called, by the words a player can read or hear. */
   given?: string;
@@ -51,6 +53,8 @@ export const REAL_NAMES: readonly string[] = [
   // Who stood in Thames Street in 1911 (townPlan.ts, H-163). J. Q. Finch is left out: the constable has his name (plans/town-layout/PLAN.md).
   'Sewell', 'Todd', 'Hodge', 'Jones', 'Mitchell', 'McDonald', 'Headland', 'Bulleid', 'Milligan', 'Hamilton', 'Slater', 'Henderson', 'Kennedy', 'Grave', 'Robins',
   'Procter', 'Oakden', 'Lane', 'Gillies', 'Renwick', 'Cagney', 'Rodman', 'Brownlee', 'Skinner', 'Mackay',
+  // The dead of the South African War, as they stand on the Troopers' Memorial.
+  ...new Set(MEMORIAL_INSCRIPTION.names.map(([, name]) => name.split(' ').pop()!)),
 ];
 
 export const nameWords = (row: CharacterName): string[] =>
