@@ -354,7 +354,7 @@ const breweryDrayBody = (): CartPiece[] => {
     ...load.rows.flatMap((z) => [1, -1].map((m): CartPiece => (
       { k: 'turned', at: [m * load.x, deck.top, A + z], profile: caskProfile(cask.bilge, cask.head, cask.height) }))),
     // The drayman sits on the front casks, his feet on a board over the box before them.
-    ...footboard(SEATS.brewery.soles, 0.66, [footbox.top - 0.05, A + 1.41]),
+    ...footboard(SEATS.brewery.soles, 0.66, [footbox.top - 0.05, A + 1.3]),
     { k: 'box', at: [(footbox.left + footbox.right) / 2, (deck.top + footbox.top) / 2, A + (footbox.from + footbox.to) / 2], size: [footbox.left - footbox.right, footbox.top - deck.top, footbox.to - footbox.from], paint: 'timber' },
     { k: 'sack', at: [0, deck.top + cask.height + 0.005, SEATS.brewery.at[2] - 0.02], size: [0.7, 0.09, 0.42], paint: 'sack' },
     { k: 'box', at: [0, deck.top - 0.08, A + deck.tail - 0.012], size: [deck.half * 2, 0.16, 0.025], paint: 'breweryGreen' },
