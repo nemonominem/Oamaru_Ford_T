@@ -1,5 +1,5 @@
 {
- "commit": "main 20a50ce",
+ "commit": "main ee1ec41",
  "objects": [
   {
    "id": "ford",
@@ -893,9 +893,10 @@
     "REF-024",
     "REF-072"
    ],
-   "state": "right",
+   "state": "accepted",
    "source": "H-080 (length, wheels, wheelbase, written); H-155, REF-073; H-156, REF-024, REF-072",
    "note": "The first twelve are read on no. 13 of 1872 (Neilson), preserved (H-155); the rest on F 223, photographed about 1908, solved together with the engine in a Waimate photograph of 1907 (H-156, solid/loco-f223.json): it agrees with no. 13 within the margins where both are read, but for the widths, which it gives 10 to 20 cm narrower and less surely. Builders differed, and which engine worked at Oamaru in 1914 is not known. Guesses: the right side, inside the cab, how far cylinders and rods stand out. Not drawn: cowcatcher, lined panels, number plate; both engines of 1907 and 1908 have a cowcatcher.",
+   "accepted": "Gilles, 27 Dec 2026",
    "sizes": [
     {
      "what": "length",
@@ -1106,9 +1107,10 @@
     "H-081",
     "H-156"
    ],
-   "state": "right",
+   "state": "accepted",
    "source": "H-081 (length, width, written); H-156 (the rest)",
    "note": "Heights and wheel are those of the wagon behind F 223, about 1908 (H-156): an iron one, so of another type than the timber L. The height of the sides follows from the written 234 cubic feet as well. Its wheels may stand up to 20 cm nearer together than the game's 2.74 m; not settled.",
+   "accepted": "Gilles, 27 Dec 2026",
    "sizes": [
     {
      "what": "length over buffers",
@@ -1841,8 +1843,88 @@
    ]
   },
   {
-   "id": "building: N.Z. Elevator Company",
-   "name": "N.Z. Elevator Company",
+   "id": "building: Bank of New Zealand",
+   "name": "Bank of New Zealand",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 14,
+     "game": 14,
+     "off_percent": 0,
+     "sure": 0.5,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "depth",
+     "real": 15.2,
+     "game": 13.35,
+     "off_percent": 12,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 2,
+     "game": 2,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "building: Star & Garter",
+   "name": "Star & Garter",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 34.5,
+     "game": 32.8,
+     "off_percent": 5,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 13.8,
+     "game": 13.8,
+     "off_percent": 0,
+     "sure": 0.5,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "storeys",
+     "real": 3,
+     "game": 2,
+     "off_percent": 33,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: Meek's Elevator",
+   "name": "Meek's Elevator",
    "kind": "building",
    "basis": "written",
    "refs": [
@@ -1854,8 +1936,8 @@
     {
      "what": "front, width",
      "real": 20,
-     "game": 24,
-     "off_percent": 20,
+     "game": 21.8,
+     "off_percent": 9,
      "sure": 0.5,
      "unit": "m",
      "right": false
@@ -1863,17 +1945,17 @@
     {
      "what": "depth",
      "real": 60,
-     "game": 20,
-     "off_percent": 67,
+     "game": 60,
+     "off_percent": 0,
      "sure": 0.5,
      "unit": "m",
-     "right": false
+     "right": true
     },
     {
      "what": "storeys",
      "real": 5,
-     "game": 3,
-     "off_percent": 40,
+     "game": 4,
+     "off_percent": 20,
      "sure": 0,
      "unit": "",
      "right": false
