@@ -674,7 +674,7 @@ function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights, ahead: num
       break;
     case 'toque':
       s.loft([ring(0.172, 0.094), ring(0.196, 0.112), ring(0.236, 0.112), ring(0.262, 0.088), ring(0.27, 0.036)], { capStart: 'flat', capEnd: 'round', minSegments: 11 });
-      ribbon(0.182, 0.107, 0.024, c.col(d.trim, 0.8));
+      ribbon(0.18, 0.1145, 0.024, c.col(d.trim, 0.8));
       s.blob([0.09 * u, y(0.222), 0.07 * u], [0.032 * u, 0.03 * u, 0.03 * u], c.col('flower'), w, 3);
       break;
   }
