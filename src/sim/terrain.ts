@@ -457,7 +457,7 @@ export function blockadeOpenDrayPose(
  * Footprint of a parked dray in its own frame (+z towards the horse): the grain dray of cartKinds.ts, which
  * tests/cartKinds.test.mjs checks against it. The shafts are left out; the horse has its own round collider.
  */
-export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -2.15, zMax: 0.6 } as const;
+export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -1.6, zMax: 0.6 } as const;
 
 /**
  * Where bystander `s` of a half-built blockade stands outside the Race, in the blockade's frame: on the kerb at his

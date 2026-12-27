@@ -93,7 +93,11 @@ for (const [name, cart] of pick(CARTS, process.env.CARTSHOTS_ONLY)) {
     // The cart rolls 0.8 m to its mark, so its wheels and the horse are caught in mid stride.
     const st = scene(cart, Z - 0.8, { x: cart.x + v.dx, z: Z + v.dz, yaw: v.yaw }, v.camera);
     await page.evaluate((s) => window.__oamaruQa.loadScenario(s), st);
-    await page.waitForTimeout(1200);
+    // The horse and what it pulls are not drawn until its model is in (U-086).
+    for (let quiet = 0; quiet < 3; ) {
+      await page.waitForTimeout(400);
+      quiet = (await page.evaluate(() => window.__oamaruQa.stillLoading())) === 0 ? quiet + 1 : 0;
+    }
     const shot = await page.evaluate(async (s) => {
       const q = window.__oamaruQa;
       await q.loadScenario(s);

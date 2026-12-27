@@ -1,0 +1,16 @@
+{
+ "id":"delivery-cart",
+ "note":"James Meehan's delivery cart, before 1914: Waimate Museum and Archives, p1125. The wheel is taken as 1.40 m across; every size is a share of it. The horse hides the far side of the body, so its width is assumed.",
+ "size":[950,700],"eye":[3.5,1.5,5],"markPx":2,
+ "unknowns":{"half":0.75,"noseZ":0.9,"noseY":1.05,"plankY":1.4},
+ "tyres":[
+  {"name":"near tyre","at":["half",0.7,0],"radius":0.7,"tube":0.035,"box":[692,284,833,577]},
+  {"name":"far tyre","at":["-half",0.7,0],"radius":0.7,"tube":0.035,"box":[null,null,584,554]}
+ ],
+ "points":[
+  {"name":"near nave","at":["half",0.7,0],"px":[767,424],"markPx":5},
+  {"name":"far nave","at":["-half",0.7,0],"px":[522,419],"markPx":5},
+  {"name":"floor, nose, near","at":[0.6,"noseY","noseZ"],"px":[623,360],"markPx":4},
+  {"name":"plank top, nose, near","at":[0.6,"plankY","noseZ"],"px":[626,284],"markPx":3}
+ ]
+}
