@@ -1,5 +1,5 @@
 /**
- * The town as it was laid out in 1911, and the one rule that puts it into the game (H-162). Plain numbers, imports nothing.
+ * The town as it was laid out in 1911, and the one rule that puts it into the game (H-163). Plain numbers, imports nothing.
  *
  *   PLAN_* (true metres)  ->  toGame()  ->  streets, creek, railway and plots in world metres
  *

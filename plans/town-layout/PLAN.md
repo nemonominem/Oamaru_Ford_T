@@ -2,7 +2,7 @@
 
 Gilles, 28 Dec 2026, on three faults of the layout (Thames Street ends at Itchen Street, where the A.M.P. building closes the view; both banks stand beyond the railway and the creek; the Church of England has the west corner of Tees Street): "Fix everything".
 
-The layout is one table, `src/sim/townPlan.ts` (finding H-162, test `tests/townPlan.test.mjs`): true metres of 1911, and one rule that places them in the game. This file says what hangs on the old layout, in which order it moves, and where the game knowingly departs. It goes when the last step is merged.
+The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townPlan.test.mjs`): true metres of 1911, and one rule that places them in the game. This file says what hangs on the old layout, in which order it moves, and where the game knowingly departs. It goes when the last step is merged.
 
 ## What changes
 

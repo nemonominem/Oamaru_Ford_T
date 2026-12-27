@@ -1,4 +1,4 @@
-// H-162: the town's layout of 1911 and how the game places it.
+// H-163: the town's layout of 1911 and how the game places it.
 import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
