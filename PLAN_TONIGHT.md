@@ -54,6 +54,8 @@ Common rules, in every pass except 7: "No 'mate', no figures, speeds or by-laws,
 
 Volume: two passes in Set A (about 2 Gemini minutes), five in Set B (about 5). If quota remains, stop.
 
+**ON HOLD, do not run and do not carry over (Gilles, 28 Dec 11:53 NZ: "Not tonight"; PENDING P-51):**
+
 ## EXTRA (Gilles 26 Dec 21:43 NZ, "Make more models"): five street people, Flow + Meshy -> staged (C-141, P-51)
 Run the block in `staged/street-bodies-2026-12-27/run-block.md` **as written**, as the last item, after the Gemini passes and their republishes: at most 75 min, Meshy cap 245 credits, licence Private, sign-in page = log and stop, never buy credits or accept terms. Order 1 blouse, 2 overcoat, 3 constable, 4 ladycoat, 5 shirtman; commit and push qa after each figure. If the run ends early, the next evening run goes on with the models still missing.
 
