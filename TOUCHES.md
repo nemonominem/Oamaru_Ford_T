@@ -13,7 +13,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 - **Current pool sizes (`v1.9.5`)**: Baa-bara (`src/sim/passengers.ts`, `pickPassengerRideLine`, `id === 'sheep'`) holds 6 each in `bump`, `speeding`, `horn`, `skid`, `near_piper`, `slow_cruise`, `race_pressure`, and `raceSpeedLines`; street warnings (`src/sim/streetVoices.ts`, `SCOLDING_LINES`) hold 9 each in `skid`, `offroad`, `hornSpam`, `piperHit`, `beerBarrel`, and `kiwiGrudge`.
 
-**Who is told (U-088)**: the player may be Amanda or Miss Upperlip as well as Gilles or Archie. Words of address go in braces (`{sir}`, `{mister}`, `{lad}`, `{young man}`; table in `src/sim/address.ts`), and nobody aboard speaks of the driver by name as if they were not there (`sayableTo()`).
+**Who is told (U-091)**: the player may be Amanda or Miss Upperlip as well as Gilles or Archie. Words of address go in braces (`{sir}`, `{mister}`, `{lad}`, `{young man}`; table in `src/sim/address.ts`), and nobody aboard speaks of the driver by name as if they were not there (`sayableTo()`).
 
 #### Still fixed (for Claude)
 - **`src/sim/passengers.ts` — `PASSENGERS`**: for all 5 passengers (`mechanic`, `sheep`, `lady`, `schoolboy`, `captain`), each `greetingLine`, `fullCarLine`, `dropoffSuccessLine`, `earlyUnloadLine`, and `raceDeclineLine` (non-sheep) is one fixed sentence.

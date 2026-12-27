@@ -308,7 +308,7 @@ test('U-084 the name plate stays with one dog, and goes while they are busy with
   assert.equal(pick([at('teddy', 46)], 'teddy'), null, 'too far, plate or not');
 });
 
-test('U-088 no line takes the player for a man: words of address are in braces and fit whoever drives', () => {
+test('U-091 no line takes the player for a man: words of address are in braces and fit whoever drives', () => {
   const tables = ['streetVoices', 'passengers', 'harbourPlunge', 'arthurTour', 'roster', 'driverLines', 'dogCalls', 'errands', 'loadingHints', 'audio'];
   for (const table of tables.filter((name) => existsSync(`src/sim/${name}.ts`))) {
     const text = readFileSync(`src/sim/${table}.ts`, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
@@ -321,7 +321,7 @@ test('U-088 no line takes the player for a man: words of address are in braces a
   assert.equal(say('Thank you, {driver}. Steady, {lad}.', 'upperlip'), 'Thank you, Miss Upperlip. Steady, lass.');
 });
 
-test('U-088 nobody aboard talks about the driver as if they were not there', () => {
+test('U-091 nobody aboard talks about the driver as if they were not there', () => {
   for (const { drives } of DRIVERS)
     for (const row of COMPANY)
       for (const pool of Object.values(row.remarks)) {

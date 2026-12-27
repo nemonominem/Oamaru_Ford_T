@@ -52,7 +52,7 @@ test('the page compiles into one section for each group', () => {
   assert.deepEqual(sections.filter((s) => s.level === 2).map((s) => s.id), shown.map((group) => group.id));
 });
 
-test('U-088 a stranger learns from the card who somebody is: a few words, true whoever is playing', () => {
+test('U-091 a stranger learns from the card who somebody is: a few words, true whoever is playing', () => {
   const briefs = COMPANY.map(({ id }) => briefOf(id));
   for (const [i, brief] of briefs.entries()) {
     assert.ok(brief.length >= 10 && brief.length <= 30, `${COMPANY[i].name}: "${brief}"`);
