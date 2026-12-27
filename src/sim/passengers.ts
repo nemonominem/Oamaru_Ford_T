@@ -207,7 +207,7 @@ export interface PassengerHudState {
   noticeText: string | null;
 }
 
-const LADY_FOOTPATH_SPOT = placeOnNearestFootpath(-102, -18, 1.1);
+const LADY_FOOTPATH_SPOT = placeOnNearestFootpath(behindKerb('west', 1), 13, 1.1);
 
 export const PASSENGERS: PassengerSpec[] = [
   {
@@ -281,11 +281,11 @@ export const PASSENGERS: PassengerSpec[] = [
     voiceRole: 'Lady',
     pickupX: LADY_FOOTPATH_SPOT.x,
     pickupZ: LADY_FOOTPATH_SPOT.z,
-    pickupYaw: -Math.PI / 2,
+    pickupYaw: Math.PI / 2,
     pickupLabel: 'Oamaru Town Hall & Opera House',
-    approachX: behindKerb('east', -5.9),
-    approachZ: -24,
-    approachYaw: 0,
+    approachX: behindKerb('west', -2.7),
+    approachZ: LADY_FOOTPATH_SPOT.z + 6,
+    approachYaw: Math.PI,
     dropoffX: -54,
     dropoffZ: 6.8,
     dropoffLabel: 'Criterion Hotel Parlour',
@@ -313,7 +313,7 @@ export const PASSENGERS: PassengerSpec[] = [
     pickupX: -144,
     pickupZ: 48,
     pickupYaw: Math.PI / 2,
-    pickupLabel: 'Oamaru Courthouse Corner',
+    pickupLabel: 'Severn Street, behind the Courthouse',
     approachX: -149.5,
     approachZ: 40,
     approachYaw: 0,

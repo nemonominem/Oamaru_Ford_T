@@ -199,6 +199,7 @@ export function poleShapes(): { pole: THREE.BufferGeometry[]; arms: THREE.Buffer
       const foot = y + arms.thick / 2;
       return turned([[0, insulators.radiusFoot], [insulators.high, insulators.radiusTop]], sides, 1).translate(x, foot, radiusTop + arms.thick / 2);
     })));
-  const far = pole(5);
-  return { pole: [pole(8), far, far, far], arms: [crossArms, crossArms, crossArms, crossArms], insulators: [glass(5), glass(4), null, null] };
+  // Five sides are 4 cm slimmer: at 45 m still a pixel, against a dark hedge.
+  const [near, far] = [pole(8), pole(5)];
+  return { pole: [near, near, far, far], arms: [crossArms, crossArms, crossArms, crossArms], insulators: [glass(5), glass(4), null, null] };
 }

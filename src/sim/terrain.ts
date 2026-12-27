@@ -146,8 +146,8 @@ export const OAMARU_LANDMARKS: Landmark[] = [
   },
   {
     id: 'severn-courthouse',
-    name: 'Severn St & Oamaru Courthouse',
-    subtitle: 'Western Victorian Terrace',
+    name: 'Severn Street Terrace',
+    subtitle: 'Behind the Opera House & Courthouse',
     x: -152,
     z: 20,
     radius: 34,

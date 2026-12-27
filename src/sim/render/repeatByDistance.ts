@@ -11,6 +11,9 @@ const SHADOW_REACH = 2.75;
  * What is out of the camera's view is left out, unless its shadow may fall into the picture. With `castShadow` every shape holds a shape for
  * its shadow too (setShadowShape).
  *
+ * What stands in very different sizes says which size its far shapes were made for (`madeForM`, the smaller of width and height): one that is
+ * larger looks as if it stood nearer by as much, and changes later.
+ *
  * `follow` goes to createDistanceTiers().follow(). Until its first call every one stands there in its near shape, for whoever reads the built
  * world (propColliders.ts).
  */
@@ -19,7 +22,7 @@ export function repeatByDistance(
   shapes: readonly (THREE.BufferGeometry | null)[],
   material: THREE.Material,
   at: readonly THREE.Matrix4[],
-  { castShadow = false }: { castShadow?: boolean } = {}
+  { castShadow = false, madeForM }: { castShadow?: boolean; madeForM?: number } = {}
 ): { group: THREE.Group; follow: DrawFollower } {
   if (shapes.length !== DRAW_RULES.tiers.length + 1 || !shapes[0]) throw new Error(`repeatByDistance: ${name} needs ${DRAW_RULES.tiers.length + 1} shapes, the first not empty`);
   const group = new THREE.Group();
@@ -39,6 +42,11 @@ export function repeatByDistance(
   if (!distinct[0].boundingSphere) distinct[0].computeBoundingSphere();
   const spheres = at.map((m) => distinct[0].boundingSphere!.clone().applyMatrix4(m));
   const reach = spheres.map((s) => (castShadow ? new THREE.Sphere(s.center, s.radius * (1 + 2 * SHADOW_REACH)) : s));
+  const nearer = at.map((m) => {
+    if (!madeForM) return 1;
+    const e = m.elements;
+    return Math.max(1, Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])) / madeForM);
+  });
   const tier: number[] = at.map(() => 0);
   /** What each mesh holds now, to send the graphics card only what changed. */
   const held = meshes.map(() => '');
@@ -68,7 +76,7 @@ export function repeatByDistance(
       const d = Math.hypot(x - e[12], y - e[13], z - e[14]);
       let now = 0;
       DRAW_RULES.tiers.forEach((t, k) => {
-        if (d * zoom >= t.fromM * (tier[i] > k ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) now = k + 1;
+        if ((d * zoom) / nearer[i] >= t.fromM * (tier[i] > k ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) now = k + 1;
       });
       tier[i] = now;
       const k = meshOf[whole ? 0 : now];

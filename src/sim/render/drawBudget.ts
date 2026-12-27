@@ -34,6 +34,8 @@ export const DRAW_RULES = {
   ],
   /** From here on a stone front is drawn plainly: mouldings of three lines, stones without margins (rowStores.ts). Its carved ornament follows `tiers`. */
   frontFineToM: 45,
+  /** The size of a carved ornament (the smaller of width and height) for which its plain shape is good at `tiers`: a capital of a shop. The metre-high ones of the banks keep their leaves further. */
+  ornamentMadeForM: 0.4,
   /**
    * Skinned models made of one mesh (the paddock sheep, sheepFigure.ts) are swapped whole for lighter versions
    * (meshSimplify.ts). From `fromM` on: the summed error allowed when simplifying, and the shortest time between two

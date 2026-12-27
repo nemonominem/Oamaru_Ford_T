@@ -1585,11 +1585,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 1.8, dz: 0, yaw: 0, style: 'lady', mode: 'cheering' },
       ],
     },
-    // Severn St & Oamaru Courthouse Terrace
+    // Severn Street, behind the Courthouse
     {
       cx: -143.2,
       cz: 52,
-      label: 'Oamaru Courthouse',
+      label: 'Severn Street, behind the Courthouse',
       members: [
         { dx: 0, dz: -2.5, yaw: -Math.PI / 2, style: 'gentleman', mode: 'cheering' },
         { dx: 0.2, dz: -1.4, yaw: -Math.PI / 2 + 0.4, style: 'gentleman', mode: 'discussing' },
@@ -1617,7 +1617,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       cx: behindKerb('west', 1.3),
       rope: 'west',
-      cz: -14,
+      cz: 22.5,
       label: 'Oamaru Town Hall & Opera House',
       members: [
         { dx: 0, dz: -2.6, yaw: Math.PI / 2, style: 'lady', mode: 'cheering' },

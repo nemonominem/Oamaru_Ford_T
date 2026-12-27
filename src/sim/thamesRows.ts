@@ -45,7 +45,7 @@ const ROWS: readonly ThamesRow[] = [
   },
   {
     // Its low wall and railing stand on the line of the fronts. It is 25 m deep; here the footpath of Severn Street ends it sooner.
-    id: 'courthouse', side: 'west', from: 43, front: 26.2, depth: 17, floors: 2, use: 'court', basis: 'stands',
+    id: 'courthouse', side: 'west', from: 43, front: 26.2, depth: 17, floors: 1, use: 'court', basis: 'stands',
     roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Oamaru Courthouse', subtitle: 'Thames Street · 1883',
   },
   {

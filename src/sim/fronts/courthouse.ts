@@ -66,7 +66,7 @@ export const COURTHOUSE: MeasuredFront = (() => {
   const fence: Span[] = [[posts[0][1], posts[1][0]], [posts[2][1], posts[3][0]]];
 
   return {
-    record: 'courthouse', read: true, levels: [0, 0.427, 0.5375], wall: WALL, free: true, reveal: 0.024, before: 0.235,
+    record: 'courthouse', read: true, levels: [0, 0.5375], wall: WALL, free: true, reveal: 0.024, before: 0.235,
     assumed: 'the wall behind the columns where they hide it; that the fence with its gate posts is the one of 1914, and its end beyond the right wing; the building goes back 11 m, not its 25 m, for want of room; side walls and back',
     nave: { from: 0, to: 1, eaves: 0.866, ridge: 1.066, front: 0.235 * UNIT - 0.35, deep: BACK - 0.35 },
     portico: {
@@ -91,9 +91,9 @@ export const COURTHOUSE: MeasuredFront = (() => {
           ...many('column', columns, (c) => ornament('flutedColumn', wide(c, 0.084, 0.104, 0.653), 0.084 * UNIT, -0.327 - 0.042 * UNIT)), ...many('capital', columns, (c) => ornament('roundCapital', wide(c, 0.0935, 0.652, 0.741), 0.0935 * UNIT, -0.327 - 0.04675 * UNIT)),
           ceiling: { is: 'block', box: [0, 0.765, 1, 0.866], back: BACK }, beam: { is: 'block', box: [0, 0.741, 1, 0.766], back: 0.66 }, 'beam 1': { is: 'block', box: [0, 0.741, 0.06, 0.766], back: BACK }, 'beam 2': { is: 'block', box: [0.94, 0.741, 1, 0.766], back: BACK },
           'raised wall': { is: 'block', box: [0, 0.53, 1, 0.766], out: -1.62, back: BACK },
-          architrave: level('architrave', 0.741, 0.7785, 0.09), 'bed moulding': level('impost', 0.8235, 0.8315, 0.09), 'dentil bed': level('plain', 0.831, 0.8425, 0.07), dentils: teeth(0.8315, 0.8425, 0.0118, 0.13, 0.06, undefined, [-0.006, 1.006]),
+          'portico architrave': level('architrave', 0.741, 0.7785, 0.09), 'bed moulding': level('impost', 0.8235, 0.8315, 0.09), 'portico dentil bed': level('plain', 0.831, 0.8425, 0.07), 'portico dentils': teeth(0.8315, 0.8425, 0.0118, 0.13, 0.06, undefined, [-0.006, 1.006]),
           'modillion bed': level('impost', 0.842, 0.8465, 0.17), 'modillion wall': level('plain', 0.846, 0.8665, 0.11), modillions: { is: 'row', shape: 'modillion', box: [-0.0235, 0.845, 1.0235, 0.866], every: 0.0476, wide: 0.021, from: 0.09, deep: 0.45 },
-          cornice: along('cap', 0.866, 0.877, 0.6, undefined, [0, 1], { shadow: true, back: BACK }),
+          'portico cornice': along('cap', 0.866, 0.877, 0.6, undefined, [0, 1], { shadow: true, back: BACK }),
           pediment: { is: 'outline', points: [[-0.05, 0.88], [P.mid, P.top - 0.006], [1.05, 0.88]], foot: 0.876, back: 0.4 },
           'raking cornice': raking('crown', 0, 0.0265, 0.66), 'raking modillion wall': raking('plain', 0.026, 0.049, 0.11), 'raking modillion bed': raking('impost', 0.0485, 0.053, 0.17), 'raking dentil bed': raking('plain', 0.0525, 0.066, 0.07), 'raking bed moulding': raking('impost', 0.0655, 0.0725, 0.09),
           'raking modillions': { is: 'row', shape: 'modillion', box: [P.mid - 0.4998, under(0.4998, 0.047), P.mid + 0.4998, under(0.4998, 0.027)], every: 0.0476, wide: 0.021, from: 0.09, deep: 0.45, rake: P.rake },
@@ -123,7 +123,8 @@ export const COURTHOUSE: MeasuredFront = (() => {
       ...many('door band', [[-0.018, 1.018]] as const, ([a, b]) => moulding('neck', [a, 0.352, b, 0.366], MID + 0.05, { on: MID, back: 0.05 })), ...many('door panel', bays.flatMap((c) => [-0.05, 0, 0.05].map((k) => c + k)), (u) => frame(wide(u, 0.034, 0.372, 0.403), 0.0025, MID, 0.04)), ...many('door panel roll', bays.flatMap((c) => [-0.025, 0.025].map((k) => c + k)), (u) => block(u - 0.005, 0.372, u + 0.005, 0.403, MID + 0.04)),
       'string course': along('impost', 0.4165, 0.448, MID + 0.22, undefined, [-0.018, 1.018], { on: MID, back: 0.05, shadow: true }),
       // Over them three windows with small columns at their sides, under one band.
-      ...many('upper window', bays, (c) => ({ ...opening('plate sash', 1, c - 0.046, 0.4605, c + 0.046, 0.694, 0.046), fore: MID - 0.25 })),
+      // They light the tall courtroom from above: one room, so the ground floor's storey.
+      ...many('upper window', bays, (c) => ({ ...opening('plate sash', 0, c - 0.046, 0.4605, c + 0.046, 0.694, 0.046), fore: MID - 0.25 })),
       'upper foot': block(-0.018, 0.427, 1.018, 0.4605, MID), 'upper wall': { is: 'forward wall', box: [-0.018, 0.4605, 1.018, 0.766], out: MID, arches: bays.map((c) => [c, 0.648, 0.046 + CLEAR] as const) },
       ...many('upper pier', upperPiers, ([a, b]) => block(a, 0.448, b, 0.64, MID + 0.16)), ...many('upper column', bays.flatMap((c) => [c - 0.0707, c + 0.0707]), (u) => ornament('plainColumn', wide(u, 0.0225, 0.448, 0.596), 0.2, MID)), ...many('upper column capital', bays.flatMap((c) => [c - 0.0707, c + 0.0707]), (u) => ornament('capital', wide(u, 0.025, 0.595, 0.613), 0.24, MID)),
       ...many('upper band', upperBands, ([a, b]) => block(a, 0.613, b, 0.641, MID + 0.18)), ...many('upper band teeth', upperBands, ([a, b]) => teeth(0.6365, 0.6415, 0.0052, 0.05, MID + 0.18, undefined, [a, b])), ...many('upper band cap', upperBands, ([a, b]) => moulding('impost', [a, 0.641, b, 0.6565], MID + 0.32, { on: MID + 0.18, back: 0.1 })),

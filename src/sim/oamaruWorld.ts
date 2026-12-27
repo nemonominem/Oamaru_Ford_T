@@ -3823,7 +3823,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     return set.group;
   };
   // C-211: the carved ornament of the stone fronts, one draw call a shape, and the fronts themselves plain from afar.
-  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow }).userData.kind = 'buildings';
+  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow, madeForM: DRAW_RULES.ornamentMadeForM }).userData.kind = 'buildings';
   {
     const far = fineFronts.map(() => false);
     drawFollowers.push((camera, zoom, full) => {

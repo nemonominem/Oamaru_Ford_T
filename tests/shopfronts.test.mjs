@@ -85,9 +85,9 @@ test('C-122: no veranda post stands in a tree guard or telegraph pole', () => {
 });
 
 test('C-122: posts stand on the kerb, off the walkers\' lines and outside the car at the C-123 footpath spots', () => {
-  // Car spots from the C-123 smoke step (tests/smoke.mjs): the car pulled up on the east footpath, yaw 0 (facing +z).
+  // Car spots from the C-123 smoke step (tests/smoke.mjs): the car pulled up on a footpath, along the street.
   const carSpots = [
-    { name: 'mrs-kensington-pickup', x: behindKerb('east', 1.1), z: -18.3 },
+    { name: 'mrs-kensington-pickup', x: behindKerb('west', 1.1), z: 13 },
     { name: 'thames-tree-guard', x: behindKerb('east', -4.2), z: 31.4 },
   ];
   const walkerLines = [behindKerb('east', 1.3), behindKerb('east', 0.95), behindKerb('west', 1.3)]; // footpath walker x lines in oamaruTraffic.ts
