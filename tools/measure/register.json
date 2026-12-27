@@ -44,7 +44,9 @@
     {"what": "horn, middle of the bulb", "game": "hornBulbAt", "real": 1.294, "margin": 0.02},
     {"what": "horn, foot of its drum", "game": "hornDrumAt", "real": 1.066, "margin": 0.02},
     {"what": "horn, its line leans back a metre of height", "game": "hornLean", "real": 0.42, "margin": 0.06},
-    {"what": "horn, mouth of the lowest trumpet", "game": "hornLow", "real": 0.778, "margin": 0.02}], "accepted": "Gilles, 26 Dec 2026", "note": "Scale rests on 34 in tyres, which is assumed: all sizes may be 6 % out together. These are the readings the model was built from, not a second set; checked by laying the drawing over the photograph (27 Dec 2026)."},
+    {"what": "horn, mouth of the lowest trumpet", "game": "hornLow", "real": 0.786, "margin": 0.02},
+    {"what": "horn, mouths of the trumpets, mean", "game": "hornMouths", "real": 0.048, "margin": 0.004},
+    {"what": "horn, front trumpet's mouth ahead of the lowest one's", "game": "hornSpread", "real": 0.094, "margin": 0.01}], "accepted": "Gilles, 26 Dec 2026", "note": "Scale rests on 34 in tyres, which is assumed: all sizes may be 6 % out together. These are the readings the model was built from, not a second set; checked by laying the drawing over the photograph (27 Dec 2026)."},
 {"id": "triumph", "kind": "vehicle", "name": "The Triumph motor cycle", "near": "in the Race", "basis": "catalogue", "source": "REF-028: side view of 1911, scaled by 26 in tyres, read again for this register", "sizes": [
     {"what": "wheels, across", "game": "wheelAcross", "real": 0.66, "margin": 0.01},
     {"what": "wheelbase", "game": "wheelbase", "real": 1.32, "margin": 0.015},

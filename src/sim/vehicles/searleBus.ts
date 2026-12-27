@@ -263,11 +263,12 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   put('horn', 'brass', collar);
   put('horn', 'brass', turnedOn(drumFoot, bulb, [[0, 0], [n.drum, 0], [n.drum, 0.006], [n.drum * 0.72, 0.012], [n.drum * 0.72, 0.044], [n.drum, 0.05], [n.drum, 0.056], [n.stem, 0.06], [n.stem, drumFoot.distanceTo(bulb) - collarStart(n.bulbRadius)]], 14));
   pipe('horn', 'steel', 0.009, [V(-BUS.tub.halfWidth + 0.01, drumFoot.y + 0.024, drumFoot.z - 0.01), V(-n.x, drumFoot.y + 0.024, drumFoot.z - 0.01)]);
-  for (const { mouth, radius: m, x } of n.trumpets) {
-    const from = drumFoot.clone().add(V((n.x - x) * 0.3, 0.004, 0));
-    const end = hornAt(mouth, x);
+  for (const { from: [fz, fy, fx], mouth: [mz, my, mx], radius: m } of n.trumpets) {
+    const [from, end] = [V(-fx, fy, fz), V(-mx, my, mz)];
     const long = from.distanceTo(end);
-    put('horn', 'brass', turnedOn(from, end, [[0.006, 0], [0.0075, long * 0.4], [0.0105, long * 0.72], [m * 0.8, long * 0.93], [m, long], [m * 0.72, long * 0.94], [0.004, long * 0.75]], 9));
+    // Outside down to the mouth, and back up the dark inside.
+    put('horn', 'brass', turnedOn(from, end, [[n.throat, 0], ...n.flare.map(([d, r]) => [r * m, d * long] as const)], 11));
+    put('horn', 'dark', turnedOn(from, end, [[m * 0.95, long - 0.001], [0, long * 0.75]], 11));
   }
 
   // --- The driver's floor lies above the frame; the column of the shared cab (modelTGeometry.ts) goes through it ---

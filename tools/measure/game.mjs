@@ -102,6 +102,7 @@ async function bus() {
   return {
     boardTop: b.board.top, bodyTop: b.tub.top, screenFoot: b.screen.foot, doorLong: b.door.front - b.door.rear, radiatorTop: b.radiator.crown + 0.02,
     hornBulb: b.horn.bulbRadius * 2, hornBulbAt: b.horn.bulb[1], hornDrumAt: b.horn.foot[1], hornLean: (b.horn.foot[0] - b.horn.bulb[0]) / (b.horn.bulb[1] - b.horn.foot[1]), hornLow: Math.min(...b.horn.trumpets.map((t) => t.mouth[1])),
+    hornMouths: b.horn.trumpets.reduce((sum, t) => sum + 2 * t.radius, 0) / 3, hornSpread: b.horn.trumpets[1].mouth[0] - b.horn.trumpets[2].mouth[0],
   };
 }
 

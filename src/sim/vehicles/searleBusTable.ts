@@ -48,8 +48,15 @@ export const BUS = {
    * the drum's bracket, brass (it shows bright), black rubber.
    */
   horn: {
-    x: 0.63, bulb: [-0.637, 1.294], foot: [-0.542, 1.066], bulbRadius: 0.0495, stem: 0.006, drum: 0.019,
-    trumpets: [{ mouth: [-0.472, 0.91], radius: 0.019, x: 0.66 }, { mouth: [-0.397, 0.862], radius: 0.02, x: 0.63 }, { mouth: [-0.474, 0.778], radius: 0.0165, x: 0.63 }],
+    x: 0.63, bulb: [-0.637, 1.294], foot: [-0.542, 1.066], bulbRadius: 0.0495, stem: 0.006, drum: 0.0225,
+    /** Side by side under the drum (`from`), each slim at first and opening out towards the mouth: 4.0, 4.9 and 5.4 cm at the mouth. [z, y, x]. */
+    trumpets: [
+      { from: [-0.542, 1.067, 0.638], mouth: [-0.466, 0.914, 0.675], radius: 0.02 },
+      { from: [-0.524, 1.067, 0.632], mouth: [-0.38, 0.869, 0.66], radius: 0.0245 },
+      { from: [-0.534, 1.067, 0.624], mouth: [-0.474, 0.786, 0.642], radius: 0.027 },
+    ],
+    /** Radius along a trumpet, as shares of its length and of its mouth's radius; the throat is `throat` whatever the mouth. */
+    throat: 0.006, flare: [[0.35, 0.36], [0.6, 0.47], [0.78, 0.62], [0.93, 0.86], [1, 1]],
   },
   runningBoard: { inner: 0.58, outer: 0.82, top: 0.39, front: 0.3, rear: -0.86, apron: 0.13 },
   mudguard: {
