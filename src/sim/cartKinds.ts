@@ -397,7 +397,7 @@ export const CART_KINDS = {
     label: 'milk float',
     wheel: { radius: 0.65, width: 0.05, spokes: 14, x: 0.76, dish: 0.03, paint: 'cream' },
     axle: { z: -0.5, drop: 0.19 },
-    shaft: { from: { y: 1.035, z: 0.24 }, paint: 'cream' },
+    shaft: { from: { y: 1.035, z: 0.24 }, paint: 'cream' }, // a guess: no photograph of a float with its horse
     pieces: [
       { k: 'box', at: [0, 0.545, -0.44], size: [1.2, 0.05, 1.4], paint: 'deck' },
       { k: 'box', at: [0, 0.52, -1.14], size: [1.26, 0.08, 0.05], paint: 'cream' },
