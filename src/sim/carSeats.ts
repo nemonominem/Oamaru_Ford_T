@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { PersonFigure } from './roster';
 import type { SeatRule } from './seating';
+import { FORD } from './vehicles/fordTable';
 import { VEHICLE_SPECS, type VehicleId } from './vehicles/vehicleSpecs';
 import { seatedPlacement, type FigurePlacement, type LayeredPivot } from './skinnedFigure';
 
@@ -29,38 +30,39 @@ export interface VehicleSeat extends SeatRule {
   sheep?: { scale: number; dz: number };
 }
 
-// Both benches are low and close to what stands in front of them (dash rear face z 0.15, front seat back z -0.59), so
-// the legs fold and the lower legs, down in the footwell, are drawn a fifth smaller; at full size the skirt and boots
-// came out through the dash. Both numbers are the best of a sweep over the posed figure (25 Dec 2026).
+// How the legs fold on a low bench: the best of a sweep over the posed figure (25 Dec 2026), and what laps and skirts are modelled
+// for. The Ford's true size (C-207) leaves more room before the knees; the fold stays as it was accepted.
 const LEG_ROOM = { legReach: 0.35, shinScale: 0.8 };
 
+/** Beside the driver, in the frame of the driver's place (`cab` in vehicles/vehicleSpecs.ts): every vehicle has this seat where its cab stands. */
+const BESIDE_DRIVER: VehicleSeat = {
+  id: 'front', row: 'front', accepts: ['person', 'sheep', 'dog'], place: 'Beside you',
+  at: new THREE.Vector3(0.235, 0.65, -0.25), cushion: new THREE.Vector3(0.235, 0.7, -0.25), floorY: -0.15, sheep: { scale: 0.68, dz: 0.04 }, ...LEG_ROOM,
+};
+const besideDriver = ({ cab, sitUp }: { cab: readonly [number, number, number]; sitUp: number }, dx = 0, dz = 0): VehicleSeat => {
+  const by = new THREE.Vector3(cab[0] + dx, cab[1] + sitUp, cab[2] + dz);
+  return { ...BESIDE_DRIVER, at: BESIDE_DRIVER.at.clone().add(by), cushion: BESIDE_DRIVER.cushion.clone().add(by) };
+};
+
+/** On the Ford's back seat, `x` metres to the left of the middle: hips 0.21 before the pads, on the cushion of the table. */
+const { rear } = FORD.seats;
+const HIPS_Z = rear.rear + 0.21;
+const onBackSeat = (id: string, x: number, cushionX: number, rest: Partial<VehicleSeat>): VehicleSeat => ({
+  id, row: 'back', accepts: ['person', 'dog'], place: 'On the back seat',
+  at: new THREE.Vector3(x, rear.top - 0.05, HIPS_Z), cushion: new THREE.Vector3(cushionX, rear.top, HIPS_Z + 0.06), floorY: FORD.floor - rear.top + 0.05, ...LEG_ROOM, ...rest,
+});
+
 export const MODEL_T_SEATS: readonly VehicleSeat[] = [
-  // Beside the driver (right-hand drive: the driver sits at x -0.23). Floor y 0.50, as the seat audit has it.
-  {
-    id: 'front', row: 'front', accepts: ['person', 'sheep', 'dog'], place: 'Beside you',
-    at: new THREE.Vector3(0.235, 0.65, -0.25), cushion: new THREE.Vector3(0.235, 0.7, -0.25), floorY: -0.15, sheep: { scale: 0.68, dz: 0.04 }, ...LEG_ROOM,
-  },
-  // The rear bench, behind the front passenger.
-  {
-    id: 'rear', row: 'back', accepts: ['person', 'sheep', 'dog'], place: 'On the back seat',
-    at: new THREE.Vector3(0.22, 0.66, -1.02), cushion: new THREE.Vector3(0.24, 0.71, -0.96), floorY: -0.16, rigidShift: -0.05, sheep: { scale: 0.75, dz: -0.02 }, ...LEG_ROOM,
-  },
-  // The rear bench behind the driver.
-  {
-    id: 'rearRight', row: 'back', accepts: ['person', 'dog'], place: 'On the back seat',
-    at: new THREE.Vector3(-0.22, 0.66, -1.02), cushion: new THREE.Vector3(-0.2, 0.71, -0.96), floorY: -0.16, ...LEG_ROOM,
-  },
+  // As far from the middle as before, a little further forward than the driver: Captain Pike's elbow and coat-tails need it.
+  besideDriver(FORD, -FORD.cab[0], 0.025),
+  onBackSeat('rear', 0.225, 0.245, { accepts: ['person', 'sheep', 'dog'], rigidShift: -0.05, sheep: { scale: 0.75, dz: -0.02 } }),
+  onBackSeat('rearRight', -0.225, -0.205, {}),
 ];
 
 /**
  * Searle's bus: the seat beside the driver as in the Ford, three places on each side bench, facing in, and the floor of
  * the gangway for animals: the first by the open door at the back, where Baa-bara looks out. The two benches are set off by half a place, so knees do not meet. Benches: BUS in vehicles/searleBus.ts.
  */
-const besideBusDriver = (): VehicleSeat => {
-  const [front] = MODEL_T_SEATS;
-  const cab = new THREE.Vector3(...VEHICLE_SPECS['searle-bus'].cab);
-  return { ...front, at: front.at.clone().add(cab), cushion: front.cushion.clone().add(cab) };
-};
 const onSideBench = (id: string, side: 1 | -1, z: number): VehicleSeat => ({
   id, row: 'back', accepts: ['person', 'dog'], place: 'On the side bench',
   at: new THREE.Vector3(side * 0.37, 0.95, z), cushion: new THREE.Vector3(side * 0.36, 1.0, z),
@@ -70,7 +72,7 @@ const onBusFloor = (id: string, z: number): VehicleSeat => ({
   id, row: 'back', accepts: ['sheep', 'dog'], place: 'On the floor', at: new THREE.Vector3(0, 0.53, z), cushion: new THREE.Vector3(0, 0.53, z), floorY: 0, yaw: Math.PI, sheep: { scale: 1, dz: 0 },
 });
 export const SEARLE_BUS_SEATS: readonly VehicleSeat[] = [
-  besideBusDriver(),
+  besideDriver(VEHICLE_SPECS['searle-bus']),
   onSideBench('left1', 1, -1.2), onSideBench('right1', -1, -1.45), onSideBench('left2', 1, -1.7),
   onSideBench('right2', -1, -1.92), onSideBench('left3', 1, -2.2), onSideBench('right3', -1, -2.38),
   onBusFloor('door', -2.0), onBusFloor('gangway', -1.2),

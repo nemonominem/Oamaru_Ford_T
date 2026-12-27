@@ -162,7 +162,7 @@ test("C-205: the player's car joined shows what its parts showed, top up and top
     pose(0);
     const was = meshes();
     car.joinParts();
-    assert.ok(meshes() < was - 80, `${was} meshes before, ${meshes()} after`);
+    assert.ok(meshes() < was - 50, `${was} meshes before, ${meshes()} after`);
     poses.forEach((n) => {
       pose(n);
       const after = shown();

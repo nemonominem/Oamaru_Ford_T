@@ -2432,8 +2432,8 @@
       "spec": "tools/assets/specs/driver-arthur-1914.json",
       "output": "public/models/driver-arthur-1914.glb",
       "triangles": 9352,
-      "bytes": 482012,
-      "sha256": "21dd2fcf9043bdfd481395af070e9d1a8021199ade0063d73e8d74e10be55a38",
+      "bytes": 474732,
+      "sha256": "b63c5621d65b8868d9d57ca75fa7cfbe9c5b02c170e29553499942bb510c5a07",
       "boundsMin": [
         -0.2552,
         0.0,
@@ -2469,50 +2469,62 @@
         "poses": {
           "at the wheel": {
             "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 56,
-            "pulledMm": 67,
-            "buriedMm": 0
+            "insideCm2": 0,
+            "crumpledCm2": 50,
+            "pulledMm": 60,
+            "buriedMm": 0,
+            "elbowBends": 51,
+            "elbowSideways": 26,
+            "forearmThick": 0.9,
+            "elbowKept": 0.96
           },
           "wheel hard left": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 54,
-            "pulledMm": 67,
-            "buriedMm": 0
+            "insideCm2": 1,
+            "crumpledCm2": 56,
+            "pulledMm": 60,
+            "buriedMm": 0,
+            "elbowBends": 53,
+            "elbowSideways": 28,
+            "forearmThick": 0.9,
+            "elbowKept": 0.96
           },
           "wheel hard right": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 52,
-            "pulledMm": 67,
-            "buriedMm": 0
+            "insideCm2": 1,
+            "crumpledCm2": 45,
+            "pulledMm": 60,
+            "buriedMm": 0,
+            "elbowBends": 56,
+            "elbowSideways": 26,
+            "forearmThick": 0.92,
+            "elbowKept": 0.96
           },
           "seated front": {
             "ok": true,
             "insideCm2": 0,
-            "crumpledCm2": 17,
+            "crumpledCm2": 40,
             "pulledMm": 71,
             "buriedMm": 0
           },
           "seated front, head left": {
             "ok": true,
             "insideCm2": 0,
-            "crumpledCm2": 17,
+            "crumpledCm2": 40,
             "pulledMm": 71,
             "buriedMm": 0
           },
           "seated front, head right": {
             "ok": true,
             "insideCm2": 0,
-            "crumpledCm2": 18,
+            "crumpledCm2": 40,
             "pulledMm": 71,
             "buriedMm": 0
           },
           "seated front, sitPoint": {
             "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 25,
+            "crumpledCm2": 41,
             "pulledMm": 71,
             "buriedMm": 0
           },

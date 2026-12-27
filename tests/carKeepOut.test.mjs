@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 const { carPenetration, keepFigureOutsideCar, aabbFootprint } = await import('../src/sim/carFootprint.ts');
 const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+const { FORD } = await import('../src/sim/vehicles/fordTable.ts');
 const MODEL_T_FOOTPRINT = VEHICLE_SPECS['model-t'].footprint;
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { registerPropColliders, clearDerivedPropColliders, getStaticPropCollidersNear } = await import('../src/sim/propColliders.ts');
@@ -26,15 +27,16 @@ function carPoint(car, side, along) {
   return { x: car.x + fx * along + fz * side, z: car.z + fz * along - fx * side };
 }
 
-test('the footprint matches the rendered body measured in the browser (+-0.805 m by +-1.73 m)', () => {
-  assert.ok(MODEL_T_FOOTPRINT.halfWidth >= 0.805 && MODEL_T_FOOTPRINT.halfWidth <= 0.85);
-  assert.ok(MODEL_T_FOOTPRINT.front >= 1.73 && MODEL_T_FOOTPRINT.rear >= 1.73);
+test('the footprint is read from the table of the car: tyres and mudguards, and the folded hood behind', () => {
+  assert.ok(MODEL_T_FOOTPRINT.halfWidth > FORD.mudguard.outer && MODEL_T_FOOTPRINT.halfWidth < FORD.mudguard.outer + 0.03);
+  assert.ok(MODEL_T_FOOTPRINT.front > 1.65 && MODEL_T_FOOTPRINT.front < 1.68);
+  assert.ok(MODEL_T_FOOTPRINT.rear > 2.05 && MODEL_T_FOOTPRINT.rear < 2.08);
 });
 
 test('a post by the front mudguard touches the car (the old three-circle hull missed it)', () => {
   const car = { x: 10, z: -4, yaw: 0.7, vehicle: 'model-t' };
   // The tree-guard post in Gilles's 17 Dec screenshot: just inside the body's front corner.
-  for (const [side, along] of [[0.75, 1.5], [-0.75, -1.55], [0.7, 1.65], [-0.78, 1.2]]) {
+  for (const [side, along] of [[0.75, 1.5], [-0.75, -1.55], [0.7, 1.62], [-0.78, 1.2]]) {
     const p = carPoint(car, side, along);
     const pen = carPenetration(car, { kind: 'circle', x: p.x, z: p.z, r: 0.04 });
     if (side === 0.75) {
@@ -48,7 +50,7 @@ test('a post by the front mudguard touches the car (the old three-circle hull mi
     assert.equal(carPenetration(moved, { kind: 'circle', x: p.x, z: p.z, r: 0.04 }).depth, 0);
   }
   // And one clear of the body does not.
-  const clear = carPoint(car, 0.95, 1.5);
+  const clear = carPoint(car, 0.98, 1.5);
   assert.equal(carPenetration(car, { kind: 'circle', x: clear.x, z: clear.z, r: 0.1 }).depth, 0);
 });
 
@@ -56,7 +58,7 @@ test('a dray drawn up behind the car meets the car with its full length, not a c
   const car = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
   // Dray behind the car, facing the same way: its horse's nose (3.05 m ahead of the dray's origin)
   // reaches 0.3 m into the car's rear. A 1.75 m circle at the dray's origin would stay well short.
-  const dray = { kind: 'box', x: 0, z: -(1.74 + 3.05 - 0.3), yaw: 0, shape: { halfWidth: 0.95, front: 3.05, rear: 2.15 } };
+  const dray = { kind: 'box', x: 0, z: -(MODEL_T_FOOTPRINT.rear + 3.05 - 0.3), yaw: 0, shape: { halfWidth: 0.95, front: 3.05, rear: 2.15 } };
   const pen = carPenetration(car, dray);
   assert.ok(Math.abs(pen.depth - 0.3) < 1e-6, `depth ${pen.depth}`);
   assert.ok(pen.nz > 0.99, 'car is pushed forward, away from the dray');
