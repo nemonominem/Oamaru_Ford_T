@@ -2,11 +2,15 @@
 
 Welcome to **Oamaru, 1914**, a driving simulation of a 1914 Ford Model T Touring through Oamaru's Whitestone precinct, harbourside, and Cape Wanbrow headland.
 
+## Who Is Playing {#who}
+
+Pick a driver on the opening screen; the card says in a few words who each one is, and **Who's Who** tells you more. Each has a manner of their own at the wheel. Whoever you do not pick is still about: riding along, or somewhere in the streets, where you can stop and pick them up in Free drive.
+
 ## Choosing How to Begin {#modes}
 
 From the opening title screen you can enter Oamaru in three ways:
 
-- **Learn with Arthur** — Ride in the passenger seat while mechanic Arthur demonstrates starting, steering, and the Model T's planetary gears before handing the wheel to you.
+- **Learn with Arthur** — Ride behind mechanic Arthur while he demonstrates starting, steering, and the Model T's planetary gears before handing the wheel to you.
 - **Free drive** — Take control right away on open town streets, pick up passengers, run chauffeur errands, and explore at your own pace.
 - **Race** — Enter the **Oamaru Motor Carnival, 1914**, an eleven-car closed-street race across the town circuit.
 

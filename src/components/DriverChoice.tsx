@@ -1,5 +1,6 @@
 import React from 'react';
-import { DRIVERS, partnerOf, type DriverId } from '../sim/roster';
+import { briefOf } from '../help/whosWho';
+import { DRIVERS, type DriverId } from '../sim/roster';
 import { PictureChoice } from './PictureChoice';
 
 interface DriverChoiceProps {
@@ -7,7 +8,7 @@ interface DriverChoiceProps {
   onChange: (driver: DriverId) => void;
 }
 
-/** "Who is playing?" on the start card, true whatever is started next (on Arthur's tour the player and their partner first sit behind him): one card for every finished driver of the roster (src/sim/roster.ts). */
+/** "Who is playing?" on the start card: one card for every finished driver of the roster (src/sim/roster.ts), with the words that introduce them in the Who's Who. Who they are, never where they will be: that changes with the choice. */
 export const DriverChoice: React.FC<DriverChoiceProps> = ({ driver, onChange }) => (
   <PictureChoice
     name="driver"
@@ -15,7 +16,7 @@ export const DriverChoice: React.FC<DriverChoiceProps> = ({ driver, onChange }) 
     options={DRIVERS.map((row) => ({
       id: row.drives.id,
       title: row.name,
-      note: row.drives.id === driver ? 'You' : row.id === partnerOf(driver) ? 'Rides with you' : 'In the street',
+      note: briefOf(row.id),
       picture: row.drives.portrait,
     }))}
     chosen={driver}

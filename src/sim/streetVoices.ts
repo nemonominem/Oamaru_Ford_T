@@ -78,7 +78,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Carry on, sir. Keeping an eye out for brown-paper carpetbags and contraband sly grog.',
+    text: 'Carry on, {sir}. Keeping an eye out for brown-paper carpetbags and contraband sly grog.',
   },
 ];
 
@@ -136,7 +136,7 @@ const RACE_CONSTABLE_LINES: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Streets are closed by Council order for the Motor Carnival—hold your line, sir!',
+    text: 'Streets are closed by Council order for the Motor Carnival—hold your line, {sir}!',
   },
   {
     role: 'Constable',
@@ -144,7 +144,7 @@ const RACE_CONSTABLE_LINES: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Way is clear ahead for the Carnival, sir—keep a steady wheel and enjoy the run!',
+    text: 'Way is clear ahead for the Carnival, {sir}—keep a steady wheel and enjoy the run!',
   },
   {
     role: 'Constable',
@@ -172,7 +172,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Good heavens, man! Keep both hands on the wheel before you wreck us all!',
+      text: 'Good heavens, {man}! Keep both hands on the wheel before you wreck us all!',
     },
     {
       role: 'Constable',
@@ -180,7 +180,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Watch your brass lamps, sir—the street won’t step out of your way!',
+      text: 'Watch your brass lamps, {sir}—the street won’t step out of your way!',
     },
     {
       role: 'Lady',
@@ -192,7 +192,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Easy there, sir! Mind the town property and keep a proper lookout!',
+      text: 'Easy there, {sir}! Mind the town property and keep a proper lookout!',
     },
   ],
   speeding: [
@@ -210,7 +210,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Ease off, sir! That headlong pace is far too brisk for Oamaru streets!',
+      text: 'Ease off, {sir}! That headlong pace is far too brisk for Oamaru streets!',
     },
     {
       role: 'Lady',
@@ -218,11 +218,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Whoa up there, sir! You’re tearing through the town like a southerly gale!',
+      text: 'Whoa up there, {sir}! You’re tearing through the town like a southerly gale!',
     },
     {
       role: 'Gentleman',
-      text: 'Have a care, sir! The town is not a cinder track for your amusement!',
+      text: 'Have a care, {sir}! The town is not a cinder track for your amusement!',
     },
     {
       role: 'Constable',
@@ -230,7 +230,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Steady down, sir! We need no fixed number—it is the Magistrate who decides whether that pace is furious!',
+      text: 'Steady down, {sir}! We need no fixed number—it is the Magistrate who decides whether that pace is furious!',
     },
     {
       role: 'Constable',
@@ -252,7 +252,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Hold her straight, sir! Your back wheels have quite forgotten which way is forward!',
+      text: 'Hold her straight, {sir}! Your back wheels have quite forgotten which way is forward!',
     },
     {
       role: 'Lady',
@@ -264,7 +264,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Pray keep the rear wheels behind the front ones, sir—this is motoring, not skating!',
+      text: 'Pray keep the rear wheels behind the front ones, {sir}—this is motoring, not skating!',
     },
     {
       role: 'Lady',
@@ -286,7 +286,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'This verge is not a carriageway, sir! Get those motor wheels back onto the road!',
+      text: 'This verge is not a carriageway, {sir}! Get those motor wheels back onto the road!',
     },
     {
       role: 'Dockworker',
@@ -294,7 +294,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Keep those rubber tyres on the carriageway, sir—the town turf is no track!',
+      text: 'Keep those rubber tyres on the carriageway, {sir}—the town turf is no track!',
     },
     {
       role: 'Dockworker',
@@ -302,7 +302,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Kindly return to the formed road, sir! Motorcars are not intended for cross-country excursions!',
+      text: 'Kindly return to the formed road, {sir}! Motorcars are not intended for cross-country excursions!',
     },
     {
       role: 'Dockworker',
@@ -310,7 +310,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Kindly steer back to the road, sir—my boots are not here to push you out of a bog!',
+      text: 'Kindly steer back to the road, {sir}—my boots are not here to push you out of a bog!',
     },
   ],
   hornSpam: [
@@ -324,7 +324,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Give that rubber bulb a rest, sir! Oamaru isn’t hard of hearing!',
+      text: 'Give that rubber bulb a rest, {sir}! Oamaru isn’t hard of hearing!',
     },
     {
       role: 'Lady',
@@ -332,7 +332,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Desist with that infernal brass hooter, sir—we have ears of our own!',
+      text: 'Desist with that infernal brass hooter, {sir}—we have ears of our own!',
     },
     {
       role: 'Lady',
@@ -340,7 +340,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'A single toot warns the street, sir—a continuous recital is merely bad manners!',
+      text: 'A single toot warns the street, {sir}—a continuous recital is merely bad manners!',
     },
     {
       role: 'Lady',
@@ -348,7 +348,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Pray spare the brass reed, sir—nobody here requires a fanfare to step aside!',
+      text: 'Pray spare the brass reed, {sir}—nobody here requires a fanfare to step aside!',
     },
   ],
   livestock: [
@@ -366,7 +366,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Slow down by the stock, sir! It’ll take three shepherds to gather those sheep!',
+      text: 'Slow down by the stock, {sir}! It’ll take three shepherds to gather those sheep!',
     },
     {
       role: 'Dockworker',
@@ -374,11 +374,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Have a care for the livestock, sir—the shepherd’s dog can barely keep pace with them!',
+      text: 'Have a care for the livestock, {sir}—the shepherd’s dog can barely keep pace with them!',
     },
     {
       role: 'Dockworker',
-      text: 'Easy on the pedal, sir! You’ll have half the flock climbing into the back seat!',
+      text: 'Easy on the pedal, {sir}! You’ll have half the flock climbing into the back seat!',
     },
     {
       role: 'Constable',
@@ -386,7 +386,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Ease off the throttle, sir—you’ve sent the whole flock leaping over one another!',
+      text: 'Ease off the throttle, {sir}—you’ve sent the whole flock leaping over one another!',
     },
   ],
   piperHit: [
@@ -400,7 +400,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'God gracious, man! You actually ran down the Scottish piper—fetch Dr. Hargreaves!',
+      text: 'God gracious, {man}! You actually ran down the Scottish piper—fetch Dr. Hargreaves!',
     },
     {
       role: 'Dockworker',
@@ -438,19 +438,19 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'You’re in my notebook for furious driving, sir—save the throttle for the open Otago Downs!',
+      text: 'You’re in my notebook for furious driving, {sir}—save the throttle for the open Otago Downs!',
     },
     {
       role: 'Constable',
-      text: 'Stop right there! That measured distance had you driving well past a reasonable pace, sir!',
+      text: 'Stop right there! That measured distance had you driving well past a reasonable pace, {sir}!',
     },
     {
       role: 'Constable',
-      text: 'My pocket-watch never fibs, sir—that pace down Thames North earns a summons by Tuesday!',
+      text: 'My pocket-watch never fibs, {sir}—that pace down Thames North earns a summons by Tuesday!',
     },
     {
       role: 'Constable',
-      text: 'Pull up, sir! My pocket-watch tells a very brisk story about this measured stretch!',
+      text: 'Pull up, {sir}! My pocket-watch tells a very brisk story about this measured stretch!',
     },
     {
       role: 'Constable',
@@ -458,7 +458,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Whoa there, sir! My pocket-watch scarcely kept up over that measured stretch!',
+      text: 'Whoa there, {sir}! My pocket-watch scarcely kept up over that measured stretch!',
     },
     {
       role: 'Constable',
@@ -476,7 +476,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Good grief, man—best pull up beside Constable Finch on Thames North before half of Thames Street is riding on your running boards!',
+      text: 'Good grief, {man}—best pull up beside Constable Finch on Thames North before half of Thames Street is riding on your running boards!',
     },
     {
       role: 'Dockworker',
@@ -484,11 +484,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Halt, sir! Chasing a protected nocturnal kiwi means every ratepayer in Oamaru will remember you!',
+      text: 'Halt, {sir}! Chasing a protected nocturnal kiwi means every ratepayer in Oamaru will remember you!',
     },
     {
       role: 'Gentleman',
-      text: 'Most unseemly, sir! Kindly report to the constable before the entire town takes up the hue and cry!',
+      text: 'Most unseemly, {sir}! Kindly report to the constable before the entire town takes up the hue and cry!',
     },
     {
       role: 'Dockworker',
@@ -496,11 +496,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Pull up at once, sir! Chasing a nocturnal kiwi is no light matter, and the town has a sharp memory for that motorcar!',
+      text: 'Pull up at once, {sir}! Chasing a nocturnal kiwi is no light matter, and the town has a sharp memory for that motorcar!',
     },
     {
       role: 'Gentleman',
-      text: 'Shameful conduct, sir! Oamaru will not soon forget what those headlamps were chasing!',
+      text: 'Shameful conduct, {sir}! Oamaru will not soon forget what those headlamps were chasing!',
     },
   ],
   kiwiGrudgeRemembered: [
@@ -530,7 +530,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Not so fast, sir! The town still remembers the fellow who harried our nocturnal kiwi!',
+      text: 'Not so fast, {sir}! The town still remembers who it was that harried our nocturnal kiwi!',
     },
     {
       role: 'Dockworker',
@@ -548,7 +548,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Shame on you, sir! The whole street saw what you did to that poor kiwi!',
+      text: 'Shame on you, {sir}! The whole street saw what you did to that poor kiwi!',
     },
     {
       role: 'Dockworker',
@@ -556,15 +556,15 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Disgraceful conduct, sir! Every dog and ratepayer in town remembers you and that car!',
+      text: 'Disgraceful conduct, {sir}! Every dog and ratepayer in town remembers you and that car!',
     },
     {
       role: 'Dockworker',
-      text: 'Oi! There goes the fellow who chased our kiwi! Fetch the constable at once!',
+      text: 'Oi! There goes the one who chased our kiwi! Fetch the constable at once!',
     },
     {
       role: 'Gentleman',
-      text: 'Outrageous behaviour, sir! Everyone in town knows your motor and what you did!',
+      text: 'Outrageous behaviour, {sir}! Everyone in town knows your motor and what you did!',
     },
     {
       role: 'Dockworker',
@@ -582,11 +582,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   kiwiCleared: [
     {
       role: 'Constable',
-      text: 'Right then—I’ve noted the matter in my notebook and it’s closed. Leave our nocturnal kiwis well alone in future, sir!',
+      text: 'Right then—I’ve noted the matter in my notebook and it’s closed. Leave our nocturnal kiwis well alone in future, {sir}!',
     },
     {
       role: 'Constable',
-      text: 'Very good—I have your description noted down and the fuss is settled. Keep your headlamps off our kiwis henceforth, sir!',
+      text: 'Very good—I have your description noted down and the fuss is settled. Keep your headlamps off our kiwis henceforth, {sir}!',
     },
     {
       role: 'Constable',
@@ -598,7 +598,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Quite enough, sir—the complaint is entered as settled in my pocket-book. Keep well clear of our night kiwis hereafter!',
+      text: 'Quite enough, {sir}—the complaint is entered as settled in my pocket-book. Keep well clear of our night kiwis hereafter!',
     },
     {
       role: 'Constable',
@@ -606,11 +606,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'All noted in my pocket-book, sir, and the fuss is done. Give every night kiwi plenty of room hereafter!',
+      text: 'All noted in my pocket-book, {sir}, and the fuss is done. Give every night kiwi plenty of room hereafter!',
     },
     {
       role: 'Constable',
-      text: 'Very good, sir—I’ve closed that entry in my notebook. Pray give every kiwi wide clearance.',
+      text: 'Very good, {sir}—I’ve closed that entry in my notebook. Pray give every kiwi wide clearance.',
     },
     {
       role: 'Constable',
@@ -648,7 +648,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Mind that loose export cask, sir! Oamaru’s been dry for years, yet out-of-town freight still rolls right at your wheels!',
+      text: 'Mind that loose export cask, {sir}! Oamaru’s been dry for years, yet out-of-town freight still rolls right at your wheels!',
     },
     {
       role: 'Dockworker',
@@ -675,14 +675,14 @@ const CROSSING_KEEPER_LINES: Record<'hold' | 'ran', readonly string[]> = {
   hold: [
     'Hold there, driver! Train coming through.',
     'Stand clear of the line, if you please. She won’t stop for a Ford.',
-    'Whoa, whoa! Wait for the train, there’s a good chap.',
+    'Whoa, whoa! Wait for the train, if you would be so good.',
     'That’ll do, motorist. Pull up till the last wagon’s over.',
     'Road’s closed for the railway. You’ll be on your way in a minute.',
     'Keep back, all of you! Engine on the line.',
-    'Hold your horses, sir. And the ones under that bonnet.',
+    'Hold your horses, {sir}. And the ones under that bonnet.',
   ],
   ran: [
-    'Oi! Are you blind, man? That’s a red flag!',
+    'Oi! Are you blind, {man}? That’s a red flag!',
     'Come back here! There’s a train on that line!',
     'Get off the rails, you lunatic!',
     'That’s an engine and a train of wagons, and you want to race it?',
