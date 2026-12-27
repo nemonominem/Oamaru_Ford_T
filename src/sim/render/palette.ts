@@ -228,7 +228,7 @@ export const SURFACE_PALETTE: Record<SurfaceToken, SurfaceEntry> = {
   'road.channel': {
     tint: 0xf0ede6,
     roughness: 0.84,
-    // textures.ts §8c: dark setts #5d574f base, setts about rgb(116,112,105).
+    // textures.ts §8c, the channel's cell: dark setts #5d574f base, setts about rgb(116,112,105).
     canvasMean: 0x6e6a63,
     canvasFrom: 'textures.ts 8c gutterChannel',
     layer: -2,
@@ -236,6 +236,9 @@ export const SURFACE_PALETTE: Record<SurfaceToken, SurfaceEntry> = {
     note: 'Stone kerb channel beside the footpath: grey setts, darker than the carriageway.',
   },
 };
+
+/** The cells of the sheet that `road.channel` lies over: from and to across it, and the metres it covers along the street. */
+export const KERB_SHEET = { channel: [0.01, 0.42], kerb: [0.45, 0.8], slab: [0.84, 0.99], longM: 5.6 } as const;
 
 export const SURFACE_TOKENS = Object.keys(SURFACE_PALETTE) as SurfaceToken[];
 

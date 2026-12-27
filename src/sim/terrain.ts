@@ -1,10 +1,10 @@
-import { BANK_FORECOURT, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
+import { BANK_FORECOURT, HITCHING_RAIL, HITCHING_RAILS, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
 import { HARBOUR_BLOCK, HARBOUR_STREET_ROAD, HARBOUR_STREET_WALK, STREET_NAMES, TYNE_EAST_ROW, harbourBlockSolids, streetZ } from './harbourStreet';
 import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
-import { STANDING_CARTS, standingCartPlace } from './standingCarts';
+import { STANDING_CARTS, awayInRace, standingCartPlace } from './standingCarts';
 import { raceCourseSolids } from './raceCourse';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -344,6 +344,7 @@ export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
   // Tree guard: four battens on a 0.74 m square, so 0.53 m to its corners (C-123: was 0.44, corners stuck out).
   ...STREET_TREES.map(({ x, z, plantedDay }) => ({ x, z, plantedDay, radius: TREE_GUARD.radius, label: 'Tree guard' })),
   ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22, label: 'Telegraph pole' })),
+  ...HITCHING_RAILS.flatMap(({ side, z }) => [-1, 1].map((e) => ({ x: behindKerb(side, HITCHING_RAIL.behindKerbM), z: z + (e * HITCHING_RAIL.lengthM) / 2, radius: HITCHING_RAIL.postM, label: 'Hitching rail' }))),
   ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26, label: 'Mooring bollard' })),
   // Further posts (gas lamps, verandah posts, notice posts) are read from the built world: propColliders.ts.
 ];
@@ -425,7 +426,7 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -112, maxX: -96, minZ: -166, maxZ: -156, label: 'Thames North End Barrier', isBlockade: true },
   { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier', isBlockade: true },
   ...raceCourseSolids(),
-  ...STANDING_CARTS.map((c): ColliderBox => { const p = standingCartPlace(c); return { ...cartSolid(p, p.yaw), label: `Standing Carts: ${c.id}` }; }),
+  ...STANDING_CARTS.map((c): ColliderBox => { const p = standingCartPlace(c); return { ...cartSolid(p, p.yaw), label: `Standing Carts: ${c.id}`, notInRace: awayInRace(c) }; }),
   // C-026: the crossing keeper's hut beside the line in Thames Street.
   {
     minX: KEEPER_HUT.x - KEEPER_HUT.half,
@@ -535,8 +536,10 @@ const PRE_RACE_WORLD_COLLIDERS: ColliderBox[] = [
   ...SIDE_STREET_BLOCKADES.flatMap((blk, idx) => (blk.hasCart ? [parkedDrayCollider(blk, idx)] : [])),
 ];
 
+const RACE_WORLD_COLLIDERS: ColliderBox[] = WORLD_COLLIDERS.filter((box) => !box.notInRace);
+
 export function getActiveWorldColliders(trialMode: TrialMode): readonly ColliderBox[] {
-  return trialMode === 'race' ? WORLD_COLLIDERS : PRE_RACE_WORLD_COLLIDERS;
+  return trialMode === 'race' ? RACE_WORLD_COLLIDERS : PRE_RACE_WORLD_COLLIDERS;
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
