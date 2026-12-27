@@ -1,0 +1,111 @@
+{
+ "id": "courthouse",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "width of the portico over its pedestals",
+ "note": "",
+ "box": [
+  -0.85,
+  -0.03,
+  1.85,
+  1.1
+ ],
+ "views": [
+  {
+   "name": "main",
+   "file": "ch-main.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0989,170.9703&heading=289&pitch=12&fov=80",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 517.2,
+    "pitch": 12,
+    "turn": -0.1
+   },
+   "places": [
+    [
+     [
+      687.4,
+      575.0
+     ],
+     [
+      0,
+      0.1459
+     ]
+    ],
+    [
+     [
+      1047.1,
+      575.0
+     ],
+     [
+      1,
+      0.1459
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "left",
+   "file": "ch-l.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0989,170.9703&heading=262&pitch=14&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 14,
+    "turn": 26.9
+   }
+  },
+  {
+   "name": "middle",
+   "file": "ch-m.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0989,170.9703&heading=289&pitch=20&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 20,
+    "turn": -0.1
+   }
+  },
+  {
+   "name": "right",
+   "file": "ch-r.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0989,170.9703&heading=316&pitch=14&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 14,
+    "turn": -27.1
+   }
+  },
+  {
+   "name": "door",
+   "file": "ch-door.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0989,170.9703&heading=289&pitch=2&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 2,
+    "turn": -0.1
+   }
+  }
+ ],
+ "marks": {}
+}

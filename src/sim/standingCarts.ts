@@ -23,7 +23,7 @@ export const STANDING_CARTS: readonly StandingCart[] = [
   { id: 'itchen-corner', kind: 'bread', coat: 'grey', side: 'west', z: -49 },
   { id: 'tailor', kind: 'milk', coat: 'chestnut', side: 'east', z: -32 },
   { id: 'opera-house', kind: 'grain', coat: 'chestnut', side: 'west', z: 38 },
-  { id: 'furniture-shop', kind: 'grain', coat: 'grey', side: 'west', z: 68 },
+  { id: 'furniture-shop', kind: 'grain', coat: 'grey', side: 'east', z: 63 },
   { id: 'confectioner', kind: 'bread', coat: 'bay', side: 'east', z: 37 },
   { id: 'jeweller', kind: 'milk', coat: 'grey', side: 'east', z: 71 },
 ];

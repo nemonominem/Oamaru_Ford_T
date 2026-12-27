@@ -158,6 +158,31 @@ function slope(e: 1 | -1): THREE.BufferGeometry[] {
   ];
 }
 
+/** A round shaft with flutes, `from` a share of its height up. */
+function fluted(from = 0): Ornament {
+  const FLUTES = 20;
+  const smooth: [r: number, y: number][] = from ? [[0.334, from], [0.334, from + 0.006]] : [];
+  const shaft: [r: number, y: number][] = [[0.355, 0.056], [0.335, 0.066], ...smooth, [0.33, 0.38], [0.288, 0.968], [0.298, 0.978]];
+  const steps = shaft.length - 1;
+  const cutAt = (t: number, k: number) => { const y = shaft[Math.round(t * steps)][1]; return k % 3 !== 0 && y > Math.max(from, 0.06) + 0.001 && y < 0.97; };
+  return {
+    deep: 1, shadow: true,
+    near: () => [
+      levelMoulding('plain', -0.5, 0.5, 0, 0.015, 0.5, 0, [], false, false, 1),
+      new THREE.LatheGeometry(([[0.5, 0.015], [0.5, 0.027], [0.42, 0.031], [0.4, 0.038], [0.44, 0.043], [0.42, 0.05], [0.36, 0.053]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 16),
+      // Three points a flute: its edge, and two in the hollow.
+      net(steps, FLUTES * 3, (t, s) => {
+        const [r, y] = shaft[Math.round(t * steps)];
+        const a = Math.PI * 2 * s - Math.PI;
+        const cut = cutAt(t, Math.round(s * FLUTES * 3)) ? 0.93 : 1;
+        return [Math.sin(a) * r * cut, y, Math.cos(a) * r * cut];
+      }, (t, s) => (cutAt(t, Math.round(s * FLUTES * 3)) ? 0.66 : 1)),
+      new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.5, 0.027], [0.345, 0.055], [0.335, 0.38], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
+  };
+}
+
 interface Ornament {
   near: () => THREE.BufferGeometry[];
   /** From DRAW_RULES.tiers[0] on; left out: a plain block of its size. `null`: nothing. */
@@ -205,27 +230,9 @@ export const ORNAMENTS = {
     far: () => [new THREE.LatheGeometry(([[0.36, 0], [0.4, 0.5], [0.5, 0.86]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 6), levelMoulding('plain', -0.5, 0.5, 0.88, 1, 0.5, 0, [], false, true, 1)].map((g) => g.translate(0, 0, 0.5)),
   },
   /** A free-standing fluted column on its square foot (Bank of New South Wales): two rolls with a hollow between, a shaft that narrows upwards, a ring under the capital. */
-  flutedColumn: {
-    deep: 1, shadow: true,
-    near: () => {
-      const FLUTES = 20;
-      const shaft: [r: number, y: number][] = [[0.355, 0.056], [0.335, 0.066], [0.33, 0.38], [0.288, 0.968], [0.298, 0.978]];
-      return [
-        levelMoulding('plain', -0.5, 0.5, 0, 0.015, 0.5, 0, [], false, false, 1),
-        new THREE.LatheGeometry(([[0.5, 0.015], [0.5, 0.027], [0.42, 0.031], [0.4, 0.038], [0.44, 0.043], [0.42, 0.05], [0.36, 0.053]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 16),
-        // Three points a flute: its edge, and two in the hollow.
-        net(shaft.length - 1, FLUTES * 3, (t, s) => {
-          const [r, y] = shaft[Math.round(t * (shaft.length - 1))];
-          const k = Math.round(s * FLUTES * 3);
-          const a = Math.PI * 2 * s - Math.PI;
-          const cut = k % 3 && t > 0.1 && t < 0.9 ? 0.93 : 1;
-          return [Math.sin(a) * r * cut, y, Math.cos(a) * r * cut];
-        }, (t, s) => (Math.round(s * FLUTES * 3) % 3 && t > 0.1 && t < 0.9 ? 0.66 : 1)),
-        new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
-      ].map((g) => g.translate(0, 0, 0.5));
-    },
-    far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.5, 0.027], [0.345, 0.055], [0.335, 0.38], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
-  },
+  flutedColumn: fluted(),
+  /** The same with a smooth foot: its flutes begin at a third of the height (Athenaeum, ground floor). */
+  stoppedColumn: fluted(0.29),
   /** A round column with a plain shaft, on the foot of the fluted one (Post Office). */
   plainColumn: {
     deep: 1, shadow: true,

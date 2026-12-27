@@ -126,33 +126,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   ...thamesRows(),
   // Extended Thames–Severn Civic Block
-  {
-    x: -132,
-    z: 52,
-    w: 20,
-    d: 16,
-    floors: 2,
-    facing: 'west',
-    variant: 'portico-palazzo',
-    use: 'court',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Oamaru Courthouse',
-    subtitle: 'Severn Street · 1882–83',
-    signBg: '#1f2429',
-  },
-  {
-    x: -132,
-    z: 84,
-    w: 20,
-    d: 16,
-    floors: 2,
-    facing: 'west',
-    variant: 'greek-revival',
-    use: 'library',
-    roof: { kind: 'hip', basis: 'guess' },
-    title: 'Oamaru Athenaeum',
-    subtitle: 'Mechanics Institute & Library',
-  },
   // Southern Wansbeck / Wanbrow Terrace Buildings
   {
     x: -52.5,

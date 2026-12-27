@@ -193,7 +193,7 @@ const GUARD_EAST_X = behindKerb('east', -STREET_TREE_ROW_M);
 const GUARD_ROWS: readonly { site: string; plantedDay: number; west: readonly number[]; east: readonly number[] }[] = [
   { site: 'thames-north', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-116, -94, -84], east: [-116, -94, -84] },
   { site: 'thames-post-office', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-56, -42, -28, -14], east: [-56, -42] },
-  { site: 'thames-south', plantedDay: THAMES_STREET_PLANTED_DAY, west: [16, 28.5, 44, 58, 73, 86], east: [16, 30, 45, 55, 65.5, 86] },
+  { site: 'thames-south', plantedDay: THAMES_STREET_PLANTED_DAY, west: [16, 28.5, 44, 60.5, 72, 91], east: [16, 30, 45, 55, 65.5, 86] },
 ];
 export interface StreetTree {
   x: number;

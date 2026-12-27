@@ -140,6 +140,9 @@ export interface MeasuredFront {
   sides?: { left?: Readonly<Record<string, FrontPart>> };
   /** A square tower over the roof, all four sides alike. `half`: half its width, `front`: how far its face stands before the wall, m. u runs from its middle. */
   tower?: { mid: number; half: number; front: number; /** Its solid body: foot, top, and how far it lies behind the faces, m. */ foot: number; top: number; core: number; parts: Readonly<Record<string, FrontPart>> };
+  /** A gabled roof behind a pediment, higher than the building's other roofs, its ridge at right angles to the street: from u to u, eaves and ridge as shares, where it
+   *  begins before the wall and how far it goes back from there, m. */
+  nave?: { from: number; to: number; eaves: number; ridge: number; front: number; deep: number };
   /** The building stands free: mouldings, teeth and rows that run the whole length of its wall go round its other sides too. */
   free?: true;
   /** The measure is of one bay; a wide front has several side by side. */

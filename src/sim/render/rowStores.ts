@@ -11,7 +11,7 @@ import { BOARD, Parts, bandedWall, breakForward, drawPart, frontCarvings, hungBo
 import { WORM } from './reliefPicture';
 import type { LetterCell, Lettering } from './storeLetters';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
-import { ROOF, ironUv, openFront, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
+import { ROOF, ironUv, naveShape, openFront, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
 
 /** All in metres. */
 const M = {
@@ -243,11 +243,12 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
 
   // Steps of the door's own width where the ground outside lies lower than the floor.
   for (const o of openings) {
-    if (!isDoorway(o.kind) || o.storey > 0) continue;
+    // A portico or a forecourt has steps of its own in its table.
+    if (!isDoorway(o.kind) || o.storey > 0 || (fore && o.wall === 'front')) continue;
     const { x: fx, z: fz, nx, nz } = o.frame;
     // Along the wall u runs to the right as seen from outside.
     const [tx, tz] = [nz, -nx];
-    const deep = o.wall === 'front' ? reveal + fore : o.bare ? reveal : 0;
+    const deep = o.wall === 'front' ? reveal : o.bare ? reveal : 0;
     const place = (out: number): [number, number] => [fx + tx * o.u + nx * (out + deep), fz + tz * o.u + nz * (out + deep)];
     const drop = -groundAt(...place(0.3));
     const steps = Math.ceil((drop - 0.05) / M.step.rise);
@@ -273,6 +274,11 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
 
   // The roof and its lantern (townRoofs.ts).
   const shape = roofShape(b.roof, w, d);
+  if (layout.nave) {
+    const { front: out, deep } = layout.nave;
+    const nave = naveShape(layout.nave, zf + out - deep, zf + out);
+    for (const key of ['iron', 'wall'] as const) shape[key].push(...nave[key].map(([x, y, z]): (typeof shape)['iron'][number] => [x, y - top, z]));
+  }
   for (const [points, material, name] of [[shape.iron, mats.iron, 'roof'], [shape.wall, row.ironFrom ? mats.sheet : wallMat, 'gables'], [shape.pale, mats.trim, 'lantern'], [shape.glass, mats.glass, 'dormers']] as const) {
     if (points.length === 0) continue;
     const g = new THREE.BufferGeometry();

@@ -52,6 +52,8 @@ export interface FrontLayout {
   faces: readonly FrontFace[];
   /** The body of the tower, m: middle and half width, foot and top. */
   tower?: { x: number; z: number; half: number; foot: number; top: number };
+  /** The gabled roof behind a pediment, m: ends and ridge line along the front, eaves and ridge, and from where to where it goes back, before the wall. */
+  nave?: { x0: number; x1: number; eaves: number; ridge: number; front: number; deep: number };
 }
 
 /** Of a front that is gone: the wall over the top windows, cornice, parapet. */
@@ -146,7 +148,7 @@ export function frontLayout(b: BuildingSpec): FrontLayout {
       ? Object.values(front.voids).map(({ box: [u0, v0, u1, v1], arch }) => ({ box: [x(u0), v0 * unit, x(u1), v1 * unit] as Box, arch: arch && ([x(arch[0]), x(arch[1]), arch[2] * unit] as const) }))
       : holes(parts);
     const voids = front.reveal ? cut : [];
-    out = { ...facesOf(front, unit, zero, b.w, b.d - (front.portico?.by ?? 0) * unit), unit, zero, fore: (front.portico?.by ?? 0) * unit, before: (front.before ?? 0) * unit, free: front.free ?? false, reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit, every: front.bands.every && front.bands.every * unit, plinth: front.bands.plinth && front.bands.plinth * unit } };
+    out = { ...facesOf(front, unit, zero, b.w, b.d - (front.portico?.by ?? 0) * unit), unit, zero, fore: (front.portico?.by ?? 0) * unit, before: (front.before ?? 0) * unit, free: front.free ?? false, nave: front.nave && { ...front.nave, x0: x(front.nave.from), x1: x(front.nave.to), eaves: front.nave.eaves * unit, ridge: front.nave.ridge * unit }, reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit, every: front.bands.every && front.bands.every * unit, plinth: front.bands.plinth && front.bands.plinth * unit } };
     cache.set(b, out);
   }
   return out;

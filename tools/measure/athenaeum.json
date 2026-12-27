@@ -1,0 +1,111 @@
+{
+ "id": "athenaeum",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "width of the front between the outer edges of its corner piers, ground floor",
+ "note": "",
+ "box": [
+  -0.15,
+  -0.03,
+  1.15,
+  0.65
+ ],
+ "views": [
+  {
+   "name": "main",
+   "file": "ath-main.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0998,170.9697&heading=289&pitch=12&fov=90",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 434.0,
+    "pitch": 12,
+    "turn": 0.575
+   },
+   "places": [
+    [
+     [
+      384.0,
+      479.6
+     ],
+     [
+      0,
+      0.183
+     ]
+    ],
+    [
+     [
+      1193.3,
+      480.3
+     ],
+     [
+      1,
+      0.183
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "left",
+   "file": "ath-l.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0998,170.9697&heading=264&pitch=18&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 18,
+    "turn": 25.575
+   }
+  },
+  {
+   "name": "middle",
+   "file": "ath-m.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0998,170.9697&heading=293&pitch=18&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 18,
+    "turn": -3.425
+   }
+  },
+  {
+   "name": "right",
+   "file": "ath-r.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0998,170.9697&heading=318&pitch=18&fov=45",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 1047.8,
+    "pitch": 18,
+    "turn": -28.425
+   }
+  },
+  {
+   "name": "door",
+   "file": "ath-door.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.0998,170.9697&heading=284&pitch=2&fov=55",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "main",
+   "camera": {
+    "focal": 833.7,
+    "pitch": 2,
+    "turn": 5.575
+   }
+  }
+ ],
+ "marks": {}
+}

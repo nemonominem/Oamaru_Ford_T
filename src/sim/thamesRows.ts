@@ -43,6 +43,16 @@ const ROWS: readonly ThamesRow[] = [
     id: 'opera-house', side: 'west', from: 8, front: 30.3, depth: 17, floors: 2, use: 'opera house', basis: 'stands',
     roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Oamaru Town Hall & Opera House', subtitle: 'Thames Street · 1907',
   },
+  {
+    // Its low wall and railing stand on the line of the fronts. It is 25 m deep; here the footpath of Severn Street ends it sooner.
+    id: 'courthouse', side: 'west', from: 43, front: 26.2, depth: 17, floors: 2, use: 'court', basis: 'stands',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Oamaru Courthouse', subtitle: 'Thames Street · 1883',
+  },
+  {
+    // The feet of its columns stand on the line of the fronts.
+    id: 'athenaeum', side: 'west', from: 74, front: 20.2, setBack: 0.68, depth: 16.3, floors: 2, use: 'library', basis: 'stands',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'Oamaru Athenaeum', subtitle: 'Mechanics Institute & Library · Thames Street · 1882',
+  },
 ];
 
 export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, ...look }) => ({

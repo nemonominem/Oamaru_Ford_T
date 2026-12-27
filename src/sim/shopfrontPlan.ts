@@ -85,14 +85,14 @@ export const SHOP_BODY = {
 
 export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
   { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8 },
-  { id: 'E1c', side: 'east', zMin: 53, zMax: 60, depthM: 8 },
-  { id: 'E1a', side: 'east', zMin: 60, zMax: 67.2, depthM: 8, abutsPrevious: true },
+  { id: 'E1c', side: 'east', zMin: 53, zMax: 58.6, depthM: 8 },
+  { id: 'E1a', side: 'east', zMin: 58.6, zMax: 64.2, depthM: 8, abutsPrevious: true },
+  { id: 'E5', side: 'east', zMin: 64.2, zMax: 69.8, depthM: 8, abutsPrevious: true },
+  { id: 'E3', side: 'east', zMin: 69.8, zMax: 75.5, depthM: 8, abutsPrevious: true },
   { id: 'E2', side: 'east', zMin: 36.5, zMax: 42.5, depthM: 8 },
-  { id: 'E3', side: 'east', zMin: 67.5, zMax: 75.5, depthM: 8 },
   { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8 },
-  { id: 'W2', side: 'west', zMin: 30.8, zMax: 41.5, depthM: 8 },
-  { id: 'W3', side: 'west', zMin: 62.5, zMax: 71.2, depthM: 8 },
-  { id: 'W4', side: 'west', zMin: 94.5, zMax: 104.8, depthM: 8 },
+  { id: 'W4', side: 'west', zMin: 94.5, zMax: 99.6, depthM: 8 },
+  { id: 'W2', side: 'west', zMin: 99.6, zMax: 104.8, depthM: 8, abutsPrevious: true },
 ];
 
 /** Who keeps each slot. Names and trades are H-062's wording; positions other than E1b are licence. */
@@ -104,7 +104,7 @@ export const SHOP_OCCUPANTS: Readonly<Record<string, ShopOccupant>> = {
   E4: { name: "Perks'", trade: 'Fishmonger', room: 'fishmonger', joinery: 'joinery.green', roof: 'iron.galvanised' },
   E1c: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', room: 'saddler', joinery: 'joinery.red', roof: 'iron.galvanised' },
   W2: { name: 'Opera Hairdressing Saloon', trade: 'Tonsorial Artist', room: 'hairdresser', joinery: 'joinery.green', roof: 'iron.redOxide' },
-  W3: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', room: 'furniture shop', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  E5: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', room: 'furniture shop', joinery: 'joinery.red', roof: 'iron.galvanised' },
   W4: { name: "M'Kenzie's", trade: 'Cycles', room: 'cycle shop', joinery: 'joinery.green', roof: 'iron.redOxide' },
 };
 
