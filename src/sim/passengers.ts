@@ -1,3 +1,4 @@
+import { stopBefore } from './historicalBuildings';
 import { behindKerb } from './thamesStreet';
 import * as THREE from 'three';
 import { createCharacterPool } from './characterModels';
@@ -207,7 +208,8 @@ export interface PassengerHudState {
   noticeText: string | null;
 }
 
-const LADY_FOOTPATH_SPOT = placeOnNearestFootpath(behindKerb('west', 1), 13, 1.1);
+/** On the footpath before the Opera House, towards its north end. */
+const LADY_FOOTPATH_SPOT = placeOnNearestFootpath(behindKerb('west', 1), stopBefore('oamaru-opera-house').z - 10, 1.1);
 
 export const PASSENGERS: PassengerSpec[] = [
   {

@@ -1,7 +1,7 @@
 import { storePlace } from './harbourStreet';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { FLOUR_MILL } from './terrain';
-import { behindKerb } from './thamesStreet';
+import { THAMES_CENTRE_X, behindKerb } from './thamesStreet';
 import { TOWN_BUILDINGS } from './townBuildings';
 import { KEEPER_HUT } from './railway';
 import { HistoricalBuilding } from './types';
@@ -11,6 +11,9 @@ const placeOf = (title: string): { x: number; z: number } => {
   const { x, z } = TOWN_BUILDINGS.find((b) => b.title === title)!;
   return { x, z };
 };
+
+/** Where one reads the plaque of a building of Thames Street: before the middle of its front, in the middle of the street. */
+const before = (title: string) => ({ approachX: THAMES_CENTRE_X, approachZ: Math.round(placeOf(title).z), approachYaw: 0 });
 
 export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
   {
@@ -96,9 +99,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     description:
       'Erected in 1883 for the Bank of New South Wales, its Corinthian temple portico marks the ceremonial entrance from Thames Street into the Harbour precinct.',
     ...placeOf('Bank of New South Wales'),
-    approachX: -104,
-    approachZ: -28,
-    approachYaw: 0,
+    ...before('Bank of New South Wales'),
   },
   {
     id: 'chief-post-office',
@@ -115,9 +116,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     description:
       "Built 1884 to Forrester and Lemon's design; the clock tower was added in 1894.",
     ...placeOf('Chief Post Office'),
-    approachX: -104,
-    approachZ: -27,
-    approachYaw: 0,
+    ...before('Chief Post Office'),
   },
   {
     id: 'oamaru-opera-house',
@@ -134,9 +133,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     description:
       'Opened in 1907 as the municipal Oamaru Town Hall and Opera House, representing the Edwardian pinnacle of Oamaru limestone craftsmanship.',
     ...placeOf('Oamaru Town Hall & Opera House'),
-    approachX: -104,
-    approachZ: 23,
-    approachYaw: 0,
+    ...before('Oamaru Town Hall & Opera House'),
   },
   {
     id: 'oamaru-courthouse',
@@ -153,9 +150,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     description:
       'Built 1882–83 to Forrester and Lemon’s design, between what are now the Opera House and the Athenaeum.',
     ...placeOf('Oamaru Courthouse'),
-    approachX: -104,
-    approachZ: 56,
-    approachYaw: 0,
+    ...before('Oamaru Courthouse'),
   },
   {
     id: 'bank-of-nz',
@@ -259,9 +254,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     description:
       'Built in 1871 for the Bank of Otago to the design of R. A. Lawson of Dunedin; the National Bank took it over with that bank.',
     ...placeOf('National Bank'),
-    approachX: -104,
-    approachZ: -48,
-    approachYaw: 0,
+    ...before('National Bank'),
   },
   {
     id: 'star-garter-inn',
@@ -421,3 +414,9 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     approachYaw: Math.PI,
   },
 ];
+
+/** Where one stops for a building with a plaque: errands and fares ask here, so they go where the building goes. */
+export const stopBefore = (id: string): { x: number; z: number } => {
+  const { approachX: x, approachZ: z } = OAMARU_HISTORICAL_BUILDINGS.find((b) => b.id === id)!;
+  return { x, z };
+};
