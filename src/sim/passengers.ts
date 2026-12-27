@@ -231,7 +231,7 @@ export const PASSENGERS: PassengerSpec[] = [
     mapColor: '#e8b948',
     allowedInRace: false,
     raceDeclineLine:
-      "Race day? Leave me by the oil cans, lad—only that woollen maniac from Wanbrow is daft enough to ride shotgun in the Race!",
+      "Race day? Leave me by the oil cans, {lad}—only that woollen maniac from Wanbrow is daft enough to ride shotgun in the Race!",
     greetingLine:
       "G'day driver! Hopping in—I'm Arthur. Let me show you how Henry Ford's planetary pedals and levers really sing!",
     fullCarLine:
@@ -296,7 +296,7 @@ export const PASSENGERS: PassengerSpec[] = [
     greetingLine:
       'Oh, how splendid! Do be a dear and convey me to the Criterion Hotel—and pray mind my sponge cake and floral hat!',
     fullCarLine:
-      'Good gracious! A gentleman does not stack passengers like wool bales! Unload your companion first!',
+      'Good gracious! One does not stack passengers like wool bales! Unload your companion first!',
     dropoffSuccessLine:
       'Arrived with every lamington intact! You are a credit to North Otago motoring, driver!',
     earlyUnloadLine:
@@ -325,11 +325,11 @@ export const PASSENGERS: PassengerSpec[] = [
     raceDeclineLine:
       "Cor, wish I could ride in the Race—but Headmaster's watching Thames Street with a cane! Take Baa-bara instead!",
     greetingLine:
-      "Crikey, thanks mister! Step on it before the Latin master catches me—take me down to the harbour steamers!",
+      "Crikey, thanks {mister}! Step on it before the Latin master catches me—take me down to the harbour steamers!",
     fullCarLine:
-      "Aw man, you've got somebody already! Kick 'em out so I can ride!",
+      "Aw, you've got somebody already! Kick 'em out so I can ride!",
     dropoffSuccessLine:
-      "Wicked ride, mister! Look at the size of that steamer funnel! Don't tell my mum you saw me!",
+      "Wicked ride, {mister}! Look at the size of that steamer funnel! Don't tell my mum you saw me!",
     earlyUnloadLine:
       'Cheers for the lift! Bet you ten marbles Constable Finch is still looking for us!',
   },
@@ -354,7 +354,7 @@ export const PASSENGERS: PassengerSpec[] = [
     mapColor: '#6aa9d9',
     allowedInRace: false,
     raceDeclineLine:
-      "A landlubber speed trial? Nay lad, a skipper only races tides and squalls—sign on that Merino ewe as first mate!",
+      "A landlubber speed trial? Nay {lad}, a skipper only races tides and squalls—sign on that Merino ewe as first mate!",
     greetingLine:
       'Ahoy, helmsman! Come about and set course for Cape Wanbrow Ridge—time to inspect the Pacific swell!',
     fullCarLine:
@@ -684,12 +684,12 @@ function rideLineAt(
         'My lace gloves are gripping this door as though my life depended upon it.',
       ],
       horn: [
-        'Oh! Must you blast that brass trumpet so near my ear, young man?',
+        'Oh! Must you blast that brass trumpet so near my ear, {young man}?',
         'Well—at least no one can claim they did not hear us approaching!',
         'Dear me, that brass honk is frightfully loud—scarcely proper drawing-room conduct!',
         'Really, driver, one crisp toot is quite sufficient to announce our arrival!',
         'Goodness, that brazen trumpet made me drop my reticule onto the floor!',
-        'Pray spare the rubber bulb, sir—one has delicate ears, not brass ones.',
+        'Pray spare the rubber bulb, {sir}—one has delicate ears, not brass ones.',
       ],
       skid: [
         'AIIEE! My lamingtons! Straighten this horseless carriage immediately!',
@@ -732,7 +732,7 @@ function rideLineAt(
         'WOOHOO!! Did you feel the front springs bottom out?! Hit another pothole!',
         'RIPPING! My Latin textbook just flew out onto the running board—good riddance!',
         'COR! That bounce nearly knocked my cap clean over the windscreen!',
-        'BLIMEY! Felt like leaping off a haycart—find another big bump, mister!',
+        'BLIMEY! Felt like leaping off a haycart—find another big bump, {mister}!',
         'CRACKING! My glass marbles are bouncing right across the floorboards!',
         'OH! That jolt rattled my satchel louder than a tin whistle.',
       ],
@@ -754,7 +754,7 @@ function rideLineAt(
       ],
       skid: [
         'WHOA!! BROADSIDE SLIDE! Wait till I tell the fifth-form boys on Monday!',
-        'WHOA, WHAT A SLIDE! Spin her right round again, mister!',
+        'WHOA, WHAT A SLIDE! Spin her right round again, {mister}!',
         'COR, BLIMEY! The whole back end swung round like a spinning top!',
         'WHOA! Sideways steering! The chaps at school will never believe me!',
         'CRACKING! The rear wheels nearly beat the brass radiator round!',
@@ -773,12 +773,12 @@ function rideLineAt(
         'Look out, I hope the Headmaster isn’t spying us from afar! Duck down!',
         'When I grow up, I’m going to buy a black Model T and drive it through the playground!',
         'Aw, we’re crawling slower than my arithmetic lesson—open that throttle lever!',
-        'My pocket’s full of marbles—can’t we go a bit brisker, mister?',
+        'My pocket’s full of marbles—can’t we go a bit brisker, {mister}?',
         'This engine chugs just like a toy steam boat in a bath tub.',
       ],
       race_pressure: [
-        'WHOA!! Flying oak casks off Jock’s brewery dray—dodge ’em, mister!',
-        'LOOK OUT! Another export cask tumbling loose—swerve round it, mister!',
+        'WHOA!! Flying oak casks off Jock’s brewery dray—dodge ’em, {mister}!',
+        'LOOK OUT! Another export cask tumbling loose—swerve round it, {mister}!',
         'HOLD HER, MISTER! That rival motor’s trying to catch our tail!',
         'WHOA, DODGE THOSE HOOPS! This is even better than dodging the headmaster!',
       ],
@@ -795,7 +795,7 @@ function rideLineAt(
       'Whoa there! A sharp swell under the keel—mind your ballast!',
       'Steady as she goes! That knock rattled every bolt in the rigging!',
       'Avast! That jolt bounced my brass compass straight off my knee!',
-      'Steady her, lad—mind that rough chop before we spring a timber!',
+      'Steady her, {lad}—mind that rough chop before we spring a timber!',
     ],
     speeding: [
       'Full steam ahead, helmsman! She’s making brisk headway through this breeze!',
@@ -810,16 +810,16 @@ function rideLineAt(
       'Aye, give ’em two short blasts—starboard passing signal!',
       'Give ’em a hearty blast—let every craft know we’re holding our course!',
       'Aye, ring out the brass! Fine carrying tone for thick harbour weather!',
-      'Blow that brass reed, lad—clearer than any whistle on a calm watch!',
+      'Blow that brass reed, {lad}—clearer than any whistle on a calm watch!',
       'That hooter’s got proper lung to it—sounds like a tug warning off a shoal!',
     ],
     skid: [
       'Hard a-starboard! She’s broaching to in a beam sea—bring her head up!',
       'Whoa there! Drops the stern like a barque rounding Cape Saunders!',
       'Easy with the helm! Her stern’s slewing wide like a barge in a cross-tide!',
-      'Steady the wheel, lad—keep her bow pointed squarely into the breeze!',
+      'Steady the wheel, {lad}—keep her bow pointed squarely into the breeze!',
       'Belay that yawing! My sea-cap nearly went over the leeward rail!',
-      'Catch the helm, lad—her stern’s swinging wider than an anchor chain!',
+      'Catch the helm, {lad}—her stern’s swinging wider than an anchor chain!',
     ],
     near_piper: [
       'Avast! Highland piper off the bow! Give him plenty of sea room, helmsman!',
@@ -830,18 +830,18 @@ function rideLineAt(
       'Aye, those pipes howl louder than a gale in the shrouds—give him room!',
     ],
     slow_cruise: [
-      'Smooth sailing, lad. Fair winds and a calm fairway ahead.',
+      'Smooth sailing, {lad}. Fair winds and a calm fairway ahead.',
       'Aye, Mr. Ford’s engine beats shoveling Westport coal into a donkey boiler!',
       'Keep her steady on course—I can smell the Pacific brine from here.',
-      'Grand cruising trim, lad—the boiler’s humming quiet as a calm tide.',
-      'Fine steady pace, lad—a skipper likes a quiet watch and an even keel.',
+      'Grand cruising trim, {lad}—the boiler’s humming quiet as a calm tide.',
+      'Fine steady pace, {lad}—a skipper likes a quiet watch and an even keel.',
       'Easy on the boiler, helmsman—no hurry when the breeze sits soft.',
     ],
     race_pressure: [
       'Hard a-port! Loose oak casks rolling across the deck from that brewery dray!',
       'Hard over! Mind them loose export casks rolling across our bow!',
       'Full steam! That rival craft’s closing on our leeward quarter!',
-      'Steady the helm, lad—weave clean past the brewery dray’s runaway casks!',
+      'Steady the helm, {lad}—weave clean past the brewery dray’s runaway casks!',
     ],
   };
   const pool = pools[event];

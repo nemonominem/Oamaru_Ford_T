@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './loadGlb.mjs';
+import { ADDRESS } from '../src/sim/address.ts';
 import {
   COMPANY,
   DEFAULT_DRIVER,
@@ -16,6 +17,7 @@ import {
   rideAction,
   say,
   validDriver,
+  sayableTo,
   whereabouts,
   whoSpeaks,
 } from '../src/sim/roster.ts';
@@ -304,4 +306,29 @@ test('U-084 the name plate stays with one dog, and goes while they are busy with
   assert.equal(pick([at('teddy', 9), at('lili', 4)], 'teddy'), 'lili');
   assert.equal(pick([at('teddy', 5, true), at('lili', 6, true)], 'teddy'), null);
   assert.equal(pick([at('teddy', 46)], 'teddy'), null, 'too far, plate or not');
+});
+
+test('U-091 no line takes the player for a man: words of address are in braces and fit whoever drives', () => {
+  const tables = ['streetVoices', 'passengers', 'harbourPlunge', 'arthurTour', 'roster', 'driverLines', 'dogCalls', 'errands', 'loadingHints', 'audio'];
+  for (const table of tables.filter((name) => existsSync(`src/sim/${name}.ts`))) {
+    const text = readFileSync(`src/sim/${table}.ts`, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+    for (const [, word] of text.matchAll(/\{([a-z][a-z ]*)\}/g)) assert.ok(word === 'driver' || word in ADDRESS || !/ |sir|lad|mister/.test(word), `${table}: {${word}} is no row of ADDRESS`);
+    const bare = text.match(/.*(?:, |thanks |Nay )(?:sir|mister|lad|man|young man|my good man|old chap|laddie|son)\b[ ,.!?—].*/);
+    assert.equal(bare, null, `${table}: ${bare?.[0].trim()}`);
+  }
+  assert.equal(say('Easy, {sir}! Good heavens, {man}.', 'gilles'), 'Easy, sir! Good heavens, man.');
+  assert.equal(say('Easy, {sir}! Good heavens, {man}.', 'amanda'), 'Easy, madam! Good heavens, madam.');
+  assert.equal(say('Thank you, {driver}. Steady, {lad}.', 'upperlip'), 'Thank you, Miss Upperlip. Steady, lass.');
+});
+
+test('U-091 nobody aboard talks about the driver as if they were not there', () => {
+  for (const { drives } of DRIVERS)
+    for (const row of COMPANY)
+      for (const pool of Object.values(row.remarks)) {
+        const left = sayableTo(pool, drives.id);
+        assert.ok(left.length >= 3, `${row.name} has too little left to say to ${drives.id}`);
+      }
+  const slow = COMPANY.find((c) => c.id === 'archie').remarks.slow_cruise;
+  assert.ok(slow.some((l) => l.includes('Miss Upperlip')));
+  assert.ok(!sayableTo(slow, 'upperlip').some((l) => l.includes('Upperlip')));
 });

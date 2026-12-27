@@ -7,7 +7,7 @@ import {
   wrapCircuitAngle,
 } from './circuitPath';
 import { getTourSpeechBridgeStatus } from './audio';
-import { islandSpeedCap, laneKeepOut } from './roadIslands';
+import { isBesideAvenue, islandSpeedCap, laneKeepOut, roadEdgeLane } from './roadIslands';
 import { ModelTInstrumentKey } from './modelTGeometry';
 import { SEAT_SWAP_SEC } from './seatSwap';
 import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
@@ -387,7 +387,7 @@ export function planTourTraffic(
   const island = laneKeepOut(carDist, 1.55, TOUR_ISLAND_SIGHT_M);
   const baseLane = island ? Math.min(TOUR_BASE_LANE_OFFSET, island.lo) : TOUR_BASE_LANE_OFFSET;
   const passMax = island ? baseLane : TOUR_PASS_MAX_LANE;
-  const kerbMin = Math.min(TOUR_KERB_MIN_LANE, baseLane - 0.6);
+  const kerbMin = Math.min(TOUR_KERB_MIN_LANE, baseLane - 0.6, isBesideAvenue(carDist) ? -roadEdgeLane(carDist) : 0);
   const plan: TourTrafficPlan = {
     targetLane: baseLane,
     speedCapMps: Infinity,
@@ -407,7 +407,7 @@ export function planTourTraffic(
     const dzCar = obs.z - carPos.z;
     if (dxCar * dxCar + dzCar * dzCar > nearSq) continue;
     const proj = projectToCircuitLoop(obs.x, obs.z);
-    if (Math.abs(proj.laneOffset) > 9) continue; // off the carriageway
+    if (Math.abs(proj.laneOffset) > roadEdgeLane(proj.dist) + 3.4) continue; // off the carriageway
     const ahead = wrapCircuitDelta(proj.dist - carDist);
     if (ahead < -TOUR_LOOK_BEHIND || ahead > TOUR_LOOK_AHEAD) continue;
     const vx = obs.vx ?? 0;

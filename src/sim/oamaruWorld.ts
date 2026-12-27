@@ -1,4 +1,4 @@
-import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
+import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront } from './thamesStreet';
 import * as THREE from 'three';
 import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
@@ -92,7 +92,7 @@ import { urnGeometry } from './render/frontParts';
 import { letterAtlas } from './render/storeLetters';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
-import { VERANDA, layoutShopfronts } from './shopfrontPlan';
+import { layoutShopfronts } from './shopfrontPlan';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -671,6 +671,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       side: THREE.DoubleSide,
     })
   );
+  /** The flagstone picture holds four flags by six rows: stones of 0.9 by 0.6 m. */
+  const FLAGSTONE_PICTURE_M = 3.6;
   const addFootpathBlock = (
     xMin: number,
     xMax: number,
@@ -693,6 +695,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const wz = cz + tp.getZ(i);
       const h = getTerrainHeightAndSurface(wx, wz, true, true).height + 0.144;
       tp.setY(i, h);
+      // Flags of one size whatever the length of the path, their rows across it.
+      topGeo.attributes.uv.setXY(i, (w > d ? wx : wz) / FLAGSTONE_PICTURE_M, (w > d ? wz : wx) / FLAGSTONE_PICTURE_M);
     }
     topGeo.computeVertexNormals();
     const topMesh = new THREE.Mesh(topGeo, footpathMat);
@@ -1180,7 +1184,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       'tyne-wansbeck': { x: -31.7, z: 107.0, faceYaw: 0.15 },
       'thames-wansbeck': { x: behindKerb('west', 0.9), z: 107.0, faceYaw: 0.15 },
       'thames-south': { x: behindKerb('east', 0.8), z: 11.4, faceYaw: Math.PI - 0.15 },
-      'itchen-east': { x: behindKerb('east', 5), z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
+      'itchen-east': { x: fromFront('east', 1.5), z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
       'harbour-west': { x: behindKerb('west', 0.9), z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
       'wansbeck-west': { x: -162.0, z: 110.0, faceYaw: Math.PI / 2 - 0.15 },
       'quay-summit-end': { x: 87.3, z: 206.0, faceYaw: Math.PI + 0.15 },
@@ -2418,7 +2422,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   /** Every verandah roof over a footpath, for the shade under it beyond the shadow map (vegetation.ts). */
   const verandahRoofs: VerandahRoof[] = layoutShopfronts().map((l) => ({
     x: l.frontX, z: (l.body.zMin + l.body.zMax) / 2, outX: l.outward, outZ: 0,
-    widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (VERANDA.roofAtWallM + VERANDA.roofAtEdgeM) / 2,
+    widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (l.veranda.roofAtWallM + l.veranda.roofAtEdgeM) / 2,
   }));
   const buildingBodies: Block[] = [];
   /** Painted murals and pasted bills on the side walls (openings.ts). */
