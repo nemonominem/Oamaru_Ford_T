@@ -317,8 +317,9 @@ export function createStreetPeople(
       bones[BONE.head].rotation.set(pose[POSE.headPitch], pose[POSE.headYaw], pose[POSE.headRoll]);
       for (const side of [0, 1] as const) {
         const a = POSE.arm[side];
-        bones[BONE.arm[side]].rotation.set(pose[a] - (trunkFront ? armClear(pose, side, motion.joints, trunkFront) : 0), pose[a + 1], pose[a + 2]);
-        bones[BONE.elbow[side]].rotation.x = pose[a + 3];
+        const clear = trunkFront && armClear(pose, side, motion.joints, trunkFront);
+        bones[BONE.arm[side]].rotation.set(clear ? clear[0] : pose[a], clear ? clear[1] : pose[a + 1], clear ? clear[2] : pose[a + 2]);
+        bones[BONE.elbow[side]].rotation.x = clear ? clear[3] : pose[a + 3];
         bones[BONE.hand[side]].rotation.x = pose[a + 4];
         const l = POSE.leg[side];
         bones[BONE.leg[side]].rotation.set(pose[l], pose[l + 5], pose[l + 1]);

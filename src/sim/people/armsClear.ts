@@ -1,10 +1,10 @@
 /**
  * Keeps the arms before the body (C-141). The poses of arms.ts were made for the trunks of figure.ts; a trunk from a model is up to 8 cm deeper in front,
- * and folded arms sank into its coat. Here the upper arm swings forward until hand and forearm lie on the cloth. Plain numbers, no three.js.
+ * and folded arms sank into its coat. Here the hand is led straight ahead, at its own height, until it and the forearm lie on the cloth. Plain numbers, no three.js.
  */
 import { BONE, type Joints } from './builds';
 import type { BodyModel } from './generatedBody';
-import { outOf, plus, turned, within, type V3 } from './limbs';
+import { outOf, plus, reach, turned, within, type V3 } from './limbs';
 import { POSE, type Pose } from './pose';
 import { smooth, type FigureMesh } from './shape';
 
@@ -35,26 +35,32 @@ export function frontOf(f: Pick<FigureMesh, 'positions'>, m: Pick<BodyModel, 'sk
   return front;
 }
 
-/** How much further forward the upper arm has to swing, radians; 0 for an arm that hangs, or is raised, or lies behind the back. */
-export function armClear(pose: Pose, side: 0 | 1, j: Joints, front: Front): number {
+/** Turns of the upper arm (x, y, z) and of the elbow that lay the arm on the cloth; null for an arm that is clear of it, or raised, or behind the back. */
+export function armClear(pose: Pose, side: 0 | 1, j: Joints, front: Front): readonly [number, number, number, number] | null {
   const a = POSE.arm[side];
-  const lower = turned(pose[a + 3], 0, 0);
-  const wrist = outOf(lower, [0, -j.forearm, 0]);
-  const palm = plus(wrist, outOf(within(lower, turned(pose[a + 4], 0, 0)), [0, -PALM_M, 0]));
+  const upper = turned(pose[a], pose[a + 1], pose[a + 2]);
+  const lower = within(upper, turned(pose[a + 3], 0, 0));
+  const elbow0 = outOf(upper, [0, -j.upperArm, 0]);
+  const wrist0 = plus(elbow0, outOf(lower, [0, -j.forearm, 0]));
+  const palmFromWrist = outOf(within(lower, turned(pose[a + 4], 0, 0)), [0, -PALM_M, 0]);
   const shoulderX = (side === 0 ? -1 : 1) * j.shoulderX;
-  let more = 0;
-  for (let round = 0; round < 5; round++) {
-    const upper = turned(pose[a] - more, pose[a + 1], pose[a + 2]);
-    let short = 0;
-    for (const [past, half] of [[palm, HALF.hand], [wrist, HALF.sleeve], [outOf(lower, [0, -j.forearm / 2, 0]), HALF.sleeve]] as const) {
-      const p: V3 = outOf(upper, plus([0, -j.upperArm, 0], past));
-      const [x, y, z] = [Math.abs(shoulderX + p[0]) / j.shoulderX, j.shoulderY + p[1], p[2]];
-      const body = front[Math.max(0, Math.floor(y / BAND_M))] ?? 0;
-      if (y < j.hipY || body <= 0) continue;
-      short = Math.max(short, (body + half - z) * smooth(BESIDE, BEFORE, x) * smooth(0, 0.06, z));
-    }
-    if (short < 0.002) break;
-    more += short / j.upperArm;
+  /** What is missing at a point `half` thick, m. */
+  const short = (p: V3, half: number): number => {
+    const y = j.shoulderY + p[1];
+    const body = y < j.hipY ? 0 : (front[Math.floor(y / BAND_M)] ?? 0);
+    return body > 0 ? Math.max(0, body + half - p[2]) * smooth(BESIDE, BEFORE, Math.abs(shoulderX + p[0]) / j.shoulderX) * smooth(0, 0.06, p[2]) : 0;
+  };
+  let elbow = elbow0;
+  let ahead = 0;
+  let found: readonly [number, number, number, number] | null = null;
+  for (let round = 0; round < 4; round++) {
+    const wrist = plus(wrist0, [0, 0, ahead]);
+    const missing = Math.max(short(plus(wrist, palmFromWrist), HALF.hand), short(wrist, HALF.sleeve), short(plus(elbow, plus(wrist, elbow, -1), 0.5), HALF.sleeve));
+    if (missing < 0.002) break;
+    ahead = Math.min(ahead + missing, 0.25);
+    const r = reach(plus(wrist0, [0, 0, ahead]), j.upperArm, j.forearm, elbow0, 1);
+    elbow = outOf(r.upper, [0, -j.upperArm, 0]);
+    found = [...r.turns, -r.bend];
   }
-  return Math.min(more, 0.9);
+  return found;
 }

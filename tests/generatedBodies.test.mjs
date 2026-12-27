@@ -117,8 +117,9 @@ function posed(f, joints, pose, front) {
   for (const [bone, k] of [[BONE.pelvis, 'pelvis'], [BONE.chest, 'chest'], [BONE.head, 'head']]) bones[bone].rotation.set(pose[POSE[`${k}Pitch`]], pose[POSE[`${k}Yaw`]], pose[POSE[`${k}Roll`]]);
   for (const s of [0, 1]) {
     const [a, l] = [POSE.arm[s], POSE.leg[s]];
-    bones[BONE.arm[s]].rotation.set(pose[a] - armClear(pose, s, joints, front), pose[a + 1], pose[a + 2]);
-    bones[BONE.elbow[s]].rotation.x = pose[a + 3];
+    const [x, y, z, elbow] = armClear(pose, s, joints, front) ?? pose.slice(a, a + 4);
+    bones[BONE.arm[s]].rotation.set(x, y, z);
+    bones[BONE.elbow[s]].rotation.x = elbow;
     bones[BONE.hand[s]].rotation.x = pose[a + 4];
     bones[BONE.leg[s]].rotation.set(pose[l], pose[l + 5], pose[l + 1]);
     bones[BONE.knee[s]].rotation.x = pose[l + 2];
@@ -190,14 +191,20 @@ test('folded, clasped and pointing arms lie on the coat, not in it; hanging arms
     const check = (what) => {
       for (const s of [0, 1]) {
         const a = POSE.arm[s];
-        const more = armClear(pose, s, j, front);
-        const lower = turned(pose[a + 3], 0, 0);
-        const palm = plus(outOf(lower, [0, -j.forearm, 0]), outOf(within(lower, turned(pose[a + 4], 0, 0)), [0, -0.07, 0]));
-        const p = outOf(turned(pose[a] - more, pose[a + 1], pose[a + 2]), plus([0, -j.upperArm, 0], palm));
+        const clear = armClear(pose, s, j, front);
+        const palmOf = ([ax, ay, az, elbow]) => {
+          const lower = turned(elbow, 0, 0);
+          const palm = plus(outOf(lower, [0, -j.forearm, 0]), outOf(within(lower, turned(pose[a + 4], 0, 0)), [0, -0.07, 0]));
+          return outOf(turned(ax, ay, az), plus([0, -j.upperArm, 0], palm));
+        };
+        const was = palmOf(pose.slice(a, a + 4));
+        const p = palmOf(clear ?? pose.slice(a, a + 4));
+        const more = Math.hypot(...plus(p, was, -1));
+        assert.ok(Math.abs(p[1] - was[1]) < 0.09, `${where} ${what}: hand ${s} went ${((p[1] - was[1]) * 100).toFixed(0)} cm up`);
         const [x, y] = [Math.abs((s === 0 ? -1 : 1) * j.shoulderX + p[0]), j.shoulderY + p[1]];
         if (x < j.shoulderX * 0.62 && p[2] > 0.06 && y > j.hipY && y < j.shoulderY) assert.ok(p[2] > deep(y) + 0.005, `${where} ${what}: hand ${s} ${((deep(y) - p[2]) * 100).toFixed(1)} cm inside the coat`);
-        if (/hang|behind|even/.test(what)) assert.ok(more < 0.02, `${where} ${what}: arm ${s} moved by ${more.toFixed(2)}`);
-        if (more > 0.1) moved++;
+        if (/hang|behind|even/.test(what)) assert.ok(more < 0.02, `${where} ${what}: arm ${s} moved by ${more.toFixed(2)} m`);
+        if (more > 0.03) moved++;
       }
     };
     for (const stance of Object.keys(STANCES)) for (const side of [0, 1]) {
