@@ -1,0 +1,137 @@
+// C-196: every front of Harbour Street and Tyne Street that has a picture keeps the proportions measured on it. The records are
+// tools/measure/*.json; what is compared is what the game builds: the openings as laid out, and the stone as drawn.
+import './setup-node.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import * as THREE from 'three';
+
+const { MEASURED, MEASURED_BACKS } = await import('../src/sim/frontMeasures.ts');
+const { frontLayout } = await import('../src/sim/frontLayout.ts');
+const { TOWN_BUILDINGS } = await import('../src/sim/townBuildings.ts');
+const { planOpenings } = await import('../src/sim/openings.ts');
+const { Parts, drawPart } = await import('../src/sim/render/frontParts.ts');
+const { ridgeHeight } = await import('../src/sim/townRoofs.ts');
+
+const record = (id) => JSON.parse(readFileSync(new URL(`../tools/measure/${id}.json`, import.meta.url)));
+const rows = TOWN_BUILDINGS.map((b, i) => ({ b, i })).filter(({ b }) => b.row);
+const fronts = rows.filter(({ b }) => MEASURED[b.row.id]);
+/** Shares of the main width. */
+const ALLOWED = 0.02;
+/** Feet, caps and copings reach past the body that was measured, m. */
+const LIP = 0.17;
+const near = (a, b, what, more = 0) => assert.ok(Math.abs(a - b) <= ALLOWED + more, `${what}: ${a.toFixed(3)} built, ${b} measured`);
+
+test('C-196: every front that stands or is seen on a picture is measured', () => {
+  assert.deepEqual(Object.keys(MEASURED).filter((id) => !fronts.some(({ b }) => b.row.id === id)), [], 'a table without a building');
+  for (const { b } of rows) {
+    if (b.row.front.basis === 'guess') continue;
+    assert.ok(MEASURED[b.row.id], `${b.row.id} has a picture and no measure`);
+  }
+  for (const m of [...Object.values(MEASURED), ...Object.values(MEASURED_BACKS)]) assert.ok(existsSync(new URL(`../tools/measure/${m.record}.json`, import.meta.url)), `no record ${m.record}`);
+});
+
+test('C-196: doors and windows are where the pictures show them, and no others', () => {
+  const check = (openings, marks, unit, id, bays = 1) => {
+    const wanted = Object.entries(marks);
+    assert.equal(openings.length, wanted.length * bays, `${id}: number of openings`);
+    for (let bay = 0; bay < bays; bay++) for (const [name, m] of wanted) {
+      const left = -(unit * bays) / 2 + bay * unit;
+      const at = (o) => [(o.u - o.w / 2 - left) / unit, o.y0 / unit, (o.u + o.w / 2 - left) / unit, o.y1 / unit];
+      const off = (o) => Math.max(...at(o).map((v, k) => Math.abs(v - m[k])));
+      const best = openings.reduce((a, o) => (off(o) < off(a) ? o : a));
+      assert.ok(off(best) <= ALLOWED, `${id}: ${name} is ${(off(best) * 100).toFixed(1)} % of the front's width off`);
+    }
+  };
+  const pick = (marks, parts) => Object.fromEntries(Object.entries(marks).filter(([n]) => parts[n]?.is === 'opening'));
+  for (const { b, i } of rows) {
+    const { openings } = planOpenings(b, i);
+    const front = MEASURED[b.row.id];
+    if (front) {
+      const { parts } = frontLayout(b);
+      const bays = Math.max(...parts.map((p) => p.bay)) + 1;
+      check(openings.filter((o) => o.wall === 'front'), pick(record(front.record).marks, front.parts), parts[0].unit, b.row.id, bays);
+    }
+    const back = b.row.through && MEASURED_BACKS[b.row.id];
+    if (back) check(openings.filter((o) => o.wall === 'back'), pick(record(back.record).marks, back.parts), b.w, `${b.row.id}, back`);
+  }
+});
+
+test('C-196: the stone is drawn where the pictures show it', () => {
+  for (const { b } of fronts) {
+    const front = MEASURED[b.row.id];
+    const { marks } = record(front.record);
+    const layout = frontLayout(b);
+    const { unit } = layout.parts[0];
+    const top = layout.levels.at(-1);
+    const left = -b.w / 2;
+    for (const [name, m] of Object.entries(marks)) {
+      const id = `${b.row.id}, ${name}`;
+      if (name === 'eaves') near(top / unit, m[3], id);
+      else if (name === 'ridge') near((top + ridgeHeight(b.roof, b.w, b.d)) / unit, m[3], id);
+      else if (name.startsWith('end blocks') && front.bands?.ends) near(front.bands.ends, m[2] - m[0], id);
+      else {
+        const placed = layout.parts.find((p) => p.name === name && p.bay === 0);
+        assert.ok(placed, `${id}: measured, but neither built nor named under notBuilt`);
+        if (placed.part.is === 'opening') continue;
+        // A thing modelled once fills its box: tests/fineFronts.test.mjs holds the shapes to that.
+        if (['letters', 'carving', 'ornament', 'lantern'].includes(placed.part.is)) {
+          placed.box.forEach((v, k) => near((k % 2 ? v : v - left) / unit, m[k], id));
+          continue;
+        }
+        // A moulding that goes round the corner of its wall reaches past it by as much as it stands out.
+        const over = Math.max(LIP, placed.part.is === 'moulding' ? placed.part.out + Math.max(0, ...(placed.part.breaks ?? []).map((b) => b[2])) : 0);
+        const drawn = (parts) => {
+          const box = new THREE.Box3();
+          for (const part of parts) {
+            const to = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts(), faces: new Parts() };
+            const ornaments = [];
+            drawPart(part, 0, top, { ...to, ornaments });
+            for (const p of Object.values(to)) for (const g of p.list) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position));
+            for (const o of ornaments) box.union(new THREE.Box3(new THREE.Vector3(-0.5, 0, 0), new THREE.Vector3(0.5, 1, 1)).applyMatrix4(o.at));
+          }
+          return box;
+        };
+        // What was measured as one thing may be built of several: its own part, and those named after it ('balustrade 1 foot').
+        const sides = (box) => [box.min.x - left, box.min.y, box.max.x - left, box.max.y].map((v) => v / unit);
+        const fits = (box) => sides(box).every((v, k) => Math.abs(v - m[k]) <= ALLOWED + (k % 2 ? LIP : over) / unit);
+        const alone = drawn([placed]);
+        const box = fits(alone) ? alone : drawn([placed, ...layout.parts.filter((p) => p.bay === 0 && p.name.startsWith(`${name} `))]);
+        [box.min.x - left, box.min.y, box.max.x - left, box.max.y].forEach((v, k) => near(v / unit, m[k], `${id}, side ${k}`, (k % 2 ? LIP : over) / unit));
+      }
+    }
+  }
+});
+
+test('C-196: every part of the table is measured, read off the pictures, or named as assumed', () => {
+  for (const [id, front] of Object.entries(MEASURED)) {
+    const { marks } = record(front.record);
+    const loose = Object.entries(front.parts).filter(([n, p]) => !marks[n] && p.is !== 'outline').map(([n]) => n);
+    if (loose.length) assert.ok(front.assumed || front.read, `${id}: ${loose.join(', ')} without a mark, not read off a picture and nothing assumed`);
+    if (front.read) assert.ok(record(front.record).views.length, `${id}: read off no picture`);
+  }
+});
+
+test('C-211: the windows lie as deep in the wall as on the photographs', () => {
+  // Read from the side of a jamb that a window far to one side of the camera shows (`deep` in the record); a sash lies about 0.1 m behind its stone.
+  for (const { b } of fronts) {
+    const { deep } = record(MEASURED[b.row.id].record);
+    if (!deep) continue;
+    const { reveal, parts: [{ unit }] } = frontLayout(b);
+    near(reveal + 0.1, deep * unit, `${b.row.id}: depth of the windows in metres`, 0.04);
+  }
+});
+
+test('C-196: no lettering runs over a pier, an opening or the edge of its front', () => {
+  for (const { b } of rows) {
+    const { parts } = frontLayout(b);
+    for (const l of parts.filter((p) => p.part.is === 'letters' && !p.part.bow)) {
+      assert.ok(l.box[0] >= -b.w / 2 && l.box[2] <= b.w / 2, `${b.row.id}: '${l.part.text}' is wider than the front`);
+      for (const p of parts) {
+        if (p.part.is !== 'pier' && p.part.is !== 'opening') continue;
+        const over = Math.min(l.box[2], p.box[2]) - Math.max(l.box[0], p.box[0]) > 0.02 && Math.min(l.box[3], p.box[3]) - Math.max(l.box[1], p.box[1]) > 0.02;
+        assert.ok(!over, `${b.row.id}: '${l.part.text}' runs over ${p.name}`);
+      }
+    }
+  }
+});

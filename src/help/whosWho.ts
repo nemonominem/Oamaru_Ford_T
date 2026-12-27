@@ -159,7 +159,7 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
       {
         key: 'Angus',
         title: 'Angus MacLeod, the Piper',
-        about: 'Sure that Harbour Street needs music at all hours. Marches with great dignity until a car comes too close.',
+        about: 'Sure that the wharf road needs music at all hours. Marches with great dignity until a car comes too close.',
         record: {
           text: 'Oamaru’s pipe band first met on 24 October 1901, marched up and down Thames Street on New Year’s Eve 1910, and came third in the contest at the Auckland Exhibition in January 1914.',
           sources: ['H-101', 'H-026', 'H-100'],

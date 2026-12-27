@@ -523,6 +523,9 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     const buildings = entries.filter((e) => e.id.startsWith('building-'));
     assert.ok(buildings.length >= 30, `expected >= 30 town buildings, got ${buildings.length}`);
 
+    const { frontLayout, PANE_AIR_M } = await import('../src/sim/frontLayout.ts');
+    const { harbourRows } = await import('../src/sim/harbourRows.ts');
+    const layouts = harbourRows().map((b) => ({ id: b.row.id, reveal: frontLayout(b).reveal }));
     const violations = [];
     let balconyBuildings = 0;
     let windowMeshes = 0;
@@ -630,9 +633,12 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
           windowMeshes++;
           const at = child.geometry.getAttribute('position');
           const n = child.geometry.getAttribute('normal');
+          // A front with a wall that is pierced has its openings that far behind its face (C-211): it is measured from there.
+          const reveal = layouts.find((l) => entry.id.endsWith(`-${l.id}`))?.reveal;
+          const back = reveal ? reveal + PANE_AIR_M : 0;
           for (let i = 0; i < at.count; i++) {
             const [nx, nz] = [n.getX(i), n.getZ(i)];
-            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW : frontZ);
+            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW : frontZ - back);
             if (proud < DEPTH_STEP_250M * 1.5) violations.push(`${entry.id}: opening proud ${proud.toFixed(4)}m < 1.5*depthStep`);
           }
         }
@@ -728,7 +734,7 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     }
 
     assert.equal(windowMeshes, buildings.length, 'one mesh of doors and windows a building');
-    assert.equal(balconyBuildings, 6, `expected 6 first-floor balcony buildings, got ${balconyBuildings}`);
+    assert.equal(balconyBuildings, 4, `expected 4 first-floor balcony buildings, got ${balconyBuildings}`);
 
     // Also audit Cape Wanbrow Signal Hut & Flag Shed window/door depth offsets at 250 m
     for (const id of ['wanbrow-signal-hut', 'wanbrow-flag-shed']) {
@@ -764,11 +770,14 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     assert.deepEqual(violations, []);
 
     // C-117: joined, the town draws the same triangles in a fraction of the meshes, and the post office clock still turns.
+    // C-196: the stores of a joined row are joined together, in the group that holds the row.
+    const roots = new Set(buildings.map(({ group }) => (group.parent === world.group ? group : group.parent)));
     const drawn = () => {
       const sum = { meshes: 0, triangles: 0, hands: 0 };
-      for (const { group } of buildings) {
+      for (const group of roots) {
         group.traverse((o) => {
-          if (o.userData.moves) sum.hands++;
+          // The carved fronts change their shape with the distance; they are no hands (C-211).
+          if (o.userData.moves && o.name !== 'front') sum.hands++;
           if (!o.isMesh) return;
           sum.meshes++;
           sum.triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;

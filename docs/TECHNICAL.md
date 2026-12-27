@@ -383,6 +383,28 @@ render/openingsMesh.ts      two triangles for an opening; sills, stallboards    
 - Loose stones are last in each mesh and are left out of the draw range at a distance (`DETAIL_WITHIN_M`): no second mesh, no extra draw call.
 - The mole's track (`MOLE_LINK` in `railway.ts`) leaves the harbour link half-way round its curve. The timber gate across it is a guess: it shows why the car stops there.
 
+### 4.8 The measured fronts of Harbour and Tyne Streets (C-196, C-211, 27 Dec 2026)
+
+```
+photographs, straightened (tools/measure/)      tools/measure/<id>.json: marks, cameras, depth of the windows
+        |                                               |  tests/frontMeasures.test.mjs compares what is built with the marks
+sim/fronts/<street>.ts      one table a front: part name -> { is: kind, box in shares of the width, how far out }
+        |                   written with the words of fronts/kit.ts (many, along, pilasters, twin, balusters ...)
+frontLayout.ts              metres, bays, holes and the depth of the reveal
+        |____ openings.ts               doors and windows (4.6); `bare` in a measured front: no surround of their own
+        |____ render/frontParts.ts      stone: near and far shape of every kind of part
+        |        |____ render/mouldings.ts      outlines (PROFILES), mitred, or round an arch
+        |        |____ render/ornaments.ts      carved things, modelled once, repeated for the whole town
+        |____ render/storeLetters.ts    names, raised or painted, and those on a hanging board
+render/rowStores.ts         wall, roof, steps, and all of it joined
+```
+
+- **Near and far.** The full shape is drawn within `DRAW_RULES.frontFineToM`, beyond it a plain shape of the same outline. The plain one throws the shadow of both. Ornaments change by distance on their own (`repeatByDistance.ts`).
+- **One material.** Mouldings and ornaments carry the light in their hollows in their corners (`lit`), painted timber its colour (`dye`). So a front adds no shader program.
+- **What a mark covers.** A mark is compared with the part of its name alone, or with that part and all whose names begin with it (`balustrade 1`, `balustrade 1 foot`). Parts without a mark were read by eye off the straightened picture (`read`) or are named in `assumed`.
+- **Depth.** A window sits `reveal` behind the front plus its kind's own `revealM`. `deep` in the record is read from the jamb a far window shows; too deep a reveal hides the glass from the side and makes every window look narrow.
+- **Trap.** A pane needs air before the wall behind it (`PANE_AIR_M`), or the wall flickers through it from afar. A column between two lights stands on that same wall, not at a fixed depth.
+
 ## 5. Verification and review
 
 | Stage | What runs | Where |

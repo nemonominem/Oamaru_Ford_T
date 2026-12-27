@@ -141,6 +141,8 @@ test('C-026: a road user stops short of the closed crossing; one too close clear
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 1.7, 1, 0, 1.1), null, 'does not clear the rails before the train');
   while (c.trainPast.byM < 1) railway.step(DT, { hour: 12, weekday: 'Tuesday', car: { x: 0, z: 0 } });
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 1.7, 1, 0, 1.1), 0, 'pushed up against the wagons, he drives into them');
+  assert.ok(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 2.9, 1, 0, 2, true) < 0, 'a motor car with its nose at the wagons stays there');
+  assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 4.2, 1, 0, 2, true), 0, 'backs off though it stands clear');
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z + 1, 1, 3, 2), null, 'held after the crossing');
   railway.reset();
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 30, 1, 9, 2), null, 'held at an open crossing');

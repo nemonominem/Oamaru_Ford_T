@@ -1,7 +1,7 @@
 // Draws the openings that openings.ts lays out (U-041): one mesh of rectangles for a building, on the shared material that finds the
 // rooms behind them, and what stands out from the wall as a few flat faces: stone sills, a shop's stallboard, the leaves of the doors.
 import * as THREE from 'three';
-import { KINDS, TRIMS, type Opening } from '../openings';
+import { KINDS, trimOf, type Opening } from '../openings';
 import type { OpeningsTable } from './openingsMaterial';
 
 /** The rectangle reaches this far past the surround, so that the surround's outer side shows from an angle. */
@@ -49,7 +49,7 @@ class Faces {
 }
 
 function pane(faces: Faces, o: Opening, table: OpeningsTable, red: boolean): void {
-  const t = TRIMS[KINDS[o.kind].trim];
+  const t = trimOf(o);
   const [hh, mid] = [(o.y1 - o.y0) / 2, (o.y0 + o.y1) / 2];
   const [w, top] = [o.w / 2 + t.jambM + MARGIN_M, hh + t.jambM + MARGIN_M];
   const corners = [[-w, -hh], [w, -hh], [w, top], [-w, top]] as const;
@@ -74,13 +74,13 @@ export function buildOpenings(list: readonly Opening[], table: OpeningsTable, ma
   const [panes, stone, timber] = [new Faces(), new Faces(), new Faces()];
   for (const o of list) {
     const k = KINDS[o.kind];
-    const t = TRIMS[k.trim];
+    const t = trimOf(o);
     const hw = o.w / 2;
     pane(panes, o, table, redJoinery);
     const onGround = o.y0 < 0.3;
     if (t.sill && !onGround) {
       // Seen from above on the ground floor, from below on the others.
-      stone.box(o, o.u - hw - t.jambM - 0.06, o.u + hw + t.jambM + 0.06, o.y0 - 0.15, o.y0, 0, t.proudM + 0.1, o.storey === 0 ? 'b' : '');
+      stone.box(o, o.u - hw - t.jambM - 0.06, o.u + hw + t.jambM + 0.06, o.y0 - 0.15, o.y0, 0, t.proudM + (k.trim === 'cut' ? 0.26 : 0.1), o.storey === 0 ? 'b' : '');
     } else if (o.kind === 'shop window') {
       const foot = o.y0 - KINDS[o.kind].y0;
       const side = hw + t.jambM;

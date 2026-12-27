@@ -421,7 +421,7 @@ try {
     // 1. The quay and the wharf mouth, shunter on the curve.
     let res = await page.evaluate(() => window.__oamaruQa.loadScenario('harbour-rail-quay'));
     if (res && res.ok === false) throw new Error(`loadScenario harbour-rail-quay: ${res.error}`);
-    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(125));
+    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(103.6));
     await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
     await page.keyboard.press('Digit2');
     await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
@@ -441,7 +441,7 @@ try {
     // 2. On the wharf, shunter alongside, looking back to town.
     res = await page.evaluate(() => window.__oamaruQa.loadScenario('wharf-head-out'));
     if (res && res.ok === false) throw new Error(`loadScenario wharf-head-out: ${res.error}`);
-    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(150));
+    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(128.6));
     await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
     await page.keyboard.press('Digit2');
     await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
@@ -454,7 +454,7 @@ try {
     // 3. Drive into the wagon on the wharf with a held W.
     res = await page.evaluate(() => window.__oamaruQa.loadScenario('harbour-rail-shunter'));
     if (res && res.ok === false) throw new Error(`loadScenario harbour-rail-shunter: ${res.error}`);
-    await page.evaluate(() => window.__oamaruQa.placeShunter(185.6));
+    await page.evaluate(() => window.__oamaruQa.placeShunter(164.2));
     await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
     await page.evaluate(() => window.__oamaruQa.contactLog(true));
     await page.evaluate(() => window.__oamaruQa.staticContactLog(true));

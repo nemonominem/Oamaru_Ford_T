@@ -106,6 +106,11 @@ Every feature idea below carries an explicit implementation status verified agai
 ### 14. User-Created Content Pipeline — `Status: not done`
 - **Not done**: Custom waypoint route editor and community photo contests.
 
+### 19. Weathered Stone on the Measured Fronts — `Status: not done`
+- **Current state**: the carved fronts of Harbour and Tyne Streets (`C-211`) are pale and even. Gilles, 27 Dec 2026, on the sheets of these streets: "We can leave the stone like that and look at 'burnishing' it later."
+- **Idea**: soot under cornices and sills, streaks below the ends of ledges, damp at the foot of the wall, worn edges. One rule for every front, made from what the front's table already says of its mouldings and openings, drawn in the shade each corner carries (`lit` in `src/sim/render/mouldings.ts`): no paint by hand on one building, no new material or shader program.
+- **First**: find how the stone looked about 1914 on the stored photographs (`docs/history/buildings/`); today's stone has been cleaned.
+
 ---
 
 ## The "X Factor" — Core Personality

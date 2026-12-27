@@ -31,7 +31,7 @@ export interface SheepSpot {
 }
 
 /** Inner Wanbrow Ridge green paddock (clear of Marine Villa and Tyne Street). */
-const RIDGE = { minX: -8, maxX: 34, minZ: 74, maxZ: 106 };
+const RIDGE = { minX: -11, maxX: 17, minZ: 81, maxZ: 104.5 };
 /** Open coastal headland pasture south of Wanbrow Ridge road. */
 const HEADLAND = { minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 };
 /** Cape Wanbrow summit pasture (west of the compound, up to the villas' garden fence: hillStreet.ts). */
@@ -42,10 +42,10 @@ const look = (scale: number, girth: number, mirrored: boolean, ram: boolean, fle
 });
 
 export const SHEEP_SPOTS: readonly SheepSpot[] = [
-  { x: 16, z: 98, yaw: 0.6, ...RIDGE, look: look(1.07, 1.05, false, true, [0.92, 0.88, 0.8]) },
-  { x: 20, z: 100, yaw: -0.9, ...RIDGE, look: look(0.97, 1.08, true, false, [1.12, 1.09, 1.02]) },
-  { x: 24, z: 96, yaw: 2.1, ...RIDGE, look: look(0.93, 0.95, false, false, [0.74, 0.74, 0.74]) },
-  { x: 13, z: 102, yaw: 1.4, ...RIDGE, look: look(1.04, 1.02, true, true, [0.7, 0.67, 0.62]) },
+  { x: 3, z: 95, yaw: 0.6, ...RIDGE, look: look(1.07, 1.05, false, true, [0.92, 0.88, 0.8]) },
+  { x: 8, z: 98, yaw: -0.9, ...RIDGE, look: look(0.97, 1.08, true, false, [1.12, 1.09, 1.02]) },
+  { x: 12, z: 92, yaw: 2.1, ...RIDGE, look: look(0.93, 0.95, false, false, [0.74, 0.74, 0.74]) },
+  { x: 0, z: 101, yaw: 1.4, ...RIDGE, look: look(1.04, 1.02, true, true, [0.7, 0.67, 0.62]) },
   { x: 2, z: 129, yaw: -0.4, ...HEADLAND, look: look(0.99, 1.04, true, false, [1.02, 0.95, 0.83]) },
   { x: 7, z: 131, yaw: 0.9, ...HEADLAND, look: look(0.84, 0.94, false, false, [1.2, 1.19, 1.16]) },
   { x: 12, z: 128, yaw: 2.3, ...HEADLAND, look: look(1.1, 1.06, true, true, [0.82, 0.76, 0.67]) },

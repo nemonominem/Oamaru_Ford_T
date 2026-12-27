@@ -45,7 +45,7 @@ H_REF = re.compile(r"\bH-\d{3}\b")
 REF_ROW = re.compile(r"^\|\s*REF-")
 STORED = re.compile(r"docs/history/[^\s`|;,)]+")
 # What the rights cell of a stored file must say: this repository is public.
-MAY_REPUBLISH = re.compile(r"made for the game|no known copyright restrictions|public domain|\bCC(?:0| BY)", re.I)
+MAY_REPUBLISH = re.compile(r"made for the game|no known copyright (?:or other )?restrictions|public domain|\bCC(?:0| BY)", re.I)
 
 SECTION = re.compile(r"^###\s+(\d+)\.\s+(.*)$")
 

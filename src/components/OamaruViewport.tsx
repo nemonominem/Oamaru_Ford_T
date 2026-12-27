@@ -2628,7 +2628,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
         sky.dome.position.copy(eye.position);
-        distanceTiers.update(eye);
+        distanceTiers.update(eye, spec.full);
         renderer.render(scene, eye);
         const picture = renderer.domElement.toDataURL('image/jpeg', 0.88);
         const { triangles, calls } = renderer.info.render;
@@ -2715,6 +2715,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           armVerticesInDash: inDash,
         };
       },
+      /** Floor of a store of the joined rows and the ground at a place, for the square-on pictures of tools/visual/frontshots.mjs. */
+      floorOf: (row: string) => world.getFootprintEntries().find((e) => e.id.endsWith(`-${row}`))?.group.position.y,
+      groundHeight: (x: number, z: number) => getRenderedGroundHeight(x, z),
       footprintAudit: (thresholdM = 0.05) => {
         const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
         const violations: Array<{

@@ -1,3 +1,4 @@
+import { STREET_NAMES, occupantOf, storePlace } from './harbourStreet';
 export interface ErrandStop {
   label: string;
   x: number;
@@ -20,6 +21,12 @@ export interface ActiveErrandState {
   cleanStreak: number;
   statusMessage: string | null;
 }
+
+/** The kerb outside a store, by its row in the street table. */
+const outside = (id: string) => {
+  const { approachX: x, approachZ: z } = storePlace(id);
+  return { label: occupantOf(id), x, z };
+};
 
 export const OAMARU_ERRANDS: ChauffeurErrand[] = [
   {
@@ -60,10 +67,8 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     id: 'grain-courthouse',
     title: 'Otago Wheat Sample',
     pickup: {
-      label: 'Connell & Clowes',
-      x: 24,
-      z: 0,
-      prompt: 'Pick up the graded Otago wheat sample outside Connell & Clowes on Harbour St.',
+      ...outside('national-mortgage-store'),
+      prompt: `Pick up the graded Otago wheat sample outside the ${occupantOf('national-mortgage-store')} store in ${STREET_NAMES.harbour}.`,
     },
     dropoff: {
       label: 'Oamaru Courthouse',
@@ -77,10 +82,8 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     id: 'wanbrow-survey-run',
     title: 'Cape Wanbrow Signal Station Run',
     pickup: {
-      label: 'Seed & Produce Store',
-      x: 49,
-      z: 0,
-      prompt: 'Collect coastal survey stores outside the Seed & Produce Store on Harbour St.',
+      ...outside('townsend'),
+      prompt: `Collect coastal survey stores outside ${occupantOf('townsend')}'s in Tyne Street.`,
     },
     dropoff: {
       label: 'Cape Wanbrow Signal Station',

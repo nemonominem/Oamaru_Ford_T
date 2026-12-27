@@ -1,0 +1,114 @@
+// Where every part of a store's front lies, in metres (C-196): plain data, no three.js. A measured front (frontMeasures.ts) is scaled to
+// the building's width as a whole, height and width alike; a front that is gone is put together from its pattern (frontPattern.ts).
+// openings.ts takes the doors and windows from here, render/rowStores.ts the stone: neither has a measure of its own.
+import { patternCells } from './frontPattern';
+import { MEASURED, MEASURED_BACKS, type Box, type FrontPart, type MeasuredFront, type OpeningPart } from './frontMeasures';
+import { KINDS } from './openings';
+import { FLOOR_H, type BuildingSpec } from './townBuildings';
+
+/** Between the panes of a pierced front and the solid wall behind them, m. */
+export const PANE_AIR_M = 0.08;
+
+/** One part, its box in metres: from the middle of the front, up from the floor. */
+export interface Placed<P extends FrontPart = FrontPart> {
+  name: string;
+  part: P;
+  box: Box;
+  /** Metres of one share of the measure. */
+  unit: number;
+  /** The metres of any place of the measure. */
+  at(u: number, v: number): [x: number, y: number];
+  bay: number;
+}
+export interface FrontLayout {
+  measured: boolean;
+  /** Height of each floor and, last, of the top of the wall, m. */
+  levels: readonly number[];
+  parts: readonly Placed[];
+  bands?: { to: number; ends: number; every?: number; plinth?: number };
+  /** How deep the openings lie behind the wall's face, m, and the holes cut for them (frontMeasures.ts). */
+  reveal: number;
+  voids: readonly { box: Box; arch?: readonly [x0: number, x1: number, top: number] }[];
+}
+
+/** Of a front that is gone: the wall over the top windows, cornice, parapet. */
+const PLAIN = { frieze: 0.62, cornice: 0.2, parapet: 0.95, coping: 0.12 };
+
+function fromPattern(b: BuildingSpec): MeasuredFront {
+  const { bays, gable } = b.row!.front;
+  const s = 1 / b.w;
+  const top = b.floors * FLOOR_H + (gable ? 0.1 : PLAIN.frieze - 0.35);
+  const parts: Record<string, FrontPart> = {};
+  for (let storey = 0; storey < b.floors; storey++) {
+    patternCells(bays!, b.w, storey).forEach((c, i) => {
+      const k = KINDS[c.kind];
+      const w = Math.min(k.w, c.span - 0.32);
+      const foot = storey * FLOOR_H;
+      parts[`opening ${storey}.${i}`] = { is: 'opening', kind: c.kind, storey, rise: k.round ? (w / 2) * s : undefined, box: [(c.mid - w / 2) * s + 0.5, (foot + k.y0) * s, (c.mid + w / 2) * s + 0.5, (foot + k.y1) * s] };
+    });
+    if (storey) parts[`string course ${storey}`] = { is: 'course', box: [0, (storey * FLOOR_H - 0.12) * s, 1, (storey * FLOOR_H + 0.12) * s], out: 0.1 };
+  }
+  if (!gable) {
+    const [c, p] = [top + PLAIN.cornice, top + PLAIN.cornice + PLAIN.parapet];
+    parts.cornice = { is: 'cornice', box: [0, top * s, 1, c * s], out: 0.16 };
+    parts.parapet = { is: 'block', box: [0, c * s, 1, (p - PLAIN.coping) * s] };
+    parts.coping = { is: 'block', box: [0, (p - PLAIN.coping) * s, 1, p * s], out: 0.07 };
+    parts.letters = { is: 'letters', style: 'painted', text: `${b.title.toUpperCase()}`, box: [0.08, (c + 0.16) * s, 0.92, (p - PLAIN.coping - 0.14) * s] };
+  } else parts.letters = { is: 'letters', style: 'painted', text: `${b.title.toUpperCase()}`, box: [0.2, (top - 0.62) * s, 0.8, (top - 0.14) * s] };
+  return { record: '', levels: [...Array.from({ length: b.floors }, (_, i) => i * FLOOR_H * s), top * s], parts };
+}
+
+function place(front: Pick<MeasuredFront, 'parts' | 'bay'>, w: number): Placed[] {
+  // A bay of the Loan and Mercantile's store is 16 m wide.
+  const bays = front.bay ? Math.max(1, Math.round(w / 16)) : 1;
+  const unit = w / bays;
+  return Array.from({ length: bays }, (_, bay) => Object.entries(front.parts).filter(([, p]) => p.is !== 'letters' || p.only === undefined || p.only === bay).map(([name, part]): Placed => {
+    const at = (u: number, v: number): [number, number] => [(bay + u) * unit - w / 2, v * unit];
+    const box: Box = part.is === 'outline'
+      ? [...at(part.points[0][0], part.foot), ...at(part.points[part.points.length - 1][0], Math.max(...part.points.map((p) => p[1])))]
+      : [...at(part.box[0], part.box[1]), ...at(part.box[2], part.box[3])];
+    return { name, part, box, unit, at, bay };
+  })).flat();
+}
+
+const isOpening = (p: Placed): p is Placed<OpeningPart> => p.part.is === 'opening';
+const cache = new WeakMap<BuildingSpec, FrontLayout>();
+export function frontLayout(b: BuildingSpec): FrontLayout {
+  let out = cache.get(b);
+  if (!out) {
+    const measured = b.row!.front.bays ? undefined : MEASURED[b.row!.id];
+    if (!measured && !b.row!.front.bays) throw new Error(`${b.row!.id}: neither measured nor a pattern`);
+    const front = measured ?? fromPattern(b);
+    const parts = place(front, b.w);
+    const { unit } = parts[0];
+    const x = (u: number) => u * unit - b.w / 2;
+    // Holes as the table gives them, else the openings' own outlines in every bay.
+    const cut = front.voids
+      ? Object.values(front.voids).map(({ box: [u0, v0, u1, v1], arch }) => ({ box: [x(u0), v0 * unit, x(u1), v1 * unit] as Box, arch: arch && ([x(arch[0]), x(arch[1]), arch[2] * unit] as const) }))
+      : parts.filter(isOpening).map(({ part, box: [x0, y0, x1, y1] }) => {
+        const rise = (part.rise ?? 0) * unit;
+        // Two lights with a column between share one recess below their arches.
+        const shift = x0 - part.box[0] * unit;
+        const [a, b] = part.recess ? part.recess.map((u) => u * unit + shift) : [x0, x1];
+        return { box: [a, y0, b, y1 - rise] as Box, arch: rise ? ([x0, x1, y1] as const) : undefined };
+      });
+    const voids = front.reveal ? cut : [];
+    out = { reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit, every: front.bands.every && front.bands.every * unit, plinth: front.bands.plinth && front.bands.plinth * unit } };
+    cache.set(b, out);
+  }
+  return out;
+}
+
+/** Doors and windows of the front, or of a back wall that is known. */
+export function frontOpenings(b: BuildingSpec, wall: 'front' | 'back'): Placed<OpeningPart>[] | undefined {
+  if (wall === 'front') return frontLayout(b).parts.filter(isOpening);
+  const back = b.row!.through ? MEASURED_BACKS[b.row!.id] : undefined;
+  return back && place(back, b.w).filter(isOpening);
+}
+
+/** Foot of a floor above the ground floor's, and the height from it to the next. */
+export function storeyOf(b: BuildingSpec, storey: number): { foot: number; high: number } {
+  if (!b.row) return { foot: storey * FLOOR_H, high: FLOOR_H };
+  const { levels } = frontLayout(b);
+  return { foot: levels[storey], high: levels[storey + 1] - levels[storey] };
+}

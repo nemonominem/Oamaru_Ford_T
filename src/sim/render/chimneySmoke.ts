@@ -46,22 +46,16 @@ export const COLD_BY_MONTH: readonly number[] = [0, 0, 0.1, 0.35, 0.7, 1, 1, 0.9
 
 /** Buildings of oamaruWorld.ts by title. Shops, banks, offices and public rooms are not listed: they count as 'shop'. */
 export const HEARTH_BY_TITLE: Readonly<Record<string, HearthKind>> = {
-  'COASTAL RESIDENCE': 'house',
   'STONE RESIDENCE': 'house',
   'HILL VILLA': 'house',
-  'PRIVATE HOTEL': 'hotel',
   'Criterion Hotel': 'hotel',
   'Queen’s Hotel': 'hotel',
   'Star & Garter': 'hotel',
-  'IRON FOUNDRY & FORGE': 'works',
   'STEAM FLOUR MILL': 'works',
-  'Loan & Mercantile': 'store',
-  'Connell & Clowes': 'store',
-  'SEED & PRODUCE STORE': 'store',
+  'L. Lane': 'works',
   'LIVERY & BAIT STABLES': 'store',
   'WOOL & SKIN STORE': 'store',
   'FELLMONGERY & WOOL': 'store',
-  'CUSTOMS BOND STORE': 'store',
   'FLOUR & GRAIN DEPOT': 'store',
   'N.Z. Elevator Company': 'store',
   'STONE HALL': 'store',

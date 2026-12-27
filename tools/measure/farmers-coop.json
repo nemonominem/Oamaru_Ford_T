@@ -1,0 +1,374 @@
+{
+ "id": "farmers-coop",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
+ "deep": 0.005,
+ "box": [
+  -0.03,
+  -0.03,
+  1.03,
+  0.55
+ ],
+ "views": [
+  {
+   "name": "right",
+   "file": "no12-r.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1038,170.97015&heading=100&pitch=0&fov=90",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 434,
+    "pitch": 0,
+    "turn": 0.8
+   },
+   "places": [
+    [
+     [
+      660,
+      602
+     ],
+     [
+      0.6278,
+      0
+     ]
+    ],
+    [
+     [
+      1192,
+      440
+     ],
+     [
+      1.0007,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    0.45,
+    -0.1,
+    1.1,
+    0.3
+   ]
+  },
+  {
+   "name": "left",
+   "file": "no12-l.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1037,170.9702&heading=100&pitch=0&fov=90",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 434,
+    "pitch": 0,
+    "turn": 0.9
+   },
+   "places": [
+    [
+     [
+      550,
+      602
+     ],
+     [
+      0.0324,
+      0
+     ]
+    ],
+    [
+     [
+      1065,
+      440
+     ],
+     [
+      0.3958,
+      0
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    -0.1,
+    0.45,
+    0.3
+   ]
+  },
+  {
+   "name": "top",
+   "file": "no12-top.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1038,170.97015&heading=100&pitch=25&fov=90",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 434,
+    "pitch": 25,
+    "turn": 0.8
+   },
+   "places": [
+    [
+     [
+      600,
+      800
+     ],
+     [
+      0.599,
+      0.0359
+     ]
+    ],
+    [
+     [
+      1140,
+      430
+     ],
+     [
+      0.9981,
+      0.0359
+     ]
+    ]
+   ],
+   "shows": [
+    -0.1,
+    0.3,
+    1.1,
+    0.6
+   ]
+  },
+  {
+   "name": "close 100/7 right",
+   "file": "fr-100-7.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1038,170.97015&heading=100&pitch=7&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "right",
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": 0.8
+   }
+  },
+  {
+   "name": "close 132/7 right",
+   "file": "fr-132-7.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1038,170.97015&heading=132&pitch=7&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "right",
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": -31.2
+   }
+  },
+  {
+   "name": "close 75/30 right",
+   "file": "fr-75-30.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1038,170.97015&heading=75&pitch=30&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "right",
+   "camera": {
+    "focal": 1376,
+    "pitch": 30,
+    "turn": 25.8
+   }
+  },
+  {
+   "name": "close 70/7",
+   "file": "fl-70-7.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1037,170.9702&heading=70&pitch=7&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "left",
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": 30.9
+   }
+  },
+  {
+   "name": "close 102/7",
+   "file": "fl-102-7.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1037,170.9702&heading=102&pitch=7&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "beside": "left",
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": -1.1
+   }
+  }
+ ],
+ "proud": {
+  "cornice": {
+   "read": [
+    0,
+    0.292,
+    1,
+    0.325
+   ],
+   "out": 0.0192
+  }
+ },
+ "marks": {
+  "window 1": [
+   0.0765,
+   0.067,
+   0.1335,
+   0.213
+  ],
+  "window 2": [
+   0.1665,
+   0.067,
+   0.2235,
+   0.213
+  ],
+  "window 3": [
+   0.2565,
+   0.067,
+   0.3135,
+   0.213
+  ],
+  "window 4": [
+   0.6795,
+   0.067,
+   0.7365,
+   0.213
+  ],
+  "door": [
+   0.7715,
+   0,
+   0.8285,
+   0.213
+  ],
+  "window 5": [
+   0.8635,
+   0.067,
+   0.9205,
+   0.213
+  ],
+  "cart door": [
+   0.395,
+   0,
+   0.59,
+   0.24
+  ],
+  "pier 1": [
+   0,
+   0,
+   0.06,
+   0.288
+  ],
+  "pier 2": [
+   0.33,
+   0,
+   0.395,
+   0.288
+  ],
+  "pier 3": [
+   0.59,
+   0,
+   0.655,
+   0.288
+  ],
+  "pier 4": [
+   0.94,
+   0,
+   1,
+   0.288
+  ],
+  "cornice": [
+   0,
+   0.288,
+   1,
+   0.312
+  ],
+  "parapet": [
+   0,
+   0.312,
+   1,
+   0.371
+  ],
+  "pediment": [
+   0.34,
+   0.312,
+   0.645,
+   0.513
+  ],
+  "letters arch": [
+   0.4125,
+   0.3505,
+   0.574,
+   0.427
+  ],
+  "letters 2": [
+   0.452,
+   0.3575,
+   0.538,
+   0.375
+  ],
+  "end block 1": [
+   0,
+   0.371,
+   0.06,
+   0.39
+  ],
+  "end block 2": [
+   0.94,
+   0.371,
+   1,
+   0.39
+  ],
+  "pediment rim": [
+   0.339,
+   0.4195,
+   0.6455,
+   0.5145
+  ],
+  "pediment ring": [
+   0.364,
+   0.345,
+   0.622,
+   0.474
+  ],
+  "pediment ring within": [
+   0.399,
+   0.3455,
+   0.587,
+   0.4395
+  ],
+  "pediment pier 1": [
+   0.333,
+   0.312,
+   0.388,
+   0.362
+  ],
+  "pediment pier 2": [
+   0.6,
+   0.312,
+   0.655,
+   0.362
+  ],
+  "pediment leaf": [
+   0.4855,
+   0.4705,
+   0.5,
+   0.493
+  ]
+ },
+ "behind": 0.23
+}

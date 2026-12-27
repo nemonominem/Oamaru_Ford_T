@@ -111,7 +111,7 @@ function gardenFences(ground: GroundFn): GardenPart[] {
   const H = HILL_STREET;
   const parts: GardenPart[] = [];
   parts.push({ colour: FENCE_WHITE, layer: 'fence', tris: picketFence(ground, H.minX, H.maxX, H.fenceZ, HILL_VILLAS.map(villaGateX)) });
-  // Paling fences between and beside the gardens: boards on rails, drawn as one stepped board a bay.
+  // Paling fences between and beside the gardens: boards on two rails, the boards of a bay drawn as one.
   const palings: P3[] = [];
   for (let i = 0; i <= HILL_VILLAS.length; i++) {
     const x = H.minX + i * H.plotW;
@@ -125,6 +125,10 @@ function gardenFences(ground: GroundFn): GardenPart[] {
         [[x - 0.02, ya - 0.05, za], [x + 0.02, ya - 0.05, za], [x + 0.02, ya + h, za], [x - 0.02, ya + h, za], [x - 0.02, yb - 0.05, zb], [x + 0.02, yb - 0.05, zb], [x + 0.02, yb + h, zb], [x - 0.02, yb + h, zb]],
         [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]]
       ));
+      for (const at of [0.28, h - 0.24]) {
+        const bar = (z: number, y: number): P3[] => [[x + 0.02, y, z], [x + 0.07, y, z], [x + 0.07, y + 0.09, z], [x + 0.02, y + 0.09, z]];
+        palings.push(...solid([...bar(za, ya + at), ...bar(zb, yb + at)], [[3, 2, 6, 7], [1, 2, 6, 5]]));
+      }
       palings.push(...box(x, ya + h / 2 - 0.1, za, 0.1, h + 0.3, 0.1));
     }
   }

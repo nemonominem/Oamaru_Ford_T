@@ -1,3 +1,4 @@
+import { STREET_NAMES } from './harbourStreet';
 import * as THREE from 'three';
 import {
   TOTAL_CIRCUIT_LEN,
@@ -58,6 +59,9 @@ export function clearPersistedKiwiGrudge(): void {
 // 2. Mechanic Arthur's Guided Pre-Race Tour Script & Autonomous Driver
 // ---------------------------------------------------------------------------
 
+/** The road the lesson starts on, as its chapters name it (harbourStreet.ts). */
+const WHARF_ROAD = STREET_NAMES.wharfRoadTitle;
+
 interface TourIntroBeat {
   id: string;
   startSec: number;
@@ -73,7 +77,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     id: 'intro-welcome',
     startSec: 0.0,
     minDemoSec: 2.4,
-    chapterTitle: 'Harbour Street · Meet Mechanic Arthur',
+    chapterTitle: `${WHARF_ROAD} · Meet Mechanic Arthur`,
     line: "G'day! I'm Arthur 'Spanner' O'Malley—make yourself comfy on the back seat! First, let's switch the brass ignition coil box ON.",
     controlHint: 'Hold right-mouse drag (or drag screen on touch) anytime to look around · B look back · Z centre',
     highlightKey: 'ignition',
@@ -82,7 +86,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     id: 'intro-spark',
     startSec: 3.1,
     minDemoSec: 2.2,
-    chapterTitle: 'Harbour Street · Spark & Throttle Levers',
+    chapterTitle: `${WHARF_ROAD} · Spark & Throttle Levers`,
     line: "Left brass lever retards the Spark before cranking so she won't kick your thumb off; right lever sets the Hand Throttle.",
     controlHint: 'Q / E adjusts Spark · Hand Throttle sets idle & cruise',
     highlightKey: 'sparkThrottle',
@@ -91,7 +95,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     id: 'intro-crank',
     startSec: 6.1,
     minDemoSec: 2.2,
-    chapterTitle: 'Harbour Street · Hand-Cranking Lizzie',
+    chapterTitle: `${WHARF_ROAD} · Hand-Cranking Lizzie`,
     line: 'A brisk pull on the front hand-crank fires all four trembler coils—listen to Henry Ford’s twenty-horsepower purr!',
     controlHint: 'C cranks engine · I toggles ignition',
     highlightKey: 'crank',
@@ -100,7 +104,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     id: 'intro-pedals',
     startSec: 8.8,
     minDemoSec: 2.8,
-    chapterTitle: 'Harbour Street · Planetary Pedals & Gears',
+    chapterTitle: `${WHARF_ROAD} · Planetary Pedals & Gears`,
     line: 'No stick shift here! Left pedal is Low gear, middle is Reverse, right is the Brake, and the outer lever locks High gear or Park.',
     controlHint: 'Simple or Authentic 1914 (Shift Low · X Rev · S Brake · Space Lever)',
     highlightKey: 'pedals',
@@ -109,7 +113,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     id: 'intro-launch',
     startSec: 11.4,
     minDemoSec: 2.2,
-    chapterTitle: 'Harbour Street · Pulling Away in Low',
+    chapterTitle: `${WHARF_ROAD} · Pulling Away in Low`,
     line: "Handbrake forward, press Low pedal to roll off smoothly—righto, let's take a full lap of Oamaru so I can point out the sights and local gossip!",
     controlHint: 'Right-mouse drag (or touch drag) looks around · B glance back · Z centre',
     highlightKey: 'handbrake',
@@ -131,16 +135,16 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   {
     id: 'lap-harbour',
     atDistMeters: 0,
-    chapterTitle: 'Harbour Street · Whitestone Precinct',
-    line: "Welcome to Harbour Street—carved out of creamy Oamaru Whitestone! Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin.",
+    chapterTitle: `${WHARF_ROAD} · Whitestone Precinct`,
+    line: "Down to the wharf, across Harbour Street and its whitestone grain stores! Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin.",
     controlHint: 'Look left & right with right-mouse drag or touch drag (B glance back)',
     highlightKey: null,
   },
   {
     id: 'lap-bagpiper',
     atDistMeters: 35,
-    chapterTitle: 'Harbour Street · Angus the Bagpiper',
-    line: "Hear Angus MacLeod tuning those Highland pipes? Between you and me, the locals wouldn't mind a bit if you clipped the bagpiper—most of Harbour Street's been praying for five minutes of quiet!",
+    chapterTitle: `${WHARF_ROAD} · Angus the Bagpiper`,
+    line: "Hear Angus MacLeod tuning those Highland pipes? Between you and me, the locals wouldn't mind a bit if you clipped the bagpiper—most of Tyne Street's been praying for five minutes of quiet!",
     controlHint: 'Watch the kerb ahead by dragging with the right mouse button',
     highlightKey: null,
   },
@@ -203,8 +207,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   {
     id: 'lap-finish-approach',
     atDistMeters: 1085,
-    chapterTitle: 'Harbour Street · Returning to the Arrival Line',
-    line: "Rounding the Chief Post Office back onto Harbour Street! Ease off the throttle, tap the brake, and pull the handbrake back to Park right under the arrival banner.",
+    chapterTitle: `${WHARF_ROAD} · Returning to the Arrival Line`,
+    line: "Rounding the Chief Post Office back onto the wharf road! Ease off the throttle, tap the brake, and pull the handbrake back to Park right under the arrival banner.",
     controlHint: 'Almost back at the Start / Finish line',
     highlightKey: 'handbrake',
   },
@@ -218,7 +222,7 @@ const TOUCH_CONTROL_HINT_MAP: Record<string, string> = {
   'intro-crank': 'Tap Crank or Ignition when engine is off',
   'intro-pedals': 'Touch Controls: Left/Right Steer · Drive/Low · Rev · Brake',
   'intro-launch': 'Drag to look around anytime during the tour',
-  'lap-harbour': 'Drag to look left & right along Harbour Street',
+  'lap-harbour': 'Drag to look left & right along the wharf road',
   'lap-bagpiper': 'Drag to watch the kerb ahead',
   'lap-wanbrow': 'Authentic 1914 tip: hold Low on steep climbs',
   'lap-sheep': 'Tap Board near waving locals when driving solo',
@@ -1073,7 +1077,7 @@ export function createArthurTourController(): ArthurTourController {
           controls.brakePedal = true;
           controls.lowPedal = false;
           controls.handbrakePos = 1.0;
-          activeChapterTitle = 'Harbour Street Arrival · Taking the Wheel';
+          activeChapterTitle = 'Arrival Line · Taking the Wheel';
           activeLine =
             "Right back on the arrival line—not a scratch on her! I'll hop out onto the kerb and let you climb round into the driver's seat. Explore town or hit Race when you're ready!";
           activeControlHint = 'Swapping into the driver seat...';

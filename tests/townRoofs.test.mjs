@@ -84,5 +84,5 @@ test('the ribs run down the slope: along the eaves only u changes, up the slope 
 
 test('C-196: most roofs are bare pale iron, a few are painted (REF-029)', () => {
   const painted = TOWN_BUILDINGS.filter((b) => b.roof.paint).length;
-  assert.ok(painted >= 3 && painted <= TOWN_BUILDINGS.length / 5, `${painted} of ${TOWN_BUILDINGS.length} roofs are painted`);
+  assert.ok(painted >= 2 && painted <= TOWN_BUILDINGS.length / 5, `${painted} of ${TOWN_BUILDINGS.length} roofs are painted`);
 });

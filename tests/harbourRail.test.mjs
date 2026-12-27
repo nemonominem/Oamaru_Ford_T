@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 const {
   HARBOUR_RAIL_LENGTH,
   HARBOUR_SIDING_Z,
+  SIDING_START_X,
   NZR_HALF_GAUGE,
   SHUNTER_BOXES,
   SHUNTER_LOCO_BOX,
@@ -28,7 +29,7 @@ const { WHARF_DECK_SPEC, WHARF_HEAD_OPENING, ROAD_RIBBON_SPECS, getTerrainHeight
 
 test('U-059: the line is continuous and smooth from the siding to the wharf buffer', () => {
   const pts = harbourRailPoints(0.25);
-  assert.ok(Math.abs(pts[0].x - 14) < 1e-6 && Math.abs(pts[0].z - HARBOUR_SIDING_Z) < 1e-6);
+  assert.ok(Math.abs(pts[0].x - SIDING_START_X) < 1e-6 && Math.abs(pts[0].z - HARBOUR_SIDING_Z) < 1e-6);
   const end = pts[pts.length - 1];
   assert.ok(Math.abs(end.z - WHARF_TRACK_Z) < 1e-6 && end.x > WHARF_BUFFER_X - 1 && end.x < WHARF_BUFFER_X);
   for (let i = 1; i < pts.length; i++) {
@@ -37,7 +38,7 @@ test('U-059: the line is continuous and smooth from the siding to the wharf buff
     assert.ok(Math.hypot(b.x - a.x, b.z - a.z) < 0.26, `gap at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`);
     assert.ok(a.tx * b.tx + a.tz * b.tz > 0.98, `kink at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`);
   }
-  assert.ok(HARBOUR_RAIL_LENGTH > 180 && HARBOUR_RAIL_LENGTH < 200);
+  assert.ok(HARBOUR_RAIL_LENGTH > 155 && HARBOUR_RAIL_LENGTH < 175);
 });
 
 test('U-059: street running stays in the quay road, the curve goes through the wharf mouth, the track stays on the deck', () => {
@@ -89,7 +90,7 @@ test('U-059: wheels feel the rails only on the rails, in the setts and planks', 
   assert.ok(onWharf > 0);
   assert.equal(harbourRailBumpAt(130, WHARF_TRACK_Z), 0, 'between the rails');
   assert.equal(harbourRailBumpAt(130, 2), 0, 'the car lane at z 1.2..2');
-  assert.equal(harbourRailBumpAt(40, HARBOUR_SIDING_Z + NZR_HALF_GAUGE), 0, 'the old siding is not driven on');
+  assert.equal(harbourRailBumpAt(60, HARBOUR_SIDING_Z + NZR_HALF_GAUGE), 0, 'the old siding is not driven on');
   const plank = getTerrainHeightAndSurface(130, WHARF_TRACK_Z + NZR_HALF_GAUGE, true);
   assert.ok(plank.bumpAmplitude > WHARF_DECK_SPEC.bumpAmplitude);
 });

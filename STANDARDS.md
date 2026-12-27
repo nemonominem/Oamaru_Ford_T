@@ -27,7 +27,7 @@ Gilles, 27 Dec 2026: "Everything need to be checked that way. Not just Harbour S
 
 | Thing | How | Tool |
 |---|---|---|
-| Flat front | Work out the camera of each photograph once and write it into the front's record in `tools/measure/`. Read every part as shares of the front's width, corrected for how far it stands out of the wall or lies back in it. Lay the game over it from the same stand | `tools/measure/straighten.py`, `tools/measure/settle.py`, `tools/measure/overlay.py` (PR 184) |
+| Flat front | Work out the camera of each photograph once and write it into the front's record in `tools/measure/`. Read every part as shares of the front's width, corrected for how far it stands out of the wall or lies back in it. Lay the game over it from the same stand | `tools/measure/straighten.py`, `tools/measure/settle.py`, `tools/measure/overlay.py` |
 | Vehicle, lamp, anything not flat | Mark known points; the tool finds the photograph's camera and gives sizes with margins. Draw the game through that camera, then lay one over the other | `tools/measure/camera.py`, then `tools/visual/vehiclebench/?solved=...` or `tools/visual/lampbench/`, then `tools/measure/lay_over.py` |
 | How far the game is off, worst first | One row for each thing, real sizes with margins | `npx tsx tools/measure/report.mts`, `tools/measure/register.json` |
 
@@ -35,6 +35,8 @@ What went wrong before, so that it does not again:
 
 - **Two photographs solved apart** are worth more than one. If they disagree by more than their margins, find out why before building.
 - **A photograph from the corner ties depth to width.** A width that is assumed sets the length. The Ford's folded hood was assumed 27 cm too narrow and came out 26 cm too long. Find the width from both ends of the part, or from a written size, first.
+- **Two standpoints give the depth.** The same edge read from two places along the street shifts by how far it lies before or behind the wall. The Farmers' arched field lies 40 cm behind its short piers; read as if it were level with them, it came out 2 % of the front too small, and everything over it was squeezed. Where a record has two views, take the depth from them; write how far the wall lies behind the plane that was read as `behind`.
+- **Take a wide picture with every part in its near shape** (`full` in `pictureFrom()`): a wide angle counts as a great distance and swaps carving for its plain shape. For a day the sheets showed tall fronts plainer than the game does.
 - **What stands out from a wall reads too high** from the street, because it covers wall above itself; what lies back shifts towards the viewer. Take a cornice where it meets the wall, and a door by the edge of its opening.
 - **A height read off a photograph is not yet a height.** The camera stands higher or lower than the thing, so 70 % up the windscreen in the picture can be 62 % in the car. Draw the level line through the solved camera and read it there.
 - **Close pictures for detail.** The whole front gives the sizes; carving is read from pictures about four times closer, taken from the same stand and tied to the same camera.
@@ -46,9 +48,9 @@ What went wrong before, so that it does not again:
 Gilles, 27 Dec 2026: "These are old Victorian buildings with very important detailing. Note also the hanging sign and the light."
 
 - **Reference level: the Harbour Board Office**, accepted by Gilles on 27 Dec 2026 ("I love this"). Every Victorian front is brought to it: separate stones round the arches, keystones, columns, stepped mouldings that break forward over the piers, capitals, brackets, turned balusters, carved pediment, windows and doors that lie back in the wall.
-- **Each part is measured**: door, window, moulding, urn, line of lettering. A front that has a picture is never composed. Its numbers stand once, in `src/sim/frontMeasures.ts` (PR 184), under the part names of its record.
+- **Each part is measured**: door, window, moulding, urn, line of lettering. A front that has a picture is never composed. Its numbers stand once, in `src/sim/fronts/` (one file a street, joined in `src/sim/frontMeasures.ts`), under the part names of its record.
 - **Names on a building** are raised or cut stone, or worn paint on stone, as the picture shows. The name must hold for 1914. Hanging signs and wall lanterns are part of the front; without a 1914 source they are marked as guesses.
-- **Detail is made of shared shapes.** A moulding is an outline drawn along the wall. A capital, bracket or baluster is modelled once and repeated for the whole town. Outlines are in `src/sim/render/mouldings.ts`, carved things in `src/sim/render/ornaments.ts` (PR 184); a new one is a row there, never a loose piece on one building. The full shape is drawn close by, a plain one of the same outline beyond (`DRAW_RULES`).
+- **Detail is made of shared shapes.** A moulding is an outline drawn along the wall. A capital, bracket or baluster is modelled once and repeated for the whole town. Outlines are in `src/sim/render/mouldings.ts`, carved things in `src/sim/render/ornaments.ts`; a new one is a row there, never a loose piece on one building. The full shape is drawn close by, a plain one of the same outline beyond (`DRAW_RULES`).
 - **Seen from above too**: a roof has its real form (`src/sim/townRoofs.ts`), and says whether it was seen, written or guessed.
 
 ## 4. Vehicles
@@ -103,7 +105,7 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 | Rule | Held by |
 |---|---|
 | Measured sizes stay right; a mended one loses its mark | `tests/measures.test.mjs` |
-| Each part of a front matches its record within 2 % of the width | `tests/frontMeasures.test.mjs` (PR 184) |
+| Each part of a front matches its record within 2 % of the width | `tests/frontMeasures.test.mjs` |
 | Every change says what it was measured against | `tests/changelog.test.mjs`, from 28 Dec 2026 |
 | Figures: skin, joints, arms, declared replacements, trunk and head in the source's place | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
 | Seated animals: breast over the fore legs, shoulders not pulled | `tests/quadrupedSit.test.mjs` (PR 194) |
