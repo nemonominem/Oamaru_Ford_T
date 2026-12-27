@@ -94,11 +94,11 @@ For Gilles to read before they are built. Each rests on a finding; a line with a
 | Where | Line | Rests on |
 |---|---|---|
 | Turning in at the A.M.P. corner | "Now, Thames Street. Two chains wide, they laid it out, so a bullock team could turn. Turns out it suits a motor car just as well." | width H-048; the bullocks are a common explanation, not sourced for Oamaru |
-| The bridge | "You'd not know there's a creek under us. Widest bridge in the colony, they say, and the trout go under it free of charge." | H-164; "they say" because it is a claim |
+| The bridge | "You'd not know there's a creek under us. They built the bridge as wide as the street, so nobody notices it but the trout." | H-164 |
 | Between the tree rows | "Horses and cabs keep to the middle, motors go to the kerb. Nobody passed a law. The horses just made their feelings known." | H-162, the 1920s, inferred for 1914 |
 | Behind a dray | "Ease off behind him. The Council was asked to fix a speed for motors, and wouldn't. They leave it to the Magistrate to say what's too fast. So don't give him an opinion to form." | H-022 |
 | A corner | "Slow at the corners, mind. There is a by-law for that one, and Constable Finch knows it by heart. It's the only one he does." | H-022; Finch is invented |
-| Opera House | "Electric light in there, since nineteen-seven. And moving pictures, sixpence. You can watch a train come in without getting smuts in your eye." | H-033, H-069 |
+| Opera House | "Electric light in there, since nineteen-seven. And moving pictures now. You can watch a train come in without getting smuts in your eye." | H-033, H-069 |
 | Gas lamps, from 30 April | "Four to one, they voted for the electric light, all through the town. Thirty thousand pounds! In a year or two the lamplighter'll be out of a job, and I'll be mending dynamos." | H-166 (510 to 129) |
 | The young trees, from 27 June | "Plane trees down the middle, just planted. Half the town writes to the paper for them and half against. Don't you run one over and settle it." | H-068 |
 | Turning at the memorial | "Ten years ago I'd have shod a horse to come up here. Now look: motors, telephones, water in the pipes. I don't know what they'll find left to invent." | the telephone poles H-040; his own words otherwise |
