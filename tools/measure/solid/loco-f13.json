@@ -1,0 +1,81 @@
+{
+  "what": "NZR F class no. 13 (Neilson 1872), from the right, seen square on. The wheelbase of 3.20 m and the 36 in wheels are written sizes (H-080). Half widths (0.98 plate, 0.55 top of the tank, 0.945 cab eave) come from solving this picture together with one of the front corner (Commons, October 2023 - 02); a picture from behind (October 2021 - 03) agrees within 5 cm. How far away the camera stood is not settled by this picture alone: other distances and eye heights change the heights by up to 3 cm, those on the centre line (chimney, dome) by up to 11; the register's margins hold both solutions.",
+  "picture": "project files: measure-everything/engine/f13-ferrymead-side-2021-nzsteam-ccby2.jpg",
+  "link": "https://commons.wikimedia.org/wiki/File:NZR_F_Class_No._13_locomotive_on_the_Ferrymead_Railway_-_October_2021_-_02.jpg",
+  "size": [1247, 813],
+  "markPx": 2,
+  "eye": [-13.3, 1.0, -0.8],
+  "unknowns": {
+    "rearAxle": -1.6,
+    "plateTop": 0.95,
+    "beamRear": -3.2,
+    "beamFront": 3.2,
+    "tankTop": 2.4,
+    "tankFront": 2,
+    "tankRear": -1.2,
+    "chimneyTop": 3.4,
+    "chimney": 2.3,
+    "eave": 2.8,
+    "eaveRear": -3.2,
+    "eaveFront": -1.8,
+    "domeTop": 2.8,
+    "dome": 0.5
+  },
+  "points": [
+    {
+      "name": "rear hub",
+      "at": [-0.63, 0.457, "rearAxle"],
+      "px": [363.8, 545.0]
+    },
+    {
+      "name": "middle hub",
+      "at": [-0.63, 0.457, 0],
+      "px": [635.2, 545.2]
+    },
+    {
+      "name": "front hub",
+      "at": [-0.63, 0.457, "rearAxle+3.2"],
+      "px": [880.0, 545.7]
+    },
+    {
+      "name": "plate, rear end",
+      "at": [-0.98, "plateTop", "beamRear"],
+      "px": [107.5, 469.3]
+    },
+    {
+      "name": "plate, front end",
+      "at": [-0.98, "plateTop", "beamFront"],
+      "px": [1154.4, 477.0]
+    },
+    {
+      "name": "tank, top front",
+      "at": [-0.55, "tankTop", "tankFront"],
+      "px": [944.7, 244.1]
+    },
+    {
+      "name": "tank, top rear",
+      "at": [-0.55, "tankTop", "tankRear"],
+      "px": [428.6, 240.5]
+    },
+    {
+      "name": "chimney, middle of the rim",
+      "at": [0, "chimneyTop", "chimney"],
+      "px": [982.2, 86.2]
+    },
+    {
+      "name": "cab eave, rear",
+      "at": [-0.945, "eave", "eaveRear"],
+      "px": [102.5, 157.2]
+    },
+    {
+      "name": "cab eave, front",
+      "at": [-0.945, "eave", "eaveFront"],
+      "px": [346.0, 164.4]
+    },
+    {
+      "name": "dome, top",
+      "at": [0, "domeTop", "dome"],
+      "px": [715.2, 184.3]
+    }
+  ]
+}

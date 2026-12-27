@@ -31,24 +31,29 @@ export interface RailVehicleSpec {
 /** Flange depth: the GLB origin is this far below the rail top. */
 export const RAIL_FLANGE_DEPTH = 0.025;
 
-/** F class motion (loco-nzr-f-1914.json dimensions): crank radius, axle positions, crosshead rest. */
+/** F class motion (loco-nzr-f-1914.json dimensions, measured: HISTORY.md H-155, H-156). */
 export const F_CLASS_MOTION = {
   wheelRadius: 0.457,
   crankRadius: 0.229,
-  /** z of the axles (front to rear) in the model. */
-  axleZ: [1.15, -0.45, -2.05],
-  crossheadRestZ: 1.85,
+  /** z of the axles (front to rear) in the model; they are not evenly spaced. */
+  axleZ: [1.53, 0, -1.67],
+  /** The cylinders slope: their line through the middle axle rises this much for each metre ahead. */
+  pistonTilt: 0.066,
+  conrodLength: 1.44,
   /** Crank pin rest phase per side (0 = up, a quarter turn ahead on the right). */
   phaseL: 0,
   phaseR: Math.PI / 2,
 } as const;
 
+/** Where the engine's smoke leaves it: the chimney's mouth, above the model's origin. */
+export const F_CLASS_CHIMNEY = { topY: 3.42 + RAIL_FLANGE_DEPTH, z: 2.31 } as const;
+
 /** The train, engine first (smokebox towards the wharf end of the line). */
 export const SHUNTER_CONSIST: readonly RailVehicleSpec[] = [
-  { id: 'loco-nzr-f-1914', halfLength: 3.55, halfWidth: 1.15, wheelRadius: 0.457 },
-  { id: 'wagon-nzr-l-wool-1914', halfLength: 2.665, halfWidth: 1.08, wheelRadius: 0.381 },
-  { id: 'wagon-nzr-l-grain-1914', halfLength: 2.665, halfWidth: 1.08, wheelRadius: 0.381 },
-  { id: 'wagon-nzr-l-coal-1914', halfLength: 2.665, halfWidth: 1.08, wheelRadius: 0.381 },
+  { id: 'loco-nzr-f-1914', halfLength: 3.55, halfWidth: 1, wheelRadius: 0.457 },
+  { id: 'wagon-nzr-l-wool-1914', halfLength: 2.665, halfWidth: 1.08, wheelRadius: 0.311 },
+  { id: 'wagon-nzr-l-grain-1914', halfLength: 2.665, halfWidth: 1.08, wheelRadius: 0.311 },
+  { id: 'wagon-nzr-l-coal-1914', halfLength: 2.665, halfWidth: 1.08, wheelRadius: 0.311 },
 ];
 
 /** Distance along the track from the engine's centre back to each vehicle's centre (buffers touching). */
@@ -74,29 +79,32 @@ export const SHUNTER_REAR_REACH =
  * the crosshead are, relative to their rest positions in the model. Pure, so it can be tested.
  */
 export function fClassMotion(wheelAngle: number, phase: number) {
-  const { crankRadius: r, wheelRadius: R, axleZ, crossheadRestZ } = F_CLASS_MOTION;
-  const a = wheelAngle + phase;
-  // Crank pin on the driving (middle) axle, in model coordinates (y above the axle centre's rail-top height R).
-  const pinY = R + r * Math.cos(a);
-  const pinZ = axleZ[1] + r * Math.sin(a);
-  const restPinY = R + r * Math.cos(phase);
-  const restPinZ = axleZ[1] + r * Math.sin(phase);
-  const conLength = Math.hypot(crossheadRestZ - restPinZ, R - restPinY);
-  // Crosshead runs on the piston line y = R.
-  const pitch = Math.asin(Math.max(-1, Math.min(1, (pinY - R) / conLength)));
-  const crossZ = pinZ + conLength * Math.cos(pitch);
+  const rest = motionAt(phase);
+  const now = motionAt(wheelAngle + phase);
   return {
-    /** Coupling rod and crank pin offset from rest (dy, dz). */
-    rodDy: r * Math.cos(a) - r * Math.cos(phase),
-    rodDz: r * Math.sin(a) - r * Math.sin(phase),
-    /** Connecting rod: offset of its pin end from rest and its pitch about X. */
-    conDy: pinY - restPinY,
-    conDz: pinZ - restPinZ,
-    conPitch: pitch,
-    /** Crosshead offset along Z from rest. */
-    crossDz: crossZ - crossheadRestZ,
-    conLength,
+    /** Coupling rod, crank pin and the connecting rod's pin end: offset from rest. */
+    rodDy: now.pinY - rest.pinY,
+    rodDz: now.pinZ - rest.pinZ,
+    /** The connecting rod's pitch about X. */
+    conPitch: now.pitch,
+    /** Crosshead offset from rest, along its sloping bars. */
+    crossDy: now.headY - rest.headY,
+    crossDz: now.headZ - rest.headZ,
   };
+}
+
+/** Crank pin and crosshead for a crank angle (0 = up), in model coordinates above the rail top. */
+export function motionAt(angle: number) {
+  const { crankRadius: r, wheelRadius: R, axleZ, pistonTilt, conrodLength } = F_CLASS_MOTION;
+  const y = r * Math.cos(angle);
+  const z = r * Math.sin(angle);
+  // Along the piston line and square to it.
+  const n = Math.hypot(1, pistonTilt);
+  const along = (z + y * pistonTilt) / n;
+  const off = (y - z * pistonTilt) / n;
+  const head = along + Math.sqrt(conrodLength ** 2 - off ** 2);
+  const headY = R + (head * pistonTilt) / n;
+  return { pinY: R + y, pinZ: axleZ[1] + z, headY, headZ: axleZ[1] + head / n, pitch: Math.asin((R + y - headY) / conrodLength) };
 }
 
 interface Rest {
@@ -143,9 +151,9 @@ export function poseRailRig(rig: RailVehicleRig, wheelAngle: number): void {
     const m = fClassMotion(wheelAngle, phase);
     if (rod) rod.node.position.set(rod.x, rod.y + m.rodDy, rod.z + m.rodDz);
     if (con) {
-      con.node.position.set(con.x, con.y + m.conDy, con.z + m.conDz);
+      con.node.position.set(con.x, con.y + m.rodDy, con.z + m.rodDz);
       con.node.rotation.set(m.conPitch, 0, 0);
     }
-    if (xh) xh.node.position.set(xh.x, xh.y, xh.z + m.crossDz);
+    if (xh) xh.node.position.set(xh.x, xh.y + m.crossDy, xh.z + m.crossDz);
   }
 }

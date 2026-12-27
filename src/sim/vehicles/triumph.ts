@@ -261,14 +261,19 @@ type Track = <T extends { dispose: () => void }>(item: T) => T;
 /** The machine without its wheels, z from the rear hub. */
 const bodyParts = (onStand: boolean): THREE.BufferGeometry[] => [guard(FRONT, 48, 172, 0.036), guard(HUB, 38, 190, 0.04), ...frame(onStand), ...tank(), ...engine()];
 
+/** All its parts as it stands, up at the rear: turned about the front wheel's foot. */
+function onItsStand(spokesToo: boolean): THREE.BufferGeometry[] {
+  const slope = Math.asin(TRIUMPH.raised / TRIUMPH.wheelbase);
+  return [...wheel(FRONT, spokesToo), ...wheel(HUB, spokesToo), ...bodyParts(true)].map((g) =>
+    g.translate(0, 0, -TRIUMPH.wheelbase).rotateX(slope).translate(0, 0, TRIUMPH.wheelbase / 2));
+}
+
 /** The whole machine on its stand in one mesh, the middle between the hubs at the origin, `raised` already in it. */
 export function triumphGeometry(): THREE.BufferGeometry {
-  const parts = [...wheel(FRONT), ...wheel(HUB), ...bodyParts(true)];
+  const parts = onItsStand(true);
   const merged = mergeGeometries(parts);
   for (const p of parts) p.dispose();
-  // Up at the rear: turned about the front wheel's foot.
-  const slope = Math.asin(TRIUMPH.raised / TRIUMPH.wheelbase);
-  return merged.translate(0, 0, -TRIUMPH.wheelbase).rotateX(slope).translate(0, 0, TRIUMPH.wheelbase / 2);
+  return merged;
 }
 
 /** How much of a tier's outline error the shape itself may move: bright rails on a dark road show sooner than an outline does. */
@@ -298,14 +303,18 @@ function inTiers(track: Track, parts: (tier: number) => THREE.BufferGeometry[]):
 export interface TriumphModel {
   /** A machine that runs: the road at 0, the middle between the hubs at the origin; `wheels` turn about their own x. */
   machine: () => { group: THREE.Group; wheels: THREE.Object3D[] };
-  /** Triangles near by and at each tier. */
+  /** The machine left standing on its stand, one mesh. */
+  standing: () => THREE.Group;
+  /** Triangles of the running machine near by and at each tier. */
   triangles: number[];
 }
 export function createTriumphModel(track: Track): TriumphModel {
   const material = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
   const atMiddle = (parts: THREE.BufferGeometry[]) => parts.map((g) => g.translate(0, 0, -TRIUMPH.wheelbase / 2));
-  const [body, wheels] = [inTiers(track, () => atMiddle(bodyParts(false))), inTiers(track, (tier) => wheel([0, 0], tier === 0))];
-  for (const { near } of [body, wheels]) {
+  const [body, wheels, stood] = [
+    inTiers(track, () => atMiddle(bodyParts(false))), inTiers(track, (tier) => wheel([0, 0], tier === 0)), inTiers(track, (tier) => onItsStand(tier === 0)),
+  ];
+  for (const { near } of [body, wheels, stood]) {
     const m = new THREE.Mesh(near, material);
     m.castShadow = true;
     simplifyShadows(m, DRAW_RULES.carShadowErrorM);
@@ -328,6 +337,12 @@ export function createTriumphModel(track: Track): TriumphModel {
         return w;
       });
       return { group, wheels: turning };
+    },
+    standing: () => {
+      const group = new THREE.Group();
+      group.name = 'triumph-standing';
+      group.add(mesh(stood.near, 'triumph-standing'));
+      return group;
     },
     triangles: body.triangles.map((n, i) => n + 2 * wheels.triangles[i]),
   };

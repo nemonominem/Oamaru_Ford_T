@@ -28,6 +28,16 @@ export const STANDING_CARTS: readonly StandingCart[] = [
   { id: 'jeweller', kind: 'milk', coat: 'grey', side: 'east', z: 71 },
 ];
 
+/**
+ * The Triumph of the photograph beside Searle's bus (H-123, REF-016), its rider astride with folded arms. The photograph names no
+ * street; the bus's board names the Post Office as a stop, so he waits at its kerb. That place is a guess. Not there during the Race:
+ * then he rides in it (rivalVehicles.ts).
+ */
+export const STANDING_MOTORCYCLE = { side: 'west', z: -27.5, fromKerbM: 1.1, yaw: Math.PI } as const;
+export const standingMotorcyclePlace = (): { x: number; z: number; yaw: number } => ({
+  x: behindKerb(STANDING_MOTORCYCLE.side, -STANDING_MOTORCYCLE.fromKerbM), z: STANDING_MOTORCYCLE.z, yaw: STANDING_MOTORCYCLE.yaw,
+});
+
 export const standingCartPlace = ({ side, z }: StandingCart): { x: number; z: number; yaw: number } => ({
   x: behindKerb(side, -CART_FROM_KERB_M), z, yaw: side === 'west' ? Math.PI : 0,
 });
