@@ -14,6 +14,7 @@
 // Conventions follow the rest of the sim: yaw 0 faces +z, forward = (sin yaw, cos yaw),
 // right = (cos yaw, -sin yaw).
 
+import { rectPlace, type FramedRect } from './streetFrame';
 import { VEHICLE_SPECS, type BoxShape, type VehicleId } from './vehicles/vehicleSpecs';
 
 export type { BoxShape };
@@ -52,6 +53,12 @@ export function aabbFootprint(minX: number, maxX: number, minZ: number, maxZ: nu
     yaw: 0,
     shape: { halfWidth: (maxX - minX) * 0.5, front: hz, rear: hz },
   };
+}
+
+/** A solid of the town (ColliderBox) as a Footprint, whichever way its street runs. */
+export function solidFootprint(b: FramedRect): Footprint {
+  const box = aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ);
+  return b.frame ? { ...box, ...rectPlace(b) } : box;
 }
 
 function circleVsCar(car: CarPose, cx: number, cz: number, r: number, shape: BoxShape): Penetration {

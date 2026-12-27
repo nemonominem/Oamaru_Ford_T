@@ -107,6 +107,7 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from '../sim/terrain';
+import { localX, localZ, pushOut, rectHas } from '../sim/streetFrame';
 import { installHeightFog } from '../sim/heightFog';
 import '../sim/render/unlitLamps';
 import { onShade } from '../sim/render/softShade';
@@ -357,9 +358,7 @@ function isCameraSightClear(
   tz: number,
   pad = 1.05
 ): boolean {
-  const dx = cx - tx;
   const dy = cy - ty;
-  const dz = cz - tz;
   for (let i = 0; i < WORLD_COLLIDERS.length; i++) {
     const box = WORLD_COLLIDERS[i];
     if (!isBuildingCollider(box.label)) continue;
@@ -370,11 +369,13 @@ function isCameraSightClear(
     const minY = -2;
     const maxY = 17.5;
     // Point inside building footprint
-    if (cx >= minX && cx <= maxX && cz >= minZ && cz <= maxZ && cy <= maxY) {
+    const f = box.frame;
+    if (cy <= maxY && rectHas(box, cx, cz, pad)) {
       return false;
     }
     // Ray from target (car) to camera hits building wall
-    const t = rayHitsBox(tx, ty, tz, dx, dy, dz, minX, maxX, minY, maxY, minZ, maxZ);
+    const [ox, oz] = [localX(f, tx, tz), localZ(f, tx, tz)];
+    const t = rayHitsBox(ox, ty, oz, localX(f, cx, cz) - ox, dy, localZ(f, cx, cz) - oz, minX, maxX, minY, maxY, minZ, maxZ);
     if (t > 0.04 && t < 0.995) {
       return false;
     }
@@ -392,13 +393,15 @@ function clampCameraOutsideBuildings(pos: THREE.Vector3, target: THREE.Vector3):
   for (let i = 0; i < WORLD_COLLIDERS.length; i++) {
     const box = WORLD_COLLIDERS[i];
     if (!isBuildingCollider(box.label)) continue;
+    const f = box.frame;
+    const [ox, oz] = [localX(f, target.x, target.z), localZ(f, target.x, target.z)];
     const t = rayHitsBox(
-      target.x,
+      ox,
       target.y,
-      target.z,
-      _segDir.x,
+      oz,
+      localX(f, pos.x, pos.z) - ox,
       _segDir.y,
-      _segDir.z,
+      localZ(f, pos.x, pos.z) - oz,
       box.minX - pad,
       box.maxX + pad,
       -2,
@@ -418,20 +421,10 @@ function clampCameraOutsideBuildings(pos: THREE.Vector3, target: THREE.Vector3):
   for (let i = 0; i < WORLD_COLLIDERS.length; i++) {
     const box = WORLD_COLLIDERS[i];
     if (!isBuildingCollider(box.label)) continue;
-    const minX = box.minX - pad;
-    const maxX = box.maxX + pad;
-    const minZ = box.minZ - pad;
-    const maxZ = box.maxZ + pad;
-    if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ && pos.y < maxBuildingY) {
-      const dLeft = pos.x - minX;
-      const dRight = maxX - pos.x;
-      const dBack = pos.z - minZ;
-      const dFront = maxZ - pos.z;
-      const minD = Math.min(dLeft, dRight, dBack, dFront);
-      if (minD === dLeft) pos.x = minX;
-      else if (minD === dRight) pos.x = maxX;
-      else if (minD === dBack) pos.z = minZ;
-      else pos.z = maxZ;
+    const out = pos.y < maxBuildingY ? pushOut(box, pos.x, pos.z, pad) : null;
+    if (out) {
+      pos.x = out.x;
+      pos.z = out.z;
     }
   }
 

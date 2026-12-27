@@ -34,11 +34,13 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-162, test `tests/townP
 | Words and maps | `MinimapOverlay.tsx`, `historicalBuildings.ts`, `streetVoices.ts`, `errands.ts`, `whosWho.ts`, help topics | street names, map bounds, places of plaques |
 | Checks | about 45 tests and tools, `src/qa/scenarios/`, `benchPlan.ts`, reference views | positions typed in |
 
+**A name used twice.** A real J. Q. Finch had a shop in Thames Street in 1911, and the game's constable is called Finch. No real name belongs to a character (`characterNames.ts`): before that shop is lettered in step 5, the constable gets another name or the shop stays without one.
+
 ## The steps
 
 The game on `main` can be played after each. A step that is meant to change nothing proves it: same traffic fingerprint (`tools/trafficTrace/run.mjs`), same reference views.
 
-1. **A street has a frame.** A frame is a corner and an angle; a road, footpath, kerb, front or crash box is a rectangle in its street's frame. Whoever asks for the ground at a point turns the point into the frame first, so the rectangles stay and no caller learns about angles. All frames at 0 degrees: nothing changes.
+1. **A street has a frame.** A frame is a corner and an angle; a road, footpath, kerb, front or crash box is a rectangle in its street's frame. Whoever asks for the ground at a point turns the point into the frame first, so the rectangles stay and no caller learns about angles. **Done for the ground, the crash boxes, the car, the camera and people on foot (C-231, `src/sim/streetFrame.ts`): nothing changed, same traffic fingerprint.** Left for step 3, with the first street that uses it: drawing roads, kerbs and footpaths in a frame, what buildings hide (`render/behindBuildings.ts`), the errand's direction along a footpath, the small map.
 2. **Places by name.** Lesson beats, dray stops, errands, people and tests take their place from the street, the building or the circuit's named corners, no typed number. Nothing changes.
 3. **The new town beside the old one**, built from `townPlan.ts` and reached by `?town=1911` only: streets, creek, railway, ground to the north, edge of the world, the buildings moved, both circuits, the map. The old town stays the game until this one passes every check and the drawing limits.
 4. **The change-over**, after Gilles has seen it: the new town is the game, the old layout and the switch are deleted in the same pull request.

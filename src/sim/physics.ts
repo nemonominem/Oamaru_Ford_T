@@ -9,7 +9,8 @@ import {
   getActiveWorldColliders,
   getTerrainSample,
 } from './terrain';
-import { aabbFootprint, carPenetration } from './carFootprint';
+import { carPenetration, solidFootprint } from './carFootprint';
+import { rectHas } from './streetFrame';
 import { reachOf, VEHICLE_SPECS, type VehicleId, type VehicleSpec } from './vehicles/vehicleSpecs';
 import type { CarMover, StaticHit } from './contacts/contactWorld';
 import { getStaticPropCollidersNear, setPropDay, type PropCollider } from './propColliders';
@@ -244,7 +245,7 @@ function moveClearOf(posts: readonly PropCollider[], state: VehicleState, trialM
   const walls = getActiveWorldColliders(trialMode);
   const free = (x: number, z: number) =>
     !getStaticPropCollidersNear(x, z, 3).some((p) => meets(x, z, p)) &&
-    !walls.some((b) => carPenetration({ x, z, yaw: state.yaw, vehicle: state.vehicle }, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth > 0);
+    !walls.some((b) => carPenetration({ x, z, yaw: state.yaw, vehicle: state.vehicle }, solidFootprint(b)).depth > 0);
   for (let far = 0.2; far <= 6; far += 0.2) {
     for (let k = 0; k < 16; k++) {
       const x = state.x + Math.cos((k * Math.PI) / 8) * far;
@@ -722,10 +723,10 @@ export function stepVehiclePhysics(
     const near = rig.reach + 0.1;
     const activeColliders = getActiveWorldColliders(trialMode);
     for (const box of activeColliders) {
-      if (state.x < box.minX - near || state.x > box.maxX + near || state.z < box.minZ - near || state.z > box.maxZ + near) continue;
+      if (!rectHas(box, state.x, state.z, near)) continue;
       carPose.x = state.x;
       carPose.z = state.z;
-      const pen = carPenetration(carPose, aabbFootprint(box.minX, box.maxX, box.minZ, box.maxZ));
+      const pen = carPenetration(carPose, solidFootprint(box));
       if (pen.depth > 0) {
         touchedStaticSolid = true;
         const clampedPen = Math.min(pen.depth, 1.5);

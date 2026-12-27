@@ -16,7 +16,8 @@
  * Its own chunk (loadRapier() is a dynamic import), fetched while the start screen shows; loadContactWorld.ts decides.
  */
 import type { Collider, ColliderDesc, RigidBody, World } from '@dimforge/rapier3d-compat';
-import { aabbFootprint, carPenetration, type BoxShape } from '../carFootprint';
+import { carPenetration, solidFootprint, type BoxShape } from '../carFootprint';
+import { rectHas, rectPlace } from '../streetFrame';
 import { reachOf, VEHICLE_SPECS, type VehicleId } from '../vehicles/vehicleSpecs';
 import type { DynamicObstacle } from '../oamaruTraffic';
 import { getStandingPropColliders, type PropCollider } from '../propColliders';
@@ -231,12 +232,11 @@ export function createRapierWorld(): RapierContactWorld {
       met.set(c.handle, { kind: 'fixed', label });
       fixed.push(c);
     };
-    for (const b of getActiveWorldColliders(mode))
-      put(
-        lib.ColliderDesc.cuboid((b.maxX - b.minX) / 2, WALL_HALF_H, (b.maxZ - b.minZ) / 2)
-          .setTranslation((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2),
-        b.label ?? 'World collider'
-      );
+    for (const b of getActiveWorldColliders(mode)) {
+      const { x, z, yaw } = rectPlace(b);
+      const box = lib.ColliderDesc.cuboid((b.maxX - b.minX) / 2, WALL_HALF_H, (b.maxZ - b.minZ) / 2).setTranslation(x, 0, z);
+      put(yaw ? box.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }) : box, b.label ?? 'World collider');
+    }
     const posts = getStandingPropColliders();
     for (const p of posts) {
       if (isLoosePlace(p)) continue; // a loose body stands there instead
@@ -251,8 +251,8 @@ export function createRapierWorld(): RapierContactWorld {
     let deepest = 0;
     const near = reachOf(VEHICLE_SPECS[at.vehicle].footprint) + 0.1;
     for (const b of getActiveWorldColliders(mode)) {
-      if (at.x < b.minX - near || at.x > b.maxX + near || at.z < b.minZ - near || at.z > b.maxZ + near) continue;
-      deepest = Math.max(deepest, carPenetration(at, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth);
+      if (!rectHas(b, at.x, at.z, near)) continue;
+      deepest = Math.max(deepest, carPenetration(at, solidFootprint(b)).depth);
     }
     for (const p of getStandingPropColliders()) {
       if (Math.abs(p.x - at.x) > near + p.radius || Math.abs(p.z - at.z) > near + p.radius || isLoosePlace(p)) continue;
