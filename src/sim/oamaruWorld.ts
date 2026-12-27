@@ -2579,12 +2579,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         ? spec.title.includes('PRIVATE HOTEL') ||
           spec.title.includes('COASTAL RESIDENCE') ||
           spec.title.includes('A. H. Maude') ||
-          spec.title.includes('Oamaru Mail') ||
-          spec.title.includes('J. G. Flett')
+          spec.title.includes('Oamaru Mail')
           ? 'cream'
           : spec.title.includes('Queen’s Hotel') ||
-              spec.title.includes('Dalgety') ||
-              spec.title.includes('Star & Garter')
+              spec.title.includes('Dalgety')
             ? 'darkCream'
             : titleUpper.includes('STABLES') ||
                 titleUpper.includes('SAILORS') ||
@@ -3340,25 +3338,29 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
-  const fineFronts: { x: number; z: number; setFar: (far: boolean) => void }[] = [];
+  const fineFronts: { carving: THREE.Box3; setFar: (far: boolean) => void }[] = [];
   const ornamentsAt = new Map<OrnamentShape | GasLight, THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
-    // Which way the front looks along x: 1 towards the sea.
-    const look = spec.facing === 'east' ? 1 : -1;
-    const yaw = (look * Math.PI) / 2;
+    // Which way the front looks, and a place of the building's own frame in the world.
+    const yaw = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[spec.facing];
+    const [c, s] = [Math.round(Math.cos(yaw)), Math.round(Math.sin(yaw))];
+    const inTown = (lx: number, lz: number): [number, number] => [spec.x + c * lx + s * lz, spec.z - s * lx + c * lz];
     const place = sampleFootprintGround(spec.x, spec.z, spec.w, spec.d, yaw, 0.55);
     const at = new THREE.Group();
     // On the slope at the south end a floor lies near its doors, not level with the highest corner: the store stands into the hill.
-    const doorGround = Math.max(...(spec.row!.through ? [-1, 1] : [look]).map((side) => getRenderedGroundHeight(spec.x + side * (spec.d / 2 + 0.6), spec.z)));
+    const doorGround = Math.max(...(spec.row!.through ? [-1, 1] : [1]).map((side) => getRenderedGroundHeight(...inTown(0, side * (spec.d / 2 + 0.6)))));
     const floorY = Math.min(place.floorY, doorGround + 0.35);
     at.position.set(spec.x, floorY, spec.z);
     at.rotation.y = yaw;
-    const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x + look * lz, spec.z - look * lx) - floorY;
+    const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(...inTown(lx, lz)) - floorY;
     const footY = place.minGroundY - place.margin - floorY;
     const plan = layoutOpenings(spec, index);
     const store = buildRowStore(spec, rowMats, rowSigns.cell, footY, groundAt, plan);
     at.add(store.group);
-    if (store.setFar) fineFronts.push({ x: spec.x + (look * spec.d) / 2, z: spec.z, setFar: store.setFar });
+    if (store.setFar) {
+      at.updateMatrixWorld(true);
+      fineFronts.push({ carving: new THREE.Box3().setFromObject(store.group.getObjectByName('front')!), setFar: store.setFar });
+    }
     hangBills(spec, index, at);
     const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
     doors.geometries.forEach(track);
@@ -3384,10 +3386,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const top = at.localToWorld(f.clone());
       chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
     });
-    buildingBodies.push({ minX: spec.x - spec.d / 2, maxX: spec.x + spec.d / 2, minY: floorY + footY, maxY: floorY + store.wallTop, minZ: spec.z - spec.w / 2, maxZ: spec.z + spec.w / 2 });
+    const [halfX, halfZ] = s ? [spec.d / 2, spec.w / 2] : [spec.w / 2, spec.d / 2];
+    buildingBodies.push({ minX: spec.x - halfX, maxX: spec.x + halfX, minY: floorY + footY, maxY: floorY + store.wallTop, minZ: spec.z - halfZ, maxZ: spec.z + halfZ });
     worldFootprintEntries.push({ id: `building-${index}-${spec.row!.id}`, title: spec.title, kind: 'building', x: spec.x, z: spec.z, width: spec.w, depth: spec.d, yaw, group: at });
     at.userData.subject = spec.title;
-    const side = `${spec.x > HARBOUR_STREET_ROAD.maxX ? 'sea side' : 'Tyne Street side'}, ${spec.z < 0 ? 'north' : spec.z < 50 ? 'middle' : 'south'}`;
+    const side = spec.x > -80 && spec.z < -60 ? 'Itchen Street' : `${spec.x > HARBOUR_STREET_ROAD.maxX ? 'sea side' : 'Tyne Street side'}, ${spec.z < 0 ? 'north' : spec.z < 50 ? 'middle' : 'south'}`;
     let rowGroup = rowGroups.get(side);
     if (!rowGroup) {
       rowGroups.set(side, (rowGroup = new THREE.Group()));
@@ -3829,7 +3832,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     drawFollowers.push((camera, zoom, full) => {
       const e = camera.matrixWorld.elements;
       fineFronts.forEach((f, i) => {
-        const d = Math.hypot(f.x - e[12], f.z - e[14]) * zoom;
+        // To the nearest stone of it: the bank at the corner of Itchen Street is 20 m deep and carved on two sides.
+        const { min, max } = f.carving;
+        const d = Math.hypot(Math.max(min.x - e[12], 0, e[12] - max.x), Math.max(min.z - e[14], 0, e[14] - max.z)) * zoom;
         const now = !full && d > DRAW_RULES.frontFineToM * (far[i] ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
         if (now !== far[i]) f.setFar((far[i] = now));
       });

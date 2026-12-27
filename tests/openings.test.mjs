@@ -55,10 +55,13 @@ test('U-041: every room and every use says what it rests on; what it cites is in
 
 test('U-041: a wall with air before it has windows on every floor; one without says why', () => {
   for (const { b, report } of plans) {
-    assert.equal(report.length, 4 * b.floors);
+    const around = b.row && frontLayout(b).plan;
+    assert.equal(report.length, (around?.length ?? 4) * b.floors);
     for (const r of report) {
       const plan = b.row?.side?.wall === r.wall && b.row.side;
-      if (plan) assert.ok(r.openings === (r.storey ? 0 : plan.doors.length + plan.windows.length) && (r.openings || /plan of 1911/.test(r.reason)), `${b.title}: ${r.wall} wall is not as on the plan`);
+      // Of a building that is no rectangle every wall is measured, or blind for want of a picture.
+      if (around) assert.ok(r.openings || /no picture/.test(r.reason), `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.reason}`);
+      else if (plan) assert.ok(r.openings === (r.storey ? 0 : plan.doors.length + plan.windows.length) && (r.openings || /plan of 1911/.test(r.reason)), `${b.title}: ${r.wall} wall is not as on the plan`);
       else if (r.wall === 'back' && b.row && r.openings === 0) assert.match(r.reason, /nothing seen|next building/);
       else if (r.wall === 'front' || airBefore(b, r.wall) >= NEIGHBOUR_M) assert.ok(r.openings >= (b.row && (r.wall === 'front' && bayCount(b) === 1) ? 1 : 2), `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.openings} openings (${r.reason})`);
       else assert.match(r.reason, /next building/);
@@ -71,7 +74,7 @@ test('U-041: openings keep clear of pilasters, stringcourses, bills, the ends of
     const walls = wallsOf(b);
     for (const o of openings) {
       // A measured front is held to its photograph instead (frontMeasures.test.mjs).
-      if (o.wall === 'front' && b.row && frontLayout(b).measured) continue;
+      if (b.row && ((o.wall === 'front' && frontLayout(b).measured) || frontLayout(b).plan)) continue;
       const jamb = TRIMS[KINDS[o.kind].trim].jambM;
       const [u0, u1] = [o.u - o.w / 2, o.u + o.w / 2];
       const at = `${b.title}, ${o.wall} wall, floor ${o.storey}, bay ${o.bay}`;
@@ -138,8 +141,8 @@ test('U-041: a building costs three draw calls and about ten triangles a window'
     // Every face looks away from the wall or along it, never into it.
     const g = meshes[0].geometry;
     openings.forEach((o, i) => {
-      assert.equal(g.getAttribute('normal').getX(i * 6), o.frame.nx);
-      assert.equal(g.getAttribute('normal').getZ(i * 6), o.frame.nz);
+      assert.equal(g.getAttribute('normal').getX(i * 6) + 0, Math.fround(o.frame.nx) + 0);
+      assert.equal(g.getAttribute('normal').getZ(i * 6) + 0, Math.fround(o.frame.nz) + 0);
     });
   }
   assert.equal(table.count, plans.reduce((n, p) => n + p.openings.length, 0));

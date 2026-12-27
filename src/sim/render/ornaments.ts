@@ -397,6 +397,8 @@ export const ORNAMENTS = {
   /** The square block of a cornice, hollowed below: many stand side by side, so it is only a few faces. */
   modillion: {
     deep: 1, shadow: false,
+    // Stands in long rows against the shade of the cornice: seen further off than its size says.
+    madeForM: 0.08,
     near: () => {
       const line: [number, number][] = [[0.3, 0], [0.42, 0.1], [0.4, 0.3], [0.62, 0.46], [0.94, 0.52], [1, 0.62], [1, 0.8]];
       const at = (t: number) => line[Math.round(t * (line.length - 1))];
@@ -406,13 +408,20 @@ export const ORNAMENTS = {
         levelMoulding('plinth', -0.46, 0.46, 0.8, 1, 0, 1.05, [], false, true),
       ];
     },
-    far: null,
+    // Its two sides and its underside, as one slope: a row of them casts the stripes of the cornice.
+    far: () => [
+      net(1, 1, (t, k) => [(k - 0.5) * 0.84, t * 0.8, 0.36 + 0.6 * t]),
+      ...[-1, 1].map((e) => net(1, 1, (t, k) => [e * 0.42, t * 0.8, (e > 0 ? 1 - k : k) * (0.36 + 0.6 * t)])),
+      net(1, 1, (t, k) => [(k - 0.5) * 0.92, 0.8 + 0.2 * t, 1.03]),
+    ],
   },
   /** Scrolls on both sides of a pier's head under a slab, a row of eggs between them (Oamaru Mail, ground floor). */
   ionic: {
     deep: 1, shadow: true,
+    // Its two scrolls show against the plain shaft where a block would not: kept further off than its size says.
+    madeForM: 0.14,
     near: () => [
-      levelMoulding('plain', -0.4, 0.4, 0, 0.8, 0, 0.62, [], true, false),
+      levelMoulding('plain', -0.4, 0.4, 0, 0.8, 0, 0.62, [], false, false),
       ...([-1, 1] as const).flatMap((e) => [
         cord([[e * 0.02, 0.78], [e * 0.2, 0.8], ...spiral(e * 0.39, 0.46, 0.33 * 0.42, e, 0.25, 1.7, 18).map(([x, y]): [number, number] => [x, 0.46 + (y - 0.46) * 2.3])], 0.09, 0.55, 0.2, 0.64),
         move(knob(0, 0, 0, 0.05).scale(1, 2, 2.4), e * 0.39, 0.46, 0.66),

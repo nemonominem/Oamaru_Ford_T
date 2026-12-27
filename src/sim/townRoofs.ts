@@ -2,6 +2,7 @@
 // `roof` of its row in townBuildings.ts; oamaruWorld.ts turns the triangles into meshes.
 // Frame: the building's own. x along the front, z towards the street (front wall at d / 2), y from the top of the front wall.
 import type { P3 } from './houseSolids';
+import { insetPlan, planWall, type Spot } from './planShape';
 
 export type RoofKind =
   /** Four slopes. */
@@ -15,7 +16,9 @@ export type RoofKind =
   /** One gable open to the street. */
   | 'open gable'
   /** A steep skirt with dormers under a low top. */
-  | 'mansard';
+  | 'mansard'
+  /** One slope over any outline, falling from the street front to the back: the wedge-shaped offices by the railway. */
+  | 'lean';
 
 export interface RoofSpec {
   kind: RoofKind;
@@ -23,6 +26,8 @@ export interface RoofSpec {
   lantern?: boolean;
   /** The parapet goes round all four sides; left out, it stands on the street front and the sides end in eaves. */
   parapetRound?: boolean;
+  /** Ventilators standing on the ridge of a mansard roof. */
+  vents?: number;
   /** Slope of this roof in degrees, where it was measured. */
   pitch?: number;
   /** Left out, the iron is bare weathered zinc: inferred from the photograph of about 1937 (REF-029), where most roofs are pale. */
@@ -32,7 +37,7 @@ export interface RoofSpec {
 }
 
 /** Slopes in degrees: read by eye off the photograph from the clock tower (H-126), but for the open gable, measured on Maude's store (tools/measure/darling-3.json). */
-export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 32.3, mansard: 14 };
+export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 32.3, mansard: 14, lean: 5 };
 
 /** All in metres. `gutter` is the walk between a parapet and the roof; `lip` what a gutter hangs down at the eaves. */
 export const ROOF = {
@@ -42,8 +47,11 @@ export const ROOF = {
   lip: 0.14,
   /** Top of the cornice, on which a roof inside a parapet stands. */
   corniceTop: 0.62,
+  /** Lowest edge of a single slope over the wall's top. */
+  leanFoot: 0.1,
   lantern: { width: 1.7, rise: 0.75, share: 0.5, cap: 0.35 },
-  mansard: { rise: 3.2, inset: 1.5, dormerW: 1.3, dormerH: 1.7, everyM: 5.2 },
+  /** Measured on the grain elevator, whose roof is the only one of its kind (H-126, tools/measure/elevator.json). `eave`: how far its foot lies inside the wall. */
+  mansard: { rise: 4.4, inset: 1.7, eave: 0.12, dormerW: 1.3, dormerH: 2.2, everyM: 6.6, vent: { w: 0.55, h: 1 } },
   /** A stack ends at least this far above the roof beside it. */
   stackClear: 1.5,
 } as const;
@@ -72,11 +80,26 @@ function plan(roof: RoofSpec, w: number, d: number) {
   return { x0: -w / 2 - ROOF.eave, x1: w / 2 + ROOF.eave, z0: -d / 2 - ROOF.eave, z1: d / 2 - front, y: 0.04 };
 }
 
+const depthOf = (at: readonly Spot[]) => Math.min(...at.map((q) => q[1]));
+/** One slope behind the parapet, its foot along the deepest point of the outline; what the slope leaves open at the sides is wall. */
+function lean(roof: RoofSpec, corners: readonly Spot[]): RoofShape {
+  const out: RoofShape = { iron: [], wall: [], pale: [], glass: [] };
+  const z0 = depthOf(corners);
+  const over = ([x, z]: Spot): P3 => [x, ROOF.leanFoot + (z - z0) * slope(roof), z];
+  const edge = insetPlan(corners, corners.map((_, i) => (i ? 0 : ROOF.parapetThick)));
+  for (let k = 1; k < edge.length - 1; k++) out.iron.push(over(edge[0]), over(edge[k]), over(edge[k + 1]));
+  for (let i = 1; i < edge.length; i++) {
+    const [a, b] = [edge[i], edge[(i + 1) % edge.length]];
+    out.wall.push([a[0], 0, a[1]], [b[0], 0, b[1]], over(b), [a[0], 0, a[1]], over(b), over(a));
+  }
+  return out;
+}
+
 function spans(roof: RoofSpec, w: number, d: number): { list: Span[]; y: number } {
   const p = plan(roof, w, d);
   if (roof.kind === 'mansard') {
-    const i = ROOF.mansard.inset;
-    return { list: [{ x0: p.x0 + i, x1: p.x1 - i, z0: p.z0 + i, z1: p.z1 - i, hipFront: true, hipBack: true }], y: p.y + ROOF.mansard.rise };
+    const i = ROOF.mansard.eave + ROOF.mansard.inset;
+    return { list: [{ x0: -w / 2 + i, x1: w / 2 - i, z0: -d / 2 + i, z1: d / 2 - i, hipFront: true, hipBack: true }], y: ROOF.mansard.rise };
   }
   const two = roof.kind === 'double store' || roof.kind === 'twin gables';
   const hipFront = !openFront(roof.kind);
@@ -88,6 +111,7 @@ function spans(roof: RoofSpec, w: number, d: number): { list: Span[]; y: number 
 
 /** Height of the roof over a point of the plan, from the top of the front wall. Outside the roof: its lower edge. */
 export function roofHeightAt(roof: RoofSpec, w: number, d: number, x: number, z: number): number {
+  if (roof.kind === 'lean') return ROOF.leanFoot + (z + d / 2) * slope(roof);
   const { list, y } = spans(roof, w, d);
   let run = 0;
   for (const s of list) {
@@ -102,6 +126,7 @@ export function roofHeightAt(roof: RoofSpec, w: number, d: number, x: number, z:
 
 /** Highest point of the roof without its lantern. */
 export const ridgeHeight = (roof: RoofSpec, w: number, d: number): number => {
+  if (roof.kind === 'lean') return roofHeightAt(roof, w, d, 0, d / 2);
   const { list, y } = spans(roof, w, d);
   const s = list[0];
   const half = s.hipFront && s.hipBack ? Math.min(s.x1 - s.x0, s.z1 - s.z0) / 2 : (s.x1 - s.x0) / 2;
@@ -118,8 +143,73 @@ export interface RoofShape {
   glass: P3[];
 }
 
-/** Everything above the wall top but the parapet and the chimneys. */
-export function roofShape(roof: RoofSpec, w: number, d: number): RoofShape {
+/** A wall under a mansard or a single slope: where it begins, and whether plain dormers stand over it. */
+export interface Eave {
+  from: Spot;
+  dormers: boolean;
+}
+
+/** A steep skirt round the whole outline with dormers in it, and a low hipped top on one ridge along the longer side. */
+function mansard(roof: RoofSpec, eaves: readonly Eave[]): RoofShape {
+  const out: RoofShape = { iron: [], wall: [], pale: [], glass: [] };
+  const M = ROOF.mansard;
+  const face = (to: P3[], ...p: P3[]) => {
+    for (let k = 1; k < p.length - 1; k++) to.push(p[0], p[k], p[k + 1]);
+  };
+  const corners = eaves.map((e) => e.from);
+  const [low, high] = [insetPlan(corners, M.eave), insetPlan(corners, M.eave + M.inset)];
+  // The ridge ends half the building's width from either end, and runs over the middle of the end that is squarest: the far one.
+  const [xs, zs] = [high.map((q) => q[0]), high.map((q) => q[1])];
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const half = Math.min(x1 - x0, z1 - z0) / 2;
+  const far = high.filter((q) => q[1] < z0 + 0.01).map((q) => q[0]);
+  const ridge: [Spot, Spot] = z1 - z0 >= x1 - x0 ? [[(Math.min(...far) + Math.max(...far)) / 2, z0 + half], [(Math.min(...far) + Math.max(...far)) / 2, z1 - half]] : [[x0 + half, (z0 + z1) / 2], [x1 - half, (z0 + z1) / 2]];
+  const top = M.rise + half * slope(roof);
+  const over = ([x, z]: Spot): P3 => [Math.min(Math.max(x, ridge[0][0]), ridge[1][0]), top, Math.min(Math.max(z, ridge[0][1]), ridge[1][1])];
+  eaves.forEach(({ dormers }, i) => {
+    const j = (i + 1) % eaves.length;
+    const [a, b, c, e] = [low[i], low[j], high[j], high[i]];
+    face(out.iron, [a[0], 0, a[1]], [b[0], 0, b[1]], [c[0], M.rise, c[1]], [e[0], M.rise, e[1]]);
+    const [r, s] = [over(c), over(e)];
+    face(out.iron, [e[0], M.rise, e[1]], [c[0], M.rise, c[1]], r, ...(Math.hypot(r[0] - s[0], r[2] - s[2]) > 0.01 ? [s] : []));
+    if (!dormers) return;
+    // Dormers: a window that stands upright in the slope, with cheeks and a flat iron top.
+    const wall = planWall('', a, b);
+    const n = Math.round((wall.length - 2 * M.inset) / M.everyM);
+    const [ux, uz] = [(b[0] - a[0]) / wall.length, (b[1] - a[1]) / wall.length];
+    for (let k = 0; k < n; k++) {
+      const mid = wall.length / 2 + (k - (n - 1) / 2) * M.everyM;
+      const [y0, y1] = [0.5, 0.5 + M.dormerH];
+      /** Along the wall, inward from it, up. */
+      const at = (u: number, inward: number, h: number): P3 => [a[0] + ux * (mid + u) - wall.n[0] * inward, h, a[1] + uz * (mid + u) - wall.n[1] * inward];
+      const into = (h: number) => (h / M.rise) * M.inset;
+      const h = M.dormerW / 2;
+      const f = into(y0);
+      face(out.glass, at(-h, f, y0), at(h, f, y0), at(h, f, y1), at(-h, f, y1));
+      face(out.wall, at(h, f, y0), at(h, into(y1), y1), at(h, f, y1));
+      face(out.wall, at(-h, f, y1), at(-h, into(y1), y1), at(-h, f, y0));
+      face(out.iron, at(-h, f, y1), at(h, f, y1), at(h, into(y1), y1), at(-h, into(y1), y1));
+    }
+  });
+  const V = M.vent;
+  for (let k = 0; k < (roof.vents ?? 0); k++) {
+    const t = (k + 0.5) / roof.vents!;
+    const [x, z] = [ridge[0][0] + (ridge[1][0] - ridge[0][0]) * t, ridge[0][1] + (ridge[1][1] - ridge[0][1]) * t];
+    const h = V.w / 2;
+    const post = insetPlan([[x - h, z + h], [x + h, z + h], [x + h, z - h], [x - h, z - h]], 0);
+    post.forEach((q, i) => {
+      const r = post[(i + 1) % 4];
+      face(out.pale, [q[0], top - 0.2, q[1]], [r[0], top - 0.2, r[1]], [r[0], top + V.h * 0.7, r[1]], [q[0], top + V.h * 0.7, q[1]]);
+      face(out.iron, [q[0], top + V.h * 0.7, q[1]], [r[0], top + V.h * 0.7, r[1]], [x, top + V.h, z]);
+    });
+  }
+  return out;
+}
+
+/** Everything above the wall top but the parapet and the chimneys. `eaves`: the walls of a building that is no rectangle. */
+export function roofShape(roof: RoofSpec, w: number, d: number, eaves?: readonly Eave[]): RoofShape {
+  if (roof.kind === 'mansard') return mansard(roof, eaves ?? ([[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]] as const).map((from) => ({ from, dormers: true })));
+  if (roof.kind === 'lean') return lean(roof, eaves?.map((e) => e.from) ?? [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]]);
   const out: RoofShape = { iron: [], wall: [], pale: [], glass: [] };
   const face = (to: P3[], ...p: P3[]) => {
     for (let k = 1; k < p.length - 1; k++) to.push(p[0], p[k], p[k + 1]);
@@ -171,34 +261,6 @@ export function roofShape(roof: RoofSpec, w: number, d: number): RoofShape {
   }
 
   const p = plan(roof, w, d);
-  if (roof.kind === 'mansard') {
-    const M = ROOF.mansard;
-    const [lo, hi] = [p.y, p.y + M.rise];
-    const low: [number, number][] = [[p.x0, p.z1], [p.x1, p.z1], [p.x1, p.z0], [p.x0, p.z0]];
-    const high: [number, number][] = [[p.x0 + M.inset, p.z1 - M.inset], [p.x1 - M.inset, p.z1 - M.inset], [p.x1 - M.inset, p.z0 + M.inset], [p.x0 + M.inset, p.z0 + M.inset]];
-    for (let i = 0; i < 4; i++) {
-      const [a, b] = [low[i], low[(i + 1) % 4]];
-      const [c, e] = [high[(i + 1) % 4], high[i]];
-      face(out.iron, [a[0], lo, a[1]], [b[0], lo, b[1]], [c[0], hi, c[1]], [e[0], hi, e[1]]);
-      // Dormers: a window that stands upright in the slope, with cheeks and a flat iron top.
-      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
-      const n = Math.max(1, Math.floor((long - 2 * M.inset) / M.everyM));
-      for (let k = 0; k < n; k++) {
-        const mid = long / 2 + (k - (n - 1) / 2) * M.everyM;
-        const [y0, y1] = [lo + 0.5, lo + 0.5 + M.dormerH];
-        /** Along the wall, inward from it, up. */
-        const at = (u: number, inward: number, h: number): P3 => [a[0] + ux * (mid + u) + uz * inward, h, a[1] + uz * (mid + u) - ux * inward];
-        const into = (h: number) => ((h - lo) / M.rise) * M.inset;
-        const h = M.dormerW / 2;
-        const f = into(y0);
-        face(out.glass, at(-h, f, y0), at(h, f, y0), at(h, f, y1), at(-h, f, y1));
-        face(out.wall, at(h, f, y0), at(h, into(y1), y1), at(h, f, y1));
-        face(out.wall, at(-h, f, y1), at(-h, into(y1), y1), at(-h, f, y0));
-        face(out.iron, at(-h, f, y1), at(h, f, y1), at(h, into(y1), y1), at(-h, into(y1), y1));
-      }
-    }
-  }
   if (!roof.parapetRound) {
     // The gutter along the eaves and its underside, back to the wall.
     const [b, lip] = [p.y, p.y - ROOF.lip];

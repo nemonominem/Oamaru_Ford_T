@@ -11,6 +11,7 @@ import { BOARD, Parts, bandedWall, breakForward, drawPart, frontCarvings, hungBo
 import { WORM } from './reliefPicture';
 import type { LetterCell, Lettering } from './storeLetters';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
+import { insetPlan, type Spot } from '../planShape';
 import { ROOF, ironUv, naveShape, openFront, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
 
 /** All in metres. */
@@ -67,6 +68,9 @@ export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung
     : []);
   for (const { motif, w, h, ...at } of frontCarvings(frontLayout(b).parts)) list.push({ place: 'front', lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
   for (const face of frontLayout(b).faces) for (const { motif, w, h, ...at } of frontCarvings(face.parts)) list.push({ place: 'front', face, lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
+  if (frontLayout(b).plan) for (const face of frontLayout(b).faces) for (const { part, box: [x0, y0, x1, y1] } of face.parts) if (part.is === 'letters') {
+    list.push({ place: 'front', face, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 });
+  }
   // Two lines on both faces of a hanging board, the first one larger; x is how far they stand before the wall.
   for (const { part, box: [x0, , x1, y1] } of frontLayout(b).parts) if (part.is === 'hung sign') {
     const [y, z] = hungBoard(part, y1, 0);
@@ -122,6 +126,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   const { reveal, voids } = layout;
   // The wall behind a pierced front: a hand's breadth behind the panes, which hide it, so that neither flickers through the other from afar.
   const back = reveal && reveal + PANE_AIR_M;
+  /** Middle of a wall along the front. */
+  const at0 = (p: { from: Spot; to: Spot }) => (p.from[0] + p.to[0]) / 2;
   const rough = front.stone === 'rubble';
   const wallMat = rough ? mats.rubble : mats.wall;
   const tint = rough ? M.rubble.paint.map((c) => c / mats.rubbleMean) : M.worn;
@@ -129,10 +135,18 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   // A gable, on the street or at the back, begins 4 cm above the wall head: the wall goes up to meet it, or daylight shows between the two.
   // Where the openings lie deep in the wall, the wall proper ends behind them and its pierced face stands before it.
   // So it is at a side wall with deep openings of its own.
-  const richSide = back && layout.faces.some((f) => f.name === 'left') ? back : 0;
-  wall.shell(richSide / 2, [damp, dry, sooty, top + 0.05], zf - back - (stoneD - back) / 2, w - richSide, stoneD - back);
+  const richSide = back && !layout.plan && layout.faces.some((f) => f.name === 'left') ? back : 0;
   const face = new Parts();
-  if (reveal) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, back, voids, [0.1, dry, sooty]));
+  if (layout.plan) {
+    // Every wall a face of its own with the holes of its openings, and a plain body behind them that carries the roof.
+    for (const p of layout.plan) {
+      const [open, by] = [p.name === 'front' ? voids.map(({ box: [a, b, c, e], arch }) => ({ box: [a - at0(p), b, c - at0(p), e] as const, arch: arch && ([arch[0] - at0(p), arch[1] - at0(p), arch[2]] as const) })) : layout.faces.find((f) => f.name === p.name)?.voids ?? [], new THREE.Matrix4().makeRotationY(p.yaw).setPosition((p.from[0] + p.to[0]) / 2, 0, (p.from[1] + p.to[1]) / 2)];
+      face.add(piercedWall(p.length, footY, top, 0, back, open, [0.1, dry, sooty]).applyMatrix4(by));
+    }
+    const core = new THREE.ExtrudeGeometry(new THREE.Shape(insetPlan(layout.plan.map((p) => p.from), back).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: top - 0.02 - footY, bevelEnabled: false });
+    wall.add(core.rotateX(-Math.PI / 2).translate(0, footY, 0));
+  } else wall.shell(richSide / 2, [damp, dry, sooty, top + 0.05], zf - back - (stoneD - back) / 2, w - richSide, stoneD - back);
+  if (reveal && !layout.plan) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, back, voids, [0.1, dry, sooty]));
   if (richSide) for (const f of layout.faces) if (f.name === 'left') face.add(piercedWall(d, footY, top, f.half, back, f.voids, [0.1, dry, sooty]).applyMatrix4(faceTurn(f)));
   const sheet = new Parts();
   if (stoneD < d) {
@@ -144,7 +158,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     for (let i = 0; i < p.count; i += 3) ironUv(corner(i), corner(i + 1), corner(i + 2)).forEach(([u, v], k) => uv.setXY(i + k, u * IRON_UV[0], v * IRON_UV[1]));
     sheet.add(g);
   }
-  base.box(0, footY, 0.42, -back / 2, w, d - back);
+  if (!layout.plan) base.box(0, footY, 0.42, -back / 2, w, d - back);
   if (fore) base.box(layout.zero + layout.unit / 2, footY, 0.02, zf + fore / 2, layout.unit, fore);
 
   const street = openings.filter((o) => o.wall === 'front');
@@ -176,7 +190,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
       const into = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts(), faces: new Parts() };
       const [set, dials] = [[] as typeof ornaments, [] as typeof clocks];
       // Whatever begins over the wall's top stands on it: in a tower nothing does.
-      for (const part of f.parts) drawPart(part, f.half, f.name === 'left' ? top : Infinity, { ...into, ...(far ? { far } : { ornaments: set, clocks: dials }), reveal });
+      for (const part of f.parts) drawPart(part, f.half, layout.plan || f.name === 'left' ? top : Infinity, { ...into, ...(far ? { far } : { ornaments: set, clocks: dials }), reveal });
       const to = far ? { trim: farTrim, relief: farRelief } : { wall: face, trim, relief, joint, faces: face };
       for (const [name, parts] of Object.entries(to)) for (const g of into[name as keyof typeof into].list) parts.add(g.applyMatrix4(by));
       for (const o of set) ornaments.push({ ...o, at: o.at.premultiply(by) });
@@ -255,11 +269,12 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     for (let k = 0; k < steps; k++) {
       const [x, z] = place(((steps - k) * M.step.tread) / 2 + 0.1);
       const [along, deep] = [o.w + 0.3, (steps - k) * M.step.tread + 0.2];
-      base.box(x, -drop - 0.3, -drop + ((k + 1) * (drop + 0.03)) / steps, z, Math.abs(tx) * along + Math.abs(nx) * deep, Math.abs(tz) * along + Math.abs(nz) * deep);
+      const [low, high] = [-drop - 0.3, -drop + ((k + 1) * (drop + 0.03)) / steps];
+      base.add(new THREE.BoxGeometry(along, high - low, deep).rotateY(Math.atan2(nx, nz)).translate(x, (low + high) / 2, z));
     }
   }
 
-  for (const parts of [trim, relief, farTrim, farRelief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, footY, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf - back + 0.001)));
+  if (!layout.plan) for (const parts of [trim, relief, farTrim, farRelief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, footY, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf - back + 0.001)));
 
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];
@@ -273,7 +288,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   }
 
   // The roof and its lantern (townRoofs.ts).
-  const shape = roofShape(b.roof, w, d);
+  // Over a wall that has a dormer of stone in its own table stand no plain ones.
+  const stoneDormer = (name: string) => (name === 'front' ? layout.parts : layout.faces.find((f) => f.name === name)?.parts ?? []).some((q) => q.name.startsWith('dormer'));
+  const shape = roofShape(b.roof, w, d, layout.plan?.map((p) => ({ from: p.from, dormers: !stoneDormer(p.name) })));
   if (layout.nave) {
     const { front: out, deep } = layout.nave;
     const nave = naveShape(layout.nave, zf + out - deep, zf + out);

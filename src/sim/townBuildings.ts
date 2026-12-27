@@ -7,6 +7,7 @@ import type { BuildingUse } from './openings';
 import type { RoofSpec } from './townRoofs';
 import { FLOUR_MILL } from './terrain';
 import { harbourRows, type RowPlace } from './harbourRows';
+import { itchenRows } from './itchenRows';
 import { thamesRows } from './thamesRows';
 
 export type ArchitecturalVariant =
@@ -125,6 +126,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#1c242b',
   },
   ...thamesRows(),
+  ...itchenRows(),
   // Extended Thames–Severn Civic Block
   // Southern Wansbeck / Wanbrow Terrace Buildings
   {
@@ -141,19 +143,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'South Terrace',
   },
   // Denser Precinct Block Infills (North-West, Harbour North, South-West, South Quay, Civic)
-  {
-    x: -52,
-    z: -48,
-    w: 24,
-    d: 20,
-    floors: 2,
-    facing: 'north',
-    variant: 'greek-revival',
-    use: 'bank',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Bank of New Zealand',
-    subtitle: 'Itchen Street · Bank from 1895',
-  },
   {
     x: onThamesFront('east', 20, 4.5),
     z: 87,
@@ -181,76 +170,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     record: { storeys: 2, frontM: 13.4, depthM: 30.5, wallM: 11, source: 'List 3365 and List 4380: in the former Smith store from 1906' },
     title: 'Oamaru Mail',
     subtitle: 'Harbour & Tyne',
-  },
-  {
-    x: behindKerb('west', 12),
-    z: -51,
-    w: 17,
-    d: 14,
-    floors: 2,
-    facing: 'north',
-    variant: 'greek-revival',
-    use: 'hotel',
-    roof: { kind: 'hip', basis: 'guess' },
-    title: 'Star & Garter',
-    subtitle: 'Itchen Street',
-    signBg: '#31201d',
-  },
-  // Outer Itchen St North Terrace (z = -89, facing south)
-  {
-    x: behindKerb('east', 15.75),
-    z: -89,
-    w: 18.5,
-    d: 20,
-    floors: 2,
-    facing: 'south',
-    variant: 'greek-revival',
-    use: 'bookseller',
-    roof: { kind: 'store', basis: 'guess' },
-    title: 'J. G. Flett',
-    subtitle: 'Bookseller',
-  },
-  {
-    x: -50,
-    z: -89,
-    w: 24,
-    d: 20,
-    floors: 2,
-    facing: 'south',
-    variant: 'venetian-gothic',
-    use: 'grain store',
-    roof: { kind: 'double store', lantern: true, basis: 'guess' },
-    title: 'FLOUR & GRAIN DEPOT',
-    subtitle: 'Milling & Cartage',
-    signBg: '#252a30',
-  },
-  {
-    x: 14,
-    z: -89,
-    w: 24,
-    d: 20,
-    floors: 2,
-    facing: 'south',
-    variant: 'portico-palazzo',
-    use: 'office',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'CHAMBERS & OFFICES',
-    subtitle: 'Itchen Street',
-    signBg: '#22262c',
-  },
-  {
-    x: 44,
-    z: -89,
-    w: 24,
-    d: 20,
-    floors: 3,
-    facing: 'south',
-    variant: 'grain-hoist',
-    use: 'grain store',
-    roof: { kind: 'mansard', parapetRound: true, basis: 'written' },
-    record: { storeys: 5, frontM: 20, depthM: 60, source: 'List 4881: as in 1914, before the fire of January 1920' },
-    title: 'N.Z. Elevator Company',
-    subtitle: 'Grain Store',
   },
   // Outer Severn St Western Terrace (x = -173, facing east)
   {

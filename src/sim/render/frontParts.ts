@@ -449,7 +449,7 @@ export const BOARD = { thick: 0.032, rim: 0.022 } as const;
 export const hungBoard = (p: Extract<Placed['part'], { is: 'hung sign' }>, top: number, zf: number): [y: number, z: number] => [top - 0.12 - p.size[1] / 2, zf + p.reach - p.size[0] / 2 - 0.05];
 
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
-export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, zf: number, top: number, to: FrontStone): void {
+export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Placed, zf: number, top: number, to: FrontStone): void {
   const { wall, trim, relief, joint, faces = relief } = to;
   const [mid, w, h] = [(x0 + x1) / 2, x1 - x0, y1 - y0];
   const stands = y0 > top - 0.02;
@@ -480,7 +480,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
   const climb = (rake: number | undefined, x: number): [up: number, lean: number] => (rake ? [rake * (w / 2 - Math.abs(x - mid)), Math.abs(x - mid) < 0.01 ? 0 : x < mid ? rake : -rake] : [0, 0]);
   switch (p.is) {
     case 'moulding':
-      (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (p.back ?? to.root ?? (stands ? back : reveal))));
+      (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (p.back ?? to.root ?? (stands ? back : reveal)), mitre));
       break;
     case 'arch moulding': {
       const ring = p.ring * unit;

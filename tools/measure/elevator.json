@@ -1,0 +1,196 @@
+{
+ "id": "elevator",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "All in shares of the front's width, 12.73 m (outline of the building of today, Overture Maps); heights from the ground at the front. The camera's place was settled on the front, the slanted wall and the outline together. What lies over 1.16 (14.8 m) went after the fire of January 1920: the third storey, the upper cornice, the stone dormer and the whole ground floor but its round-headed window are read by eye off docs/history/harbour/harbour-from-clock-tower-c1910s-waitaki-100133.jpg (REF-006), scaled on the two storeys that still stand; the stumps of the piers between the third storey's windows, in the parapet of today, fit it. The walls round the corner: elevator-corner.json, elevator-right.json.",
+ "box": [
+  -0.05,
+  -0.03,
+  1.05,
+  1.35
+ ],
+ "views": [
+  {
+   "name": "front",
+   "file": "el-w.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1023781,170.9700983&heading=78&pitch=14&fov=30",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 1619.7,
+    "pitch": 14,
+    "turn": 21.8
+   },
+   "places": [
+    [
+     [
+      546.8,
+      684.9
+     ],
+     [
+      0.1,
+      0.45
+     ]
+    ],
+    [
+     [
+      1015.0,
+      667.1
+     ],
+     [
+      0.9,
+      0.45
+     ]
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "window 1.1": [
+   0.11,
+   0.4407,
+   0.1822,
+   0.6025
+  ],
+  "window 1.2": [
+   0.2302,
+   0.4407,
+   0.3024,
+   0.6025
+  ],
+  "window 1.3": [
+   0.403,
+   0.4407,
+   0.4753,
+   0.6025
+  ],
+  "window 1.4": [
+   0.5216,
+   0.4407,
+   0.5939,
+   0.6025
+  ],
+  "window 1.5": [
+   0.7015,
+   0.4407,
+   0.7738,
+   0.6025
+  ],
+  "window 1.6": [
+   0.8178,
+   0.4407,
+   0.89,
+   0.6025
+  ],
+  "window 2.1": [
+   0.11,
+   0.7353,
+   0.1822,
+   0.9026
+  ],
+  "window 2.2": [
+   0.2302,
+   0.7353,
+   0.3024,
+   0.9026
+  ],
+  "window 2.3": [
+   0.403,
+   0.7353,
+   0.4753,
+   0.9026
+  ],
+  "window 2.4": [
+   0.5216,
+   0.7353,
+   0.5939,
+   0.9026
+  ],
+  "window 2.5": [
+   0.7015,
+   0.7353,
+   0.7738,
+   0.9026
+  ],
+  "window 2.6": [
+   0.8178,
+   0.7353,
+   0.89,
+   0.9026
+  ],
+  "ground window 1": [
+   0.7502,
+   0.0903,
+   0.8405,
+   0.2828
+  ],
+  "window 3.1": [
+   0.1131,
+   1.0723,
+   0.1854,
+   1.2333
+  ],
+  "window 3.2": [
+   0.2364,
+   1.0723,
+   0.3087,
+   1.2333
+  ],
+  "window 3.3": [
+   0.4148,
+   1.0723,
+   0.487,
+   1.2333
+  ],
+  "window 3.4": [
+   0.5334,
+   1.0723,
+   0.6057,
+   1.2333
+  ],
+  "window 3.5": [
+   0.7133,
+   1.0723,
+   0.7855,
+   1.2333
+  ],
+  "window 3.6": [
+   0.8374,
+   1.0723,
+   0.9097,
+   1.2333
+  ],
+  "cart door": [
+   0.0393,
+   0,
+   0.2985,
+   0.304
+  ],
+  "door": [
+   0.454,
+   0,
+   0.6009,
+   0.2789
+  ],
+  "second course": [
+   0,
+   0.6913,
+   1,
+   0.7125
+  ],
+  "middle cornice": [
+   0,
+   1.0212,
+   1,
+   1.0487
+  ],
+  "ground cornice": [
+   0,
+   0.3731,
+   1,
+   0.3888
+  ]
+ }
+}

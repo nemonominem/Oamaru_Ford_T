@@ -1,0 +1,106 @@
+{
+ "id": "elevator-right",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "All in shares of the front's width, 12.73 m (outline of the building of today, Overture Maps); heights from the ground at the front. The south wall, u from the slanted wall. The third row of windows is gone with the wall over them.",
+ "box": [
+  -0.05,
+  -0.03,
+  3.64,
+  1.35
+ ],
+ "views": [
+  {
+   "name": "south",
+   "file": "el-s.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1027,170.9708&heading=15&pitch=12&fov=75",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 565.6,
+    "pitch": 12,
+    "turn": -6.9
+   },
+   "places": [
+    [
+     [
+      422.3,
+      460.4
+     ],
+     [
+      0.1,
+      0.45
+     ]
+    ],
+    [
+     [
+      1283.2,
+      476.3
+     ],
+     [
+      3.486017282010997,
+      0.45
+     ]
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "south window 1.1": [
+   0.2828,
+   0.1139,
+   0.3535,
+   0.2514
+  ],
+  "south window 1.2": [
+   1.0919,
+   0.1139,
+   1.1665,
+   0.2514
+  ],
+  "south window 2.1": [
+   0.2828,
+   0.4674,
+   0.3535,
+   0.6167
+  ],
+  "south window 2.2": [
+   1.0919,
+   0.4674,
+   1.1665,
+   0.6167
+  ],
+  "south window 3.1": [
+   0.2828,
+   0.7816,
+   0.3535,
+   0.9309
+  ],
+  "south window 3.2": [
+   0.6834,
+   0.7816,
+   0.7541,
+   0.9309
+  ],
+  "south window 3.3": [
+   1.0919,
+   0.7816,
+   1.1665,
+   0.9309
+  ],
+  "loading door": [
+   0.6402,
+   0.3731,
+   0.8013,
+   0.6504
+  ],
+  "south door": [
+   0.6379,
+   0,
+   0.8052,
+   0.3048
+  ]
+ }
+}
