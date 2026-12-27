@@ -106,7 +106,7 @@ export function placeCarving(model: THREE.Object3D): THREE.BufferGeometry {
   return joined;
 }
 
-/** The stonework with its lamps, and the marble carving. `carving.setFar` changes it for its plainer shape, from the distance at which the carved fronts change. */
+/** The stonework with its lamps, and the marble carving. `carving.setFar` changes it for its plainer shape, from DRAW_RULES.statueFineToM on. */
 export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carving: { mesh: THREE.Mesh; setFar: (far: boolean) => void } } {
   const stoneParts: THREE.BufferGeometry[] = [];
   const standIn: THREE.BufferGeometry[] = [];
@@ -382,7 +382,7 @@ export function buildTroopersMemorial(track: Track): { stone: THREE.Mesh; carvin
     const near = track(placeCarving(scene));
     const at = near.getAttribute('position').array;
     // Half the error of a figure in the street: he stands against the sky, and the change must not be seen from Thames Street.
-    const [shadow, far] = coarserIndices(at, near.index!.array, [DRAW_RULES.skinShadowErrorM, DRAW_RULES.tiers[0].outlineErrorM / 2], near.getAttribute('color').array);
+    const [far, shadow] = coarserIndices(at, near.index!.array, [DRAW_RULES.tiers[0].outlineErrorM / 2, DRAW_RULES.skinShadowErrorM], near.getAttribute('color').array);
     const plain = track(new THREE.BufferGeometry());
     for (const name of ['position', 'normal', 'color']) plain.setAttribute(name, near.getAttribute(name));
     plain.setIndex(far);

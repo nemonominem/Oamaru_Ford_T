@@ -1478,7 +1478,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const memorialPl = sampleFootprintGround(TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z, TROOPERS_MEMORIAL.half * 2, TROOPERS_MEMORIAL.half * 2, 0, 0.2);
   memorial.position.set(TROOPERS_MEMORIAL.x, memorialPl.floorY, TROOPERS_MEMORIAL.z);
   group.add(memorial);
-  // The marble carving changes its shape with the carved fronts (fineFronts), not with the figures of the street, so it hangs beside the group.
+  // The marble carving changes its shape like the carved fronts (fineFronts, statueFineToM), not with the figures of the street, so it hangs beside the group.
   const memorialCarving = new THREE.Group();
   memorialCarving.name = `${TROOPERS_MEMORIAL.id}-carving`;
   memorialCarving.position.copy(memorial.position);
@@ -3279,9 +3279,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
-  const fineFronts: { carving: THREE.Box3; setFar: (far: boolean) => void }[] = [];
+  const fineFronts: { carving: THREE.Box3; fineToM: number; setFar: (far: boolean) => void }[] = [];
   memorial.add(buildMemorialInscription(track, rowSigns.cell(memorialLettering()), rowSignMat));
-  fineFronts.push({ carving: new THREE.Box3().setFromObject(memorialCarving), setFar: memorialParts.carving.setFar });
+  fineFronts.push({ carving: new THREE.Box3().setFromObject(memorialCarving), fineToM: DRAW_RULES.statueFineToM, setFar: memorialParts.carving.setFar });
   const ornamentsAt = new Map<OrnamentShape | GasLight, THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks, and a place of the building's own frame in the world.
@@ -3302,7 +3302,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     at.add(store.group);
     if (store.setFar) {
       at.updateMatrixWorld(true);
-      fineFronts.push({ carving: new THREE.Box3().setFromObject(store.group.getObjectByName('front')!), setFar: store.setFar });
+      fineFronts.push({ carving: new THREE.Box3().setFromObject(store.group.getObjectByName('front')!), fineToM: DRAW_RULES.frontFineToM, setFar: store.setFar });
     }
     hangBills(spec, index, at);
     const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
@@ -3778,7 +3778,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         // To the nearest stone of it: the bank at the corner of Itchen Street is 20 m deep and carved on two sides.
         const { min, max } = f.carving;
         const d = Math.hypot(Math.max(min.x - e[12], 0, e[12] - max.x), Math.max(min.z - e[14], 0, e[14] - max.z)) * zoom;
-        const now = !full && d > DRAW_RULES.frontFineToM * (far[i] ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
+        const now = !full && d > f.fineToM * (far[i] ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
         if (now !== far[i]) f.setFar((far[i] = now));
       });
     });
