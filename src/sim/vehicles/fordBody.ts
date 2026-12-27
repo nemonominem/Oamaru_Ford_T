@@ -150,20 +150,22 @@ function putSeat(put: Put, leather: Layer, paint: Layer | null, seat: (typeof FO
 }
 
 function putScreen(put: Put, frame: Layer, glass: THREE.Material, group: THREE.Group, track: Track): THREE.Mesh {
-  const { half, foot, bar, top, tube: r, post } = FORD.screen;
+  const { half, foot, bar, top, tube: r, disc, stay, hinge } = FORD.screen;
   // Each pane in its own hoop: the lower leans back from the dash, the upper stands on the bar.
   const hoop = (low: readonly [number, number], high: readonly [number, number], roundLow: boolean) => {
     const at = (x: number, [z, y]: readonly [number, number]) => V(x, y, z);
     const pts = roundLow ? [at(-half, high), at(-half, low), at(half, low), at(half, high)] : [at(-half, low), at(-half, high), at(half, high), at(half, low)];
-    return rounded(pts, 0.05, 3);
+    return rounded(pts, 0.05, 6);
   };
   const upper: readonly [number, number] = [bar[0], top - r];
-  put('screen', frame, tube(hoop(foot, bar, true), r, 6));
-  put('screen', frame, tube(hoop(bar, upper, false), r, 6));
-  put('screen', frame, tube([V(-half, bar[1], bar[0]), V(half, bar[1], bar[0])], 0.009, 5));
+  put('screen', frame, tube(hoop(foot, bar, true), r, 8));
+  put('screen', frame, tube(hoop(bar, upper, false), r, 8));
+  // Each pane has its own rail there: two, one on the other.
+  for (const dy of [-0.0085, 0.0085]) put('screen', frame, tube([V(-half, bar[1] + dy, bar[0]), V(half, bar[1] + dy, bar[0])], 0.009, 5));
   for (const s of SIDES) {
-    put('screen', frame, tube([V(s * (half + 0.012), FORD.rail, post), V(s * (half + 0.012), bar[1] + 0.05, bar[0] - 0.012)], 0.009, 5));
-    put('screen', frame, tube([V(s * (half + 0.012), 1.36, post + 0.03), V(s * (half - 0.02), FORD.dash.top, FORD.dash.back)], 0.008, 4));
+    put('screen', frame, new THREE.CylinderGeometry(disc.radius, disc.radius, 0.022, 20), [s * disc.x, disc.y, disc.z], [0, 0, Math.PI / 2]);
+    put('screen', frame, tube(stay.map(([x, y, z]) => V(s * x, y, z)), 0.0085, 5));
+    put('screen', frame, box(s * hinge - 0.009, s * hinge + 0.009, foot[1] - 0.065, foot[1] + r + 0.002, FORD.dash.front - 0.02, FORD.dash.front + 0.005));
   }
   const pane = (from: readonly [number, number], to: readonly [number, number]) => {
     const [dz, dy] = [to[0] - from[0], to[1] - from[1]];
@@ -203,18 +205,46 @@ function putHoodDown(put: Put, canvas: Layer, steel: Layer) {
 }
 
 function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
-  const { half, drop, line, foot } = FORD.hoodUp;
-  const shape = [[1, -drop], [1.004, -0.08], [0.985, -0.04], [0.9, -0.01], [0.5, 0.012], [0, 0.018]] as const;
-  const row = ([z, y]: readonly [number, number], i: number) => across(shape.map(([x, dy]) => [x * half * (i === line.length - 1 ? 0.97 : 1), y + dy, z] as Vec3));
-  put('hood', canvas, skin(line.map(row), { facing: V(0, 1, 0), crease: 50 }));
-  const top = row(line[line.length - 1], line.length - 1);
-  const fall = (t: number) => top.map((p) => V(p.x * lerp(1, 0.92, t), lerp(p.y, foot[1], t), lerp(p.z, foot[0], t) + 0.17 * (Math.abs(p.x) / half) ** 6 * t));
-  put('hood', canvas, skin([0, 0.5, 1].map(fall), { facing: V(0, 0, -1), crease: 60 }));
-  put('hood', glass, new THREE.PlaneGeometry(0.42, 0.16), [0, 1.66, lerp(line[4][0], foot[0], 0.4) - 0.012], [0, Math.PI, 0]);
+  const { half, stations, bend, band, back, side, window: w, irons, strap } = FORD.hoodUp;
+  // The cloth from the front bow back. [share of the width, share of the way from shoulder to edge]; inside the shoulder it arches.
+  const section = [[1, 1], [1.004, 0.6], [1, 0.36], [0.984, 0.17], [0.952, 0.05], [0.9, 0], [0.5, null], [0, null]] as const;
+  const row = ([z, middle, shoulder, edge]: (typeof stations)[number], first: boolean) => across(section.map(([u, fall]) => [
+    u * half, fall === null ? lerp(middle, shoulder, (u / 0.9) ** 2) : lerp(shoulder, edge, fall), first ? z - bend * u ** 12 : z] as Vec3));
+  const rows = stations.map((s, i) => row(s, i === 0));
+  // The front bow in its hem: a band down over the screen's top rail.
+  put('hood', canvas, skin([rows[0], rows[0].map((p) => V(p.x * 0.985, Math.max(stations[0][3] - 0.008, p.y - band), p.z - 0.004))], { facing: V(0, 0, 1), crease: 60 }));
+  // The back hangs from the last bow; its side pieces come round to the uprights by the back seat.
+  const last = rows[rows.length - 1];
+  const fall = back.map(([z, y]) => last.map((p) => {
+    // Above the cloth's lower edge every point comes down by the same share, so that the round corner stays round.
+    const [, crown, , edge] = stations[stations.length - 1];
+    const low = y >= edge - 0.01 ? lerp(p.y, edge, Math.min(1, (crown - y) / (crown - edge))) : y;
+    const t = Math.max(0, (stations[0][3] - low) / (stations[0][3] - back[back.length - 1][1]));
+    return V(p.x * lerp(1, halfAt(-1.6) / half, t), low, z + 0.03 * (Math.abs(p.x) / half) ** 6);
+  }));
+  /** From this row on the back hangs straight: level with the top of the side pieces. */
+  const straight = back.findIndex(([, y]) => y <= side[0][1]);
+  // Roof and back are one cloth, rolled over the last bow.
+  put('hood', canvas, skin([...rows, ...fall], { facing: V(0, 1, -0.5), crease: 80 }));
   for (const s of SIDES) {
-    for (const i of [1, 2, 3]) put('hood-irons', steel, tube([V(s * (halfAt(-0.98) + 0.004), FORD.rail + 0.02, i === 1 ? -0.52 : -0.98), V(s * (half - 0.02), line[i][1] - 0.05, line[i][0])], 0.011, 4));
-    put('hood-irons', steel, tube([V(s * (half - 0.03), line[0][1] - 0.06, line[0][0]), V(s * FORD.screen.half, FORD.screen.top - 0.02, FORD.screen.bar[0])], 0.008, 4));
+    const corner = (y: number) => fall.map((r) => (s > 0 ? r[r.length - 1] : r[0])).reduce((a, p) => (Math.abs(p.y - y) < Math.abs(a.y - y) ? p : a));
+    const outer = side.map(([z, y]) => {
+      const t = (side[0][1] - y) / (side[0][1] - side[side.length - 1][1]);
+      const at = (zz: number) => V(s * lerp(half, halfAt(zz) + 0.006, t), y, zz);
+      const end = corner(y);
+      const [a, b] = [fall[straight][0], fall[fall.length - 1][0]];
+      const x = lerp(Math.abs(a.x), Math.abs(b.x), t);
+      return [at(z), at(lerp(z, end.z, 0.5)), V(s * (x - 0.004), y, lerp(a.z, b.z, t) - 0.003)];
+    });
+    put('hood', canvas, skin(outer, { facing: V(s, 0, 0), crease: 60 }));
+    for (const path of irons) put('hood-irons', steel, tube(path.map(([x, y, z]) => V(s * x, y, z)), 0.012, 5));
+    put('hood-irons', steel, tube(strap.map(([x, y, z]) => V(s * x, y, z)), (t) => (t < 0.8 ? 0.01 : 0.006), 4));
   }
+  // The bows across, under the cloth.
+  for (const i of [3, 5]) put('hood-irons', steel, tube(rows[i].slice(1, -1).map((p) => V(p.x * 0.985, p.y - 0.013, p.z)), 0.011, 4));
+  const arch = new THREE.Shape().moveTo(-w.half, w.low).lineTo(w.half, w.low).lineTo(w.half, w.high - 0.03).quadraticCurveTo(0, w.high + 0.03, -w.half, w.high - 0.03);
+  // Seen from both sides of the cloth.
+  for (const [turn, dz] of [[Math.PI, -0.012], [0, 0.012]]) put('hood', glass, new THREE.ShapeGeometry(arch, 4), [0, 0, back[straight][0] + dz], [0, turn, 0]);
 }
 
 /** The bulb horn on the driver's side: the tube comes through the dash, turns over and ends in its bell; the bulb is by his hand. */

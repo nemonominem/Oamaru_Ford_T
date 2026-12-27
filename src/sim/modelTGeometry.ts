@@ -225,10 +225,11 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     })
   );
 
+  // Black leathercloth, as on every open Ford of 1914 (H-161).
   const canvasTopMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x2c2823,
-      roughness: 0.92,
+      color: 0x1b1b1c,
+      roughness: 0.82,
       metalness: 0.02,
       side: THREE.DoubleSide,
     })
@@ -505,7 +506,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const steerAxis = columnAxis();
   const columnLen = STEERING_MOUNT.wheelAlongColumn - STEERING_WHEEL.dish;
   const column = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(STEERING_MOUNT.columnRadius, STEERING_MOUNT.columnRadius, columnLen, 10)),
+    track(new THREE.CylinderGeometry(STEERING_MOUNT.columnRadius, STEERING_MOUNT.columnRadius, columnLen, 18)),
     blackEnamel
   );
   column.position.copy(STEERING_MOUNT.columnFoot).addScaledVector(steerAxis, columnLen / 2);
@@ -557,7 +558,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   quadrantGroup.add(quadrantSector);
 
   const leverBarGeo = track(new THREE.BoxGeometry(0.128, 0.005, 0.011));
-  const leverKnobGeo = track(new THREE.SphereGeometry(0.0105, 10, 8));
+  const leverKnobGeo = track(new THREE.SphereGeometry(0.0105, 14, 10));
 
   const sparkLeverPivot = new THREE.Group();
   sparkLeverPivot.position.set(0.014, -0.01, 0);

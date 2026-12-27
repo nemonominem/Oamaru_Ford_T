@@ -8,9 +8,13 @@ import { loadGlb } from './loadGlb.mjs';
 import { bodyOf } from '../tools/assets/streetBodies/build.mjs';
 import { looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT, BUILDS, jointsOf } from '../src/sim/people/builds.ts';
-import { BODY_PARTS, fitted, GENERATED_BODIES, generatedFor, lightened, lighterOf, lighterSteps } from '../src/sim/people/generatedBody.ts';
+import {
+  bareheaded, BODY_PARTS, fitted, GENERATED_BODIES, GENERATED_HEADS, generatedFor, headAndBody, joinedModel, lightened, lighterOf, lighterSteps,
+} from '../src/sim/people/generatedBody.ts';
 import { buildProp } from '../src/sim/people/figure.ts';
-import { ACTION_IDS, PersonMotion, POSE } from '../src/sim/people/motion.ts';
+import { armClear, tooStoutToFold, trunkOf } from '../src/sim/people/armsClear.ts';
+import { outOf, plus, turned, within } from '../src/sim/people/limbs.ts';
+import { ACTION_IDS, PersonMotion, POSE, POSE_LENGTH, STANCES, stancePose } from '../src/sim/people/motion.ts';
 import { CLOTH, dressFor } from '../src/sim/people/outfits.ts';
 import { rgb } from '../src/sim/people/shape.ts';
 import { createStreetPeople, readBody } from '../src/sim/people/streetPerson.ts';
@@ -20,14 +24,29 @@ import { finish } from '../src/sim/render/slices.ts';
 const IDS = Object.keys(GENERATED_BODIES);
 const spec = (id) => JSON.parse(readFileSync(new URL(`../tools/assets/specs/${id}.json`, import.meta.url), 'utf8'));
 const models = Object.fromEntries(await Promise.all(IDS.map(async (id) => [id, readBody(await loadGlb(`public/models/${id}.glb`))])));
-/** One dress of each build that wears this body. */
+/** Cut at the collar, and the heads once more as they are under another hat. */
+const cut = Object.fromEntries(IDS.map((id) => [id, headAndBody(models[id])]));
+const bare = Object.fromEntries(IDS.map((id) => [id, bareheaded(cut[id].head, GENERATED_HEADS[id])]));
+const STYLES_ON_FOOT = ['gentleman', 'worker', 'farmer', 'lady', 'mechanic', 'constable', 'captain'];
+/** One person of each build for every pair of body and head. */
 const wearers = (id) => {
   const by = {};
-  for (let v = 0; v < 200; v++) {
-    const d = dressFor(GENERATED_BODIES[id].wears.style, v);
-    if (generatedFor(d) === id) by[d.build] ??= d;
+  for (const style of STYLES_ON_FOOT) for (let v = 0; v < 120; v++) {
+    const d = dressFor(style, v);
+    const layers = generatedFor(d, v);
+    if (layers?.body === id) by[`${d.build} ${layers.head}`] ??= { d, head: layers.head };
   }
   return Object.values(by);
+};
+/** Body, head and what is built on them as one piece, as streetPerson.ts puts them together; `built`: what buildProp() was asked for. */
+const person = (id, { d, head }) => {
+  const own = d.hat === GENERATED_HEADS[head].madeWith;
+  const top = own ? cut[head].head : bare[head];
+  const [b, h] = [fitted(cut[id].body, GENERATED_BODIES[id], d), fitted(top, GENERATED_HEADS[head], d)];
+  const built = { hat: own ? null : GENERATED_HEADS[head].fit, neck: id !== head };
+  const on = buildProp({ ...d, prop: 'none' }, 0.0055, 0.004, built);
+  const whole = joinedModel([{ ...cut[id].body, ...b }, { ...top, ...h }, { ...on, parts: new Uint8Array(on.positions.length / 3), rest: cut[id].body.rest }]);
+  return { ...whole, built };
 };
 const heights = (p) => { let lo = Infinity, hi = -Infinity; for (let i = 1; i < p.length; i += 3) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); } return [lo, hi]; };
 
@@ -62,18 +81,20 @@ test('worn by every build: feet on the ground, the height of the build, sound nu
   for (const id of IDS) {
     const all = wearers(id);
     assert.ok(all.length >= 3, `${id}: only ${all.length} builds wear it`);
-    for (const d of all) {
-      const f = fitted(models[id], id, d);
+    for (const w of all) {
+      const { d, head } = w;
+      const f = person(id, w);
       const [lo, hi] = heights(f.positions);
       const h = BUILDS[d.build].height;
       assert.ok(Math.abs(lo) < 0.012, `${id} ${d.build}: soles at ${lo.toFixed(3)} m`);
-      assert.ok(hi > h - 0.02 && hi < h + 0.14, `${id} ${d.build}: ${hi.toFixed(2)} m tall with a hat`);
+      assert.ok(hi > h - 0.02 && hi < h + 0.16, `${id} ${d.build}: ${hi.toFixed(2)} m tall with a hat`);
       for (const list of [f.positions, f.normals, f.colors]) assert.ok(list.every(Number.isFinite));
       for (let i = 0; i < f.skinWeights.length; i += 4) assert.ok(Math.abs(f.skinWeights[i] + f.skinWeights[i + 1] + f.skinWeights[i + 2] + f.skinWeights[i + 3] - 1) < 2e-3);
-      for (const [part, cloth] of Object.entries(GENERATED_BODIES[id].cloth(d))) {
+      const hats = f.built.hat ? {} : GENERATED_HEADS[head].cloth(d);
+      for (const [part, cloth] of Object.entries({ ...GENERATED_BODIES[id].cloth(d), ...hats })) {
         const [want, own] = [rgb(CLOTH[cloth]), [0, 0, 0]];
         let n = 0;
-        models[id].parts.forEach((p, i) => { if (BODY_PARTS[p] === part) { n++; own.forEach((_, c) => (own[c] += f.colors[i * 3 + c])); } });
+        f.parts.forEach((p, i) => { if (BODY_PARTS[p] === part) { n++; own.forEach((_, c) => (own[c] += f.colors[i * 3 + c])); } });
         assert.ok(n > 5, `${id}: no ${part}`);
         want.forEach((v, c) => assert.ok(Math.abs(Math.sqrt(own[c] / n) - Math.sqrt(v)) < 0.03, `${id} ${part} is not ${cloth}`));
       }
@@ -82,7 +103,7 @@ test('worn by every build: feet on the ground, the height of the build, sound nu
 });
 
 /** The corners in a pose, through the joints as streetPerson.ts turns them. */
-function posed(f, joints, pose) {
+function posed(f, joints, pose, trunk) {
   const bones = BONE_NAMES.map(() => new THREE.Bone());
   const at = (i, k) => (i < 0 ? 0 : joints.rest[i * 3 + k]);
   bones.forEach((b, i) => {
@@ -96,8 +117,9 @@ function posed(f, joints, pose) {
   for (const [bone, k] of [[BONE.pelvis, 'pelvis'], [BONE.chest, 'chest'], [BONE.head, 'head']]) bones[bone].rotation.set(pose[POSE[`${k}Pitch`]], pose[POSE[`${k}Yaw`]], pose[POSE[`${k}Roll`]]);
   for (const s of [0, 1]) {
     const [a, l] = [POSE.arm[s], POSE.leg[s]];
-    bones[BONE.arm[s]].rotation.set(pose[a], pose[a + 1], pose[a + 2]);
-    bones[BONE.elbow[s]].rotation.x = pose[a + 3];
+    const [x, y, z, elbow] = armClear(pose, s, joints, trunk) ?? pose.slice(a, a + 4);
+    bones[BONE.arm[s]].rotation.set(x, y, z);
+    bones[BONE.elbow[s]].rotation.x = elbow;
     bones[BONE.hand[s]].rotation.x = pose[a + 4];
     bones[BONE.leg[s]].rotation.set(pose[l], pose[l + 5], pose[l + 1]);
     bones[BONE.knee[s]].rotation.x = pose[l + 2];
@@ -129,22 +151,23 @@ const WILD = ['cheer', 'chase', 'stagger', 'threaten'];
 const VIEWS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.sin((i * Math.PI) / 4), 0, Math.cos((i * Math.PI) / 4)]);
 
 test('clothes hold together in every stance, walk and gesture, and soles stay on the ground', () => {
-  for (const id of IDS) for (const d of wearers(id)) {
-    const model = models[id];
-    const f = fitted(model, id, d);
+  for (const id of IDS) for (const w of wearers(id)) {
+    const { d } = w;
+    const f = person(id, w);
+    const trunk = trunkOf(f, f, jointsOf(BUILDS[d.build]), d.legs === 'trousers');
     for (const action of ACTION_IDS.filter((a) => a !== 'drive')) {
-      const m = new PersonMotion(d.build, GENERATED_BODIES[id].wears.style, d.prop === 'none' ? 'nothing' : d.prop === 'cane' ? 'cane' : 'bag', 5);
+      const m = new PersonMotion(d.build, { 'street-gentleman-1914': 'gentleman', 'street-worker-1914': 'worker', 'street-townswoman-1914': 'lady' }[id], d.prop === 'none' ? 'nothing' : d.prop === 'cane' ? 'cane' : 'bag', 5);
       const moves = { walk: [0.08, 1.2], chase: [0.2, 3] }[action] ?? [0, 0];
       for (let i = 0; i < 45; i++) {
         m.step({ action, dt: 1 / 15, elapsed: i / 15, movedM: moves[0], speedMps: moves[1] });
         if (i < 20 || i % 8) continue;
-        const now = posed(f, m.joints, m.pose);
+        const now = posed(f, m.joints, m.pose, trunk);
         const heaviest = (v) => BONE_NAMES[f.skinIndices[v * 4 + [0, 1, 2, 3].reduce((a, b) => (f.skinWeights[v * 4 + b] > f.skinWeights[v * 4 + a] ? b : a), 0)]];
-        const skin = { rest: f.positions, posed: now, index: model.indices, scale: 1, bone: heaviest, joints: {} };
+        const skin = { rest: f.positions, posed: now, index: f.indices, scale: 1, bone: heaviest, joints: {} };
         const most = MOST[WILD.includes(action) ? 'wild' : 'standing'];
         const { inside, crumpled } = looks(skin, { pixelM: 0.01, views: VIEWS });
         const pulled = pulledSkin(skin);
-        const where = `${id} ${d.build} ${action} ${i}`;
+        const where = `${id} ${w.head} ${d.build} ${d.hat} ${action} ${i}`;
         assert.ok(inside.cm2 < most.insideCm2, `${where}: ${inside.cm2.toFixed(0)} cm2 of the inside shows at ${inside.at}`);
         assert.ok(crumpled.cm2 < most.crumpledCm2, `${where}: ${crumpled.cm2.toFixed(0)} cm2 crumpled at ${crumpled.at}`);
         assert.ok(pulled.m < most.pulledM, `${where}: pulled ${pulled.m.toFixed(2)} m at ${pulled.at}`);
@@ -154,20 +177,71 @@ test('clothes hold together in every stance, walk and gesture, and soles stay on
   }
 });
 
+test('folded, clasped and pointing arms lie on the coat, not in it; hanging arms, and arms behind the back, are left alone', () => {
+  const pose = new Float32Array(POSE_LENGTH);
+  let moved = 0;
+  for (const id of IDS) for (const w of wearers(id)) {
+    const b = BUILDS[w.d.build];
+    const j = jointsOf(b);
+    const f = person(id, w);
+    const trunk = trunkOf(f, f, j, w.d.legs === 'trousers');
+    const where = `${id} ${w.d.build}`;
+    const deep = (y) => trunk.front[Math.max(0, Math.floor(y / 0.04))];
+    assert.ok(deep(j.waistY) > 0.12 && deep(j.waistY) < 0.32, `${where}: ${deep(j.waistY).toFixed(2)} m deep at the waist`);
+    if (/Stout|Lean/.test(w.d.build) && !/woman/.test(w.d.build)) assert.equal(tooStoutToFold(trunk, j), w.d.build === 'manStout', `${where}: folds arms`);
+    const check = (what) => {
+      for (const s of [0, 1]) {
+        const a = POSE.arm[s];
+        const clear = armClear(pose, s, j, trunk);
+        const palmOf = ([ax, ay, az, elbow]) => {
+          const lower = turned(elbow, 0, 0);
+          const palm = plus(outOf(lower, [0, -j.forearm, 0]), outOf(within(lower, turned(pose[a + 4], 0, 0)), [0, -0.07, 0]));
+          return outOf(turned(ax, ay, az), plus([0, -j.upperArm, 0], palm));
+        };
+        const was = palmOf(pose.slice(a, a + 4));
+        const p = palmOf(clear ?? pose.slice(a, a + 4));
+        const more = Math.hypot(...plus(p, was, -1));
+        assert.ok(Math.abs(p[1] - was[1]) < 0.09, `${where} ${what}: hand ${s} went ${((p[1] - was[1]) * 100).toFixed(0)} cm up`);
+        const [x, y] = [Math.abs((s === 0 ? -1 : 1) * j.shoulderX + p[0]), j.shoulderY + p[1]];
+        if (x < j.shoulderX * 0.62 && p[2] > 0.06 && y > j.hipY && y < j.shoulderY) assert.ok(p[2] > deep(y) * Math.sqrt(1 - (x / j.shoulderX) ** 2) + 0.005, `${where} ${what}: hand ${s} ${((deep(y) - p[2]) * 100).toFixed(1)} cm inside the coat`);
+        const wide = trunk.side[Math.max(0, Math.floor(y / 0.04))];
+        if (/Hip|akimbo/.test(what) && y > j.hipY + 0.05 && Math.abs(p[2]) < 0.1) assert.ok(x > wide * 0.86, `${where} ${what}: hand ${s} ${((wide - x) * 100).toFixed(1)} cm inside the hip`);
+        if (what === 'behind' || (trunk.pockets && /pockets|even/.test(what))) assert.ok(more < 0.02, `${where} ${what}: arm ${s} moved by ${more.toFixed(2)} m`);
+        if (more > 0.03) moved++;
+      }
+    };
+    for (const stance of Object.keys(STANCES)) for (const side of [0, 1]) {
+      stancePose(b, j, stance, side, 3, pose);
+      check(stance);
+    }
+    for (const action of ACTION_IDS.filter((a) => a !== 'drive')) {
+      const m = new PersonMotion(w.d.build, 'worker', 'nothing', 5);
+      for (let i = 0; i < 60; i++) {
+        m.step({ action, dt: 1 / 15, elapsed: i / 15, movedM: action === 'walk' ? 0.08 : 0, speedMps: action === 'walk' ? 1.2 : 0 });
+        pose.set(m.pose);
+        check(action);
+      }
+    }
+  }
+  assert.ok(moved > 50, `${moved} arms made way`);
+});
+
 test('further off: fewer triangles with distance, and the outline stays', () => {
   const { errorM } = DRAW_RULES.generatedPeople;
   assert.equal(errorM.length, DRAW_RULES.skinTiers.length);
-  for (const id of IDS) {
-    const m = models[id];
-    const near = fitted(m, id, wearers(id)[0]);
+  for (const id of IDS) for (const [kind, m, row, most] of [
+    // A whole person with a built hat (150 to 500 triangles) comes to about 2,700 from 12 m, 2,300 from 24 to 125 m, then 1,500 and 700; built from rings 2,200, 1,000 and 700.
+    ['body', cut[id].body, GENERATED_BODIES[id], [2350, 2000, 2000, 1200, 400]],
+    ['head', cut[id].head, GENERATED_HEADS[id], [1400, 1250, 1250, 750, 280]],
+    ['bare head', bare[id], GENERATED_HEADS[id], [620, 560, 560, 360, 150]],
+  ]) {
+    const near = fitted(m, row, wearers(id)[0].d);
     const shapes = finish(lighterSteps(m, m.rest[BONE.head * 3 + 1], errorM)).map((index) => lightened(near, finish(lighterOf(m, index))));
     const triangles = shapes.map((s) => s.indices.length / 3);
-    // A built figure has about 2,500 triangles up to 45 m, then 2,100, 1,000 and 700.
-    // 12 to 125 m: 3,350 until the light grass of C-174 showed what the coarser shape left out (DRAW_RULES.generatedPeople).
     // The fourth is finer since Thames Street is 40 m wide (C-200): the coarser one showed in the picture check.
-    [3850, 3700, 3700, 1600, 650].forEach((most, i) => assert.ok(triangles[i] <= most, `${id}: ${triangles} triangles`));
+    most.forEach((n, i) => assert.ok(triangles[i] <= n, `${id} ${kind}: ${triangles} triangles`));
     const box = (p) => [0, 1, 2].flatMap((c) => { const v = Array.from(p).filter((_, i) => i % 3 === c); return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))]; });
-    shapes.forEach((s, i) => box(s.positions).forEach((v, k) => assert.ok(Math.abs(v - box(near.positions)[k]) < 0.05, `${id} shape ${i}: its outline moved`)));
+    shapes.forEach((s, i) => box(s.positions).forEach((v, k) => assert.ok(Math.abs(v - box(near.positions)[k]) < 0.05, `${id} ${kind} shape ${i}: its outline moved`)));
     for (const s of shapes) assert.ok(s.indices.every((v) => v < s.positions.length / 3) && s.normals.every(Number.isFinite) && s.colors.every(Number.isFinite));
   }
 });
@@ -220,16 +294,56 @@ test('in the street: the model takes the place of the built body on the same bon
   assert.equal(bodies(alone)[0].name, 'body');
 });
 
-test('nobody meets their double: in a street group each generated body is worn once', async () => {
+test('head and body are the whole model, and a bare head has no hat, no rags and nothing over its hairline', () => {
+  for (const id of IDS) {
+    assert.equal(cut[id].head.indices.length + cut[id].body.indices.length, models[id].indices.length, id);
+    const { parts, positions, rest } = bare[id];
+    const hat = Array.from(parts).filter((p) => ['hat', 'band'].includes(BODY_PARTS[p])).length;
+    assert.ok(hat < 30, `${id}: ${hat} corners of the hat are left`); // eyes and brows as dark as a hat
+    assert.ok(heights(positions)[1] <= rest[BONE.head * 3 + 1] + GENERATED_HEADS[id].hairline + 1e-6, id);
+  }
+});
+
+test('the crown is closed: from above and from every side nobody is seen into, whatever hat they wear', () => {
+  for (const id of IDS) for (const w of wearers(id)) {
+    const f = person(id, w);
+    if (!f.built.hat) continue;
+    const { indices: index, positions } = f;
+    const joints = jointsOf(BUILDS[w.d.build]).rest;
+    const over = joints[BONE.head * 3 + 1] + 0.04;
+    // Only what lies above the ears: the inside of a collar is there to be seen.
+    const above = [];
+    for (let t = 0; t < index.length; t += 3) if ([0, 1, 2].every((k) => positions[index[t + k] * 3 + 1] > over)) above.push(index[t], index[t + 1], index[t + 2]);
+    const { inside } = looks({ rest: positions, posed: positions, index: above, scale: 1, bone: () => 'head', joints: {} }, { pixelM: 0.004, views: VIEWS });
+    assert.ok(inside.cm2 < 20, `${id} ${w.head} ${w.d.build} ${w.d.hat}: ${inside.cm2.toFixed(0)} cm2 of the inside shows`);
+  }
+});
+
+test('nobody meets their double: in a street group each head is worn once, and most of the people it fits get one', () => {
+  const company = new Set();
+  const three = [0, 1, 2].map((v) => generatedFor({ ...dressFor('gentleman', 0), hat: 'homburg' }, v, company));
+  assert.deepEqual([three[0].head === three[1].head, three[2]], [false, null], 'two heads for men: the third man stays built');
   const src = readFileSync(new URL('../src/sim/oamaruTraffic.ts', import.meta.url), 'utf8');
+  assert.equal(src.match(/createPedestrian\([^)]*, company\)/g).length, 3, 'talking groups, barriers and the band are asked for with their company');
   const from = src.indexOf('const conversationClusters');
   const groups = src.slice(from, src.indexOf('conversationClusters.forEach', from)).split('members: [').slice(1);
   assert.ok(groups.length > 8);
   const seen = new Set();
+  let [fits, wears] = [0, 0];
   groups.forEach((g, ci) => {
-    const worn = [...g.matchAll(/style: '(\w+)'/g)].map(([, style], mi) => generatedFor(dressFor(style, ci * 7 + mi))).filter(Boolean);
-    assert.equal(new Set(worn).size, worn.length, `group ${ci}: ${worn}`);
-    worn.forEach((id) => seen.add(id));
+    const here = new Set();
+    [...g.matchAll(/style: '(\w+)'/g)].forEach(([, style], mi) => {
+      const d = dressFor(style, ci * 7 + mi);
+      if (generatedFor(d)) fits++;
+      const layers = generatedFor(d, ci * 7 + mi, here);
+      if (layers) { wears++; seen.add(`${layers.body} ${layers.head}`); }
+    });
   });
-  assert.deepEqual([...seen].sort(), [...IDS].sort(), 'all of them are in the street');
+  assert.ok(wears > fits * 0.9, `${wears} of ${fits}`);
+  assert.equal(seen.size, 5, `every body with every head of its sex: ${[...seen]}`);
+});
+
+test('children, aprons, and cuts without a model stay built', () => {
+  for (const style of ['newsboy', 'schoolboy', 'schoolgirl', 'constable', 'captain', 'mechanic']) for (let v = 0; v < 40; v++) assert.equal(generatedFor(dressFor(style, v), v), null);
+  for (let v = 0; v < 80; v++) for (const style of ['worker', 'lady']) if (dressFor(style, v).apron) assert.equal(generatedFor(dressFor(style, v), v), null);
 });

@@ -130,6 +130,9 @@ export function createRiderTiers(): RiderTiers {
   const follow: DrawFollower = (camera, zoom, full, picked) => {
     const e = camera.matrixWorld.elements;
     for (const { mesh, near, far } of tiered) {
+      // The camera is where it is now, and three.js moves the car's meshes only while it draws: without this they stand where the last picture
+      // left them, and after a long frame at speed the driver's own wheel counts as far off and shows its corners (C-226).
+      mesh.updateWorldMatrix(true, false);
       const m = mesh.matrixWorld.elements;
       const d = Math.hypot(m[12] - e[12], m[13] - e[13], m[14] - e[14]) * zoom;
       const line = DRAW_RULES.riders.fromM * (mesh.geometry === far ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
