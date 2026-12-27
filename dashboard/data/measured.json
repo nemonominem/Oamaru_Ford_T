@@ -1,5 +1,5 @@
 {
- "commit": "main d736a8f",
+ "commit": "main 10e4251",
  "objects": [
   {
    "id": "ford",
@@ -716,6 +716,15 @@
      "sure": 0.03,
      "unit": "m",
      "right": true
+    },
+    {
+     "what": "shafts, rise a metre",
+     "real": 0.076,
+     "game": 0.074,
+     "off_percent": 2,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
     }
    ]
   },
@@ -749,6 +758,15 @@
      "game": 1.53,
      "off_percent": 0,
      "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "shafts, rise a metre",
+     "real": 0.077,
+     "game": 0.075,
+     "off_percent": 2,
+     "sure": 0.02,
      "unit": "m",
      "right": true
     },
