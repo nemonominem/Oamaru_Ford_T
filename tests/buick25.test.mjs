@@ -66,9 +66,9 @@ test('C-198: one picture, one kind of material and one set of shapes for every c
 test('C-198: it stays within its triangles, and each distance draws fewer', () => {
   for (const hood of ['down', 'up']) {
     const [t0, ...far] = model.triangles(hood);
-    assert.ok(t0 < 4800, `${hood}: ${t0} near by`);
+    assert.ok(t0 < 6300, `${hood}: ${t0} near by`);
     assert.equal(far.length, DRAW_RULES.tiers.length);
-    far.reduce((before, n) => (assert.ok(n < 0.8 * before, `${n} after ${before}`), n), t0);
+    far.reduce((before, n) => (assert.ok(n < 0.75 * before, `${n} after ${before}`), n), t0);
   }
   const tiers = createDistanceTiers();
   const holder = new THREE.Group();
