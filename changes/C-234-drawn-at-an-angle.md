@@ -1,0 +1,3 @@
+2026-12-28 Roads and footpaths can be drawn at an angle, and the small map shows every road
+`src/sim/render/streetGround.ts` draws a road and a raised footpath from one rectangle and lays it in its street's frame; the code came out of `oamaruWorld.ts`. What a building hides and the walk of an onlooker along the footpath follow the frame too. No street has one yet, and the reference views of Thames and Harbour Streets are the same to the pixel. The small map (nothing in the street) had eight roads typed in; it reads the road table now, so the road over Cape Wanbrow and the northern ends of the streets are on it. Test: `tests/streetGround.test.mjs`.
+Measured: nothing visible

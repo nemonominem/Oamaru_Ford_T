@@ -4,6 +4,7 @@
  * other. It's not a Nurmberg rally!" So nobody cheers outside a race that is under way, and then only while somebody is racing
  * past; most onlookers just watch or talk. motion.ts says how each of these looks.
  */
+import type { StreetFrame } from '../streetFrame';
 import type { ActionId } from './motion';
 
 /** What a person came for: the talkers talk, the others are more or less easily carried away. */
@@ -75,11 +76,14 @@ export interface Errand {
 
 const between = ([a, b]: readonly [number, number], share: number) => a + (b - a) * share;
 
-/** The way for somebody at `x, z` who faces `yaw`, on a footpath that runs along x or z; null if every way is blocked. `free`: whether one can walk at a point. */
-export function errandFor(seed: number, x: number, z: number, yaw: number, alongX: boolean, free: (x: number, z: number) => boolean): Errand | null {
+/** The way for somebody at `x, z` who faces `yaw`, on a footpath that runs along x or z of its street's `frame`; null if every way is blocked. `free`: whether one can walk at a point. */
+export function errandFor(seed: number, x: number, z: number, yaw: number, alongX: boolean, free: (x: number, z: number) => boolean, frame?: StreetFrame): Errand | null {
   const first = hash(seed + 4.1) < 0.5 ? 1 : -1;
   for (const lengthM of ERRAND.lengths) for (const dir of [first, -first]) for (const aside of ERRAND.aside) {
-    const way = [[0, 0], [0.5 * dir, aside], [lengthM * dir, aside]].map(([a, b]): [number, number] => (alongX ? [a, b] : [b, a]));
+    const way = [[0, 0], [0.5 * dir, aside], [lengthM * dir, aside]].map(([a, b]): [number, number] => {
+      const [dx, dz] = alongX ? [a, b] : [b, a];
+      return frame ? [dx * frame.cos - dz * frame.sin, dx * frame.sin + dz * frame.cos] : [dx, dz];
+    });
     let blocked = false;
     // His own place counts as free: he stands there.
     walkAlong(way, 0.25, (dx, dz) => (blocked ||= Math.hypot(dx, dz) > 0.3 && !free(x + dx, z + dz)));

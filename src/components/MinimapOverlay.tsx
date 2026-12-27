@@ -1,10 +1,10 @@
-import { THAMES_KERB, THAMES_KERB_HALF, behindKerb } from '../sim/thamesStreet';
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Map as MapIcon, Maximize2, X } from 'lucide-react';
 import { CAPE_FOOT, HARBOUR_WORKS } from '../sim/harbour1914';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { WaitingMapPoint } from '../sim/passengers';
 import { CIRCUIT_CHECKPOINTS, CIRCUIT_LOOP_POINTS, ROAD_RIBBON_SPECS, SIDE_STREET_BLOCKADES } from '../sim/terrain';
+import { cornersOf } from '../sim/streetFrame';
 import { RaceEntrantCategory, TrialMode, VehicleState } from '../sim/types';
 
 export interface MinimapSharedData {
@@ -27,6 +27,7 @@ interface MinimapOverlayProps extends MinimapSharedData {
 
 const VIEW_RADIUS = 135; // meters visible from center to edge
 const MAP_SIZE = 196; // px
+const ROAD_COLOURS = { macadam: '#7b705e', cobbles: '#57534e' } as const;
 
 export const CircuitMapSvg: React.FC<
   MinimapSharedData & { viewRadius?: number; className?: string }
@@ -117,72 +118,9 @@ export const CircuitMapSvg: React.FC<
         fill="#6c5840"
       />
 
-      {/* Road Network */}
-      <rect
-        x={toMapX(behindKerb('west', 0.5))}
-        y={toMapY(-7.2)}
-        width={(104 - behindKerb('west', 0.5)) * scalePx}
-        height={14.4 * scalePx}
-        fill="#7b705e"
-      />
-      <rect
-        x={toMapX(12)}
-        y={toMapY(-7.2)}
-        width={92 * scalePx}
-        height={14.4 * scalePx}
-        fill="#57534e"
-      />
-      <rect
-        x={toMapX(-30.8)}
-        y={toMapY(-95)}
-        width={13.6 * scalePx}
-        height={217 * scalePx}
-        fill="#6e6454"
-      />
-      <rect
-        x={toMapX(-159)}
-        y={toMapY(-74.8)}
-        width={261 * scalePx}
-        height={13.6 * scalePx}
-        fill="#7b705e"
-      />
-      <rect
-        x={toMapX(THAMES_KERB.west)}
-        y={toMapY(-105)}
-        width={THAMES_KERB_HALF * 2 * scalePx}
-        height={230 * scalePx}
-        fill="#7b705e"
-      />
-      <rect
-        x={toMapX(-159.2)}
-        y={toMapY(-80)}
-        width={14.4 * scalePx}
-        height={205 * scalePx}
-        fill="#7b705e"
-      />
-      <rect
-        x={toMapX(88.2)}
-        y={toMapY(-95)}
-        width={13.6 * scalePx}
-        height={230 * scalePx}
-        fill="#7b705e"
-      />
-      <rect
-        x={toMapX(-160)}
-        y={toMapY(110.8)}
-        width={262 * scalePx}
-        height={14.4 * scalePx}
-        fill="#7b705e"
-      />
-      {ROAD_RIBBON_SPECS.filter((r) => r.id.startsWith('harbour-street')).map((r) => (
-        <rect
-          key={r.id}
-          x={toMapX(r.xMin)}
-          y={toMapY(r.zMin)}
-          width={(r.xMax - r.xMin) * scalePx}
-          height={(r.zMax - r.zMin) * scalePx}
-          fill="#7b705e"
-        />
+      {/* Roads, from the table that draws them in the street */}
+      {ROAD_RIBBON_SPECS.map((r) => (
+        <polygon key={r.id} points={cornersOf(r).map(([x, z]) => `${toMapX(x)},${toMapY(z)}`).join(' ')} fill={ROAD_COLOURS[r.materialKind]} />
       ))}
 
       {/* 6-Leg Race Circuit Route Outline */}
@@ -828,55 +766,9 @@ const PhoneCompassMinimap: React.FC<{
         {/* North-up clipped local street context */}
         <g clipPath="url(#oamaru-compass-dial-clip)">
           <rect x={toCompassX(107)} y={-200} width={220} height={450} fill="#1d3847" />
-          <rect
-            x={toCompassX(behindKerb('west', 0.5))}
-            y={toCompassY(-7.2)}
-            width={(104 - behindKerb('west', 0.5)) * scalePx}
-            height={14.4 * scalePx}
-            fill="#6d6354"
-          />
-          <rect
-            x={toCompassX(-30.8)}
-            y={toCompassY(-95)}
-            width={13.6 * scalePx}
-            height={217 * scalePx}
-            fill="#665d4f"
-          />
-          <rect
-            x={toCompassX(-159)}
-            y={toCompassY(-74.8)}
-            width={261 * scalePx}
-            height={13.6 * scalePx}
-            fill="#6d6354"
-          />
-          <rect
-            x={toCompassX(THAMES_KERB.west)}
-            y={toCompassY(-105)}
-            width={THAMES_KERB_HALF * 2 * scalePx}
-            height={230 * scalePx}
-            fill="#6d6354"
-          />
-          <rect
-            x={toCompassX(-159.2)}
-            y={toCompassY(-80)}
-            width={14.4 * scalePx}
-            height={205 * scalePx}
-            fill="#6d6354"
-          />
-          <rect
-            x={toCompassX(88.2)}
-            y={toCompassY(-95)}
-            width={13.6 * scalePx}
-            height={230 * scalePx}
-            fill="#6d6354"
-          />
-          <rect
-            x={toCompassX(-160)}
-            y={toCompassY(110.8)}
-            width={262 * scalePx}
-            height={14.4 * scalePx}
-            fill="#6d6354"
-          />
+          {ROAD_RIBBON_SPECS.map((r) => (
+            <polygon key={r.id} points={cornersOf(r).map(([x, z]) => `${toCompassX(x)},${toCompassY(z)}`).join(' ')} fill="#6d6354" />
+          ))}
           <polygon
             points={circuitPointsAttr}
             fill="none"
