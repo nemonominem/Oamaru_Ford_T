@@ -98,14 +98,14 @@ export const DRIVER_POSTURE = {
 };
 
 /**
- * Looking down in the cockpit view (U-064). The resting eye (`eyeInCab`) is set for the road and the wheel, and
- * sits about 12 cm behind the figure's own eyes, so looking down from there shows only the top of the chest. A head
- * that looks down nods about the base of the neck and carries the eyes forward: `share` is how much of the way from
- * the resting eye to the figure's own nodding eyes the camera goes, reached at `fullAt` radians of downward look.
- * 0 at a level gaze, so the driving view is unchanged. At 0.35 (8 cm) the coat front, lap and legs are all in
- * view at full downward look; at 0.6 the chest is gone again and the view hangs over the wheel.
+ * Looking down in the cockpit view (U-064, U-092). The resting eye (`eyeInCab`) is set for the road and the wheel, and
+ * sits about 14 cm behind the figure's own eyes, over the opening of his collar. A head that looks down nods about the base of the neck
+ * and carries the eyes forward, whichever way it is turned: `share` is how much of the way from the resting eye to the
+ * figure's own nodding eyes the camera goes, reached at `fullAt` radians of downward look. 0 at a level gaze, so the driving view is
+ * unchanged. At 0.35, and always towards the bonnet, the cut neck and the inside of the collar stood at the lower edge of the picture; at
+ * 0.6 they are out of it for every driver, on a tall phone too, and hands, sleeves and lap are left.
  */
-export const GLANCE_DOWN = { share: 0.35, fullAt: 0.45 };
+export const GLANCE_DOWN = { share: 0.6, fullAt: 0.45 };
 
 /** Bones whose triangles the cockpit camera sits inside; everything else of the body stays visible to the driver. */
 /** How far the fingers open, of the whole way, at the top of a re-grip. */
@@ -201,8 +201,8 @@ export interface SkinnedDriver {
   lastHolds: Record<Side, import('./gripPlanner').HandHold>;
   /** Where the driver's eyes are with the posture applied and a level gaze (chassis frame). */
   eyeInCab: THREE.Vector3;
-  /** The cockpit camera's eye for a head pitch (radians, negative = looking down): GLANCE_DOWN. Chassis frame. */
-  eyeAt: (headPitch: number, out: THREE.Vector3) => THREE.Vector3;
+  /** The cockpit camera's eye for a head pitch (radians, negative = looking down) and yaw (positive = left): GLANCE_DOWN. Chassis frame. */
+  eyeAt: (headPitch: number, headYaw: number, out: THREE.Vector3) => THREE.Vector3;
   updatePose: KiwiDriverRig['updatePose'];
   setFirstPersonMode: (isCockpit: boolean) => void;
 }
@@ -711,11 +711,12 @@ export function attachSkinnedDriver(
     chassisGroup.worldToLocal(ownEyes.divideScalar(n));
   }
   const nodArm = ownEyes.sub(neckBase).setX(0);
-  const eyeAt = (headPitch: number, out: THREE.Vector3) => {
+  const eyeAt = (headPitch: number, headYaw: number, out: THREE.Vector3) => {
     const down = Math.max(0, -headPitch);
-    out.copy(nodArm).applyAxisAngle(_v1.set(1, 0, 0), down).add(neckBase).setX(eyeInCab.x);
-    // Forward only: his collar is close under the camera, and an eye that sank with the nod would go into it.
-    return out.setY(eyeInCab.y).lerp(eyeInCab, 1 - GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt));
+    const ownAhead = out.copy(nodArm).applyAxisAngle(_v1.set(1, 0, 0), down).add(neckBase).z;
+    // Never down: his collar is close under the camera, and an eye that sank with the nod would go into it.
+    const carried = (ownAhead - eyeInCab.z) * GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt);
+    return out.set(Math.sin(headYaw) * carried, 0, Math.cos(headYaw) * carried).add(eyeInCab);
   };
   planner.reset();
 

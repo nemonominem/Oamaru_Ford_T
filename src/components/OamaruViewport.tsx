@@ -58,6 +58,7 @@ import { DRIVER_POSTURE } from '../sim/driverRig';
 import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
 import { dogCall } from '../sim/dogCalls';
+import { createMountedCamera } from '../sim/mountedCamera';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { briefOf } from '../help/whosWho';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
@@ -246,6 +247,7 @@ const _offsetVec = new THREE.Vector3();
 const _lookOffsetVec = new THREE.Vector3();
 const _headLookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const _headDirVec = new THREE.Vector3();
+const _shakeVec = new THREE.Vector3();
 const _rearWheelPos = new THREE.Vector3();
 const _radCapPos = new THREE.Vector3();
 const _trackDummy = new THREE.Object3D();
@@ -1720,6 +1722,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let lastRecUiPush = 0;
     let displayMediaStream: MediaStream | null = null;
 
+    /** The driver's eyes and the bonnet view belong to the car, each camera by itself (mountedCamera.ts). */
+    const mounts = new Map([camera, recCamera].map((c) => [c, createMountedCamera()]));
+
     const updateStandardCameraPose = (
       targetCam: THREE.PerspectiveCamera,
       lookVec: THREE.Vector3,
@@ -1765,7 +1770,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           const driver = modelT.driverRig.skinned;
           if (occupantMode === 'arthur-driver') _offsetVec.copy(LESSON_EYE);
           else {
-            if (driver) driver.eyeAt(headPitch, _offsetVec); // nods forward when he looks down (U-064)
+            if (driver) driver.eyeAt(headPitch, headYaw, _offsetVec); // nods forward when he looks down (U-064)
             else _offsetVec.copy(DRIVER_POSTURE.eye);
             _offsetVec.add(modelT.cab.position);
           }
@@ -1773,17 +1778,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           // Resting gaze 4 degrees down (was 1): the road stays in the upper two thirds and the hands on the rim are
           // in view (U-057 round 3).
           _headDirVec.set(0, -1.0, 14.0).applyEuler(_headLookEuler);
-          _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
-          _offsetVec.applyQuaternion(_carQuat);
-          _lookOffsetVec.applyQuaternion(_carQuat);
+          _headDirVec.applyQuaternion(_carQuat);
         }
       } else if (modeToUse === 'bonnet') {
         _offsetVec.copy(vehicleRig.body().bonnetEye);
         _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
-        _headDirVec.set(0, -0.26, 16.0).applyEuler(_headLookEuler);
-        _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
-        _offsetVec.applyQuaternion(_carQuat);
-        _lookOffsetVec.applyQuaternion(_carQuat);
+        _headDirVec.set(0, -0.26, 16.0).applyEuler(_headLookEuler).applyQuaternion(_carQuat);
       } else {
         const speedPullback = Math.min(1.4, st.speedMps * 0.08);
         // Car local +z is the bonnet, the same forward physics uses
@@ -1811,41 +1811,39 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
 
-      _desiredCamPos.set(st.x + _offsetVec.x, Math.max(st.y + 0.5, st.y + _offsetVec.y), st.z + _offsetVec.z);
-      _desiredLookAt.set(st.x + _lookOffsetVec.x, st.y + _lookOffsetVec.y, st.z + _lookOffsetVec.z);
-
+      const isHandover = modeToUse === 'cockpit' && occupantMode === 'handover';
+      const onTheCar = modeToUse === 'bonnet' || (modeToUse === 'cockpit' && !isHandover);
       if (!snap && st.skidIntensity > 0.15) {
         const skidShakeAmp = Math.min(0.012, (st.skidIntensity - 0.15) * 0.014);
         const tShake = elapsed * 1000;
-        const shakeX = Math.sin(tShake * 0.047) * skidShakeAmp;
-        const shakeY = Math.cos(tShake * 0.061) * skidShakeAmp * 0.75;
-        _desiredCamPos.x += shakeX;
-        _desiredCamPos.y += shakeY;
-        _desiredLookAt.x += shakeX * 0.55;
-        _desiredLookAt.y += shakeY * 0.55;
+        _shakeVec.set(Math.sin(tShake * 0.047), Math.cos(tShake * 0.061) * 0.75, 0).multiplyScalar(skidShakeAmp);
+        _offsetVec.add(_shakeVec);
+        // What is looked at shakes about half as much.
+        _lookOffsetVec.addScaledVector(_shakeVec, 0.55);
+        _headDirVec.addScaledVector(_shakeVec, -0.45);
       }
-
-      const isHandover = modeToUse === 'cockpit' && occupantMode === 'handover';
-      if (modeToUse === 'chase' || isHandover) {
+      const mount = mounts.get(targetCam)!;
+      if (onTheCar) mount.hold(targetCam, lookVec, modelT.root, _offsetVec, _headDirVec, dt, snap);
+      else {
+        mount.leave();
+        _desiredCamPos.set(st.x + _offsetVec.x, Math.max(st.y + 0.5, st.y + _offsetVec.y), st.z + _offsetVec.z);
+        _desiredLookAt.set(st.x + _lookOffsetVec.x, st.y + _lookOffsetVec.y, st.z + _lookOffsetVec.z);
         clampCameraOutsideBuildings(_desiredCamPos, _desiredLookAt);
-      }
-
-      if (snap) {
-        targetCam.position.copy(_desiredCamPos);
-        lookVec.copy(_desiredLookAt);
-      } else {
-        const chaseOrbited = modeToUse === 'chase' && (Math.abs(headYaw) > 0.015 || Math.abs(headPitch) > 0.015);
-        const posLambda = modeToUse === 'chase' ? (chaseOrbited ? 14 : 7.5) : isHandover ? 11 : 34;
-        const lookLambda = modeToUse === 'chase' ? (chaseOrbited ? 15 : 9.5) : isHandover ? 11 : 34;
-        targetCam.position.x = THREE.MathUtils.damp(targetCam.position.x, _desiredCamPos.x, posLambda, dt);
-        targetCam.position.y = THREE.MathUtils.damp(targetCam.position.y, _desiredCamPos.y, posLambda, dt);
-        targetCam.position.z = THREE.MathUtils.damp(targetCam.position.z, _desiredCamPos.z, posLambda, dt);
-        if (modeToUse === 'chase' || isHandover) {
+        if (snap) {
+          targetCam.position.copy(_desiredCamPos);
+          lookVec.copy(_desiredLookAt);
+        } else {
+          const orbited = modeToUse === 'chase' && (Math.abs(headYaw) > 0.015 || Math.abs(headPitch) > 0.015);
+          const posLambda = isHandover ? 11 : orbited ? 14 : 7.5;
+          const lookLambda = isHandover ? 11 : orbited ? 15 : 9.5;
+          targetCam.position.x = THREE.MathUtils.damp(targetCam.position.x, _desiredCamPos.x, posLambda, dt);
+          targetCam.position.y = THREE.MathUtils.damp(targetCam.position.y, _desiredCamPos.y, posLambda, dt);
+          targetCam.position.z = THREE.MathUtils.damp(targetCam.position.z, _desiredCamPos.z, posLambda, dt);
           clampCameraOutsideBuildings(targetCam.position, _desiredLookAt);
+          lookVec.x = THREE.MathUtils.damp(lookVec.x, _desiredLookAt.x, lookLambda, dt);
+          lookVec.y = THREE.MathUtils.damp(lookVec.y, _desiredLookAt.y, lookLambda, dt);
+          lookVec.z = THREE.MathUtils.damp(lookVec.z, _desiredLookAt.z, lookLambda, dt);
         }
-        lookVec.x = THREE.MathUtils.damp(lookVec.x, _desiredLookAt.x, lookLambda, dt);
-        lookVec.y = THREE.MathUtils.damp(lookVec.y, _desiredLookAt.y, lookLambda, dt);
-        lookVec.z = THREE.MathUtils.damp(lookVec.z, _desiredLookAt.z, lookLambda, dt);
       }
 
       targetCam.lookAt(lookVec);
