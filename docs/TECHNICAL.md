@@ -383,7 +383,7 @@ render/openingsMesh.ts      two triangles for an opening; sills, stallboards    
 - Loose stones are last in each mesh and are left out of the draw range at a distance (`DETAIL_WITHIN_M`): no second mesh, no extra draw call.
 - The mole's track (`MOLE_LINK` in `railway.ts`) leaves the harbour link half-way round its curve. The timber gate across it is a guess: it shows why the car stops there.
 
-### 4.8 The measured fronts of Harbour and Tyne Streets (C-196, C-211, 27 Dec 2026)
+### 4.8 The measured fronts of Harbour, Tyne and Thames Streets (C-196, C-211, 27 Dec 2026)
 
 ```
 photographs, straightened (tools/measure/)      tools/measure/<id>.json: marks, cameras, depth of the windows
@@ -399,10 +399,13 @@ frontLayout.ts              metres, bays, holes and the depth of the reveal
 render/rowStores.ts         wall, roof, steps, and all of it joined
 ```
 
-- **Near and far.** The full shape is drawn within `DRAW_RULES.frontFineToM`, beyond it a plain shape of the same outline. The plain one throws the shadow of both. Ornaments change by distance on their own (`repeatByDistance.ts`).
+- **Near and far.** The full shape is drawn within `DRAW_RULES.frontFineToM`, beyond it a plain shape of the same outline. The plain one throws the shadow of both. Ornaments change by distance on their own (`repeatByDistance.ts`), and by size: a plain shape is made for one of 0.4 m (`DRAW_RULES.ornamentMadeForM`), so the metre-high capitals of the banks keep their leaves nearly three times as far.
 - **One material.** Mouldings and ornaments carry the light in their hollows in their corners (`lit`), painted timber its colour (`dye`). So a front adds no shader program.
 - **What a mark covers.** A mark is compared with the part of its name alone, or with that part and all whose names begin with it (`balustrade 1`, `balustrade 1 foot`). Parts without a mark were read by eye off the straightened picture (`read`) or are named in `assumed`.
 - **Depth.** A window sits `reveal` behind the front plus its kind's own `revealM`. `deep` in the record is read from the jamb a far window shows; too deep a reveal hides the glass from the side and makes every window look narrow.
+- **Porticoes.** `portico` holds what stands before the wall (`by`: how far), with its low wall, steps and railing, and `over` what its columns carry. `before` says how far the plane that was measured lies behind the line of the fronts, `nave` puts a gabled roof behind a pediment, `sides` gives a side wall a table of its own, `tower` the post office's clock tower. Each part says on which plane it lies (`on`, `out`); no two faces share one plane.
+- **The check** of such a front is `tools/visual/frontviews.mjs`: the game from the very stand of the photograph, laid over it as it was taken.
+- **Rows.** Where a building of Thames Street stands is a row in `thamesRows.ts` (side, north end, length of the front); how it looks is its table, by the id.
 - **Trap.** A pane needs air before the wall behind it (`PANE_AIR_M`), or the wall flickers through it from afar. A column between two lights stands on that same wall, not at a fixed depth.
 
 ## 5. Verification and review

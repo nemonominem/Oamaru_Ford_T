@@ -9,6 +9,7 @@ The rule and the steps for each kind of thing are in `STANDARDS.md` at the root.
 | `settle.py` | Corrects what stands out from the wall. Seen from the street, a cornice covers wall that lies higher than itself, so its marks read too high. The record keeps the reading and how far the part stands out (`proud`: `{ part: { read, out } }`); `settle.py` works out the true place from the camera of the picture and writes it into `marks`. |
 | `overlay.py` | Photograph, game, and both half and half at one scale. |
 | `flat.py` | The mathematics of both. |
+| `../visual/frontviews.mjs` | The game from the stand of each photograph, laid over the photograph as it was taken: for fronts with porticoes, whose parts lie on several planes. |
 
 ## The record
 
@@ -25,6 +26,9 @@ The rule and the steps for each kind of thing are in `STANDARDS.md` at the root.
 - **A view by its camera** (Street View): `camera: { focal, pitch }`, `level`: two points of one level line,
   far from the horizon (or `turn` in the camera, degrees from square to the wall), `places`:
   two picture points with their `[u, v]`, the first also sets the ground. With a field of view of 90 degrees the focal length is half the picture's height.
+- **A closer picture from the same stand**: `beside: "main"` and a camera of its own (`focal`, `pitch`, `turn`); it needs no places.
+- **The turn of a camera** is checked with level lines high on the front, at both of its ends.
+- **How far a plane lies back**: read a part that is the same on the left and on the right (two pilasters, two urns). On its true plane both lie as far from the middle.
 - `shows`: the part of the sheet this view fills, where several overlap.
 - **Pictures we may not store** (Street View, aerials, protected photographs) are never copied into this public repository: `file` is a name
   and `link` says where to see it; whoever measures again fetches it and gives the folder with `--pictures`.
