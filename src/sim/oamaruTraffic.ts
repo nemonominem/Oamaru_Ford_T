@@ -1,9 +1,13 @@
+import { behindKerb } from './thamesStreet';
 import { HARBOUR_SIDING_Z } from './harbourRail';
 import * as THREE from 'three';
 import { PIVOT_GAITS, pivotGaitPhase } from './gait';
 import type { StreetEmitter } from './streetSounds';
 import { tagKind } from '../qa/renderBreakdown';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
+import { buildRaceCourse } from './render/raceCourseMesh';
+import { COURSE_BALES, courseCrowdX } from './raceCourse';
+import { STANDING_CARTS, standingCartPlace } from './standingCarts';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -54,6 +58,7 @@ import {
   type RoadUserAhead,
   noWayBetween,
   ROAD_EDGE_LANE,
+  swingAfterBlow,
 } from './circuitDriving';
 import {
   BREWERY,
@@ -926,9 +931,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     actor.x = now.x;
     actor.z = now.z;
   };
+  const isShaken = (s: Shove | undefined): boolean => !!s && s.shakenSec > 0;
   /** A shaken driver gathers speed as a 1914 car can, not at once. */
   const afterBlow = (s: Shove | undefined, before: number, wanted: number, dt: number): number =>
-    s && s.shakenSec > 0 ? Math.min(wanted, before + SHAKEN_ACCEL_MPS2 * dt) : wanted;
+    s && isShaken(s) ? Math.min(wanted, before + SHAKEN_ACCEL_MPS2 * dt) : wanted;
   const applyShove = (b: (typeof boxedObstacles)[number], s: Shove): void => {
     const at = b.root.position;
     // Moved since we last drew it: the traffic has put it back on its line. A parked car is never moved, so its line stays.
@@ -1414,11 +1420,31 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(bGroup);
   });
 
+  // The Race course roped off through Thames Street (raceCourse.ts), with the town's people moved up from the kerb to the rope.
+  const course = buildRaceCourse(getRenderedGroundHeight, goods.material);
+  course.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+  COURSE_BALES.forEach(({ x, z, yaw }, i) => {
+    const bale = goods.single('wool-bale', 70 + i);
+    bale.position.set(x, getRenderedGroundHeight(x, z), z);
+    bale.rotation.y = yaw;
+    course.add(bale);
+  });
+  group.add(course);
+  const ropeCrowd: { sp: IdleSpectator; openX: number; raceX: number }[] = [];
+  const moveCrowdToRope = (race: boolean) => {
+    for (const { sp, openX, raceX } of ropeCrowd) {
+      sp.x = sp.baseX = race ? raceX : openX;
+      sp.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
+    }
+  };
+
   let currentTrialMode: TrialMode = 'pre-race';
   let syncRaceActorVisibility: ((mode: TrialMode) => void) | null = null;
   const applyTrialModeToBlockades = (mode: TrialMode) => {
     currentTrialMode = mode;
     const isPre = mode === 'pre-race';
+    course.visible = !isPre;
+    moveCrowdToRope(!isPre);
     for (let i = 0; i < blockadeControls.length; i++) {
       const bc = blockadeControls[i];
       // Race blockade wings (sawhorse, barrel, crate) only appear when streets are closed for Race (U-044)
@@ -1459,6 +1485,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   const conversationClusters: {
     cx: number;
+    /** On this side of Thames Street, along the course: stands at the rope in the Race. */
+    rope?: 'west' | 'east';
     cz: number;
     label: string;
     members: { dx: number; dz: number; yaw: number; style: CitizenStyle; mode: IdleSpectator['mode'] }[];
@@ -1559,11 +1587,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 1.8, dz: 0, yaw: 0, style: 'lady', mode: 'cheering' },
       ],
     },
-    // Severn St & Oamaru Courthouse Terrace
+    // Severn Street, behind the Courthouse
     {
       cx: -143.2,
       cz: 52,
-      label: 'Oamaru Courthouse',
+      label: 'Severn Street, behind the Courthouse',
       members: [
         { dx: 0, dz: -2.5, yaw: -Math.PI / 2, style: 'gentleman', mode: 'cheering' },
         { dx: 0.2, dz: -1.4, yaw: -Math.PI / 2 + 0.4, style: 'gentleman', mode: 'discussing' },
@@ -1574,8 +1602,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Bank of New South Wales & Chief Post Office Corner (Thames & Itchen)
     {
-      cx: -95.2,
-      cz: -36,
+      cx: behindKerb('east', 1.3),
+      rope: 'east',
+      cz: -28,
       label: 'Bank of NSW Steps',
       members: [
         { dx: 0, dz: -2.8, yaw: -Math.PI / 2, style: 'lady', mode: 'cheering' },
@@ -1588,8 +1617,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Oamaru Town Hall & Opera House Steps (Thames St)
     {
-      cx: -112.8,
-      cz: -14,
+      cx: behindKerb('west', 1.3),
+      rope: 'west',
+      cz: 22.5,
       label: 'Oamaru Town Hall & Opera House',
       members: [
         { dx: 0, dz: -2.6, yaw: Math.PI / 2, style: 'lady', mode: 'cheering' },
@@ -1643,7 +1673,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Chief Post Office & Star & Garter Corner Crowd (Thames & Itchen)
     {
-      cx: -112.8,
+      cx: behindKerb('west', 1.3),
+      rope: 'west',
       cz: -38,
       label: 'Post Office Arcade',
       members: [
@@ -1654,11 +1685,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 0.0, dz: 2.1, yaw: Math.PI / 2, style: 'constable', mode: 'watching' },
       ],
     },
-    // Queen's Hotel & National Bank Window Shoppers (Thames St East)
+    // Window shoppers on the east side, at the saddler's and the tailor's
     {
-      cx: -95.2,
+      cx: behindKerb('east', 1.3),
       cz: 58,
-      label: "Queen's Hotel Steps",
+      label: 'Shops by the Empire Hotel',
       members: [
         { dx: 0.1, dz: -2.4, yaw: -Math.PI / 2, style: 'lady', mode: 'watching' },
         { dx: -0.1, dz: -1.3, yaw: -Math.PI / 2 + 0.5, style: 'lady', mode: 'discussing' },
@@ -1724,7 +1755,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Steam Flour Mill Spectators
     {
-      cx: -95.2,
+      cx: behindKerb('east', 1.3),
+      rope: 'east',
       cz: -124,
       label: 'Steam Flour Mill',
       members: [
@@ -1745,7 +1777,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       ped.group.rotation.y = m.yaw;
       addFootDisc(ped.group);
       group.add(ped.group);
-      spectators.push({
+      const sp: IdleSpectator = {
         group: ped.group,
         person: ped,
         phase: ci * 1.4 + mi * 0.75,
@@ -1760,7 +1792,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         knockVz: 0,
         stumbleTimer: 0,
         collidable: true,
-      });
+      };
+      spectators.push(sp);
+      if (cl.rope) ropeCrowd.push({ sp, openX: wx, raceX: courseCrowdX(cl.rope) + m.dx });
     });
     crowdClusters.push({ x: cl.cx, z: cl.cz, density: cl.members.length, label: cl.label });
   });
@@ -1781,32 +1815,32 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     { x1: -78, z1: 10.3, x2: 24, z2: 10.3, style: 'gentleman', speed: 1.32 },
     { x1: 12, z1: -9.5, x2: 78, z2: -9.5, style: 'worker', speed: 1.4 },
     { x1: 28, z1: 10.4, x2: 78, z2: 10.4, style: 'newsboy', speed: 1.55 },
-    { x1: -95.2, z1: -42.5, x2: -95.2, z2: -14, style: 'lady', speed: 1.2 },
-    { x1: -95.2, z1: 18, x2: -95.2, z2: 94, style: 'gentleman', speed: 1.28 },
-    { x1: -112.8, z1: -58, x2: -112.8, z2: -18, style: 'gentleman', speed: 1.3 },
-    { x1: -112.8, z1: 18, x2: -112.8, z2: 96, style: 'lady', speed: 1.16 },
-    { x1: -112.8, z1: -44, x2: -112.8, z2: 36, style: 'constable', speed: 1.08 },
+    { x1: behindKerb('east', 1.3), z1: -42.5, x2: behindKerb('east', 1.3), z2: -14, style: 'lady', speed: 1.2 },
+    { x1: behindKerb('east', 1.3), z1: 18, x2: behindKerb('east', 1.3), z2: 94, style: 'gentleman', speed: 1.28 },
+    { x1: behindKerb('west', 1.3), z1: -58, x2: behindKerb('west', 1.3), z2: -18, style: 'gentleman', speed: 1.3 },
+    { x1: behindKerb('west', 1.3), z1: 18, x2: behindKerb('west', 1.3), z2: 96, style: 'lady', speed: 1.16 },
+    { x1: behindKerb('west', 1.3), z1: -44, x2: behindKerb('west', 1.3), z2: 36, style: 'constable', speed: 1.08 },
     { x1: -143.2, z1: -48, x2: -143.2, z2: 96, style: 'worker', speed: 1.38 },
     { x1: -160.2, z1: -42, x2: -160.2, z2: 88, style: 'lady', speed: 1.14 },
     { x1: 86.2, z1: 14, x2: 86.2, z2: 98, style: 'gentleman', speed: 1.25 },
     { x1: 86.2, z1: -62, x2: 86.2, z2: -14, style: 'worker', speed: 1.44 },
     { x1: -82, z1: 109.2, x2: 74, z2: 109.2, style: 'lady', speed: 1.18 },
     { x1: -34, z1: 109.6, x2: 52, z2: 109.6, style: 'gentleman', speed: 1.34 },
-    { x1: -88, z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
+    { x1: behindKerb('east', 8.5), z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
     { x1: -14, z1: 28, x2: -14, z2: 92, style: 'lady', speed: 1.22 },
     { x1: -15.5, z1: -9.8, x2: 46, z2: -9.8, style: 'newsboy', speed: 1.6 },
-    { x1: -112.8, z1: -136, x2: -112.8, z2: -82, style: 'worker', speed: 1.32 },
+    { x1: behindKerb('west', 1.3), z1: -136, x2: behindKerb('west', 1.3), z2: -82, style: 'worker', speed: 1.32 },
     { x1: -10, z1: 187.5, x2: 76, z2: 187.5, style: 'gentleman', speed: 1.26 },
     // Brisk dry-town walkers along Harbour St South footpath (no licensed-pub loitering, H-010)
     { x1: -78, z1: 10.48, x2: -42, z2: 10.48, style: 'gentleman', speed: 1.24 },
     { x1: -66, z1: 10.02, x2: -46, z2: 10.02, style: 'worker', speed: 1.18 },
-    { x1: -86, z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
+    { x1: behindKerb('east', 10.5), z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
     { x1: 18, z1: 9.62, x2: 74, z2: 9.62, style: 'farmer', speed: 1.1 },
-    { x1: -90, z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
+    { x1: behindKerb('east', 6.5), z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
     { x1: 46, z1: -10.15, x2: 76, z2: -10.15, style: 'lady', speed: 1.06 },
     { x1: 86.35, z1: 18, x2: 86.35, z2: 90, style: 'captain', speed: 1.02 },
     { x1: -143.45, z1: 14, x2: -143.45, z2: 78, style: 'schoolboy', speed: 1.55 },
-    { x1: -95.55, z1: 22, x2: -95.55, z2: 88, style: 'mechanic', speed: 1.16 },
+    { x1: behindKerb('east', 0.95), z1: 22, x2: behindKerb('east', 0.95), z2: 88, style: 'mechanic', speed: 1.16 },
   ];
 
   sidewalkWalkRoutes.forEach((rt, wi) => {
@@ -1916,6 +1950,29 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
+  // Carts standing at the kerbs of Thames Street: standingCarts.ts; what the car hits is in terrain.ts.
+  STANDING_CARTS.forEach((c, idx) => {
+    const at = standingCartPlace(c);
+    const dray = createParkedDray({ bay: bayHorseHex, chestnut: chestnutHorseHex, grey: dappleGreyHex }[c.coat], c.kind);
+    const pose = computeDrayGrounding(at.x, at.z, at.yaw);
+    dray.root.name = `standing-cart-${c.id}`;
+    dray.root.position.set(at.x, pose.y, at.z);
+    dray.root.rotation.set(pose.rotX, at.yaw, pose.rotZ, 'YXZ');
+    group.add(dray.root);
+    idleAnimals.push({
+      kind: 'horse',
+      x: at.x + Math.sin(at.yaw) * CART_JOINT.horseZ,
+      z: at.z + Math.cos(at.yaw) * CART_JOINT.horseZ,
+      yawGroup: dray.root,
+      head: dray.horse.headPivot,
+      tail: dray.horse.tailPivot,
+      harnessed: dray.horse,
+      startleTimer: 0,
+      phase: 3 + idx * 1.9,
+    });
+  });
+  tagKind(group, 'horse drays');
+
   // Grazing loose horses: spots and rule in looseHorses.ts.
   const looseHorses = LOOSE_HORSE_SPOTS.map(
     (h) => [h.x, h.z, h.yaw, h.coat === 'chestnut' ? chestnutHorseHex : dappleGreyHex] as const,
@@ -2000,7 +2057,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const parkedCarSpecs: { x: number; z: number; yaw: number; coat: BuickCoat; hood: HoodState }[] = [
     { x: -16, z: -5.2, yaw: Math.PI / 2, coat: 'blue', hood: 'up' },
     { x: 56, z: 5.2, yaw: -Math.PI / 2, coat: 'grey', hood: 'down' },
-    { x: -108.5, z: -34, yaw: 0, coat: 'grey', hood: 'up' },
+    { x: behindKerb('west', -3), z: -34, yaw: 0, coat: 'grey', hood: 'up' },
   ];
   const parkedCarMeshes: { x: number; z: number; yaw: number; group: THREE.Group }[] = [];
   parkedCarSpecs.forEach((spec) => {
@@ -4661,7 +4718,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.curSpeedMps,
           1.35,
           3.0,
-          dt
+          dt,
+          swingAfterBlow(isShaken(shove), md.curSpeedMps)
         );
         md.progress = step.nextProgress;
         md.curLaneOffset = step.nextLane;
@@ -4772,7 +4830,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.curSpeedMps,
           mc.vehicle.sideMps,
           mc.vehicle.laneEase,
-          dt
+          dt,
+          swingAfterBlow(isShaken(shove), mc.curSpeedMps)
         );
         mc.progress = step.nextProgress;
         mc.totalDist += mc.curSpeedMps * dt;

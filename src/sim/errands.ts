@@ -1,4 +1,6 @@
 import { STREET_NAMES, occupantOf, storePlace } from './harbourStreet';
+import { behindKerb } from './thamesStreet';
+
 export interface ErrandStop {
   label: string;
   x: number;
@@ -35,7 +37,7 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     pickup: {
       label: 'Chief Post Office',
       x: -104,
-      z: -20,
+      z: -27,
       prompt: 'Stop by the Chief Post Office on Thames St to collect the mail sacks.',
     },
     dropoff: {
@@ -72,9 +74,9 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     },
     dropoff: {
       label: 'Oamaru Courthouse',
-      x: -149,
-      z: 52,
-      prompt: 'Deliver the sealed grain ledger to the Oamaru Courthouse on Severn St.',
+      x: behindKerb('west', -8),
+      z: 56,
+      prompt: 'Deliver the sealed grain ledger to the Oamaru Courthouse on Thames St.',
     },
     rewardNote: 'Wheat sample lodged with the Magistrate!',
   },

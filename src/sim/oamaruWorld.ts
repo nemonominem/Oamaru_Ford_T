@@ -1,3 +1,4 @@
+import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
 import * as THREE from 'three';
 import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
@@ -80,10 +81,11 @@ import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances, type DrawFollower } from './render/drawBudget';
 import { repeatByDistance } from './render/repeatByDistance';
 import { PALETTE } from './render/palette';
-import { ORNAMENTS, ornamentShapes, type OrnamentShape } from './render/ornaments';
-import { STREET_LAMP, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
+import { ORNAMENTS, ornamentShapes, ornamentReach, type OrnamentShape } from './render/ornaments';
+import { STREET_LAMP, type GasLight, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
 import { joinStillParts } from './render/joinStill';
 import { buildRowStore, buildYardFences, storeLetters } from './render/rowStores';
+import { buildTownClock, type TownClock } from './render/townClock';
 import { urnGeometry } from './render/frontParts';
 import { letterAtlas } from './render/storeLetters';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
@@ -135,6 +137,8 @@ export interface OamaruWorldHandle {
   getChimneys: () => readonly Chimney[];
   /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
   getBuildingBodies: () => readonly Block[];
+  /** Still things in the street with lighter shapes for the distance (thinOut): for DistanceTiers.addActors. */
+  tiered: THREE.Group;
   getWalkableMeshes: () => readonly THREE.Object3D[];
   /** C-117: each building's still parts become one mesh per material, C-209: the street's pieces one per square and material. Once, after everything that reads the parts one by one. */
   joinBuildingParts: () => void;
@@ -495,8 +499,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const spanZ = spec.zMax - spec.zMin;
     if (spec.id === 'thames') {
       addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, 110.8, spec.segsX, 64, thamesTyneMat, spec.yLift, spec.materialKind, {
-        xOrigin: spec.xMin,
-        xSpan: spanX,
+        // One picture holds the two wheel tracks of a street 15 m wide: a wider street takes it more than once, middle on middle.
+        xOrigin: THAMES_CENTRE_X - THAMES_KERB_HALF,
+        xSpan: spanX / Math.max(1, Math.round(spanX / 15)),
         zOrigin: spec.zMin,
         zSpan: THAMES_TYNE_TILE_LEN_Z,
       });
@@ -536,8 +541,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
     if (spec.id === 'harbour-west') {
       const segs: [number, number, number][] = [
-        [spec.xMin, -111.5, 1],
-        [-96.5, spec.xMax, 28],
+        [spec.xMin, THAMES_KERB.west, 1],
+        [THAMES_KERB.east, spec.xMax, 28],
       ];
       segs.forEach(([xA, xB, sx]) => {
         addRoadRibbon(xA, xB, spec.zMin, spec.zMax, sx, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
@@ -551,8 +556,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
     if (spec.id === 'itchen') {
       const segs: [number, number, number][] = [
-        [spec.xMin, -111.5, 10],
-        [-96.5, -30.8, 14],
+        [spec.xMin, THAMES_KERB.west, 10],
+        [THAMES_KERB.east, -30.8, 14],
         [-17.2, spec.xMax, 24],
       ];
       segs.forEach(([xA, xB, sx]) => {
@@ -566,7 +571,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       return;
     }
     if (spec.id === 'north-civic') {
-      addRoadRibbon(spec.xMin, -111.5, spec.zMin, spec.zMax, 12, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
+      addRoadRibbon(spec.xMin, THAMES_KERB.west, spec.zMin, spec.zMax, 12, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
         xOrigin: spec.xMin,
         xSpan: spanX,
         zOrigin: spec.zMin,
@@ -630,8 +635,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     [10.8, 105],
   ];
   thamesGutterSpans.forEach(([zA, zB]) => {
-    addKerbGutterStrip(-111.5, -110.92, zA, zB, 0.032, false);
-    addKerbGutterStrip(-97.08, -96.5, zA, zB, 0.032, true);
+    addKerbGutterStrip(THAMES_KERB.west, behindKerb('west', -0.58), zA, zB, 0.032, false);
+    addKerbGutterStrip(behindKerb('east', -0.58), THAMES_KERB.east, zA, zB, 0.032, true);
   });
 
   const tyneGutterSpans: readonly [number, number][] = [
@@ -1171,14 +1176,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       'tyne-north': { x: -31.8, z: -11.4, faceYaw: 0.15 },
       'tyne-south': { x: -16.2, z: 11.4, faceYaw: Math.PI + 0.15 },
       'tyne-wansbeck': { x: -31.7, z: 107.0, faceYaw: 0.15 },
-      'thames-wansbeck': { x: -112.4, z: 107.0, faceYaw: 0.15 },
-      'thames-south': { x: -95.7, z: 11.4, faceYaw: Math.PI - 0.15 },
-      'itchen-east': { x: -91.5, z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
-      'harbour-west': { x: -112.4, z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
+      'thames-wansbeck': { x: behindKerb('west', 0.9), z: 107.0, faceYaw: 0.15 },
+      'thames-south': { x: behindKerb('east', 0.8), z: 11.4, faceYaw: Math.PI - 0.15 },
+      'itchen-east': { x: behindKerb('east', 5), z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
+      'harbour-west': { x: behindKerb('west', 0.9), z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
       'wansbeck-west': { x: -162.0, z: 110.0, faceYaw: Math.PI / 2 - 0.15 },
       'quay-summit-end': { x: 87.3, z: 206.0, faceYaw: Math.PI + 0.15 },
       'severn-summit-end': { x: -143.9, z: 206.0, faceYaw: Math.PI - 0.15 },
-      'thames-north-end': { x: -112.4, z: -158.0, faceYaw: 0.15 },
+      'thames-north-end': { x: behindKerb('west', 0.9), z: -158.0, faceYaw: 0.15 },
       'severn-north-end': { x: -160.1, z: -158.0, faceYaw: 0.15 },
     };
 
@@ -2472,7 +2477,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   triWinPedGeo.scale(0.18, 1, 1);
 
   const cornerLanternGlowMats: THREE.MeshStandardMaterial[] = [];
-  const clockHands: { hour: THREE.Group; minute: THREE.Group; faceMat: THREE.MeshStandardMaterial }[] = [];
+  // The Post Office's dials, lit by gas after dark.
+  const clockFaceMat = track(new THREE.MeshStandardMaterial({ map: textures.clockFace, roughness: 0.35, emissive: new THREE.Color(0xffdfa3), emissiveIntensity: 0.15 }));
+  const townClocks: TownClock[] = [];
   let buildingSeedIdx = 0;
   const chimneys: Chimney[] = [];
 
@@ -2564,7 +2571,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       isOperaHouse ||
       isBankNSW ||
       isUnion ||
-      spec.variant === 'clocktower-civic' ||
       spec.variant === 'corinthian-temple';
     const isWorkingGrade = workingGrade(spec, buildingSeedIdx);
 
@@ -2581,7 +2587,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
               spec.title.includes('Star & Garter')
             ? 'darkCream'
             : titleUpper.includes('STABLES') ||
-                titleUpper.includes('FELLMONGERY') ||
                 titleUpper.includes('SAILORS') ||
                 titleUpper.includes('SPORTS PAVILION') ||
                 titleUpper.includes('WOOL & SKIN')
@@ -2612,7 +2617,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const useRedVerandah =
       titleUpper.includes('PRIVATE HOTEL') ||
       spec.title.includes('Queen’s') ||
-      titleUpper.includes('FELLMONGERY') ||
       spec.title.includes('Dalgety') ||
       spec.title.includes('Oamaru Mail') ||
       (!isCriterion && !isOperaHouse && buildingSeedIdx % 2 === 1);
@@ -2801,23 +2805,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(mesh);
     }
 
-    if (spec.variant !== 'clocktower-civic') {
-      [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
-        const cz = -spec.d * 0.22;
-        const roofY = roofHeightAt(roof, spec.w, spec.d, cx, cz);
-        const stackTop = facadeTopY + Math.max(3.12, roofY + ROOF.stackClear);
-        const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, stackTop - facadeTopY, 1.12)), rusticatedMat);
-        chimney.position.set(cx, (stackTop + facadeTopY) / 2, cz);
-        chimney.castShadow = true;
-        const capRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.2, 1.3)), trimStoneMat);
-        capRing.position.set(cx, stackTop, cz);
-        const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
-        pot.position.set(cx, stackTop + 0.33, cz);
-        bGroup.add(chimney, capRing, pot);
-        const top = new THREE.Vector3(cx, stackTop + 0.62, cz).applyEuler(bGroup.rotation).add(bGroup.position);
-        chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
-      });
-    }
+    [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
+      const cz = -spec.d * 0.22;
+      const roofY = roofHeightAt(roof, spec.w, spec.d, cx, cz);
+      const stackTop = facadeTopY + Math.max(3.12, roofY + ROOF.stackClear);
+      const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, stackTop - facadeTopY, 1.12)), rusticatedMat);
+      chimney.position.set(cx, (stackTop + facadeTopY) / 2, cz);
+      chimney.castShadow = true;
+      const capRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.2, 1.3)), trimStoneMat);
+      capRing.position.set(cx, stackTop, cz);
+      const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
+      pot.position.set(cx, stackTop + 0.33, cz);
+      bGroup.add(chimney, capRing, pot);
+      const top = new THREE.Vector3(cx, stackTop + 0.62, cz).applyEuler(bGroup.rotation).add(bGroup.position);
+      chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
+    });
 
     // Pilasters / Fluted Corinthian Columns (11-bay cadence for Criterion, classical bays elsewhere)
     const cols = bayCount(spec);
@@ -2892,64 +2894,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // -------------------------------------------------------------------------
     // Landmark-Specific Historical Features
     // -------------------------------------------------------------------------
-    if (spec.variant === 'clocktower-civic') {
-      // Chief Post Office (1884): Multi-stage limestone clocktower with illuminated Roman dial & live hands
-      const tower = new THREE.Mesh(track(new THREE.BoxGeometry(4.6, 7.6, 4.6)), limestoneMat);
-      tower.position.set(0, facadeTopY + 3.8, frontZ - 3.6);
-      tower.castShadow = true;
-      const towerBelt = new THREE.Mesh(track(new THREE.BoxGeometry(5.1, 0.35, 5.1)), trimStoneMat);
-      towerBelt.position.set(0, facadeTopY + 3.1, frontZ - 3.6);
-      const towerCornice = new THREE.Mesh(track(new THREE.BoxGeometry(5.3, 0.42, 5.3)), trimStoneMat);
-      towerCornice.position.set(0, facadeTopY + 7.55, frontZ - 3.6);
-
-      const faceMat = track(
-        new THREE.MeshStandardMaterial({
-          map: textures.clockFace,
-          roughness: 0.35,
-          emissive: new THREE.Color(0xffdfa3),
-          emissiveIntensity: 0.15,
-        })
-      );
-      const clockRim = new THREE.Mesh(
-        track(new THREE.TorusGeometry(1.22, 0.12, 8, 24)),
-        trimStoneMat
-      );
-      clockRim.position.set(0, facadeTopY + 5.35, frontZ - 1.24);
-      const clockDial = new THREE.Mesh(track(new THREE.CircleGeometry(1.16, 24)), faceMat);
-      clockDial.position.set(0, facadeTopY + 5.35, frontZ - 1.22);
-
-      // Live rotating hour & minute clock hands (each >= 4.5 cm proud of previous layer)
-      const hourPivot = new THREE.Group();
-      hourPivot.position.set(0, facadeTopY + 5.35, frontZ - 1.16);
-      const hourBlade = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 0.62, 0.03)), wroughtIronMat);
-      hourBlade.position.y = 0.26;
-      hourPivot.add(hourBlade);
-
-      const minutePivot = new THREE.Group();
-      minutePivot.position.set(0, facadeTopY + 5.35, frontZ - 1.10);
-      const minuteBlade = new THREE.Mesh(track(new THREE.BoxGeometry(0.075, 0.92, 0.03)), wroughtIronMat);
-      minuteBlade.position.y = 0.40;
-      minutePivot.add(minuteBlade);
-
-      hourPivot.userData.moves = minutePivot.userData.moves = true; // never joined to the tower (joinStill.ts)
-      clockHands.push({ hour: hourPivot, minute: minutePivot, faceMat });
-
-      const spire = new THREE.Mesh(track(new THREE.ConeGeometry(3.45, 3.8, 4)), ironRoofMat);
-      spire.rotation.y = Math.PI / 4;
-      spire.position.set(0, facadeTopY + 9.5, frontZ - 3.6);
-
-      // 4 Tower corner pinnacles
-      const pinGeo = track(new THREE.CylinderGeometry(0.14, 0.24, 0.95, 8));
-      [-2.1, 2.1].forEach((px) => {
-        [-2.1, 2.1].forEach((pz) => {
-          const pin = new THREE.Mesh(pinGeo, trimStoneMat);
-          pin.position.set(px, facadeTopY + 8.15, frontZ - 3.6 + pz);
-          bGroup.add(pin);
-        });
-      });
-      bGroup.add(tower, towerBelt, towerCornice, clockRim, clockDial, hourPivot, minutePivot, spire);
-    }
-
     if (isOperaHouse) {
       // Oamaru Opera House (1907): Edwardian Baroque curved central pediment + sheltered street verandah
       const archCurve = new THREE.Shape();
@@ -3319,7 +3263,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
 
     // Civic Handbill / Playbill Noticeboards near Opera House, Post Office & Harbour Board (clear of round columns; poster +5 cm proud of frame)
-    if (isOperaHouse || spec.variant === 'clocktower-civic' || isUnion) {
+    if (isOperaHouse || isUnion) {
       const kioskX = spec.w * 0.28;
       const kioskZ = frontZ + 0.78;
       const kioskY = localGroundY(kioskX, kioskZ);
@@ -3397,7 +3341,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
   const rowGroups = new Map<string, THREE.Group>();
   const fineFronts: { x: number; z: number; setFar: (far: boolean) => void }[] = [];
-  const ornamentsAt = new Map<OrnamentShape | 'lantern', THREE.Matrix4[]>();
+  const ornamentsAt = new Map<OrnamentShape | GasLight, THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks along x: 1 towards the sea.
     const look = spec.facing === 'east' ? 1 : -1;
@@ -3427,6 +3371,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
       heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
       at.add(heap);
+    }
+    if (store.clocks.length) {
+      const clock = buildTownClock(store.clocks, clockFaceMat, wroughtIronMat);
+      clock.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+      townClocks.push(clock);
+      at.add(clock.group);
     }
     at.updateMatrixWorld(true);
     for (const o of store.ornaments) (ornamentsAt.get(o.shape) ?? ornamentsAt.set(o.shape, []).get(o.shape)!).push(o.at.premultiply(at.matrixWorld));
@@ -3852,10 +3802,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   const lampCoords: [number, number][] = [];
   for (let lx = -90; lx <= 85; lx += 30) {
-    lampCoords.push([lx, -8.8], [lx, 8.8]);
+    const clear = Math.max(lx, behindKerb('east', 2)); // the first pair stands clear of Thames Street
+    lampCoords.push([clear, -8.8], [clear, 8.8]);
   }
   for (let lz = -135; lz <= 105; lz += 32) {
-    lampCoords.push([-112.5, lz], [-143.5, lz], [87.5, lz]);
+    lampCoords.push([behindKerb('west', 1), lz], [-143.5, lz], [87.5, lz]);
   }
   for (let lx = -135; lx <= 75; lx += 35) {
     lampCoords.push([lx, 109.5]);
@@ -3872,7 +3823,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     return set.group;
   };
   // C-211: the carved ornament of the stone fronts, one draw call a shape, and the fronts themselves plain from afar.
-  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow }).userData.kind = 'buildings';
+  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern' && shape !== 'street lamp') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow, ...ornamentReach(shape) }).userData.kind = 'buildings';
   {
     const far = fineFronts.map(() => false);
     drawFollowers.push((camera, zoom, full) => {
@@ -3914,14 +3865,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   const lampHalos: THREE.Sprite[] = [];
-  const lampsAt: THREE.Matrix4[] = [];
-  lampCoords.forEach(([lx, lz]) => {
-    const lampPl = sampleFootprintGround(lx, lz, 0.44, 0.44, 0, 0.25);
-    const ly = lampPl.minGroundY;
-    lampsAt.push(new THREE.Matrix4().makeTranslation(lx, ly, lz));
-
+  // Where a building has its own lamps on its steps (fronts/), the street's row leaves a gap.
+  const ownLamps = ornamentsAt.get('street lamp') ?? [];
+  const lampsAt = lampCoords.filter(([lx, lz]) => !ownLamps.some((at) => Math.hypot(at.elements[12] - lx, at.elements[14] - lz) < 8)).map(([lx, lz]) => new THREE.Matrix4().makeTranslation(lx, sampleFootprintGround(lx, lz, 0.44, 0.44, 0, 0.25).minGroundY, lz));
+  lampsAt.push(...ownLamps);
+  lampsAt.forEach((at) => {
     const halo = new THREE.Sprite(haloMat);
-    halo.position.set(lx, ly + STREET_LAMP.high * STREET_LAMP.flame, lz);
+    halo.position.set(0, STREET_LAMP.high * STREET_LAMP.flame, 0).applyMatrix4(at);
     halo.scale.set(3.2, 3.2, 1);
     halo.visible = false;
     group.add(halo);
@@ -4253,13 +4203,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         puff.scale.set(sc * 1.15, sc, 1);
       }
 
-      // Rotate Chief Post Office clock hands cleanly to current Oamaru hour
-      const hourAngle = -((timeHour % 12) / 12) * Math.PI * 2;
-      const minAngle = -((timeHour % 1) * Math.PI * 2);
-      for (let i = 0; i < clockHands.length; i++) {
-        clockHands[i].hour.rotation.z = hourAngle;
-        clockHands[i].minute.rotation.z = minAngle;
-      }
+      for (const clock of townClocks) clock.show(timeHour);
 
       // U-059: the shunter works the harbour line at walking pace, easing to a stop at each end
       // (yard to the Sumpter Wharf buffer; in a Race it keeps to the yard, off the circuit).
@@ -4394,9 +4338,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       }
       hillStreet.setAtmosphere(snowClamped, winFactor, overrides?.dayOfYear ?? 1);
       openings.setLight({ sky: skyColor, toSun: sunDir, sunColour: sunColor, sun: overrides?.sun ?? 2.1, night: nightFactor, lamps: winFactor });
-      for (let i = 0; i < clockHands.length; i++) {
-        clockHands[i].faceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;
-      }
+      clockFaceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;
       const poolIntensity = gasFactor * 14.0 * gasFlicker;
       for (let i = 0; i < streetPointLights.length; i++) {
         streetPointLights[i].intensity = poolIntensity;
@@ -4416,6 +4358,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     getVegetationStats: vegetation.stats,
     getOpeningsStats: openings.stats,
     getBuildingBodies: () => buildingBodies,
+    tiered: memorial,
     getWalkableMeshes: () => walkableMeshes,
     joinBuildingParts: () => {
       for (const building of group.children) if (building.userData.kind === 'buildings') joinStillParts(building).forEach(track);

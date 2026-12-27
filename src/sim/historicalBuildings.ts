@@ -1,6 +1,16 @@
 import { storePlace } from './harbourStreet';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
+import { FLOUR_MILL } from './terrain';
+import { behindKerb } from './thamesStreet';
+import { TOWN_BUILDINGS } from './townBuildings';
+import { KEEPER_HUT } from './railway';
 import { HistoricalBuilding } from './types';
+
+/** Where a building of the town stands. */
+const placeOf = (title: string): { x: number; z: number } => {
+  const { x, z } = TOWN_BUILDINGS.find((b) => b.title === title)!;
+  return { x, z };
+};
 
 export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
   {
@@ -75,7 +85,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     id: 'bank-of-nsw',
     name: 'Bank of New South Wales',
     yearBuilt: '1883',
-    architect: 'Thomas Forrester',
+    architect: 'R. A. Lawson',
     style: 'Victorian Neo-Classical Corinthian',
     streetLocation: '9 Thames Street (Thames & Itchen Corner)',
     uniqueFeatures: [
@@ -85,10 +95,9 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     ],
     description:
       'Erected in 1883 for the Bank of New South Wales, its Corinthian temple portico marks the ceremonial entrance from Thames Street into the Harbour precinct.',
-    x: -82,
-    z: -48,
+    ...placeOf('Bank of New South Wales'),
     approachX: -104,
-    approachZ: -48,
+    approachZ: -28,
     approachYaw: 0,
   },
   {
@@ -99,16 +108,15 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     style: 'Victorian Italianate Civic',
     streetLocation: 'Thames Street Civic Boulevard',
     uniqueFeatures: [
-      'Square limestone clocktower added in 1894 above the Thames Street cornice',
-      'Rusticated ground-floor postal arcade with deeply recessed arches',
-      'Bracketed eaves and classical pedimented upper windows',
+      'Clock tower of 1894 over the Thames Street front; its clock and chimes started in 1903',
+      'Grooved ground floor with deep arched windows under rough keystones',
+      'Upper windows between round columns, a lion’s head over each window of the end blocks',
     ],
     description:
       "Built 1884 to Forrester and Lemon's design; the clock tower was added in 1894.",
-    x: -126,
-    z: -20,
+    ...placeOf('Chief Post Office'),
     approachX: -104,
-    approachZ: -20,
+    approachZ: -27,
     approachYaw: 0,
   },
   {
@@ -117,18 +125,17 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     yearBuilt: '1907',
     architect: 'J. M. Forrester',
     style: 'Edwardian Baroque Whitestone',
-    streetLocation: 'Thames & Severn Civic Block',
+    streetLocation: 'Thames Street, west side',
     uniqueFeatures: [
-      'Ornate Edwardian Baroque facade with paired Corinthian columns and central gable',
-      'Wide sheltered verandah over the Thames Street promenade',
-      'Sculpted limestone parapet and tall theatre flytower behind',
+      'Shields between scrolls over the windows of the upper floor',
+      'Broad steps from the footpath to a row of doors',
+      'Its own electric light, while the streets were still lit by gas',
     ],
     description:
       'Opened in 1907 as the municipal Oamaru Town Hall and Opera House, representing the Edwardian pinnacle of Oamaru limestone craftsmanship.',
-    x: -126,
-    z: 18,
+    ...placeOf('Oamaru Town Hall & Opera House'),
     approachX: -104,
-    approachZ: 18,
+    approachZ: 23,
     approachYaw: 0,
   },
   {
@@ -137,19 +144,18 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     yearBuilt: '1882–83',
     architect: 'Forrester & Lemon',
     style: 'Victorian Neo-Classical',
-    streetLocation: 'Severn Street Western Terrace',
+    streetLocation: 'Thames Street, west side, beside the Opera House',
     uniqueFeatures: [
-      'Symmetrical Oamaru stone frontage with central pedimented portico',
-      'Tall courtroom sash windows overlooking Severn Street',
-      'Elevated limestone plinth along the western terrace grade',
+      'Portico of six Corinthian columns under a pediment, with steps in front',
+      'Lower wings on both sides of the tall courtroom',
+      'A low stone wall with iron railings towards the street',
     ],
     description:
-      'Built 1882–83 to Forrester and Lemon’s design along Severn Street on the western leg of the circuit.',
-    x: -128,
-    z: 52,
-    approachX: -152,
-    approachZ: 52,
-    approachYaw: Math.PI,
+      'Built 1882–83 to Forrester and Lemon’s design, between what are now the Opera House and the Athenaeum.',
+    ...placeOf('Oamaru Courthouse'),
+    approachX: -104,
+    approachZ: 56,
+    approachYaw: 0,
   },
   {
     id: 'bank-of-nz',
@@ -240,24 +246,23 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     ...storePlace('meek-1'),
   },
   {
-    id: 'fellmongery-wool',
-    name: 'Fellmongery & Wool Store',
-    yearBuilt: 'Victorian Era',
-    architect: 'Oamaru Stone Masonry',
-    style: 'Victorian Italianate Commercial',
-    streetLocation: 'The wharf road, west of Tyne Street',
+    id: 'national-bank',
+    name: 'National Bank',
+    yearBuilt: '1871',
+    architect: 'R. A. Lawson',
+    style: 'Victorian Neo-Classical',
+    streetLocation: 'Thames Street, beside the Bank of New South Wales',
     uniqueFeatures: [
-      'Wide cast-iron verandah sheltering timber wool sample tables',
-      'Rusticated Oamaru limestone ground-floor facade and arched fanlights',
-      'Balustraded parapet overlooking the stables across the carriageway',
+      'Corinthian portico with a pediment, carried by four fluted columns',
+      'Rough corner stones and arched windows on both sides of the portico',
+      'Cast-iron railings between the pedestals',
     ],
     description:
-      'A West Harbour wool and fleece brokerage balancing the Criterion Hotel and livery stables across the limestone carriageway.',
-    x: -76,
-    z: -24,
-    approachX: -76,
-    approachZ: 0,
-    approachYaw: Math.PI / 2,
+      'Built in 1871 for the Bank of Otago to the design of R. A. Lawson of Dunedin; the National Bank took it over with that bank.',
+    ...placeOf('National Bank'),
+    approachX: -104,
+    approachZ: -48,
+    approachYaw: 0,
   },
   {
     id: 'star-garter-inn',
@@ -273,9 +278,8 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     ],
     description:
       'Designed by R. A. Lawson and built in 1866–68 at 13–17 Itchen Street with its main facade facing north onto Itchen Street; Oamaru’s first stone hotel operated here without a liquor licence in 1914.',
-    x: -127,
-    z: -48,
-    approachX: -125,
+    ...placeOf('Star & Garter'),
+    approachX: behindKerb('west', 13.5),
     approachZ: -66.5,
     approachYaw: -Math.PI / 2,
   },
@@ -312,7 +316,7 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
       'Elevated limestone terrace foundation climbing the western hillside',
     ],
     description:
-      'A stately limestone meeting hall standing along the western Severn Street grade opposite the Town Hall & Opera House.',
+      'A stately limestone meeting hall standing along the western Severn Street grade, behind the Town Hall & Opera House.',
     x: -173,
     z: 18,
     approachX: -152,
@@ -369,8 +373,8 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     ],
     description:
       'Processed North Otago wheat on the northern approach outside the Harbour commercial precinct.',
-    x: -77,
-    z: -124,
+    x: FLOUR_MILL.x,
+    z: FLOUR_MILL.z,
     approachX: -101,
     approachZ: -124,
     approachYaw: Math.PI,
@@ -389,8 +393,8 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     ],
     description:
       'The railway between Christchurch and Dunedin crossed lower Thames Street here on the level, with a keeper to hold the road traffic. The keeper’s hut and the exact line of the track are our reconstruction.',
-    x: -92.6,
-    z: -108.7,
+    x: KEEPER_HUT.x,
+    z: KEEPER_HUT.z,
     // Between the brewery dray's two tracks, so the visitor does not stand in its way.
     approachX: -104.1,
     approachZ: -116,

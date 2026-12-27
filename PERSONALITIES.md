@@ -54,7 +54,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 - **Mode & Triggers**: Boards in **both Pre-Race and Race modes**—she is the **sole passenger willing to ride during an active Race**. Reacts to bumps, horns, skids, 20+ mph sprints, the bagpiper, and late-race brewery barrels.
 
 ### Mrs. Clara Kensington (`id: 'lady'`)
-- **Role & Station**: Edwardian gentlewoman waiting by the **Oamaru Opera House** (`(-104, 15.0)` → dropoff at **Criterion Hotel**).
+- **Role & Station**: Edwardian gentlewoman waiting by the **Oamaru Opera House** (west footpath of Thames Street → dropoff at **Criterion Hotel**).
 - **Personality & Humour**: Crisp Victorian propriety barely concealing a brisk gossip's curiosity. Guards her Sunday hat with quiet dignity, delivering understated barbs when the ride grows bumpy or theatrical.
 - **Speech & Accent**: Refined `en-GB` / upper-Otago drawing-room cadence (`VoiceRole: 'Lady'`). Polished phrasing (*"Do try to miss the macadam hollows, driver—my hatpin is already making bold suggestions"*).
 - **Mode & Triggers**: Pre-Race only (declines Race runs: *"A motor race? Good heavens, no—my Sunday ostrich plume could never survive Sumpter corner!"*).

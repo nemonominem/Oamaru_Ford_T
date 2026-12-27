@@ -161,8 +161,9 @@ export function squareMoulding(name: ProfileName, x0: number, x1: number, y0: nu
   return skin.geometry();
 }
 
+const CORNER_SHADE_M = 0.14;
 /** A dressed stone that stands out from the wall: its `outline` (against the clock) with a smooth margin round a sunk field. Returns the field's outline too. */
-export function dressedStone(outline: readonly Point[], z: number, out: number, margin: number, sunk: number, far = false): { stone: THREE.BufferGeometry; field: Point[] } {
+export function dressedStone(outline: readonly Point[], z: number, out: number, margin: number, sunk: number, far = false, onWall = false): { stone: THREE.BufferGeometry; field: Point[] } {
   const skin = new Skin();
   const middle = outline.reduce((m, p): Point => [m[0] + p[0] / outline.length, m[1] + p[1] / outline.length], [0, 0]);
   const field = insetOutline(outline, margin);
@@ -173,7 +174,11 @@ export function dressedStone(outline: readonly Point[], z: number, out: number, 
       skin.flat([[...a[i], za], [...a[j], za], [...b[j], zb], [...b[i], zb]], [la, la, lb, lb]);
     }
   };
-  ring(outline, z, outline, z + out, 0.3, 0.9);
+  // The shade in the corner against the wall is a hand's breadth deep, however far the stone stands out. A pier that stands on a forward wall (`onWall`)
+  // shows its whole side at the building's corner, in the open: no shade there.
+  const knee = onWall ? 0 : Math.min(out, CORNER_SHADE_M);
+  if (knee) ring(outline, z, outline, z + knee, 0.3, 0.9);
+  if (knee < out - 1e-6) ring(outline, z + knee, outline, z + out, 0.9, 0.9);
   const fan = (a: readonly Point[], za: number) => {
     const m = [...middle, za];
     for (let i = 0; i < n; i++) skin.quad([m, [...a[i], za], [...a[(i + 1) % n], za], m], [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]]);

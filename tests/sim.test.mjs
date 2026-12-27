@@ -524,8 +524,8 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     assert.ok(buildings.length >= 30, `expected >= 30 town buildings, got ${buildings.length}`);
 
     const { frontLayout, PANE_AIR_M } = await import('../src/sim/frontLayout.ts');
-    const { harbourRows } = await import('../src/sim/harbourRows.ts');
-    const layouts = harbourRows().map((b) => ({ id: b.row.id, reveal: frontLayout(b).reveal }));
+    const { TOWN_BUILDINGS } = await import('../src/sim/townBuildings.ts');
+    const layouts = TOWN_BUILDINGS.filter((b) => b.row).map((b) => ({ id: b.row.id, ...frontLayout(b) }));
     const violations = [];
     let balconyBuildings = 0;
     let windowMeshes = 0;
@@ -634,11 +634,15 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
           const at = child.geometry.getAttribute('position');
           const n = child.geometry.getAttribute('normal');
           // A front with a wall that is pierced has its openings that far behind its face (C-211): it is measured from there.
-          const reveal = layouts.find((l) => entry.id.endsWith(`-${l.id}`))?.reveal;
-          const back = reveal ? reveal + PANE_AIR_M : 0;
+          // Behind a portico the wall itself stands further back (C-200).
+          const { reveal, fore = 0, faces = [] } = layouts.find((l) => entry.id.endsWith(`-${l.id}`)) ?? {};
+          const back = reveal ? reveal + fore + PANE_AIR_M : 0;
+          const sides = { '-1': 'left', 1: 'right' };
           for (let i = 0; i < at.count; i++) {
             const [nx, nz] = [n.getX(i), n.getZ(i)];
-            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW : frontZ - back);
+            // A side wall as rich as the front is pierced as deep.
+            const rich = nx && faces.some((f) => f.name === sides[Math.round(nx)]);
+            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW - (rich ? back : 0) : frontZ - back);
             if (proud < DEPTH_STEP_250M * 1.5) violations.push(`${entry.id}: opening proud ${proud.toFixed(4)}m < 1.5*depthStep`);
           }
         }
@@ -734,7 +738,8 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     }
 
     assert.equal(windowMeshes, buildings.length, 'one mesh of doors and windows a building');
-    assert.equal(balconyBuildings, 4, `expected 4 first-floor balcony buildings, got ${balconyBuildings}`);
+    const withBalcony = TOWN_BUILDINGS.filter((b) => b.variant === 'italianate-verandah').length;
+    assert.ok(withBalcony > 0 && balconyBuildings === withBalcony, `expected ${withBalcony} first-floor balcony buildings, got ${balconyBuildings}`);
 
     // Also audit Cape Wanbrow Signal Hut & Flag Shed window/door depth offsets at 250 m
     for (const id of ['wanbrow-signal-hut', 'wanbrow-flag-shed']) {
@@ -789,7 +794,7 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     world.joinBuildingParts();
     const after = drawn();
     assert.equal(after.triangles, before.triangles);
-    assert.equal(after.hands, 2);
+    assert.equal(after.hands, 8, 'two hands on each of the four clocks of the post office');
     assert.ok(after.meshes < before.meshes / 2.5, `${before.meshes} meshes became ${after.meshes}`);
 
   } finally {
@@ -1656,7 +1661,10 @@ test('C-100: repeated off-road warnings finish instead of cutting each other off
 
 // C-102: the hidden Pre-Race barrier wings (U-044) must not stay solid, and every static stop is named.
 test('C-102: Pre-Race car passes the hidden barrier wing and stops at the visible dray; world edge is a named stop', async () => {
-  const { getActiveWorldColliders } = await import('../src/sim/terrain.ts');
+  const { getActiveWorldColliders, SIDE_STREET_BLOCKADES, blockadeLocalToWorld, blockadeOpenDrayPose } = await import('../src/sim/terrain.ts');
+  const idx = SIDE_STREET_BLOCKADES.findIndex((b) => b.id === 'thames-north-end');
+  const pose = blockadeOpenDrayPose(SIDE_STREET_BLOCKADES[idx], idx);
+  const dray = blockadeLocalToWorld(SIDE_STREET_BLOCKADES[idx], pose.localX, pose.localZ);
   const run = (x, mode) => {
     const s = createInitialVehicleState();
     s.x = x; s.z = -140; s.yaw = Math.PI; s.vx = 0; s.vz = -10; s.speedMps = 10; s.forwardSpeedMps = 10;
@@ -1667,7 +1675,7 @@ test('C-102: Pre-Race car passes the hidden barrier wing and stops at the visibl
     }
     return { s, first };
   };
-  const pre = run(-108.9, 'pre-race');
+  const pre = run(dray.x, 'pre-race');
   assert.equal(pre.first?.label, 'thames-north-end parked dray');
   assert.ok(pre.s.z < -157, `Pre-Race car stopped at z ${pre.s.z.toFixed(2)}, short of the visible dray`);
   const edge = run(-104, 'pre-race');

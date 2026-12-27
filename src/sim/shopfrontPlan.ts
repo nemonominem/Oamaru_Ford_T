@@ -9,14 +9,15 @@
 // - Continuous shop verandas with fascia signboards on Thames Street: H-039, MOOD.md §2.1.
 // - Names only from HISTORY.md H-062, as the source writes them, one per shop, never reused.
 //   J. M'Diarmid, boot manufacturer, is "opposite the Post Office" (H-062): slot E1b, which faces the
-//   Post Office front (x -126, z -20). Every other shop's position along the street is licence
+//   Post Office front. Every other shop's position along the street is licence
 //   (H-062: positions unverified except M'Diarmid).
 // - No hotel or bar signs (H-010). A slot with no sourced name gets a plain, unlettered fascia.
-// - Slots are the collider-safe gaps from the audit: east front walls at x -92, west at x -115,
+// - Slots are the collider-safe gaps from the audit: front walls 4.5 m behind the east kerb, 3.5 m behind the west one,
 //   both behind the WORLD_COLLIDERS faces, so terrain.ts colliders stay as they are.
 //
 // Pure data, no three.js and no DOM.
 
+import { THAMES_KERB, behindKerb } from './thamesStreet';
 import { STATIC_PROP_COLLIDERS } from './terrain';
 import type { MaterialToken } from './render/palette';
 import type { RoomKind } from './roomKinds';
@@ -28,7 +29,7 @@ export interface ShopfrontSlot {
   side: StreetSide;
   zMin: number;
   zMax: number;
-  /** Body depth behind the front wall (E1 is shallow: the fellmongery's west wall is at x -88). */
+  /** Body depth behind the front wall. */
   depthM: number;
   /** True when the previous slot ends where this one starts (shared corner post). */
   abutsPrevious?: boolean;
@@ -45,9 +46,9 @@ export interface ShopOccupant {
 }
 
 /** Front wall line per side (audit: 2.0 m behind the east collider face, 1.0 m behind the west one). */
-export const THAMES_FRONT_X: Record<StreetSide, number> = { east: -92, west: -115 };
+export const THAMES_FRONT_X: Record<StreetSide, number> = { east: behindKerb('east', 4.5), west: behindKerb('west', 3.5) };
 /** Carriageway edge per side: nothing of a veranda may reach past it. */
-export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = { east: -96.5, west: -111.5 };
+export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = THAMES_KERB;
 
 export const VERANDA = {
   /**
@@ -57,7 +58,7 @@ export const VERANDA = {
   edgeInsetFromKerbM: 0.04,
   /**
    * Post centres stand on the kerb stone, this far inside the kerb line. That keeps the footpath
-   * clear for walkers (their lines run at x -95.2 and -112.8) and for the car pulled up on the
+   * clear for walkers (their lines run 1.3 m behind the kerbs) and for the car pulled up on the
    * footpath at a pickup or against a tree guard (C-123 smoke spots).
    */
   postInsetFromKerbM: 0.12,
@@ -83,15 +84,15 @@ export const SHOP_BODY = {
 } as const;
 
 export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
-  { id: 'E1a', side: 'east', zMin: -36, zMax: -25, depthM: 3.6 },
-  { id: 'E1b', side: 'east', zMin: -25, zMax: -14, depthM: 3.6, abutsPrevious: true },
+  { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8 },
+  { id: 'E1c', side: 'east', zMin: 53, zMax: 58.6, depthM: 8 },
+  { id: 'E1a', side: 'east', zMin: 58.6, zMax: 64.2, depthM: 8, abutsPrevious: true },
+  { id: 'E5', side: 'east', zMin: 64.2, zMax: 69.8, depthM: 8, abutsPrevious: true },
+  { id: 'E3', side: 'east', zMin: 69.8, zMax: 75.5, depthM: 8, abutsPrevious: true },
   { id: 'E2', side: 'east', zMin: 36.5, zMax: 42.5, depthM: 8 },
-  { id: 'E3', side: 'east', zMin: 67.5, zMax: 75.5, depthM: 8 },
   { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8 },
-  { id: 'W1', side: 'west', zMin: -37.5, zMax: -30.5, depthM: 8 },
-  { id: 'W2', side: 'west', zMin: 30.8, zMax: 41.5, depthM: 8 },
-  { id: 'W3', side: 'west', zMin: 62.5, zMax: 71.2, depthM: 8 },
-  { id: 'W4', side: 'west', zMin: 94.5, zMax: 104.8, depthM: 8 },
+  { id: 'W4', side: 'west', zMin: 94.5, zMax: 99.6, depthM: 8 },
+  { id: 'W2', side: 'west', zMin: 99.6, zMax: 104.8, depthM: 8, abutsPrevious: true },
 ];
 
 /** Who keeps each slot. Names and trades are H-062's wording; positions other than E1b are licence. */
@@ -101,9 +102,9 @@ export const SHOP_OCCUPANTS: Readonly<Record<string, ShopOccupant>> = {
   E2: { name: "Thorne's", trade: 'Confectioner', room: 'confectioner', joinery: 'joinery.red', roof: 'iron.galvanised' },
   E3: { name: 'F. G. Marshall', trade: 'Jeweller', room: 'jeweller', joinery: 'joinery.green', roof: 'iron.redOxide' },
   E4: { name: "Perks'", trade: 'Fishmonger', room: 'fishmonger', joinery: 'joinery.green', roof: 'iron.galvanised' },
-  W1: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', room: 'saddler', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  E1c: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', room: 'saddler', joinery: 'joinery.red', roof: 'iron.galvanised' },
   W2: { name: 'Opera Hairdressing Saloon', trade: 'Tonsorial Artist', room: 'hairdresser', joinery: 'joinery.green', roof: 'iron.redOxide' },
-  W3: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', room: 'furniture shop', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  E5: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', room: 'furniture shop', joinery: 'joinery.red', roof: 'iron.galvanised' },
   W4: { name: "M'Kenzie's", trade: 'Cycles', room: 'cycle shop', joinery: 'joinery.green', roof: 'iron.redOxide' },
 };
 

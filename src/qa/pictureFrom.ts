@@ -11,6 +11,8 @@ export interface EyeSpec {
   fov?: number;
   /** Every part in its near shape: a wide angle makes a wall close by small in the picture, but whoever stands there sees all of it. */
   full?: boolean;
+  /** Kinds of things (`userData.kind`, as in renderBreakdown) left out of this one picture: what stands before a front that is to be judged. */
+  without?: readonly string[];
 }
 
 /** A copy of the game's camera at that place. */

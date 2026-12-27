@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { getActiveWorldColliders } = await import('../src/sim/terrain.ts');
+const { behindKerb } = await import('../src/sim/thamesStreet.ts');
+const { courseCrowdX } = await import('../src/sim/raceCourse.ts');
 
 const DT = 1 / 30;
 const player = (x, z, mode) => ({
@@ -23,11 +25,12 @@ test('C-186: in the chase nobody stands in anybody else, where Gilles saw two pe
   await withTraffic((traffic) => {
     traffic.setTrialMode('pre-race');
     traffic.applyState({ ...traffic.captureState(), kiwiGrudgeActive: true });
-    const car = player(-100, 18, 'pre-race');
+    const at = behindKerb('east', -3.5);
+    const car = player(at, 18, 'pre-race');
     run(traffic, 0, 12, car);
     let near = 0;
     run(traffic, 12, 6, car, () => {
-      const there = people(traffic).filter((p) => Math.hypot(p.x + 100, p.z - 18) < 12);
+      const there = people(traffic).filter((p) => Math.hypot(p.x - at, p.z - 18) < 12);
       near = Math.max(near, there.length);
       for (const [i, a] of there.entries()) for (const b of there.slice(i + 1)) {
         const m = Math.hypot(a.x - b.x, a.z - b.z);
@@ -38,7 +41,7 @@ test('C-186: in the chase nobody stands in anybody else, where Gilles saw two pe
   });
 });
 
-test('C-187: before a race many onlookers go for a walk, on foot and clear of the walls; for the race they are back at their places', async () => {
+test('C-187: before a race many onlookers go for a walk, on foot and clear of the walls; for the race they are back at their places or at the rope', async () => {
   await withTraffic((traffic) => {
     traffic.setTrialMode('pre-race');
     const car = player(60, 60, 'pre-race');
@@ -78,7 +81,10 @@ test('C-187: before a race many onlookers go for a walk, on foot and clear of th
     run(traffic, 150, 16, race);
     for (const p of people(traffic)) {
       const h = home.get(p.id);
-      if (h && went.has(p.id)) assert.ok(Math.hypot(p.x - h.x, p.z - h.z) < 0.3, `${p.id} is not back: ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, home ${h.x.toFixed(1)}, ${h.z.toFixed(1)}`);
+      if (!h || !went.has(p.id)) continue;
+      // Those who watch along the course stand at its rope for the race (A-031), level with their old place.
+      const atRope = ['west', 'east'].some((side) => Math.abs(p.x - courseCrowdX(side)) < 1.2) && Math.abs(p.z - h.z) < 0.3;
+      assert.ok(atRope || Math.hypot(p.x - h.x, p.z - h.z) < 0.3, `${p.id} is not back: ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, home ${h.x.toFixed(1)}, ${h.z.toFixed(1)}`);
     }
   });
 });

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { thinOut } from './render/drawBudget';
+import { throwSimpleShadow } from './render/shadowShape';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE } from './troopersMemorial';
 
 /**
@@ -310,9 +312,12 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
     list.forEach((g) => g.dispose());
     merged.scale(MEMORIAL_SCALE, MEMORIAL_SCALE, MEMORIAL_SCALE);
     merged.computeBoundingSphere();
+    // The lion only: on the stone, the raised letters and the statue's outline against the sky are the first to go, and that showed.
+    if (list === lionParts) thinOut(merged, track, 0.12);
     const mesh = new THREE.Mesh(merged, material);
     mesh.name = name;
-    mesh.castShadow = true;
+    if (list === lionParts) throwSimpleShadow(mesh);
+    else mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
   };

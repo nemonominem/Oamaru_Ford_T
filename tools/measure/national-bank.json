@@ -1,0 +1,86 @@
+{
+ "id": "national-bank",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 17 m apart, settled together on points found in both pictures. Each part was read on its own plane, in shares of the width: pedestals 0, what lies on the columns -0.02, the columns' middles -0.063, pilasters -0.317, the wall -0.335 (2.9 m). The depths come from edges read in both views (the four columns agree within 0.004). Heights over 0.85 differ by about 0.008 between the views; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs.",
+ "box": [-0.35, -0.03, 1.4, 1.25],
+ "views": [
+  {
+   "name": "front",
+   "file": "nat2.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1012,170.9692&heading=105&pitch=8&fov=60",
+   "size": [1389, 868],
+   "camera": {
+    "focal": 752,
+    "pitch": 8,
+    "turn": 4.4
+   },
+   "places": [
+    [
+     [632, 677],
+     [0, 0]
+    ],
+    [
+     [1168, 682],
+     [1, 0]
+    ]
+   ]
+  },
+  {
+   "name": "side",
+   "file": "nat.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1013,170.9691&heading=92&pitch=7&fov=35",
+   "size": [1389, 868],
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": 18.4
+   },
+   "places": [
+    [
+     [217, 716],
+     [0.0014, 0.0244]
+    ],
+    [
+     [606, 738],
+     [1.0005, 0.0244]
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "pedestal 1": [-0.002, 0, 0.124, 0.106],
+  "column 1": [-0.0035, 0.119, 0.1255, 0.757],
+  "capital 1": [-0.002, 0.757, 0.124, 0.868],
+  "pedestal 2": [0.2885, 0, 0.4145, 0.106],
+  "column 2": [0.287, 0.119, 0.416, 0.757],
+  "capital 2": [0.2885, 0.757, 0.4145, 0.868],
+  "pedestal 3": [0.58, 0, 0.706, 0.106],
+  "column 3": [0.5785, 0.119, 0.7075, 0.757],
+  "capital 3": [0.58, 0.757, 0.706, 0.868],
+  "pedestal 4": [0.876, 0, 1.002, 0.106],
+  "column 4": [0.8745, 0.119, 1.0035, 0.757],
+  "capital 4": [0.876, 0.757, 1.002, 0.868],
+  "architrave": [0.0265, 0.868, 0.9695, 0.912],
+  "dentils": [0.02, 0.981, 0.9755, 0.997],
+  "modillions": [-0.02, 1.003, 1.018, 1.021],
+  "raking cornice": [-0.049, 1.04, 1.045, 1.272],
+  "arched window 1": [-0.149, 0.158, -0.023, 0.447],
+  "upper window 1": [-0.145, 0.568, -0.027, 0.805],
+  "arched window 2": [1.024, 0.158, 1.15, 0.447],
+  "upper window 2": [1.028, 0.568, 1.146, 0.805],
+  "window 1": [0.1445, 0.174, 0.2675, 0.447],
+  "window 2": [0.7295, 0.174, 0.8525, 0.447],
+  "upper arched window 1": [0.1475, 0.568, 0.2645, 0.818],
+  "upper arched window 2": [0.4385, 0.568, 0.5555, 0.818],
+  "upper arched window 3": [0.7325, 0.568, 0.8495, 0.818],
+  "door": [0.4195, 0.065, 0.5745, 0.447],
+  "pilaster 1": [-0.2735, 0.107, -0.1925, 0.868],
+  "pilaster 2": [0.0205, 0.107, 0.1015, 0.868],
+  "pilaster 3": [0.311, 0.107, 0.392, 0.868],
+  "pilaster 4": [0.6025, 0.107, 0.6835, 0.868],
+  "pilaster 5": [0.8985, 0.107, 0.9795, 0.868],
+  "pilaster 6": [1.1945, 0.107, 1.2755, 0.868],
+  "string course": [-0.361, 0.518, 1.361, 0.54]
+ }
+}

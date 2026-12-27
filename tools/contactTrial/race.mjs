@@ -42,13 +42,13 @@ const asObstacle = (v) => ({ x: v.x, z: v.z, radius: 3, kind: 'vehicle', restitu
  * C-026: a car standing on the rails when the goods train comes, handbrake on or driver aboard and driving off. The train
  * creeps and shoves it along. Limits as everywhere: never more than maxInsideM inside the train, a wall or a post.
  */
-export function onTheRails(makeWorld, { yaw, off, dir, controls, secs = 60 }) {
+export function onTheRails(makeWorld, { x = -104, yaw, off, dir, controls, secs = 60 }) {
   const world = makeWorld();
   const railway = createRailway();
   const id = dir > 0 ? 'goods-pm' : 'goods-up';
   railway.runForQa(id, 40);
   const car = createInitialVehicleState({ bestLapSec: null });
-  Object.assign(car, { x: -104, z: MAIN_LINE_Z + off, yaw, engineRunning: true });
+  Object.assign(car, { x, z: MAIN_LINE_Z + off, yaw, engineRunning: true });
   const out = { insideTrain: 0, insideStatic: 0, insideWhat: '', met: false, fastestTrainMps: 0, fastestCarMps: 0, finite: true, jumpM: 0 };
   let overTicks = 0;
   for (let i = 0; i < secs / DT && railway.train(); i++) {

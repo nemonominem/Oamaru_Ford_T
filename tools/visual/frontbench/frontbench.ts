@@ -61,7 +61,7 @@ if (ask.has('ornaments')) {
   scene.add(store.group);
   store.group.traverse((o) => { if (o instanceof THREE.Mesh) triangles += count(o.geometry); });
   for (const o of store.ornaments) {
-    if (o.shape === 'lantern') continue;
+    if (o.shape === 'lantern' || o.shape === 'street lamp') continue;
     const g = ornamentShapes(o.shape)[ask.has('far') ? 1 : 0];
     if (!g) continue;
     const mesh = new THREE.Mesh(g, stone);
@@ -72,7 +72,7 @@ if (ask.has('ornaments')) {
     triangles += count(g);
   }
   const pane = new THREE.MeshStandardMaterial({ color: 0x1b2420, roughness: 0.5 });
-  for (const o of plan.filter((q) => q.wall === 'front')) {
+  for (const o of plan) {
     const shape = new THREE.Shape();
     shape.moveTo(-o.w / 2, o.y0);
     shape.lineTo(o.w / 2, o.y0);
@@ -84,7 +84,9 @@ if (ask.has('ornaments')) {
     }
     shape.lineTo(-o.w / 2, o.y1 - o.rise);
     const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), pane);
-    mesh.position.set(o.u, 0, o.frame.z + 0.02);
+    // Along the wall u runs to the right as seen from outside.
+    mesh.position.set(o.frame.x + o.frame.nz * o.u + o.frame.nx * 0.02, 0, o.frame.z - o.frame.nx * o.u + o.frame.nz * 0.02);
+    mesh.rotation.y = Math.atan2(o.frame.nx, o.frame.nz);
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
@@ -109,8 +111,10 @@ sun.shadow.camera.updateProjectionMatrix();
 // From the photograph's own side of the street, a little below the middle, as one looks up at it.
 const tall = Number(ask.get('eye') ?? 0);
 const away = 40;
+// `turn`: degrees round the building against the clock seen from above, for its other sides.
+const turn = (Number(ask.get('turn') ?? 0) * Math.PI) / 180;
 const camera = new THREE.PerspectiveCamera((Math.atan((y1 - y0) / 2 / away) * 360) / Math.PI, w / h, 1, 200);
-camera.position.set(cx, cy - tall, middle + away);
+camera.position.set(cx + Math.sin(turn) * away, cy - tall, middle + Math.cos(turn) * away);
 camera.lookAt(cx, cy, middle);
 renderer.render(scene, camera);
 (window as unknown as { __front: number }).__front = triangles || 1;

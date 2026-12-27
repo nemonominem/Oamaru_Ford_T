@@ -11,6 +11,8 @@ import {
 } from '../src/sim/shopfrontPlan.ts';
 import { STATIC_PROP_COLLIDERS, WORLD_COLLIDERS } from '../src/sim/terrain.ts';
 import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
+const { TOWN_BUILDINGS } = await import('../src/sim/townBuildings.ts');
+const { behindKerb } = await import('../src/sim/thamesStreet.ts');
 
 const history = readLedger('HISTORY.md');
 const h062 = history.split('\n').find((l) => l.startsWith('| H-062 |'));
@@ -33,9 +35,9 @@ test("C-122: J. M'Diarmid stands opposite the Post Office (H-062), the only plac
   const layouts = layoutShopfronts();
   const m = layouts.find((l) => l.occupant.name === "J. M'Diarmid");
   assert.ok(m, "M'Diarmid has a shop");
-  // Chief Post Office: x -126, z -20, facing east across Thames St.
   assert.equal(m.slot.side, 'east');
-  assert.ok(m.slot.zMin <= -20 && m.slot.zMax >= -20, `M'Diarmid slot ${m.slot.zMin}..${m.slot.zMax} faces z -20`);
+  const post = TOWN_BUILDINGS.find((b) => b.title === 'Chief Post Office');
+  assert.ok(m.slot.zMin >= post.z - post.w / 2 - 1 && m.slot.zMax <= post.z + post.w / 2 + 1, `M'Diarmid ${m.slot.zMin}..${m.slot.zMax} faces the Post Office`);
 });
 
 test('C-122: verandas stay on the footpath and the shop bodies inside the solid blocks', () => {
@@ -44,7 +46,7 @@ test('C-122: verandas stay on the footpath and the shop bodies inside the solid 
     if (l.slot.side === 'east') assert.ok(l.verandaEdgeX > edge, `${l.slot.id}: veranda ${l.verandaEdgeX} reaches the carriageway`);
     else assert.ok(l.verandaEdgeX < edge, `${l.slot.id}: veranda ${l.verandaEdgeX} reaches the carriageway`);
     // East bodies sit in a block collider (the car can never enter a shop). West bodies are behind the
-    // Thames-Severn civic block face (x -114), which the car cannot pass either.
+    // Thames-Severn civic block face (behindKerb('west', 2.5)), which the car cannot pass either.
     const zMid = (l.slot.zMin + l.slot.zMax) / 2;
     if (l.slot.side === 'east') {
       const x = l.frontX + 0.5;
@@ -53,7 +55,7 @@ test('C-122: verandas stay on the footpath and the shop bodies inside the solid 
         `${l.slot.id}: body at (${x}, ${zMid}) is not inside a block collider`
       );
     } else {
-      assert.ok(l.body.xMax <= -114.9, `${l.slot.id}: body front ${l.body.xMax} behind the west block face`);
+      assert.ok(l.body.xMax <= behindKerb('west', 3.4), `${l.slot.id}: body front ${l.body.xMax} behind the west block face`);
     }
   }
 });
@@ -83,12 +85,12 @@ test('C-122: no veranda post stands in a tree guard or telegraph pole', () => {
 });
 
 test('C-122: posts stand on the kerb, off the walkers\' lines and outside the car at the C-123 footpath spots', () => {
-  // Car spots from the C-123 smoke step (tests/smoke.mjs): the car pulled up on the east footpath, yaw 0 (facing +z).
+  // Car spots from the C-123 smoke step (tests/smoke.mjs): the car pulled up on a footpath, along the street.
   const carSpots = [
-    { name: 'mrs-kensington-pickup', x: -95.4, z: -18.3 },
-    { name: 'thames-tree-guard', x: -95.3, z: 31.4 },
+    { name: 'mrs-kensington-pickup', x: behindKerb('west', 1.1), z: 13 },
+    { name: 'thames-tree-guard', x: behindKerb('east', -4.2), z: 31.4 },
   ];
-  const walkerLines = [-95.2, -95.55, -112.8]; // footpath walker x lines in oamaruTraffic.ts
+  const walkerLines = [behindKerb('east', 1.3), behindKerb('east', 0.95), behindKerb('west', 1.3)]; // footpath walker x lines in oamaruTraffic.ts
   const half = VERANDA.postSizeM * 0.5;
   const fp = VEHICLE_SPECS['model-t'].footprint;
   for (const l of layoutShopfronts()) {

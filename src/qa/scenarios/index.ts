@@ -1,3 +1,4 @@
+import { behindKerb } from '../../sim/thamesStreet';
 import { GAME_STATE_APP_VERSION, GAME_STATE_SCHEMA_VERSION } from '../../sim/gameState';
 import type { QaScenarioDefinition, QaScenarioSummary } from './types';
 
@@ -490,8 +491,8 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
       seed: BASE_SEED,
       mode: { trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' },
       car: {
-        x: -102,
-        z: -16,
+        x: -117.9,
+        z: 17,
         yaw: 0,
         speedMps: 0,
         gear: 'N',
@@ -519,7 +520,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     id: 'passenger-schoolboy-aboard',
     title: 'Passenger Aboard — Master Tommy Pritchard',
     purpose:
-      'Seats Tommy outside the Oamaru Courthouse on Severn Street to verify seated rig proportions and voice cues.',
+      'Seats Tommy on Severn Street behind the Courthouse to verify seated rig proportions and voice cues.',
     reachableInPlay: true,
     issueIds: ['C-045', 'C-047'],
     state: {
@@ -1170,7 +1171,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'idle',
       },
       car: {
-        x: -108.9,
+        x: behindKerb('west', -2.6), // in line with the parked dray at the kerb
         z: -146,
         yaw: Math.PI,
         speedMph: 8,

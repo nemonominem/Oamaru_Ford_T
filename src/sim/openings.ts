@@ -14,7 +14,7 @@
 // Sources: HISTORY.md H-104 (windows and doors of the stores, sashes set back, shop fronts), H-070, H-031 (colours).
 import { frontLayout, frontOpenings, storeyOf } from './frontLayout';
 import { patternCells } from './frontPattern';
-import type { RoomKind } from './roomKinds';
+import { ROOMS, type RoomKind } from './roomKinds';
 import { SHOP_BODY, type ShopLayout } from './shopfrontPlan';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, bayWidth, cornerReturn, isWorkingGrade, verandahStoreys, type BuildingSpec } from './townBuildings';
 
@@ -22,10 +22,13 @@ export type BuildingUse =
   | 'grain store' | 'case store' | 'wool store' | 'bond store' | 'stable' | 'foundry' | 'newspaper' | 'ironmonger' | 'merchant' | 'bookseller'
   | 'hotel' | 'house' | 'bank' | 'post office' | 'office' | 'court' | 'library' | 'opera house' | 'hall';
 
-export type OpeningKind = 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'plate sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window' | 'arched doorway' | 'arched window' | 'arched cart door' | 'arched loading door' | 'narrow doorway' | 'paired arch';
+export type OpeningKind = 'fixed lights' | 'closed doors' | 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'plate sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window' | 'arched doorway' | 'arched window' | 'arched cart door' | 'arched loading door' | 'narrow doorway' | 'paired arch';
 /** What is in the opening: numbers the shader knows (openingsMaterial.ts). */
-/** `plateSash`: two sashes of one large pane each; the shader draws them as a sash without the bar down its middle. */
-export const JOINERY = { none: 0, sash: 1, plateSash: 1.25, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
+/**
+ * `plateSash`: two sashes of one large pane each; the shader draws them as a sash without the bar down its middle. `lights`: a frame alone, for a
+ * front that brings its own bars (part `timber`). `shutDoor`: a pair of panelled doors, closed.
+ */
+export const JOINERY = { none: 0, shutDoor: 0.25, sash: 1, plateSash: 1.25, lights: 1.4, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
 
 interface KindSpec {
   w: number;
@@ -62,6 +65,10 @@ export const KINDS: Record<OpeningKind, KindSpec> = {
   'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'sash', trim: 'stone' },
   /** Read off the Harbour Board Office: two nearly square sashes, as H-104 has them for the town. */
   'plate sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'plateSash', trim: 'stone' },
+  /** Read off the Opera House. */
+  'fixed lights': { w: 1.2, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.1, joinery: 'lights', trim: 'stone' },
+  /** Read off the Courthouse: the outer two of its three street doors. */
+  'closed doors': { w: 1.5, y0: 0.05, y1: 3.3, count: 1, gapM: 0, round: true, revealM: 0.2, joinery: 'shutDoor', trim: 'stone' },
   'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.09, joinery: 'sash', trim: 'stone' },
   'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.12, joinery: 'store', trim: 'stone' },
   'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.18, joinery: 'boards', trim: 'stone' },
@@ -166,6 +173,8 @@ export interface Opening {
   kind: OpeningKind;
   /** Set back in a measured front, without a surround or sill of its own. */
   bare?: true;
+  /** Dark red joinery, whatever the rest of the building has. */
+  red?: true;
   /** Middle, along the wall; sill and head above the wall's foot; width. */
   u: number;
   y0: number;
@@ -209,12 +218,14 @@ function dice(...at: number[]): () => number {
 }
 
 export function wallsOf(b: BuildingSpec): Record<WallName, { frame: WallFrame; lengthM: number }> {
+  // A portico stands before the wall, within the building's depth.
+  const fore = b.row ? frontLayout(b).fore : 0;
   const [hw, hd] = [b.w / 2, b.d / 2];
   return {
-    front: { frame: { x: 0, y: 0, z: hd, nx: 0, nz: 1 }, lengthM: b.w },
+    front: { frame: { x: 0, y: 0, z: hd - fore, nx: 0, nz: 1 }, lengthM: b.w },
     back: { frame: { x: 0, y: 0, z: -hd, nx: 0, nz: -1 }, lengthM: b.w },
-    left: { frame: { x: -hw, y: 0, z: 0, nx: -1, nz: 0 }, lengthM: b.d },
-    right: { frame: { x: hw, y: 0, z: 0, nx: 1, nz: 0 }, lengthM: b.d },
+    left: { frame: { x: -hw, y: 0, z: -fore / 2, nx: -1, nz: 0 }, lengthM: b.d - fore },
+    right: { frame: { x: hw, y: 0, z: -fore / 2, nx: 1, nz: 0 }, lengthM: b.d - fore },
   };
 }
 
@@ -285,8 +296,11 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
   const shadedStoreys = verandahStoreys(b);
   for (const [w, name] of (['front', 'left', 'right', 'back'] as const).entries()) {
     const { lengthM } = walls[name];
-    // In a measured front they may lie deep in the wall.
-    const frame = b.row && name === 'front' ? { ...walls[name].frame, z: walls[name].frame.z - frontLayout(b).reveal } : walls[name].frame;
+    // In a measured front they may lie deep in the wall, and so in a side wall that is as rich.
+    const laid = b.row ? frontOpenings(b, name) : undefined;
+    const wallFrame = walls[name].frame;
+    const deep = b.row && (name === 'front' || (laid && name !== 'back')) ? frontLayout(b).reveal : 0;
+    const inWall = (fore = -deep): WallFrame => (fore ? { ...wallFrame, x: wallFrame.x + wallFrame.nx * fore, z: wallFrame.z + wallFrame.nz * fore } : wallFrame);
     // A corner building carries its street front round to the sides.
     const rule = name === 'front' || (name !== 'back' && cornerReturn(b)) ? use.front : name === 'back' ? use.back : use.side;
     const air = airBefore(b, name, all);
@@ -299,7 +313,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
       const low = Math.min(1, high / FLOOR_H);
       const kindHere = storey === 0 ? rule.ground : rule.upper;
       const room = storey === 0 ? rule.groundRoom : rule.upperRoom;
-      if (name !== 'front' && air < NEIGHBOUR_M) {
+      if (name !== 'front' && !laid && air < NEIGHBOUR_M) {
         report.push({ wall: name, storey, openings: 0, reason: `the next building is ${air.toFixed(1)} m away` });
         continue;
       }
@@ -311,10 +325,9 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
         continue;
       }
       // The front of a joined store comes from its layout (frontLayout.ts), and so does a back wall that is known.
-      const laid = b.row && (name === 'front' || name === 'back') ? frontOpenings(b, name) : undefined;
       const pattern = name === 'back' && b.row?.through ? b.row.back : undefined;
-      const places: { mid: number; span: number; kind: OpeningKind; bay: number; box?: readonly [number, number, number, number]; rise?: number }[] = laid
-        ? laid.flatMap(({ part, box, unit }, bay) => (part.storey === storey ? [{ bay, mid: (box[0] + box[2]) / 2, span: box[2] - box[0] + 0.5, kind: part.kind, box, rise: (part.rise ?? 0) * unit }] : []))
+      const places: { mid: number; span: number; kind: OpeningKind; bay: number; box?: readonly [number, number, number, number]; rise?: number; fore?: number; red?: true }[] = laid
+        ? laid.flatMap(({ part, box, unit }, bay) => (part.storey === storey ? [{ bay, mid: (box[0] + box[2]) / 2, span: box[2] - box[0] + 0.5, kind: part.kind, box, rise: (part.rise ?? 0) * unit, fore: part.fore, red: part.red }] : []))
         : pattern
           ? patternCells(pattern, lengthM, storey).map((c, bay) => ({ ...c, bay }))
           : drawn
@@ -326,7 +339,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
               // Clear of the pilasters and their capitals (0.76 m wide).
               return { bay, mid: -(bays * bayM) / 2 + (bay + 0.5) * bayM, span: bayM - 0.78, kind };
             });
-      for (const { mid, span, kind: kindName, bay, box, rise } of places) {
+      for (const { mid, span, kind: kindName, bay, box, rise, fore, red } of places) {
         const isDoor = isDoorway(kindName);
         if (isDoor && !use.open) continue;
         const k = KINDS[kindName];
@@ -335,6 +348,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
         const count = box ? 1 : k.count;
         const behind = isDoor ? use.door : room;
         const own = ONE_BAY.has(behind);
+        const { runsOnM = 0.1 } = ROOMS[behind];
         for (let i = 0; i < count; i++) {
           const u = mid + (i - (count - 1) / 2) * (width + k.gapM);
           const [y0, y1] = box ? [Math.max(box[1], 0.05), box[3]] : [foot + k.y0 * low, foot + k.y1 * low];
@@ -343,8 +357,8 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
           const [a, c, d, e] = [r(), r(), r(), r()];
           const sash = k.joinery === 'sash' || k.joinery === 'plateSash';
           openings.push({
-            frame, wall: name, storey, bay, kind: kindName, ...(b.row && name === 'front' && frontLayout(b).reveal > 0 && { bare: true as const }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
-            box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - 0.1), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + 0.1), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
+            frame: inWall(fore), wall: name, storey, bay, kind: kindName, ...(deep > 0 && { bare: true as const }), ...(red && { red }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
+            box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - runsOnM), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + runsOnM), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
             origin: own ? mid - 1.7 : mid - 1,
             open: isDoor ? (use.leaf === 'boards' ? 1 : 2) : k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
             curtain: own && sash ? (d < 0.6 ? 'lace' : 'blind') : 'none',

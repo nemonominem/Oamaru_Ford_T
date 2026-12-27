@@ -32,11 +32,11 @@ test('C-196: every front that stands or is seen on a picture is measured', () =>
 });
 
 test('C-196: doors and windows are where the pictures show them, and no others', () => {
-  const check = (openings, marks, unit, id, bays = 1) => {
+  const check = (openings, marks, unit, id, bays = 1, zero = -(unit * bays) / 2) => {
     const wanted = Object.entries(marks);
     assert.equal(openings.length, wanted.length * bays, `${id}: number of openings`);
     for (let bay = 0; bay < bays; bay++) for (const [name, m] of wanted) {
-      const left = -(unit * bays) / 2 + bay * unit;
+      const left = zero + bay * unit;
       const at = (o) => [(o.u - o.w / 2 - left) / unit, o.y0 / unit, (o.u + o.w / 2 - left) / unit, o.y1 / unit];
       const off = (o) => Math.max(...at(o).map((v, k) => Math.abs(v - m[k])));
       const best = openings.reduce((a, o) => (off(o) < off(a) ? o : a));
@@ -48,9 +48,9 @@ test('C-196: doors and windows are where the pictures show them, and no others',
     const { openings } = planOpenings(b, i);
     const front = MEASURED[b.row.id];
     if (front) {
-      const { parts } = frontLayout(b);
+      const { parts, zero } = frontLayout(b);
       const bays = Math.max(...parts.map((p) => p.bay)) + 1;
-      check(openings.filter((o) => o.wall === 'front'), pick(record(front.record).marks, front.parts), parts[0].unit, b.row.id, bays);
+      check(openings.filter((o) => o.wall === 'front'), pick(record(front.record).marks, front.parts), parts[0].unit, b.row.id, bays, zero);
     }
     const back = b.row.through && MEASURED_BACKS[b.row.id];
     if (back) check(openings.filter((o) => o.wall === 'back'), pick(record(back.record).marks, back.parts), b.w, `${b.row.id}, back`);
@@ -64,7 +64,7 @@ test('C-196: the stone is drawn where the pictures show it', () => {
     const layout = frontLayout(b);
     const { unit } = layout.parts[0];
     const top = layout.levels.at(-1);
-    const left = -b.w / 2;
+    const left = layout.zero;
     for (const [name, m] of Object.entries(marks)) {
       const id = `${b.row.id}, ${name}`;
       if (name === 'eaves') near(top / unit, m[3], id);
@@ -75,7 +75,7 @@ test('C-196: the stone is drawn where the pictures show it', () => {
         assert.ok(placed, `${id}: measured, but neither built nor named under notBuilt`);
         if (placed.part.is === 'opening') continue;
         // A thing modelled once fills its box: tests/fineFronts.test.mjs holds the shapes to that.
-        if (['letters', 'carving', 'ornament', 'lantern'].includes(placed.part.is)) {
+        if (['letters', 'carving', 'ornament', 'lantern', 'street lamp'].includes(placed.part.is)) {
           placed.box.forEach((v, k) => near((k % 2 ? v : v - left) / unit, m[k], id));
           continue;
         }
@@ -103,10 +103,25 @@ test('C-196: the stone is drawn where the pictures show it', () => {
   }
 });
 
+test('C-200: a side wall with a picture of its own keeps what was read on it', () => {
+  for (const { b } of fronts) for (const face of frontLayout(b).faces ?? []) {
+    const file = new URL(`../tools/measure/${MEASURED[b.row.id].record}-side.json`, import.meta.url);
+    if (face.name !== 'left' || !existsSync(file)) continue;
+    const { unit } = frontLayout(b).parts[0];
+    // Place 0 is the corner towards the street, where the longest moulding ends.
+    const corner = Math.max(...face.parts.filter((p) => p.part.is === 'moulding').map((p) => p.box[2]));
+    for (const [name, m] of Object.entries(JSON.parse(readFileSync(file)).marks)) {
+      const placed = face.parts.find((p) => p.name === name);
+      assert.ok(placed, `${b.row.id}, side: ${name} is measured and not built`);
+      placed.box.forEach((v, k) => near((k % 2 ? v : v - corner) / unit, m[k], `${b.row.id}, side: ${name}`));
+    }
+  }
+});
+
 test('C-196: every part of the table is measured, read off the pictures, or named as assumed', () => {
   for (const [id, front] of Object.entries(MEASURED)) {
     const { marks } = record(front.record);
-    const loose = Object.entries(front.parts).filter(([n, p]) => !marks[n] && p.is !== 'outline').map(([n]) => n);
+    const loose = Object.entries({ ...front.parts, ...front.portico?.parts, ...front.portico?.over?.parts }).filter(([n, p]) => !marks[n] && p.is !== 'outline').map(([n]) => n);
     if (loose.length) assert.ok(front.assumed || front.read, `${id}: ${loose.join(', ')} without a mark, not read off a picture and nothing assumed`);
     if (front.read) assert.ok(record(front.record).views.length, `${id}: read off no picture`);
   }

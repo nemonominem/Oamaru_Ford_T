@@ -1,0 +1,220 @@
+{
+ "id": "post-office-side",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "the front of the post office",
+ "note": "The south side in shares of the front's width: 0 is the corner towards the street, -0.458 the rear corner. Read on one photograph, from the camera already found for the front, turned by a quarter: the nearest of the two blocks sharply, the far one at a slant, so its places along the wall are good to about 0.004. The doors are hidden by shade: their leaves are assumed. The marks were typed in after the table, from the same readings; the overlay checks them.",
+ "box": [
+  -0.75,
+  -0.03,
+  0.02,
+  0.5
+ ],
+ "views": [
+  {
+   "name": "side",
+   "file": "po-south.jpg",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 620,
+    "pitch": 16,
+    "turn": 69.5
+   },
+   "places": [
+    [
+     [
+      978.2,
+      349.7
+     ],
+     [
+      -0.02,
+      0.36
+     ]
+    ],
+    [
+     [
+      837.4,
+      420
+     ],
+     [
+      -0.3,
+      0.36
+     ]
+    ]
+   ],
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1013,170.9691&heading=310&pitch=16&fov=70"
+  }
+ ],
+ "marks": {
+  "architrave": [
+   -0.458,
+   0.171,
+   0,
+   0.1745
+  ],
+  "string course": [
+   -0.458,
+   0.1845,
+   0,
+   0.1915
+  ],
+  "upper architrave": [
+   -0.458,
+   0.3625,
+   0,
+   0.3735
+  ],
+  "cornice": [
+   -0.458,
+   0.387,
+   0,
+   0.395
+  ],
+  "near block window": [
+   -0.1195,
+   0.0475,
+   -0.0685,
+   0.154
+  ],
+  "near block key 1": [
+   -0.102,
+   0.152,
+   -0.086,
+   0.171
+  ],
+  "near block pier 1": [
+   -0.15,
+   0.0475,
+   -0.136,
+   0.171
+  ],
+  "near block pier 2": [
+   -0.052,
+   0.0475,
+   -0.038,
+   0.171
+  ],
+  "near block pilaster 1": [
+   -0.15,
+   0.2195,
+   -0.136,
+   0.3625
+  ],
+  "near block pilaster 2": [
+   -0.052,
+   0.2195,
+   -0.038,
+   0.3625
+  ],
+  "near block upper window": [
+   -0.1105,
+   0.2195,
+   -0.0775,
+   0.2915
+  ],
+  "near block upper window architrave": [
+   -0.129,
+   0.304,
+   -0.059,
+   0.3095
+  ],
+  "near block upper window lion": [
+   -0.125,
+   0.34,
+   -0.063,
+   0.3605
+  ],
+  "near block pediment": [
+   -0.1736,
+   0.395,
+   -0.0144,
+   0.4235
+  ],
+  "far block window": [
+   -0.389,
+   0.0475,
+   -0.338,
+   0.154
+  ],
+  "far block key 1": [
+   -0.3715,
+   0.152,
+   -0.3555,
+   0.171
+  ],
+  "far block pier 1": [
+   -0.42,
+   0.0475,
+   -0.406,
+   0.171
+  ],
+  "far block pier 2": [
+   -0.321,
+   0.0475,
+   -0.307,
+   0.171
+  ],
+  "far block pilaster 1": [
+   -0.42,
+   0.2195,
+   -0.406,
+   0.3625
+  ],
+  "far block pilaster 2": [
+   -0.321,
+   0.2195,
+   -0.307,
+   0.3625
+  ],
+  "far block upper window": [
+   -0.38,
+   0.2195,
+   -0.347,
+   0.2915
+  ],
+  "far block upper window architrave": [
+   -0.3985,
+   0.304,
+   -0.3285,
+   0.3095
+  ],
+  "far block upper window lion": [
+   -0.3945,
+   0.34,
+   -0.3325,
+   0.3605
+  ],
+  "far block pediment": [
+   -0.4431,
+   0.395,
+   -0.2839,
+   0.4235
+  ],
+  "recess window 1": [
+   -0.2519,
+   0.012,
+   -0.2051,
+   0.152
+  ],
+  "recess upper window 1": [
+   -0.248,
+   0.2225,
+   -0.209,
+   0.3375
+  ],
+  "recess upper key 1 1": [
+   -0.2363,
+   0.336,
+   -0.2207,
+   0.3625
+  ],
+  "parapet coping": [
+   -0.458,
+   0.4345,
+   0,
+   0.4395
+  ]
+ }
+}

@@ -8,6 +8,7 @@
 //   fares     PASSENGERS (passengers.ts): the townspeople with somewhere to go
 //
 // One person is in one place: whereabouts() is the only answer to where a character is, claims() to which row they ride in.
+import { behindKerb } from './thamesStreet';
 import type { ModelId } from './assetModels';
 import type { TalkerId } from './driverLines';
 import type { Walk } from './pairWalk';
@@ -209,7 +210,7 @@ export const COMPANY: readonly CompanyRow[] = [
     mapInitial: 'U',
     voiceRole: 'Upperlip',
     figure: { model: 'driver-upperlip-1914', heightM: 1.72, waits: 'waitFolded' },
-    street: { x: -112.8, z: 84, yaw: Math.PI / 2, label: 'Thames Street, outside the Athenaeum', approach: { x: -108.8, z: 90, yaw: Math.PI } },
+    street: { x: behindKerb('west', 1.3), z: 84, yaw: Math.PI / 2, label: 'Thames Street, outside the Athenaeum', approach: { x: behindKerb('west', -2.7), z: 90, yaw: Math.PI } },
     drives: { id: 'upperlip', portrait: 'portraits/upperlip.jpg', playable: true, talks: 'upperlip' },
     greeting: [
       'You may take me as far as is necessary. I shall say when.',

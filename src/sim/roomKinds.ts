@@ -18,6 +18,8 @@ export interface Room {
   depthM: number;
   /** A counter or desk along the room: its front `atM` behind the street wall, `deepM` across its top, `highM` up. */
   block?: { front: PictureId; atM: number; deepM: number; highM: number };
+  /** How far the room is drawn beyond its outermost window, m, whatever the building's end wall says: a bare wall close behind the glass fills it with sunlight. */
+  runsOnM?: number;
   /** A row of things that stand free, on the floor or `onM` up (on the block). */
   row?: { what: PictureId; atM: number; onM: number };
   /** What a shop sets out behind its window. */
@@ -57,7 +59,7 @@ export const ROOMS: Record<RoomKind, Room> = {
   'print shop': { ...STORE, wall: 'plasterWall', back: 'pressBack', depthM: 6, row: { what: 'pressMachine', atM: 3.2, onM: 0 }, basis: 'assumed' },
   'counting house': { ...SHOP, wall: 'pineWall', back: 'officeBack', basis: 'H-103: counting house and pine lining of the Dalgety store; fittings assumed' },
   bank: { ...SHOP, floor: 'tilesFloor', back: 'bankBack', depthM: 6, block: { ...COUNTER, atM: 3, highM: 1.15 }, row: { what: 'grille', atM: 3.1, onM: 1.15 }, lamp: { highM: 3, everyM: 3.4, bright: 1.1 }, basis: 'assumed' },
-  'post office': { ...SHOP, floor: 'tilesFloor', back: 'bankBack', depthM: 5.5, block: { ...COUNTER, highM: 1.15 }, row: { what: 'grille', atM: 2.7, onM: 1.15 }, basis: 'assumed' },
+  'post office': { ...SHOP, floor: 'tilesFloor', back: 'bankBack', depthM: 5.5, runsOnM: 4, block: { ...COUNTER, highM: 1.15 }, row: { what: 'grille', atM: 2.7, onM: 1.15 }, basis: 'assumed' },
   office: { ...SHOP, back: 'officeBack', depthM: 4.6, block: { ...COUNTER, highM: 0.8 }, row: undefined, basis: 'H-103: two offices with fireplaces at the street end of a store; fittings assumed' },
   'hotel hall': { ...HOUSE, back: 'hallBack', floor: 'tilesFloor', depthM: 5, row: { what: 'hallStand', atM: 2.6, onM: 0 }, basis: 'assumed; no bar (H-010)' },
   'dining room': { ...HOUSE, back: 'parlourBack', row: { what: 'tables', atM: 2, onM: 0 }, basis: 'assumed; no bar (H-010)' },

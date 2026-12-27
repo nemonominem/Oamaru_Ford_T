@@ -319,7 +319,17 @@ float opRough = 0.85;
       vec3 paint = uGreen;
       if (kind < 0.5) {
         glass = 0.0;
-        if (open > 1.5) {
+        if (kind > 0.1) {
+          // A closed pair: three framed panels in each leaf, the upper ones round at the top.
+          float across = q.x / h.x;
+          float up = (q.y + h.y) / (2.0 * h.y);
+          vec2 pane = up < 0.29 ? vec2(0.15, 0.08) : up < 0.7 ? vec2(0.49, 0.15) : vec2(0.86, 0.09);
+          vec2 c = vec2((abs(abs(across) - 0.5) - 0.27) * h.x, (abs(up - pane.x) - pane.y) * 2.0 * h.y);
+          if (up > 0.8) c.y += 0.9 * (abs(across) - 0.5) * (abs(across) - 0.5) * h.x;
+          float edge = max(c.x, c.y);
+          paint = (o4.w > 0.5 ? uRed : uGreen) * mix(1.0, 0.85, smoothstep(aa, -aa, edge)) * (1.0 - 0.55 * opBar(edge, 0.0, 0.016, aa)) * (1.0 + 0.5 * opBar(edge, -0.05, 0.016, aa)) * (1.0 - 0.6 * opBar(q.x, 0.0, 0.007, ax));
+          wood = 1.0;
+        } else if (open > 1.5) {
           // A panelled pair opens under a fanlight of three panes.
           float sill = h.y - 0.68;
           wood = max(1.0 - smoothstep(0.05 - ae, 0.05 + ae, min(h.x - abs(q.x), h.y - q.y)), opBar(q.y, sill, 0.05, aa));
@@ -332,8 +342,9 @@ float opRough = 0.85;
         // Two sashes of two panes, dark red in a dark green frame (H-031). A raised lower sash leaves the bottom open.
         float frame = 1.0 - smoothstep(0.05 - ae, 0.05 + ae, within);
         float lift = open * h.y;
-        float meet = opBar(q.y, 0.0, 0.026, aa);
-        float stile = 1.0 - smoothstep(0.1 - ae, 0.1 + ae, within);
+        float whole = step(kind, 1.3);  // fixed lights: the frame alone, their bars come with the front
+        float meet = opBar(q.y, 0.0, 0.026, aa) * whole;
+        float stile = (1.0 - smoothstep(0.1 - ae, 0.1 + ae, within)) * whole;
         float mid = opBar(q.x, 0.0, 0.013, ax) * step(kind, 1.1);  // a plate sash has no bar
         float gap = open > 0.0 ? 1.0 - smoothstep(-aa, aa, q.y - (-h.y + 0.05 + lift)) : 0.0;
         float rail = open > 0.0 ? max(opBar(q.y, -h.y + 0.09 + lift, 0.042, aa), opBar(q.y, lift, 0.026, aa)) : 0.0;

@@ -1,11 +1,13 @@
 // The town's buildings, one row each: where it stands, its size and style, its use, its roof and its sign. Plain data, no three.js.
 // oamaruWorld.ts builds the massing from a row, openings.ts its doors, windows and rooms (U-041). A new building is a new row.
 // Names and dates: the building register in HISTORY.md.
+import { behindKerb, onThamesFront } from './thamesStreet';
 import type { SignStyle } from './textures';
 import type { BuildingUse } from './openings';
 import type { RoofSpec } from './townRoofs';
 import { FLOUR_MILL } from './terrain';
 import { harbourRows, type RowPlace } from './harbourRows';
+import { thamesRows } from './thamesRows';
 
 export type ArchitecturalVariant =
   | 'italianate-verandah'
@@ -15,8 +17,7 @@ export type ArchitecturalVariant =
   | 'greek-revival'
   | 'carriage-arch'
   | 'portico-palazzo'
-  | 'clocktower-civic'
-  /** One of a joined row: its front is `row.front` (harbourRows.ts), drawn by render/rowStores.ts. */
+  /** Its front is measured or a known pattern: `row.front` (harbourRows.ts, thamesRows.ts), drawn by render/rowStores.ts. */
   | 'row-store';
 
 /** What is on record of the real building, m. `wallM` is the height of its walls, `heightM` of the whole front. */
@@ -67,13 +68,13 @@ export const verandahStoreys = (b: BuildingSpec): 0 | 1 | 2 => (b.variant === 'i
 
 /** Corner buildings whose dressed front is carried round to the sides. */
 export const cornerReturn = (b: BuildingSpec): boolean =>
-  named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'LOAN & MERCANTILE', 'QUEEN’S', 'PRIVATE HOTEL', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD', 'FELLMONGERY');
+  named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'LOAN & MERCANTILE', 'QUEEN’S', 'PRIVATE HOTEL', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD');
 
 /** Buildings of the working quarter: weathered stone, bills on the side walls. */
 export function isWorkingGrade(b: BuildingSpec, index: number): boolean {
   if (b.row || b.variant === 'grain-hoist' || b.variant === 'carriage-arch' || named(b, 'LOAN & MERCANTILE')) return true;
   if (named(b, 'STABLES', 'TIMBER', 'WOOL', 'GRAIN', 'PRODUCE', 'BOND', 'MILL', 'STORE', 'FOUNDRY', 'DEPOT', 'ELEVATOR', 'CONNELL')) return true;
-  const civic = b.variant === 'clocktower-civic' || b.variant === 'corinthian-temple' || named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD');
+  const civic = b.variant === 'corinthian-temple' || named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD');
   return !civic && index % 2 === 1;
 }
 
@@ -97,9 +98,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#232d26',
   },
   {
-    x: -76,
+    x: behindKerb('east', 17),
     z: 24,
-    w: 28,
+    w: 21,
     d: 24,
     floors: 2,
     facing: 'north',
@@ -123,82 +124,13 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'Harbour & Tyne',
     signBg: '#1c242b',
   },
-  // Bank of New South Wales on Thames & Itchen
-  {
-    x: -82,
-    z: -48,
-    w: 20,
-    d: 22,
-    floors: 2,
-    facing: 'west',
-    variant: 'portico-palazzo',
-    use: 'bank',
-    roof: { kind: 'hip', parapetRound: true, basis: 'seen' },
-    title: 'Bank of New South Wales',
-    subtitle: 'Thames St Portico · Est. 1883',
-    signBg: '#1f232c',
-  },
+  ...thamesRows(),
   // Extended Thames–Severn Civic Block
-  {
-    x: -126,
-    z: -20,
-    w: 20,
-    d: 22,
-    floors: 2,
-    facing: 'east',
-    variant: 'clocktower-civic',
-    use: 'post office',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Chief Post Office',
-    subtitle: 'Oamaru Postal & Telegraph · 1884',
-    signBg: '#2b201b',
-  },
-  {
-    x: -126,
-    z: 18,
-    w: 22,
-    d: 24,
-    floors: 3,
-    facing: 'east',
-    variant: 'corinthian-temple',
-    use: 'opera house',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Oamaru Town Hall & Opera House',
-    subtitle: 'Thames Street · 1907',
-    signBg: '#331d21',
-  },
-  {
-    x: -128,
-    z: 52,
-    w: 20,
-    d: 24,
-    floors: 2,
-    facing: 'west',
-    variant: 'portico-palazzo',
-    use: 'court',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'Oamaru Courthouse',
-    subtitle: 'Severn Street · 1882–83',
-    signBg: '#1f2429',
-  },
-  {
-    x: -128,
-    z: 84,
-    w: 20,
-    d: 24,
-    floors: 2,
-    facing: 'west',
-    variant: 'greek-revival',
-    use: 'library',
-    roof: { kind: 'hip', basis: 'guess' },
-    title: 'Oamaru Athenaeum',
-    subtitle: 'Mechanics Institute & Library',
-  },
   // Southern Wansbeck / Wanbrow Terrace Buildings
   {
-    x: -54,
+    x: -52.5,
     z: 92,
-    w: 22,
+    w: 19,
     d: 20,
     floors: 2,
     facing: 'south',
@@ -209,20 +141,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'South Terrace',
   },
   // Denser Precinct Block Infills (North-West, Harbour North, South-West, South Quay, Civic)
-  {
-    x: -76,
-    z: -24,
-    w: 24,
-    d: 22,
-    floors: 2,
-    facing: 'south',
-    variant: 'italianate-verandah',
-    use: 'wool store',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'FELLMONGERY & WOOL',
-    subtitle: 'Wool Store',
-    signBg: '#27241e',
-  },
   {
     x: -52,
     z: -48,
@@ -237,21 +155,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'Itchen Street · Bank from 1895',
   },
   {
-    x: -82,
-    z: 55,
-    w: 24,
-    d: 20,
-    floors: 2,
-    facing: 'west',
-    variant: 'venetian-gothic',
-    use: 'bank',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'National Bank',
-    subtitle: 'Thames Street',
-    signBg: '#1e272e',
-  },
-  {
-    x: -82,
+    x: onThamesFront('east', 20, 4.5),
     z: 87,
     w: 22,
     d: 20,
@@ -279,10 +183,10 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'Harbour & Tyne',
   },
   {
-    x: -127,
-    z: -48,
-    w: 20,
-    d: 20,
+    x: behindKerb('west', 12),
+    z: -51,
+    w: 17,
+    d: 14,
     floors: 2,
     facing: 'north',
     variant: 'greek-revival',
@@ -294,9 +198,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Outer Itchen St North Terrace (z = -89, facing south)
   {
-    x: -78,
+    x: behindKerb('east', 15.75),
     z: -89,
-    w: 24,
+    w: 18.5,
     d: 20,
     floors: 2,
     facing: 'south',

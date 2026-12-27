@@ -216,6 +216,16 @@ export function roofShape(roof: RoofSpec, w: number, d: number): RoofShape {
   return out;
 }
 
+/** The gabled roof behind a pediment: two slopes with their ridge at right angles to the street, and the gable at its back. Heights from the ground, z before the middle. */
+export function naveShape({ x0, x1, eaves, ridge }: { x0: number; x1: number; eaves: number; ridge: number }, z0: number, z1: number): Pick<RoofShape, 'iron' | 'wall'> {
+  const m = (x0 + x1) / 2;
+  const quad = (a: P3, b: P3, c: P3, d: P3): P3[] => [a, b, c, a, c, d];
+  return {
+    iron: [...quad([x1, eaves, z1], [x1, eaves, z0], [m, ridge, z0], [m, ridge, z1]), ...quad([x0, eaves, z0], [x0, eaves, z1], [m, ridge, z1], [m, ridge, z0])],
+    wall: [[x1, eaves, z0], [x0, eaves, z0], [m, ridge, z0]],
+  };
+}
+
 /** Ribs of the iron run down the slope: across them u, down the slope v. Metres; the caller scales them to its picture. */
 export function ironUv(a: P3, b: P3, c: P3): [number, number][] {
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];

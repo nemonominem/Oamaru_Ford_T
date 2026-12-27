@@ -110,6 +110,13 @@ const both = (g: THREE.BufferGeometry, thick: number): THREE.BufferGeometry[] =>
   return [g, back];
 };
 
+/** A ring standing upright, open in the middle, with its front at 1 and its back at 0. */
+function openRing(sides: number): THREE.BufferGeometry[] {
+  const [inner, outer] = [0.29, 0.5];
+  const tube = (r: number, inside: boolean): THREE.BufferGeometry => net(sides, 1, (t, s) => { const a = t * Math.PI * 2 * (inside ? 1 : -1); return [Math.cos(a) * r, 0.5 + Math.sin(a) * r, s]; }, () => (inside ? 0.7 : 0.8));
+  const face = (z: number, turned: boolean): THREE.BufferGeometry => { const g = new THREE.RingGeometry(inner, outer, sides); return (turned ? g.rotateY(Math.PI) : g).translate(0, 0.5, z); };
+  return [face(1, false), face(0, true), tube(inner, true), tube(outer, false)];
+}
 /** Seven petals round a foot, like a shell. */
 const shell = (r: number, high: number, n: number, spread: number): THREE.BufferGeometry[] =>
   Array.from({ length: n }, (_, k) => {
@@ -151,10 +158,52 @@ function slope(e: 1 | -1): THREE.BufferGeometry[] {
   ];
 }
 
+/** A round shaft with flutes, `from` a share of its height up. */
+function fluted(from = 0): Ornament {
+  const FLUTES = 20;
+  const smooth: [r: number, y: number][] = from ? [[0.334, from], [0.334, from + 0.006]] : [];
+  const shaft: [r: number, y: number][] = [[0.355, 0.056], [0.335, 0.066], ...smooth, [0.33, 0.38], [0.288, 0.968], [0.298, 0.978]];
+  const steps = shaft.length - 1;
+  const cutAt = (t: number, k: number) => { const y = shaft[Math.round(t * steps)][1]; return k % 3 !== 0 && y > Math.max(from, 0.06) + 0.001 && y < 0.97; };
+  return {
+    deep: 1, shadow: true,
+    near: () => [
+      levelMoulding('plain', -0.5, 0.5, 0, 0.015, 0.5, 0, [], false, false, 1),
+      new THREE.LatheGeometry(([[0.5, 0.015], [0.5, 0.027], [0.42, 0.031], [0.4, 0.038], [0.44, 0.043], [0.42, 0.05], [0.36, 0.053]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 16),
+      // Three points a flute: its edge, and two in the hollow.
+      net(steps, FLUTES * 3, (t, s) => {
+        const [r, y] = shaft[Math.round(t * steps)];
+        const a = Math.PI * 2 * s - Math.PI;
+        const cut = cutAt(t, Math.round(s * FLUTES * 3)) ? 0.93 : 1;
+        return [Math.sin(a) * r * cut, y, Math.cos(a) * r * cut];
+      }, (t, s) => (cutAt(t, Math.round(s * FLUTES * 3)) ? 0.66 : 1)),
+      new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    // A flute is a tenth of the box wide. Where it covers fewer than about four pixels it flickers: a round shaft with faint stripes, then one tone, that of the flutes together.
+    mid: () => [
+      levelMoulding('plain', -0.5, 0.5, 0, 0.015, 0.5, 0, [], false, false, 1),
+      new THREE.LatheGeometry(([[0.5, 0.015], [0.5, 0.027], [0.42, 0.031], [0.4, 0.038], [0.44, 0.043], [0.36, 0.053]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
+      net(steps, FLUTES * 2, (t, s) => { const [r, y] = shaft[Math.round(t * steps)]; const a = Math.PI * 2 * s - Math.PI; return [Math.sin(a) * r, y, Math.cos(a) * r]; },
+        (t, s) => { const y = shaft[Math.round(t * steps)][1]; return y <= Math.max(from, 0.06) + 0.001 || y >= 0.97 ? 1 : Math.round(s * FLUTES * 2) % 2 ? 0.7 : 0.9; }),
+      new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 12),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => {
+      const foot = Math.max(from, 0.055);
+      const rows: [r: number, y: number, lit: number][] = [[0.5, 0, 1], [0.5, 0.027, 1], [0.345, 0.055, 1], [0.335, foot, 1], [0.335, foot + 0.005, 0.8], [0.288, 1, 0.8]];
+      return [net(rows.length - 1, 8, (t, s) => { const [r, y] = rows[Math.round(t * (rows.length - 1))]; const a = Math.PI * 2 * s - Math.PI; return [Math.sin(a) * r, y, Math.cos(a) * r]; }, (t) => rows[Math.round(t * (rows.length - 1))][2]).translate(0, 0, 0.5)];
+    },
+    madeForM: 1.87,
+  };
+}
+
 interface Ornament {
   near: () => THREE.BufferGeometry[];
   /** From DRAW_RULES.tiers[0] on; left out: a plain block of its size. `null`: nothing. */
   far?: (() => THREE.BufferGeometry[]) | null;
+  /** Between the two, for what is too fine to be drawn at a distance and too marked to go at once. The far shape then stays to the end. */
+  mid?: () => THREE.BufferGeometry[];
+  /** The width for which DRAW_RULES.tiers hold as they are: a wider one keeps its near shape further off, a narrower one less far. Left out: `ornamentMadeForM`, and never less far. */
+  madeForM?: number;
   /** How far it stands out for its width, where the table does not say. */
   deep: number;
   shadow: boolean;
@@ -180,6 +229,35 @@ export const ORNAMENTS = {
       levelMoulding('cap', -0.42, 0.42, 0.88, 1, 0.62, 0.1, [], true, false, 0.62),
     ],
     far: () => [levelMoulding('plinth', -0.36, 0.36, 0, 0.88, 0, 0.5, [], false, true), levelMoulding('plain', -0.46, 0.46, 0.88, 1, 0, 0.72, [], false, true)],
+  },
+  /** The same leaves round a free-standing column: eight below, eight between them, and a scroll under each corner of the slab. What faces the wall behind is left plain. */
+  roundCapital: {
+    deep: 1, shadow: true,
+    near: () => [
+      new THREE.LatheGeometry(([[0.33, 0], [0.33, 0.5], [0.42, 0.88]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 12),
+      ...[-2, -1, 0, 1, 2].map((k) => move(acanthus(0.27, 0.42, 0.1, 0.075), 0, 0.01, 0.33).rotateY((k * Math.PI) / 4)),
+      ...[-1.5, -0.5, 0.5, 1.5].map((k) => move(acanthus(0.29, 0.7, 0.14, 0.085), 0, 0.02, 0.33).rotateY((k * Math.PI) / 4)),
+      ...([-1, 1] as const).flatMap((e) => [
+        cord([[e * 0.06, 0.52], [e * 0.13, 0.68], ...spiral(e * 0.35, 0.76, 0.12, e, e > 0 ? 0.32 : 0.18, 1.4, 12)], 0.075, 0.6, 0.06, 0.37),
+        cord([[e * 0.06, 0.52], [e * 0.13, 0.68], ...spiral(e * 0.35, 0.76, 0.12, e, e > 0 ? 0.32 : 0.18, 1.4, 12)], 0.075, 0.6, 0.06, 0.37).rotateY((e * Math.PI) / 2),
+      ]),
+      ...shell(0.13, 0.05, 3, 1.2).map((g) => move(g, 0, 0.8, 0.42)),
+      levelMoulding('cap', -0.42, 0.42, 0.88, 1, 0.42, 0.08, [], true, false, 0.84),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => [new THREE.LatheGeometry(([[0.36, 0], [0.4, 0.5], [0.5, 0.86]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 6), levelMoulding('plain', -0.5, 0.5, 0.88, 1, 0.5, 0, [], false, true, 1)].map((g) => g.translate(0, 0, 0.5)),
+  },
+  /** A free-standing fluted column on its square foot (Bank of New South Wales): two rolls with a hollow between, a shaft that narrows upwards, a ring under the capital. */
+  flutedColumn: fluted(),
+  /** The same with a smooth foot: its flutes begin at a third of the height (Athenaeum, ground floor). */
+  stoppedColumn: fluted(0.29),
+  /** A round column with a plain shaft, on the foot of the fluted one (Post Office). */
+  plainColumn: {
+    deep: 1, shadow: true,
+    near: () => [
+      levelMoulding('plain', -0.5, 0.5, 0, 0.03, 0.5, 0, [], false, false, 1),
+      new THREE.LatheGeometry(([[0.5, 0.03], [0.5, 0.045], [0.42, 0.052], [0.4, 0.06], [0.43, 0.07], [0.36, 0.08], [0.335, 0.1], [0.332, 0.4], [0.288, 0.955], [0.33, 0.965], [0.33, 0.98], [0.29, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 16),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.335, 0.09], [0.332, 0.4], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 6).translate(0, 0, 0.5)],
   },
   /** A bracket under the cornice: head block with its own cap, a long foot that eases back to the wall, two grooves down its face. */
   console: {
@@ -270,6 +348,51 @@ export const ORNAMENTS = {
     deep: 1, shadow: true,
     near: () => [new THREE.LatheGeometry(([[0.42, 0], [0.42, 0.06], [0.3, 0.08], [0.33, 0.13], [0.24, 0.17], [0.42, 0.24], [0.5, 0.34], [0.46, 0.46], [0.3, 0.6], [0.21, 0.74], [0.21, 0.82], [0.32, 0.85], [0.26, 0.89], [0.42, 0.94], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
     far: () => [new THREE.LatheGeometry(([[0.4, 0], [0.5, 0.34], [0.21, 0.78], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 4).translate(0, 0, 0.5)],
+  },
+  /** A lion's head between two garlands of fruit that hang from the corners (Post Office). */
+  lionSwag: {
+    deep: 0.3, shadow: false,
+    near: () => [
+      // Mane, brow, cheeks, muzzle.
+      ...Array.from({ length: 9 }, (_, k) => { const a = -0.7 + (k * (Math.PI + 1.4)) / 8; return move(leaf(0.16, 0.26, 0.12, 0.05, 1), Math.cos(a) * 0.07, 0.62 + Math.sin(a) * 0.17, 0.28, a - Math.PI / 2); }),
+      ...([[0, 0.64, 0.3, 0.13], [-0.045, 0.55, 0.42, 0.065], [0.045, 0.55, 0.42, 0.065], [0, 0.61, 0.5, 0.045], [0, 0.45, 0.4, 0.05]] as const).map(([x, y, z, r]) => knob(x * 0.68, y, z, r).scale(1, 1.25, 1).translate(0, -y * 0.25, 0)),
+      ...([-1, 1] as const).flatMap((e) => [
+        cord(swing([e * 0.09, 0.55], [e * 0.2, 0.1], [e * 0.31, 0.72], 7), 0.13, 0.7, 0.4),
+        ...([[0.14, 0.38], [0.2, 0.33], [0.26, 0.42]] as const).map(([x, y]) => knob(e * x, y, 0.3, 0.05)),
+        move(leaf(0.09, 0.42, 0.1, 0.1, 2), e * 0.32, 0.74, 0.1, Math.PI),
+        // A scroll stands against each end of the panel, its larger turn below.
+        cord([...spiral(e * 0.435, 0.2, 0.15, e < 0 ? 1 : -1, 0.25, 1.3, 10)].reverse(), 0.07, 1, 0.3), cord(swing([e * 0.44, 0.34], [e * 0.36, 0.6], [e * 0.4, 0.95], 4), 0.08, 0.7, 0.3), knob(e * 0.4, 0.9, 0.1, 0.045),
+      ]),
+    ],
+    far: null,
+  },
+  /** A shield hung before two pairs of scrolls, a leaf in the hollow between them: over the upper windows of the Opera House. */
+  shield: {
+    deep: 0.3, shadow: false,
+    near: () => [
+      // Bulging face, straight at its top with two small ears, pointed below.
+      net(6, 4, (t, s) => { const x = s * 2 - 1; return [x * [0, 0.1, 0.17, 0.2, 0.205, 0.2, 0.225][Math.round(t * 6)], [0.03, 0.12, 0.27, 0.45, 0.65, 0.88, 1][Math.round(t * 6)], 0.55 + 0.35 * (1 - x * x) * Math.sin(Math.PI * Math.min(1, t + 0.12))]; }),
+      ...([-1, 1] as const).flatMap((e) => [
+        net(6, 1, (t, s) => { const k = Math.round(t * 6); return [e * [0, 0.1, 0.17, 0.2, 0.205, 0.2, 0.225][k], [0.03, 0.12, 0.27, 0.45, 0.65, 0.88, 1][k], (e > 0 ? 1 - s : s) * 0.55]; }, () => 0.6),
+        cord([[e * 0.16, 0.78], [e * 0.24, 0.74], ...spiral(e * 0.31, 0.5, 0.16, e, e > 0 ? 0.3 : 0.2, 1.4, 12)], 0.075, 0.7, 0.4),
+        cord([[e * 0.1, 0.1], [e * 0.24, 0.12], [e * 0.36, 0.24], ...spiral(e * 0.43, 0.33, 0.1, e, e > 0 ? 0.8 : 0.7, 1.2, 9)], 0.06, 0.7, 0.35),
+        knob(e * 0.31, 0.5, 0.3, 0.05),
+        move(leaf(0.12, 0.3, 0.2, 0.15, 2), e * 0.36, 0.1, 0.12, -e * 0.9),
+      ]),
+    ],
+    far: null,
+  },
+  /** The front half of one that stands against solid stone (Post Office). */
+  halfBaluster: {
+    deep: 0.5, shadow: false,
+    near: () => [new THREE.LatheGeometry(([[0.42, 0], [0.42, 0.06], [0.26, 0.1], [0.24, 0.17], [0.5, 0.34], [0.46, 0.46], [0.21, 0.76], [0.3, 0.87], [0.42, 0.94], [0.42, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 4, -Math.PI / 2, Math.PI).scale(1, 1, 2)],
+    far: null,
+  },
+  /** A flat stone ring, one of a row that touch each other in an open parapet (Empire Hotel). */
+  ring: {
+    deep: 0.35, shadow: false,
+    near: () => openRing(16),
+    far: () => openRing(8),
   },
   /** The square block of a cornice, hollowed below: many stand side by side, so it is only a few faces. */
   modillion: {
@@ -428,24 +551,30 @@ export function ornamentShapes(name: OrnamentShape): (THREE.BufferGeometry | nul
   const o: Ornament = ORNAMENTS[name];
   const near = dress(o.near());
   const far = o.far ? dress(o.far()) : null;
+  const mid = o.mid ? dress(o.mid()) : null;
   // The leaves lean and curl by their own numbers: what comes out fills the box of its place to the edge.
-  for (const g of [near, far]) {
+  for (const g of [near, mid, far]) {
     if (!g) continue;
     const { min, max } = g.boundingBox!;
     g.translate(-(min.x + max.x) / 2, -min.y, 0).scale(1 / (max.x - min.x), 1 / (max.y - min.y), 1);
   }
   if (o.shadow) {
-    for (const g of [near, far]) {
+    for (const g of [near, mid, far]) {
       if (!g) continue;
-      if (g === near && far) {
-        // The near one throws the plain one's shadow: its corners lie behind its own.
-        const [a, b] = [near.attributes.position.count, far.attributes.position.count];
-        const joined = mergeGeometries([near, far]);
-        for (const [k, v] of Object.entries(joined.attributes)) near.setAttribute(k, v);
-        near.setIndex(Array.from({ length: a }, (_, i) => i));
-        setShadowShape(near, Array.from({ length: b }, (_, i) => a + i));
+      if (g !== far && far) {
+        // The finer ones throw the plain one's shadow: its corners lie behind their own.
+        const [a, b] = [g.attributes.position.count, far.attributes.position.count];
+        const joined = mergeGeometries([g, far]);
+        for (const [k, v] of Object.entries(joined.attributes)) g.setAttribute(k, v);
+        g.setIndex(Array.from({ length: a }, (_, i) => i));
+        setShadowShape(g, Array.from({ length: b }, (_, i) => a + i));
       } else setShadowShape(g, Array.from({ length: g.attributes.position.count }, (_, i) => i));
     }
   }
-  return [near, ...DRAW_RULES.tiers.map((_, k) => (k < 2 ? far : null))];
+  return [near, ...DRAW_RULES.tiers.map((_, k) => (mid ? (k ? far : mid) : k < 2 ? far : null))];
+}
+/** How near one of this size looks to its shapes, for repeatByDistance(). */
+export function ornamentReach(name: OrnamentShape): { nearer: (sizeM: number) => number; always: boolean } {
+  const { madeForM }: Ornament = ORNAMENTS[name];
+  return madeForM ? { nearer: (m) => m / madeForM, always: true } : { nearer: (m) => Math.max(1, m / DRAW_RULES.ornamentMadeForM), always: false };
 }
