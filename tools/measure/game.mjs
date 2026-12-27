@@ -107,6 +107,31 @@ async function carts() {
   return { floatWheel: w.radius * 2, floatLong: j.shaftTipZ - Math.min(...k.milk.pieces.filter((p) => p.k === 'box').map((p) => p.at[2] - p.size[2] / 2)), floatWide: (w.x + 0.13) * 2 };
 }
 
+/** Off the triangles that are drawn, not off the table they come from. */
+async function carrierCart() {
+  const { CART_KINDS, CART_JOINT } = await import('../../src/sim/cartKinds.ts');
+  const { cartShape } = await import('../../src/sim/cartGeometry.ts');
+  const horse = (await import('../assets/specs/horse-draught-1914.json', { with: { type: 'json' } })).default;
+  const { wheel, axle, pieces, ...rest } = CART_KINDS.grain;
+  const corners = (list) => {
+    const { position } = cartShape({ wheel, axle, ...rest, pieces: list }).painted;
+    return Array.from({ length: position.length / 3 }, (_, i) => position.slice(i * 3, i * 3 + 3)).filter(([x, , z]) => x > 0.5 && z < CART_JOINT.bodyFrontZ + 0.1);
+  };
+  const side = corners(pieces.filter((p) => p.k === 'side'));
+  const rails = corners(pieces.filter((p) => p.k === 'bar' && p.paint !== 'iron' && Math.abs(p.to[2] - p.from[2]) > 1));
+  const [tail, nose] = [Math.min(...side.map((p) => p[2])), Math.max(...side.map((p) => p[2]))];
+  const high = (list, z, pick) => pick(...list.filter((p) => Math.abs(p[2] - z) < 0.08).map((p) => p[1]));
+  const upper = rails.filter((p) => p[1] > high(side, nose, Math.max) + 0.05);
+  const end = (z, list = upper.filter((p) => Math.abs(p[2] - z) < 0.015)) => [z, list.reduce((sum, p) => sum + p[1], 0) / list.length];
+  const [back, front] = [end(Math.min(...upper.map((p) => p[2]))), end(Math.max(...upper.map((p) => p[2])))];
+  const railAt = (z) => back[1] + ((front[1] - back[1]) * (z - back[0])) / (front[0] - back[0]);
+  return {
+    wheelAcross: wheel.radius * 2, track: wheel.x * 2, bodyLong: nose - tail, tail: axle.z - tail,
+    floorTail: high(side, tail, Math.min), floorNose: high(side, nose, Math.min), plankNose: high(side, nose, Math.max), railNose: railAt(nose),
+    shaftShare: CART_JOINT.shaftY / horse.organic.withersHeight,
+  };
+}
+
 async function harbour() {
   const { HARBOUR_WORKS, lineLength, BREAKWATER_LIGHT } = await import('../../src/sim/harbour1914.ts');
   const out = { light: BREAKWATER_LIGHT.heightM };
@@ -131,7 +156,7 @@ async function road() {
 
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
-  ford, buick, bus, triumph, bicycle, carts, harbour, memorial, goods, road, streetLamp,
+  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, harbour, memorial, goods, road, streetLamp,
   loco: () => modelBox('loco-nzr-f-1914'),
   wagon: () => modelBox('wagon-nzr-l-coal-1914'),
 };

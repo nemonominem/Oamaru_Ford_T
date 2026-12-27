@@ -91,8 +91,8 @@ test('C-140: every sign has its own place on the sheet, clear of the plain patch
   const places = Object.values(SIGN_SHEET.places);
   assert.equal(places.length, Object.keys(CART_SIGNS).length);
   places.forEach((p, i) => {
-    assert.ok(p.x + p.w <= SIGN_SHEET.plain.x && p.y + p.h <= SIGN_SHEET.height);
-    places.slice(i + 1).forEach((q) => assert.ok(p.y + p.h <= q.y || q.y + q.h <= p.y));
+    assert.ok(p.x + p.w <= SIGN_SHEET.plain.x && p.y + p.h <= SIGN_SHEET.height, `sign ${i}`);
+    places.slice(i + 1).forEach((q) => assert.ok(p.y + p.h <= q.y || q.y + q.h <= p.y || p.x + p.w <= q.x || q.x + q.w <= p.x));
   });
 });
 

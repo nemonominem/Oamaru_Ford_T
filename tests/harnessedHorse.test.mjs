@@ -7,6 +7,7 @@ import { loadGlb } from './loadGlb.mjs';
 
 const { createHorseStable, legWeights } = await import('../src/sim/harnessedHorse.ts');
 const { HARNESS_JOINTS } = await import('../src/sim/horseHarness.ts');
+const { CART_JOINT } = await import('../src/sim/cartKinds.ts');
 const { HORSEBACK_CONTROLS } = await import('../src/sim/ridingTack.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
 
@@ -167,8 +168,8 @@ test('chains end on the shafts and reins in the hands, whatever the horse does',
     y.cart.updateMatrixWorld(true);
     for (const i of ends.cart) {
       const p = y.horse.group.worldToLocal(posed(harness, i));
-      // On a 6 cm shaft at x 0.39, y 0.96, z -1.62 to 0.38.
-      assert.ok(Math.abs(Math.abs(p.x) - 0.39) < 0.06 && Math.abs(p.y - 0.96) < 0.055 && p.z > -1.6 && p.z < 0.38, `chain end at ${p.toArray().map((c) => c.toFixed(3))}`);
+      // On a 6 cm shaft, from the cart to its tip.
+      assert.ok(Math.abs(Math.abs(p.x) - CART_JOINT.shaftX) < 0.06 && Math.abs(p.y - CART_JOINT.shaftY) < 0.055 && p.z > -1.6 && p.z < CART_JOINT.shaftTipZ - CART_JOINT.horseZ, `chain end at ${p.toArray().map((c) => c.toFixed(3))}`);
     }
     for (const [n, x] of [['hand_L', 0.15], ['hand_R', -0.15]]) {
       assert.ok(ends[n].length > 0);

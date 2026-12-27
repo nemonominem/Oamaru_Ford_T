@@ -32,12 +32,15 @@ export const SIGN_SHEET = (() => {
   const patch = 64;
   const ids = Object.keys(CART_SIGNS) as CartSign[];
   const height = 512;
-  const places = Object.fromEntries(
-    ids.map((id, i) => {
-      const [w, h] = CART_SIGNS[id].size;
-      return [id, { x: gutter, y: gutter + i * (line + gutter * 2), w: Math.min(width - patch * 2, Math.round((line * w) / h)), h: line }];
-    })
-  ) as Record<CartSign, { x: number; y: number; w: number; h: number }>;
+  const places = {} as Record<CartSign, { x: number; y: number; w: number; h: number }>;
+  // Line by line, a sign beside the one before it while there is room, clear of the plain patch's column.
+  let [x, y] = [gutter, gutter];
+  for (const id of ids) {
+    const w = Math.min(width - patch * 2, Math.round((line * CART_SIGNS[id].size[0]) / CART_SIGNS[id].size[1]));
+    if (x > gutter && x + w > width - patch - gutter) [x, y] = [gutter, y + line + gutter * 2];
+    places[id] = { x, y, w, h: line };
+    x += w + gutter * 2;
+  }
   return { width, height, gutter, places, plain: { x: width - patch, y: 0, w: patch, h: patch } } as const;
 })();
 const PLAIN_UV = [
@@ -248,7 +251,7 @@ export function cartShape(kind: CartKind): CartShape {
   add({ k: 'bar', from: [-hub, low, axle.z], to: [hub, low, axle.z], r: 0.027, paint: 'iron', sides: 4 });
   if (axle.drop) add({ k: 'bar', from: [hub - 0.02, low, axle.z], to: [hub - 0.02, wheel.radius, axle.z], r: 0.027, paint: 'iron', both: true, sides: 4 });
   // Shafts: from the body to the joint's line, then straight to iron-shod tips beside the horse.
-  const line = Math.min(0.72, shaft.from[2] + 0.45);
+  const line = 0.72;
   add({ k: 'bar', from: shaft.from, to: [shaftX, shaftY, line], r: 0.034, rEnd: 0.045, paint: shaft.paint, both: true, sides: 4 });
   add({ k: 'bar', from: [shaftX, shaftY, line], to: [shaftX, shaftY, shaftTipZ - 0.12], r: 0.032, rEnd: 0.036, paint: shaft.paint, both: true, sides: 4 });
   add({ k: 'bar', from: [shaftX, shaftY, shaftTipZ - 0.13], to: [shaftX, shaftY, shaftTipZ], r: 0.028, rEnd: 0.026, paint: 'iron', both: true, sides: 4 });
