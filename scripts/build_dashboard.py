@@ -13,6 +13,7 @@ Sources (edit these, never dashboard/dashboard.html):
   STATE.md                       latest state entries (top bullets)
   PIPELINE.md                    who does what, when
   PLAN_TONIGHT.md                tonight's Gemini plan, if present
+  main: STANDARDS.md             the standards and methods, shown whole in the tab Standards
   main: ISSUES.md, HISTORY.md, APPLICATIONS.md, entries/   from origin/main (scripts/main_tree.py, scripts/history_data.py)
 
 Output: dashboard/dashboard.html. Publish it as index.html to the dashboard artifact, patch mode, so that the pictures
@@ -98,6 +99,7 @@ def main():
         "state": state(),
         "plan": plan(),
         "issues": issues(history_data.reader(tree).TEXTS["ISSUES.md"]),
+        "standards": (pathlib.Path(tree) / "STANDARDS.md").read_text().split("\n", 1)[1],
         "pipeline": (ROOT / "PIPELINE.md").read_text().split("\n", 1)[1],
     }
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")

@@ -2,8 +2,8 @@
   "schema": "artifacts-contract/2",
   "project": "Oamaru 1914: Ford Model T driving game (Google AI Studio build, Claude player QA)",
   "registry_path": "ARTIFACTS.json at the root of branch qa of github.com/nemonominem/Oamaru_Ford_T (on Gilles's Mac: the worktree /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T/claude-player-qa). Not on main: main is Gemini's workspace, mirrored from AI Studio.",
-  "updated": "2026-12-26T23:14:49Z",
-  "updated_by": "Claude, dashboard thread (27 Dec 2026 NZ: Progress tab)",
+  "updated": "2026-12-26T23:48:28Z",
+  "updated_by": "Claude, standards thread (27 Dec 2026 NZ: Standards tab)",
   "contract": {
     "scope": {
       "in": "The project's main artifacts only: dashboards, reports, views, decks, the Artifacts_Contract page itself, and any working document that no main artifact covers.",
@@ -128,7 +128,7 @@
       "location": "https://claude.ai/artifact/HgMntTCRrNhKwQ4Kqnws9v",
       "slug": "871109e1-64db-400c-b29f-de95dcefec4d",
       "kind": "page",
-      "purpose": "The single place for Gilles's tasks and the project's state, in tabs: For you, Research (every historical finding with sources, grade, use in the game and pictures), Progress (every picture shown to Gilles for judgement, step by step, with his verdict), Plan, Issues, Runs, Decisions, Reviews, Pipeline.",
+      "purpose": "The single place for Gilles's tasks and the project's state, in tabs: For you, Research (every historical finding with sources, grade, use in the game and pictures), Progress (every picture shown to Gilles for judgement, step by step, with his verdict), Standards (STANDARDS.md of main, whole), Plan, Issues, Runs, Decisions, Reviews, Pipeline.",
       "status": "live",
       "superseded_by": null,
       "sources": [
@@ -144,8 +144,8 @@
       "written_by": "scripts/build_dashboard.py on branch qa; republished by the 09:16 pass (which also does the daily check of every record here), by the 21:16 pass after its run, and by any session that changes its data.",
       "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md / main's registers that feed it), never dashboard/dashboard.html. Run python3 scripts/build_dashboard.py (it reads main from origin/main), publish dashboard/dashboard.html as index.html to this slug in patch mode, never replace mode (the Research tab's pictures live only in the artifact, under pictures/, and those of the Progress tab under progress/), and commit the data on qa. New reference pictures: python3 scripts/history_pictures.py names the files to publish. A new picture for the Progress tab needs no build: project-files:progress/README.md (add it, then publish progress/index.json and its copies).",
       "visibility": "owner",
-      "last_updated": "2026-12-26T23:14:21Z",
-      "notes": "Created 12 Dec 2026 at Gilles's request; tabs and Research tab 27 Dec 2026, at his request. No buttons to other artifacts: this registry holds them. History is read from HISTORY.md, APPLICATIONS.md and entries/ on main, which stay the source; tab links: #for-you, #research, #progress, #plan, #issues, #runs, #decisions, #reviews, #pipeline, and #h-073 or #c-116 for one finding or issue. Some pictures have no recorded free licence: before this page is shared with anyone, take out those marked 'rights not settled'. Open look checks and to-dos for Gilles belong in dashboard/data/tasks.json, not only in a chat thread. Pictures in the Progress tab that hold other people's photographs (Street View, archives) carry a line saying so and must come out before sharing; none of them, nor progress/index.json, goes into the public repository."
+      "last_updated": "2026-12-26T23:48:28Z",
+      "notes": "Created 12 Dec 2026 at Gilles's request; tabs and Research tab 27 Dec 2026, at his request. No buttons to other artifacts: this registry holds them. History is read from HISTORY.md, APPLICATIONS.md and entries/ on main, which stay the source, and the tab Standards from STANDARDS.md on main, which is the only home of the standards and methods; tab links: #for-you, #research, #progress, #standards, #plan, #issues, #runs, #decisions, #reviews, #pipeline, and #h-073 or #c-116 for one finding or issue. Some pictures have no recorded free licence: before this page is shared with anyone, take out those marked 'rights not settled'. Open look checks and to-dos for Gilles belong in dashboard/data/tasks.json, not only in a chat thread. Pictures in the Progress tab that hold other people's photographs (Street View, archives) carry a line saying so and must come out before sharing; none of them, nor progress/index.json, goes into the public repository."
     },
     {
       "id": "published-game",

@@ -2,6 +2,10 @@
 
 This branch holds Claude's player-QA files for the Oamaru 1914 game; the daily pipeline is [PIPELINE.md](PIPELINE.md), the procedure is [SKILL.md](SKILL.md), the current state [STATE.md](STATE.md). The game itself is on branch `main` (Gemini's workspace, mirrored from Google AI Studio).
 
+## Standards: read `STANDARDS.md` on `main`
+
+How anything visible in the game is made, measured, checked and shown to Gilles is written in `STANDARDS.md` on branch `main`, and only there. Read it before building or judging anything visible: `git fetch origin main && git show origin/main:STANDARDS.md`. Which daily slot applies it when: SKILL.md §2j.
+
 ## Artifacts: read `ARTIFACTS.json` first
 
 `ARTIFACTS.json` at the root of this branch is the only authority on which main artifacts (dashboards, reports, views, Artifacts_Contract) belong to this project and which are live, frozen, superseded or retired. Granular items (reviews, plans, findings, tasks) are not listed one by one: its `contract.coverage` list names the main artifact that is their source of truth. The rules are inside the file, under `contract`. This applies to every session in every harness.

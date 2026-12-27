@@ -6,7 +6,7 @@ never decides what the page says. Without origin/main, the checkout in the folde
 import atexit, io, pathlib, shutil, subprocess, sys, tarfile, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-WANTED = ["HISTORY.md", "APPLICATIONS.md", "ISSUES.md", "entries", "tools", "docs/history"]
+WANTED = ["STANDARDS.md", "HISTORY.md", "APPLICATIONS.md", "ISSUES.md", "entries", "tools", "docs/history"]
 
 
 def git(*args, **kw):

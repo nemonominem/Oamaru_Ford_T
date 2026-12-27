@@ -116,6 +116,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <div id="pbody" hidden><div class="tools four"><input type="search" id="pq" placeholder="Search the pictures" aria-label="Search the pictures"><select id="psubject" aria-label="Subject"></select><select id="pverdict" aria-label="Verdict"></select><select id="porder" aria-label="Order"><option value="">Each thing, step by step</option><option value="day">Day by day, newest first</option></select></div>
 <div class="row"><span id="pcount" class="mute" aria-live="polite"></span><button class="txt" id="pclear" type="button">Clear filters</button></div><div id="plist"></div></div></section>
 
+<section id="tab-standards" role="tabpanel"><h2>Standards and methods</h2><p class="mute">How everything visible in the game is measured, built, checked and shown to you. This is <a href="https://github.com/nemonominem/Oamaru_Ford_T/blob/main/STANDARDS.md">STANDARDS.md</a> itself, the file every Claude and Gemini session is told to read first, taken from main each time this page is built.</p><div class="md" id="stdtext"></div></section>
 <section id="tab-plan" role="tabpanel"><h2>Tonight's plan for Gemini</h2><div class="md" id="plan"></div></section>
 <section id="tab-issues" role="tabpanel"><h2>Issues</h2><p class="mute" id="isum"></p><div class="tools two"><input type="search" id="iq" placeholder="Search the issues, or a number such as C-116" aria-label="Search the issues"><select id="istate" aria-label="State"></select></div><p class="mute" id="icount" aria-live="polite"></p><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Level</th><th>What</th><th>State</th></tr></thead><tbody id="irows"></tbody></table></div><p style="margin-top:14px"><button class="txt" id="imore" type="button">Show more</button></p></section>
 <section id="tab-runs" role="tabpanel"><h2>Runs</h2><p class="mute">The last twelve run logs, newest first, and the state each run left for the next.</p><div id="runs"></div><div class="block"><h3>Latest state</h3><div id="state"></div></div></section>
@@ -144,7 +145,7 @@ const md=src=>{const out=[],L=String(src).split("\n");let i=0;const cells=l=>l.t
     else if(/^```/.test(l)){const b=[];while(++i<L.length&&!/^```/.test(L[i]))b.push(L[i]);i++;out.push(`<pre>${esc(b.join("\n"))}</pre>`)}
     else if(m=l.match(/^(#+)\s+(.*)/)){const h=m[1].length<3?3:4;out.push(`<h${h}>${rich(m[2])}</h${h}>`);i++}
     else if(/^\|/.test(l)){const b=[];while(i<L.length&&/^\|/.test(L[i]))b.push(L[i++]);const[h,...r]=b.filter(x=>!/^[|\s:-]+$/.test(x));out.push(`<div class="scroll"><table><thead><tr>${cells(h).map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${r.map(x=>`<tr>${cells(x).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`)}
-    else if(m=l.match(/^\s*([-*]|\d+\.)\s+/)){const t=/\d/.test(m[1])?"ol":"ul",n=parseInt(m[1]),b=[];while(i<L.length&&(m=L[i].match(/^\s*([-*]|\d+\.)\s+(.*)/))&&(/\d/.test(m[1])?"ol":"ul")===t){let x=m[2];i++;while(i<L.length&&/^\s{2,}\S/.test(L[i])&&!/^\s*([-*]|\d+\.)\s/.test(L[i]))x+=" "+L[i++].trim();b.push(`<li>${rich(x)}</li>`)}out.push(`<${t}${t==="ol"&&n>1?` start="${n}"`:""}>${b.join("")}</${t}>`)}
+    else if(m=l.match(/^\s*([-*]|\d+\.)\s+/)){const t=/\d/.test(m[1])?"ol":"ul",n=parseInt(m[1]),b=[];while(i<L.length&&(m=L[i].match(/^\s*([-*]|\d+\.)\s+(.*)/))&&(/\d/.test(m[1])?"ol":"ul")===t){let x=m[2].replace(/^\[ \] /,"☐ ");i++;while(i<L.length&&/^\s{2,}\S/.test(L[i])&&!/^\s*([-*]|\d+\.)\s/.test(L[i]))x+=" "+L[i++].trim();b.push(`<li>${rich(x)}</li>`)}out.push(`<${t}${t==="ol"&&n>1?` start="${n}"`:""}>${b.join("")}</${t}>`)}
     else{const b=[];do b.push(L[i++].replace(/^>\s?/,""));while(i<L.length&&L[i].trim()&&!/^(#|\||```|\s*([-*]|\d+\.)\s)/.test(L[i]));out.push(`<p>${rich(b.join(" "))}</p>`)}}
   return out.join("")};
 const nz=iso=>{const d=new Date(iso);return isNaN(d)?iso:new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)+" NZ"};
@@ -247,6 +248,7 @@ lazy($("state"),D.state.map(s=>{const t=s.replace(/\*\*/g,"");return{title:t.len
 $("decisions").innerHTML=[...D.decisions].reverse().map(x=>`<tr><td class="nw" data-l="Date">${esc(x.date)}</td><td data-l="Decision">${rich(x.decision)}</td><td class="mute" data-l="Where">${rich(x.source)}</td></tr>`).join("");
 $("reviews").innerHTML=D.reviews.map(v=>`<div class="block"><h3>${esc(v.title)}</h3><p class="mute">${esc(v.date)}</p><p><b>Verdict:</b> ${rich(v.verdict)}</p><p><b>State:</b> ${rich(v.state)}</p>${(v.points||[]).length?table(["Point","State"],v.points.map(p=>[p.point,p.state])):""}</div>`).join("");
 $("pipeline").innerHTML=md(D.pipeline);
+$("stdtext").innerHTML=md(D.standards);
 
 /* Issues */
 const kind=i=>(i.status.split(/[\s,(;]/)[0]||"unknown").toLowerCase(),live=i=>/^(open|reopened|partly|in|fixed-unverified|fixed)/.test(kind(i))&&!/^verified|^closed/.test(kind(i));
@@ -263,7 +265,7 @@ $("iq").addEventListener("input",()=>{shown=60;issues()});$("istate").addEventLi
 issues();
 
 /* Tabs: every tab, research part, subject of progress, finding and issue has its own link (#research, #research-pictures, #progress-harbour, #h-073, #c-116). */
-const T=[["for-you","For you",open.length],["research","Research"],["progress","Progress"],["plan","Plan"],["issues","Issues"],["runs","Runs"],["decisions","Decisions"],["reviews","Reviews"],["pipeline","Pipeline"]];
+const T=[["for-you","For you",open.length],["research","Research"],["progress","Progress"],["standards","Standards"],["plan","Plan"],["issues","Issues"],["runs","Runs"],["decisions","Decisions"],["reviews","Reviews"],["pipeline","Pipeline"]];
 const S=[["research","Findings"],["research-pictures",`Pictures (${shots.length})`],["research-names","Building names"],["research-ideas",`Ideas kept (${later.length})`],...(H.measured?[["research-sizes","Sizes measured"]]:[]),["research-notes","Notes"]];
 const bar=(el,x)=>el.innerHTML=x.map(([id,t,b])=>`<a role="tab" id="t-${el.id}-${id}" href="#${id}">${t}${b?`<b>${b}</b>`:""}</a>`).join("");
 bar($("tabs"),T);bar($("sub"),S);
