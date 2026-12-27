@@ -186,6 +186,17 @@ These frames lacked some carts: a fault in the draw budget (C-201) left carts, l
 - **Rapier is not the cause.** Game logic with it and with the old rules: 3.8 and 3.7 ms at 60 frames a second, 7.9 and 6.2 at 20. Both rise as frames get longer, because a slow frame has more 1/120 s ticks to run: a faster draw makes the game logic cheaper too.
 - There is no post-processing. The interface takes about 1 ms on the frames that refresh it.
 
+**The same method on the build published on 27 December 2026, 22:30 NZ** (new Harbour Street fronts, Thames Street at 40 m, C-199, C-204, C-205, C-209 in; every cart drawn, C-201; car standing; two runs of 60 frames, both given where they differ):
+
+| ms a frame | Harbour x 95 | Harbour x 65 | Harbour x 5 | Thames z -25 |
+|---|---|---|---|---|
+| Draw calls, shadows in | 1,344 | 1,229 | 978 | 528 |
+| Triangles, shadows in | 767,000 | 770,000 | 697,000 | 450,000 |
+| Main thread in all, median (95th percentile) | 11.2 to 12.1 (15) | 11.2 to 11.5 (14) | 9.7 to 10.2 (12) | 8.4 to 8.5 (11) |
+| Graphics card | 7.8 | 7.9 | 7.5 to 7.9 | 5.6 to 5.8 |
+
+The aim of 12 ms at x 65 is met, with 1.5 to 2 times the triangles of the build before. The list that follows is from that earlier build. Not timed: the rate while driving, and any phone.
+
 **What is left, in order of gain (fa1fd97, Harbour Street x 65).** Each kind was taken out of the scene and the draw timed again, so the figures are good to about 1 ms and the order below the second row is not firm:
 
 | Kind | ms | Calls |
@@ -252,23 +263,26 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 
 **Cost.** One draw call a person (was about 25), plus one for its shadow. On average 2,390 triangles near, 2,100 from 45 m, 980 from 100 m and 700 from 160 m, made to the limits of §4.1 (`DRAW_RULES.tiers`), the far ones held closer (outline 0.8, 1.8 and 3 cm, hidden parts 1.2, 3.5 and 5.5 cm) because a white apron on a dark skirt shows a move that a plain shape hides. Every version keeps its width when it loses sides (`swell()`), so nobody gets thinner at 45 m. The shadow is always thrown by a simpler figure (about 550 triangles) that sits behind the visible one in the same index: `onBeforeShadow` moves the draw range to it and `onAfterShadow` moves it back. The coarser versions are handed over with `setFarShapes()`, as the carts' are. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count rises by the number of people seen so far (155 on Thames Street, 0.2 MB); that is why `budget-baseline.json` has new texture numbers.
 
-**Generated bodies (P-30, 26 Dec 2026).** Three dresses are worn by bodies that came from Meshy instead of from rings, because only those have faces and hands that hold up beside the car. The person stays the same: the same dress row, bones, walk, gestures and things carried.
+**Generated bodies (P-30, 26 Dec 2026).** Three cuts (sack coat, waistcoat, jacket and skirt: 77 of 188 grown people on foot, 27 Dec) are worn by bodies that came from Meshy instead of from rings, because only those have faces and hands that hold up beside the car. The person stays the same: the same dress row, bones, walk, gestures and things carried.
 
 ```
 source.glb (20,000 triangles, arms held out) + streetBody in the spec
       \-> tools/assets/streetBodies/makeBody.ts: weld, stand, measure the joints, say what each corner belongs to (BODY_PARTS), tie to the 16 bones,
           let the arms hang, join triangles -> build.mjs -> public/models/street-*-1914.glb (4,400 triangles, about 50 KB, no picture, no clips)
-dressFor() -> generatedFor(dress): a row of GENERATED_BODIES whose `wears` fits? -> fitted(): stretched onto this build's joints, each cloth dyed as the dress says,
-          the fingers bent, and closed in the hand that carries a cane or a basket
+dressFor() -> generatedFor(dress, turn, company): body by the cut (GENERATED_BODIES), head by the face (GENERATED_HEADS), hat by the dress
+      \-> headAndBody(): each model gives one body and one head, cut in the collar -> bareheaded(): without its own hat, if the dress has another
+      \-> fitted(): each layer stretched onto this build's joints, each cloth dyed as the dress says, the fingers bent, closed in the hand that carries something
+      \-> buildProp(): the hat of the dress from figure.ts where HatFit says, hair to close the crown, a throat inside the collar, what is carried
       \-> streetPerson.ts: takes the place of the built body, on the same bones and material, when the model has loaded; if it cannot load, the built body stays
 ```
 
-1. The dress decides, never the model: a new generated body is a spec with `"builder": "street_body"`, a row in `GENERATED_BODIES` and an id in `assetModels.ts`. Rebuild with `npx tsx tools/assets/streetBodies/build.mjs` (Node only, no Blender). The man who sits in or on a vehicle (C-206, `seated-man-1914`) is made the same way by `tools/assets/seatedBodies/`: one body from a driver's model as he sits, several heads; a row in `RIDERS` (`people/riding.ts`) says `body: { head, hat }`.
+1. The dress decides, never the model: a new generated figure is a spec with `"builder": "street_body"`, a row in `GENERATED_BODIES`, one in `GENERATED_HEADS` and an id in `assetModels.ts`. It clothes everybody of its cut under any hat, and its head can be worn on the other bodies. A head that was made bareheaded needs only `size`, `up` and `ahead` for its hats. Rebuild with `npx tsx tools/assets/streetBodies/build.mjs` (Node only, no Blender). The man who sits in or on a vehicle (C-206, `seated-man-1914`) is made the same way by `tools/assets/seatedBodies/`: one body from a driver's model as he sits, several heads; a row in `RIDERS` (`people/riding.ts`) says `body: { head, hat }`.
 2. Triangles are joined by one rule, near and far (`lighterSteps()`): the head is reckoned 2.6 times its size, a colour edge counts as a shape edge, and cloths count as middle tones, so folds that a black model hides are kept for whoever wears it in tan. The far versions take their light from their own triangles (`lightened()`): corners kept from a fold or a hem darkened a whole skirt 45 m away.
 3. They are TieredSkins (`DRAW_RULES.skinTiers`, errors in `DRAW_RULES.generatedPeople`), as the dogs and horses are. No draw call, texture or shader program is added.
-4. Nobody meets their double: in a street group each body is worn once (`tests/generatedBodies.test.mjs`, which also holds the clothes together in every stance and gesture with the measures of the figure check, C-163).
+4. Nobody meets their double: in a street group each head is worn once; whoever finds none left stays built. A group is one `Company` handed to `create()` (`tests/generatedBodies.test.mjs`, which also holds the clothes together in every stance and gesture with the measures of the figure check, C-163).
 5. Loading never holds up a frame: the lighter versions and every wearer are made in slices of a few milliseconds (`render/slices.ts`), one person after the other.
-6. The seam between arm and trunk is found by distance from the sleeve's own axis, beside, before and behind it, and spread over the corners next to it (`weigh()`, `softArmholes()`). By the height alone the front of the chest went up with a waving arm.
+6. The poses were made for the trunks of `figure.ts`; a model's coat is up to 8 cm deeper in front. `people/armsClear.ts` leads a hand that lies before the body straight ahead until it and the forearm rest on the cloth, from the trunk's own measures, so no pose needs a second version.
+7. The seam between arm and trunk is found by distance from the sleeve's own axis, beside, before and behind it, and spread over the corners next to it (`weigh()`, `softArmholes()`). By the height alone the front of the chest went up with a waving arm.
 
 **Looking at them.** `tools/visual/peoplebench/` (`set=generated`, and `built=1` for the same people without the models) shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
 

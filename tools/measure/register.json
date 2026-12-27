@@ -1,5 +1,11 @@
 [
 {"id": "ford", "kind": "vehicle", "name": "The player's Ford", "near": "always", "basis": "photograph", "source": "H-136: two photographs solved apart (REF-020, REF-019): a restored car of 1913-14 seen from its left (project files: model-t-1914/gilles-reference-brass-touring.png) and the Falconers' car, Waitaki Archive 173619, from its right; wheelbase 100 in, track 56 in, tyres 30 in", "sizes": [
+    {"what": "hood up, front bow, middle (H-161)", "game": "hoodFront", "real": 1.87, "margin": 0.03},
+    {"what": "hood up, shoulder over the front seat's bow", "game": "hoodMiddle", "real": 2.018, "margin": 0.03},
+    {"what": "hood up, shoulder over the back seat's bow", "game": "hoodBackBow", "real": 2.052, "margin": 0.03},
+    {"what": "hood up, lower edge", "game": "hoodEdge", "real": 1.795, "margin": 0.03},
+    {"what": "hood up, width", "game": "hoodUpWide", "real": 1.28, "margin": 0.04},
+    {"what": "windscreen, lower pane leans back by", "game": "screenLean", "real": 0.127, "margin": 0.02},
     {"what": "wheelbase", "game": "wheelbase", "real": 2.54, "margin": 0.005},
     {"what": "track", "game": "track", "real": 1.422, "margin": 0.01},
     {"what": "wheels, across", "game": "wheelAcross", "real": 0.762, "margin": 0.01},

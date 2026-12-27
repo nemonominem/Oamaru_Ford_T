@@ -18,7 +18,8 @@ const log = async (name, buf) => {
 
 if (process.env.BENCH_URL) {
   const BENCH = [
-    ['generated', 'set=generated'], ['generated-built', 'set=generated&built=1'], ['generated-back', 'set=generated&yaw=2.9'],
+    // Twice the size: hats, collars and necks are looked at here, from in front, three quarters, true profile and behind.
+    ...[['', ''], ['-front', '&yaw=0'], ['-profile', '&yaw=1.5708'], ['-back', '&yaw=2.9'], ['-built', '&built=1']].map(([name, more]) => [`generated${name}`, `set=generated&w=2560&h=960${more}`, 2]),
     ['styles', 'set=styles'], ['styles-old', 'set=styles&old=1'],
     ['walk', 'set=walk&who=gentleman'], ['walk-old', 'set=walk&who=gentleman&old=1'],
     ['walk-lady', 'set=walk&who=lady&v=1'], ['react', 'set=react'],
@@ -26,7 +27,8 @@ if (process.env.BENCH_URL) {
   ];
   const page = await browser.newPage({ viewport: { width: 1280, height: 480 } });
   page.on('pageerror', (e) => failed.push(String(e)));
-  for (const [name, query] of BENCH) {
+  for (const [name, query, size = 1] of BENCH) {
+    await page.setViewportSize({ width: 1280 * size, height: 480 * size });
     await page.goto(`${process.env.BENCH_URL}/tools/visual/peoplebench/?${query}`);
     await page.waitForFunction(() => window.__benchReady, null, { timeout: 90_000 }).catch(() => failed.push(`${name}: bench not ready`));
     console.log(name, JSON.stringify(await page.evaluate(() => window.__benchInfo ?? null)));

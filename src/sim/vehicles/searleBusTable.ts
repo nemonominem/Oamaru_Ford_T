@@ -17,7 +17,7 @@ export const BUS = {
   rail: { radius: 0.014, y: 1.1 },
   door: { front: 0.27, rear: -0.26, bottom: 0.65, corner: 0.09 },
   /** Canvas roof on wooden hoops: [z, height of the edge]; it is highest at the back. */
-  roof: { halfWidth: 0.72, crown: 0.085, hem: 0.05, sag: 0.008, hoops: [0.5, -0.12, -0.74, -1.36, -1.98, -2.6], line: [[0.55, 1.93], [-0.3, 1.985], [-1.4, 2.02], [-2.66, 2.02]] },
+  roof: { halfWidth: 0.72, crown: 0.085, hem: 0.05, sag: 0.008, hoops: [0.455, -0.12, -0.74, -1.36, -1.98, -2.6], line: [[0.55, 1.93], [-0.3, 1.985], [-1.4, 2.02], [-2.66, 2.02]] },
   /** Rolled side curtains under the roof's edge, tied up at these places. */
   curtain: { radius: 0.036, ties: [0.02, -0.98, -1.98], /** Cloth hangs loose out of the roll here. */ loose: -0.98, from: 0.46, to: -2.36 },
   posts: [-1.13],
@@ -32,8 +32,8 @@ export const BUS = {
   /** Both ends of its bars are read on the archive's larger copy, so width and place no longer lean on an assumed width: within 1 cm. */
   /** The braces run past the bonnet; where they end is hidden: carried on along their line they meet the frame at the lamps' brackets. */
   screen: { z: 0.435, halfWidth: 0.496, foot: 1.152, bar: 1.47, top: 1.768, tube: 0.013, stayFoot: [0.4, 0.545, 1.485] },
-  /** The front of the roof stands on two posts just outside the windscreen, one hoop with the bow under the canvas; they draw in to the cowl. [half width, y, z], within 3 cm. Painted: guess. */
-  roofPosts: { tube: 0.0135, line: [[0.645, 1.94, 0.455], [0.633, 1.81, 0.449], [0.592, 1.51, 0.434], [0.561, 1.22, 0.426], [0.53, 1.135, 0.445], [0.47, 1.1, 0.485]] },
+  /** The front of the roof stands on two posts just outside the windscreen, one with the first of the roof's hoops, which rests on them; they draw in to the cowl. [half width, y, z], within 3 cm. Painted: guess. */
+  roofPosts: { tube: 0.0135, line: [[0.645, 1.908, 0.455], [0.633, 1.81, 0.449], [0.592, 1.51, 0.434], [0.561, 1.22, 0.426], [0.53, 1.135, 0.445], [0.47, 1.1, 0.485]] },
   /** Bonnet sections [z, half width, shoulder, crown]: a cowl as wide as the body draws in to a straight bonnet at `waist`. */
   bonnet: {
     foot: 0.6,

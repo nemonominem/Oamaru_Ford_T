@@ -564,16 +564,27 @@ export interface HatFit {
   size: number;
   up: number;
   ahead: number;
+  /** Pushed back: lower behind than in front, radians. */
+  tilt?: number;
+  /** Skin just inside the brow, where the head's own hat went and took corners of the forehead along; heights and depths as for the hair. */
+  skull?: { from: number; to: number; z: number; side: number; front: number };
   /** The hair under it, where the head's own hat was taken away: rings, m from the head joint, and the half widths to the side, to the front and behind. */
   hair?: readonly { y: number; z: number; side: number; front: number; back: number }[];
 }
 
 /** The hat of the dress on a head of this build. */
-function hatOf(c: Ctx, { size, up, ahead, hair }: HatFit = { size: 1, up: 0, ahead: 0 }): void {
+function hatOf(c: Ctx, { size, up, ahead, tilt = 0, skull, hair }: HatFit = { size: 1, up: 0, ahead: 0 }): void {
   const u = c.b.head * (0.5 + 0.5 * c.k) * size;
-  hat(c, u, (v) => c.j.chinY + up + v * u, [[BONE.head, 1]], ahead / u);
+  const put = () => hat(c, u, (v) => c.j.chinY + up + v * u, [[BONE.head, 1]], ahead / u);
+  if (!tilt) put();
+  else {
+    // Turned about the middle of its lower edge.
+    const [y0, cos, sin] = [c.j.chinY + up + 0.16 * u, Math.cos(tilt), Math.sin(tilt)];
+    c.s.bent(put, ([x, y, z]) => [x, y0 + (y - y0) * cos + (z - ahead) * sin, ahead + (z - ahead) * cos - (y - y0) * sin]);
+  }
   if (!hair) return;
   const [, y, z] = c.j.rest.slice(BONE.head * 3);
+  if (skull) c.s.loft([skull.from, skull.to].map((at): Ring => ({ at: y + at, o: z + skull.z, rx: skull.side, rf: skull.front, rb: 0.03, color: c.skin, weights: [[BONE.head, 1]], keep: true })), { minSegments: 12 });
   c.s.loft(hair.map((r): Ring => ({ at: y + r.y, o: z + r.z, rx: r.side, rf: r.front, rb: r.back, color: c.hair, weights: [[BONE.head, 1]], keep: true })), { capEnd: 'round', minSegments: 12 });
 }
 
@@ -674,7 +685,7 @@ function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights, ahead: num
       break;
     case 'toque':
       s.loft([ring(0.172, 0.094), ring(0.196, 0.112), ring(0.236, 0.112), ring(0.262, 0.088), ring(0.27, 0.036)], { capStart: 'flat', capEnd: 'round', minSegments: 11 });
-      ribbon(0.182, 0.107, 0.024, c.col(d.trim, 0.8));
+      ribbon(0.18, 0.1145, 0.024, c.col(d.trim, 0.8));
       s.blob([0.09 * u, y(0.222), 0.07 * u], [0.032 * u, 0.03 * u, 0.03 * u], c.col('flower'), w, 3);
       break;
   }
@@ -761,13 +772,28 @@ export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = fa
   return c.s.build();
 }
 
-/** Only what the person carries, for a body that comes from a model (generatedBody.ts); `extra`: with the hat and the bow tie of the dress. */
-export function buildProp(d: Dress, errorM: number, hiddenM: number, extra?: { hat: HatFit | null; throat: readonly [number, number, number] }): FigureMesh {
+/** What is built on a figure that comes from models (generatedBody.ts), beside what the person carries. */
+export interface BuiltOn {
+  /** The hat of the dress, on a head that was made with another. */
+  hat?: HatFit | null;
+  /** A throat inside the collar: where the head of one model sits on the body of another, neither has the skin between them. */
+  neck?: boolean;
+  /** The bow tie of the dress, with its middle here. */
+  throat?: readonly [number, number, number];
+}
+export function buildProp(d: Dress, errorM: number, hiddenM: number, on: BuiltOn = {}): FigureMesh {
   const c = contextOf(d, errorM, hiddenM, false);
   prop(c);
-  if (extra?.hat) hatOf(c, extra.hat);
-  if (extra && d.bow) bowTie(c, extra.throat);
+  if (on.hat) hatOf(c, on.hat);
+  if (on.neck) neck(c);
+  if (on.throat && d.bow) bowTie(c, on.throat);
   return c.s.build();
+}
+
+function neck({ s, b, j, k, skin }: Ctx): void {
+  const u = b.head * (0.5 + 0.5 * k);
+  const ring = (at: number, o: number, r: number, share: number): Ring => ({ at, o: o * u, rx: r * u, rf: r * u, rb: r * 1.05 * u, color: skin, weights: mix(BONE.chest, BONE.head, share), keep: true });
+  s.loft([ring(j.shoulderY - 0.01 * k, 0.03, 0.04, 0.2), ring(j.chinY - 0.03 * u, 0.012, 0.05, 0.6), ring(j.chinY + 0.005 * u, -0.012, 0.062, 0.9), ring(j.chinY + 0.04 * u, -0.022, 0.062, 1)], { minSegments: 9 });
 }
 
 const colours = new Map<string, Rgb>();

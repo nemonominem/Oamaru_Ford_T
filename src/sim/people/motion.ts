@@ -417,6 +417,8 @@ export class PersonMotion {
   readonly build: Build;
   readonly joints: Joints;
   readonly gait: GaitRow;
+  /** The arms do not reach round this trunk (armsClear.ts): the pockets instead of folded arms. */
+  tooStoutToFold = false;
   /** Cycles walked; its fraction is where the feet are. */
   phase: number;
   private readonly from: Pose = new Float32Array(POSE_LENGTH);
@@ -499,13 +501,14 @@ export class PersonMotion {
     return true;
   }
 
+  private readonly unfolded = (id: StanceId): StanceId => (id === 'folded' && this.tooStoutToFold ? 'pockets' : id);
   private stance(clock: number): [StanceId, 0 | 1, number] {
     // A new stance every 9 to 20 seconds, at this person's own pace.
     const span = 9 + 11 * hash(this.seed + 0.5);
     const turnNo = Math.floor(clock / span);
     const list = MANNERS[this.manner];
     const id = list[(turnNo + Math.floor(hash(this.seed) * list.length)) % list.length];
-    return [id, hash(this.seed * 3 + turnNo) < 0.5 ? 0 : 1, turnNo];
+    return [this.unfolded(id), hash(this.seed * 3 + turnNo) < 0.5 ? 0 : 1, turnNo];
   }
 
   /** Writes the wanted pose into `to`; the returned key changes when a blend is due. */
@@ -643,7 +646,7 @@ export class PersonMotion {
       return 'startled';
     }
     if (a === 'threaten') {
-      stancePose(b, j, this.manner === 'child' || this.manner === 'girl' ? 'easy' : CROSS_STANCES[Math.floor(hash(this.seed + 14) * CROSS_STANCES.length)], side, clock, to);
+      stancePose(b, j, this.manner === 'child' || this.manner === 'girl' ? 'easy' : this.unfolded(CROSS_STANCES[Math.floor(hash(this.seed + 14) * CROSS_STANCES.length)]), side, clock, to);
       to[POSE.chestPitch] += 4 * DEG;
       if (this.holds !== 'nothing') this.carry(to, null);
       this.burst(clock, ANGERS, ANGERS_OF[this.manner], ANGER_TIMING);

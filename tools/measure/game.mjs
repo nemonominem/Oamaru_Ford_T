@@ -58,6 +58,12 @@ async function ford() {
       boardHigh: FITTINGS.runningBoard.top,
       hoodRear: Math.min(...FORD.hoodDown.frontBow.map(([z]) => z)),
       hoodWide: FORD.hoodDown.half * 2,
+      hoodFront: FORD.hoodUp.stations[0][1],
+      hoodMiddle: FORD.hoodUp.stations.find(([z]) => z === -0.42)[2],
+      hoodBackBow: FORD.hoodUp.stations.find(([z]) => z === -1.18)[2],
+      hoodEdge: FORD.hoodUp.stations[3][3],
+      hoodUpWide: FORD.hoodUp.half * 2,
+      screenLean: FORD.screen.foot[0] - FORD.screen.bar[0],
       eyeHigh: FORD.cab[1] + DRIVER_POSTURE.eye.y,
       wheelHigh: (steering.min.y + steering.max.y) / 2,
     };

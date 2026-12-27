@@ -1,0 +1,2 @@
+ISSUES.md > Ledger
+| C-221 | 2026-12-27 | VIS | P2 | Gilles, from the car on the wharf: a bit of mooring rope hangs in the air on the steamer's deck | fixed-unverified (28 Dec, Claude PR) | S. All four ropes had it: the inboard end lay between the bitts and touched neither, and the rope was broken at the chock. One line per rope from `moorings.ts`, one closed skin (`render/ropeSkin.ts`). Held by `tests/moorings.test.mjs` |

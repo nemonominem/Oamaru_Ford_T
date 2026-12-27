@@ -225,10 +225,11 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     })
   );
 
+  // Black leathercloth, as on every open Ford of 1914 (H-161).
   const canvasTopMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x2c2823,
-      roughness: 0.92,
+      color: 0x1b1b1c,
+      roughness: 0.82,
       metalness: 0.02,
       side: THREE.DoubleSide,
     })
