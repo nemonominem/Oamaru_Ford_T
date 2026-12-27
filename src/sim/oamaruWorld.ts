@@ -640,7 +640,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(mesh);
   };
 
-  // The sunken gutters of Thames Street (THAMES_KERBSIDE, H-161): a floor at the foot of the kerb, the road's cut edge, and both ends.
+  // The sunken gutters of Thames Street (THAMES_KERBSIDE, H-162): a floor at the foot of the kerb, the road's cut edge, and both ends.
   const roadLift = ROAD_RIBBON_SPECS.find((r) => r.id === 'thames')!.yLift;
   for (const side of ['west', 'east'] as const) {
     const { gutterM, gutterDeepM, edgeM } = THAMES_KERBSIDE[side];
@@ -696,7 +696,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addKerbGutterStrip(-17.74, -17.2, zA, zB, 0.034, true);
   });
 
-  // Raised footpaths of rolled gravel with kerbs of long pale stones (H-161)
+  // Raised footpaths of rolled gravel with kerbs of long pale stones (H-162)
   const footpathMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.footpathStone,

@@ -1,4 +1,4 @@
-// H-161: Thames Street's ground after the photograph from above: gutter, crossing, horses in the middle, cars at the kerb.
+// H-162: Thames Street's ground after the photograph from above: gutter, crossing, horses in the middle, cars at the kerb.
 import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

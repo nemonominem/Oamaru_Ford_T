@@ -28,7 +28,7 @@ export const behindKerb = (side: ThamesSide, m: number): number => Math.round((s
 export const fromFront = (side: ThamesSide, m: number): number => behindKerb(side, THAMES_FRONT_BEHIND_KERB + m);
 
 /**
- * What the footpath of each side is made of and how it ends at the road (H-161). One row a side: a better source changes one line.
+ * What the footpath of each side is made of and how it ends at the road (H-162). One row a side: a better source changes one line.
  * East: gravel held by a beam whose lit edge shows about 10 cm high; before it, some way below the road, a gutter as dark as wet earth, seen
  * to its foot from a height of 27 degrees, so shallow (REF-059). 14 inches wide is the council's size of 1894; the depth is a guess.
  * West: a GUESS for 1914. The picture of the war years (REF-065) shows a pale footpath and a raised kerb with no gutter; the dark smooth
@@ -68,7 +68,7 @@ export const GUTTER_SLABS = { side: 'east', z: THAMES_CROSSING.z, each: 1.15, jo
 
 /**
  * Rails to tie a horse to: two posts and a bar, on the footpath at the kerb. One stands on the west side in REF-059, by the first shops north
- * of the lane; a "horse-post" before a company's offices was allowed in 1896 (H-161). Sizes read off the picture, to a fifth.
+ * of the lane; a "horse-post" before a company's offices was allowed in 1896 (H-162). Sizes read off the picture, to a fifth.
  */
 export const HITCHING_RAILS: readonly { id: string; side: ThamesSide; z: number; source: string }[] = [
   { id: 'lane', side: 'west', z: -54.5, source: 'REF-059' },
