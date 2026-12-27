@@ -36,9 +36,9 @@ export const CART_PAINTS = {
   redOxide: 0x8c3a2a,
   breweryGreen: 0x2c4632,
   stone: 0xb09f7c,
-  bakerBrown: 0x4b2b1f,
-  bakerTrim: 0xc2ad7c,
-  bakerBody: 0xb8b19b,
+  bakerBoard: 0x1f2f4a,
+  bakerGear: 0xd0bf94,
+  bakerBody: 0xb8954f,
   canvas: 0xa39a82,
   oak: 0x7c5432,
   oakEnd: 0x8d6540,
@@ -57,7 +57,7 @@ type Outline = readonly (readonly [number, number])[];
 export const CART_SIGNS = {
   pureNewMilk: { text: 'PURE NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.82, 0.15] },
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
-  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#4b2b1f', letters: '#e6cf98', size: [0.9, 0.084] },
+  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#1f2f4a', letters: '#e0bb62', size: [0.9, 0.084] },
   carrier: { text: 'CARRIER', ground: '#d8d2c0', letters: '#39414a', size: [0.36, 0.13] },
   brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
 } as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
@@ -209,8 +209,9 @@ const carrierSacks = (lots: readonly (readonly [number, number, number])[]): Car
  * tools/measure/solid/bakers-cart.json): an open body, square behind and swept down to a low front, and a lettered board that stands out
  * over the wheels on a ledge. Outlines are [place from the axle, height], metres, from the tail to the nose, for a wheel of 1.42 m (5 %
  * either way, as for the carrier's cart). `half`, how far out floor, body top and board stand, comes from J. Murray's cart of 1913
- * (REF-052), 5 cm either way. Guesses: what is written (the picture shows only the letters' thick strokes), colours, the load under its
- * cover, the seat, everything behind the tailboard's edge.
+ * (REF-052), 5 cm either way. Guesses: what is written (the picture shows only the letters' thick strokes), the load under its
+ * cover, the seat, everything behind the tailboard's edge, and the hues: the picture gives light wheels, panels a quarter darker and a
+ * dark board; yellow with a blue board lettered in gold is a tradesman's cart shown at Dunedin in 1906 (H-145).
  */
 export const BAKER_CART = {
   wheel: 0.71, track: 1.53,
@@ -259,11 +260,11 @@ const bakerBody = (): CartPiece[] => {
   };
   const [cover, basketMid, basketLong] = [1.72, A + (basket.from + basket.to) / 2, basket.to - basket.from];
   const post = (z: number, up: number, z1 = z): CartPiece => (
-    { k: 'bar', from: [out(between(floor, z)) + 0.022, between(floor, z), A + z], to: [out(up) + 0.022, up, A + z1], r: 0.014, paint: 'bakerTrim', both: true, sides: 4 });
+    { k: 'bar', from: [out(between(floor, z)) + 0.022, between(floor, z), A + z], to: [out(up) + 0.022, up, A + z1], r: 0.014, paint: 'bakerGear', both: true, sides: 4 });
   return [
     { k: 'side', x: half.top, thick: 0.028, top: put(top), foot: put(foot), paint: 'bakerBody', lean },
     lying(floor, 0, 0.0, [half.floor * 2 - 0.02, 0.035], 'deck'),
-    lying(floor, half.floor, -0.015, [0.07, 0.06], 'bakerTrim', true),
+    lying(floor, half.floor, -0.015, [0.07, 0.06], 'bakerGear', true),
     ...row(3, tail + 0.12, nose - 0.12).map((z): CartPiece => ({ k: 'box', at: [0, between(floor, z) - 0.045, A + z], size: [half.floor * 2 - 0.08, 0.05, 0.07], paint: 'timber' })),
     // Tailboard and front board.
     { k: 'cross', z: A + tail, thick: 0.03, top: [[-half.top, tailTop], [-half.floor, tailTop], [half.floor, tailTop], [half.top, tailTop]], foot: [[-half.top, tailTop], [-half.floor, floor[0][1]], [half.floor, floor[0][1]], [half.top, tailTop]], paint: 'bakerBody', rake },
@@ -272,10 +273,10 @@ const bakerBody = (): CartPiece[] => {
     post(-0.36, 1.468, -0.45), post(-0.02, 1.478, -0.131), post(0.28, 1.472, 0.199), post(0.462, 1.24),
     // The plank along the top, the ledge over the wheel on its irons, and the name board on it.
     lying([[-0.813, 1.541], [0.23, 1.556]], half.top + 0.01, 0, [0.04, 0.072], 'bakerBody', true),
-    lying(ledge, half.board - 0.005, -0.021, [0.1, 0.042], 'bakerTrim', true),
+    lying(ledge, half.board - 0.005, -0.021, [0.1, 0.042], 'bakerGear', true),
     ...[-0.6, 0.027].flatMap((z): CartPiece[] => [-0.03, 0.03].map((d) => ({ k: 'bar', from: [half.board, 1.59, A + z], to: [out(1.42) + 0.016, 1.42, A + z + d], r: 0.01, paint: 'iron', both: true }))),
-    { k: 'side', x: half.board, thick: 0.02, top: put(boardTop), foot: put(boardTop.map(([z]) => [z, between(ledge, z) - 0.005] as const)), paint: 'bakerBrown' },
-    { k: 'side', x: half.board, thick: 0.028, top: put(boardTop, 0.004), foot: put(boardTop, -0.009), paint: 'bakerTrim' },
+    { k: 'side', x: half.board, thick: 0.02, top: put(boardTop), foot: put(boardTop.map(([z]) => [z, between(ledge, z) - 0.005] as const)), paint: 'bakerBoard' },
+    { k: 'side', x: half.board, thick: 0.028, top: put(boardTop, 0.004), foot: put(boardTop, -0.009), paint: 'bakerGear' },
     { k: 'sign', sign: 'baker', face: 'sides', at: [half.board + 0.0125, 1.693, A - 0.325] },
     { k: 'cross', z: A + ledge[0][0] + 0.012, thick: 0.02, top: [[-half.board, 1.712], [half.board, 1.712]], foot: 1.585, paint: 'bakerBody' },
     { k: 'cross', z: A + topTail + 0.002, thick: 0.03, top: [[-half.top, 1.6], [half.top, 1.6]], foot: tailTop - 0.004, paint: 'bakerBody' },
@@ -399,9 +400,9 @@ export const CART_KINDS = {
   /** Baker's cart: open, a lettered board out over the wheels, the front swept low, basket on the covered load (H-144). */
   bread: {
     label: "baker's cart",
-    wheel: { radius: BAKER_CART.wheel, width: 0.055, spokes: 14, x: BAKER_CART.track / 2, dish: 0.03, paint: 'bakerTrim' },
+    wheel: { radius: BAKER_CART.wheel, width: 0.055, spokes: 14, x: BAKER_CART.track / 2, dish: 0.03, paint: 'bakerGear' },
     axle: { z: BAKER_AXLE_Z, drop: 0 },
-    shaft: { from: [0.46, 1.03, 0.3], paint: 'bakerTrim' },
+    shaft: { from: [0.46, 1.03, 0.3], paint: 'bakerGear' },
     pieces: bakerBody(),
     driver: { pose: 'sits', ...SEATS.bread },
     box: { halfWidth: 0.95, front: 3.05, rear: 1.32 },

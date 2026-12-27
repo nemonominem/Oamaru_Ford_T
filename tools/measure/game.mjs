@@ -141,7 +141,7 @@ async function bakersCart() {
     const { position } = cartShape({ wheel, axle, ...rest, pieces: pieces.filter((p) => p.k === 'side' && p.paint === paint) }).painted;
     return Array.from({ length: position.length / 3 }, (_, i) => position.slice(i * 3, i * 3 + 3)).filter(([x]) => x > 0.52).map(([, y, z]) => [y, z - axle.z]).filter(([, z]) => z < 0.87);
   };
-  const [body, board] = [drawn('bakerBody'), drawn('bakerBrown')];
+  const [body, board] = [drawn('bakerBody'), drawn('bakerBoard')];
   const low = body.filter(([y]) => y < 1.1);
   const [tail, nose] = [Math.min(...low.map(([, z]) => z)), Math.max(...low.map(([, z]) => z))];
   const heights = (z, from) => from.filter((p) => Math.abs(p[1] - z) < 0.01).map(([y]) => y);
