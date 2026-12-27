@@ -1,0 +1,39 @@
+{
+ "thing": "The Triumph and its rider",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "This is great. Done"
+  }
+ ],
+ "made": [
+  "src/sim/vehicles/triumph.ts",
+  "src/sim/vehicles/triumphTable.ts",
+  "src/sim/standingCarts.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-123",
+  "H-124"
+ ],
+ "guesses": [
+  {
+   "guess": "He waits at the Post Office",
+   "settle": "The street in the photograph of Searle's bus, found by its background",
+   "searched": "Waitaki 105714 names no street; the bus's board names the Post Office as a stop",
+   "state": "open"
+  },
+  {
+   "guess": "Colours of tank and clothes, the left side, the roll on the carrier",
+   "settle": "A sharper scan of the glass negative; a preserved Triumph of 1909 to 1914",
+   "searched": "Triumph's catalogue pictures of 1911 and 1912",
+   "state": "open"
+  },
+  {
+   "guess": "The year of the machine, 1909 to 1914, and who rode it",
+   "settle": "Who sold Triumphs in Oamaru and who rode one, 1912 to 1914, in the Oamaru Mail and North Otago Times of 1912 to 1915, read on Papers Past in the Mac's browser (not in the DigitalNZ index)",
+   "searched": "An agent at Mataura in May 1914; none found for Oamaru (H-123)",
+   "state": "open"
+  }
+ ]
+}

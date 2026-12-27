@@ -1,0 +1,39 @@
+{
+ "thing": "The carrier's cart",
+ "accepted": [
+  {
+   "day": "2026-12-27",
+   "words": "Yes"
+  }
+ ],
+ "made": [
+  "src/sim/cartKinds.ts"
+ ],
+ "register": [
+  "carrier-cart"
+ ],
+ "findings": [
+  "H-142",
+  "H-150"
+ ],
+ "guesses": [
+  {
+   "guess": "Width of the body between the wheels, and the springs",
+   "settle": "A photograph from behind or the front, or a surviving cart in a museum",
+   "searched": "One photograph, J. Searle, carrier, Waimate; two carts of the same kind (H-142)",
+   "state": "open"
+  },
+  {
+   "guess": "Colours",
+   "settle": "A coachbuilder's advertisement or show report that describes a carrier's cart",
+   "searched": "Descriptions of tradesmen's carts (H-145): grocers, a butcher and bakers, no carrier",
+   "state": "open"
+  },
+  {
+   "guess": "Such a cart worked in Oamaru in 1914",
+   "settle": "A dated photograph or the name of an Oamaru carrier with his cart",
+   "searched": "Waimate, 45 km away; the photograph is not dated",
+   "state": "open"
+  }
+ ]
+}
