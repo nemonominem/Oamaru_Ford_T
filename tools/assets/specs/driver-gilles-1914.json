@@ -30,6 +30,27 @@
     "skirt": true,
     "seated": "coat",
     "easeArmpits": 8,
+    "face": {
+      "refine": {
+        "box": [18, [-14, 20], 20],
+        "times": 1,
+        "round": 0.35
+      },
+      "pushes": [
+        {
+          "at": [37, -19],
+          "reach": [22, 14, 26],
+          "by": [0, -2],
+          "why": "the upper bridge stood 1.5 mm before the profile picture"
+        },
+        {
+          "at": [-9, -7],
+          "reach": [26, 14, 18],
+          "by": [-2.5, 1.5],
+          "why": "the tip was cut off below: its round underside is missing"
+        }
+      ]
+    },
     "strideM": 1.05,
     "driver": {
       "gripBarRadius": 0.0155,
@@ -83,7 +104,7 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 11100,
+    "maxTriangles": 11150,
     "maxBytes": 1165000,
     "lod": "single level: always within ~3 m of a camera"
   },

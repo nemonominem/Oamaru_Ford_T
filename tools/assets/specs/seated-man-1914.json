@@ -19,7 +19,7 @@
     "origin": "on the ground between his feet, before the 16 bones seat him"
   },
   "source": [
-    { "path": "public/models/driver-archie-1914.glb", "sha256": "73bb0ffb0108958c53ac7148f6ebea571ee22bb91d7923051eee4fe422b3d9cd" },
+    { "path": "public/models/driver-archie-1914.glb", "sha256": "b37b86ab3041469477eb38c997d2e5c87643f766db766148f05fa7e02ba3e363" },
     { "path": "tools/assets/sources/street-gentleman-1914/source.glb", "sha256": "06a07a1b362524429c3df55c60e78297191d327f5c09bce00feb66a0257c304d" },
     { "path": "tools/assets/sources/street-worker-1914/source.glb", "sha256": "1ff03c82dfcb1d4e9fac132102575a53fad06e57e49eddee2b91cdbf3bca8f0c" }
   ],

@@ -65,7 +65,7 @@ The route is a generated mesh, cleaned and rigged by scripts (`tools/assets/READ
 
 1. **Look at the source model before planning**, close up: head in profile, hands, elbows, cuffs, neck, back, feet or paws.
 2. **Stop before replacing.** If old code would make a generated figure lose or replace a part (hands, sleeves, coat), report it before building. A part replaced on purpose is declared in the spec.
-3. **Every build runs the figure check** (`tools/assets/figure_check.py`): replaced parts, torn or crumpled skin, impossible joints, arm lengths, arms at the wheel. A new figure is a row in `tools/assets/figureCheck/poses.mjs`.
+3. **Every build runs the figure check** (`tools/assets/figure_check.py`): replaced parts, torn or crumpled skin, impossible joints, arm lengths, arms at the wheel, and a standing trunk or head more than 2 cm forward or back of the source model (`moved`). Its picture shows people whole and close up, in true profile and from straight behind. A new figure is a row in `tools/assets/figureCheck/poses.mjs`.
 4. **Passing is not enough: look.** Compare source and game side by side, in the real pose, and name every visible difference. No merge with an unexplained one.
    - **Head from straight ahead and in true profile, the back in profile and from straight behind**, on foot as well as seated. These views were missing: four drivers walked with a back pressed up to 7 cm hollow for the car seat, and a nose had a hump and a tip cut off below. Draw sheets with the game's own renderer: another one showed a second nose that was not there.
    - **At the wheel: both elbows, from the side and from above**, beside a driver already accepted. Broken elbows got through because only the face was looked at.
@@ -107,7 +107,7 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 | Measured sizes stay right; a mended one loses its mark | `tests/measures.test.mjs` |
 | Each part of a front matches its record within 2 % of the width | `tests/frontMeasures.test.mjs` |
 | Every change says what it was measured against | `tests/changelog.test.mjs`, from 28 Dec 2026 |
-| Figures: skin, joints, arms, declared replacements | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
+| Figures: skin, joints, arms, declared replacements, trunk and head in the source's place | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
 | Seated animals: breast over the fore legs, shoulders not pulled | `tests/quadrupedSit.test.mjs` (PR 194) |
 | Walks with planted feet | `tests/gait.test.mjs` |
 | One name, one character | `tests/characterNames.test.mjs` |

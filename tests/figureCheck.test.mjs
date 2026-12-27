@@ -72,6 +72,15 @@ test('every generated figure is checked, and what is known to be wrong with it h
   }
 });
 
+test('U-090 whoever stands has the trunk and head of the source model: only the seated shape is pressed for the car', () => {
+  for (const spec of generated.filter((s) => FIGURES[s.id].kind === 'person')) {
+    const { moved } = assets[spec.id].figureCheck;
+    const allowed = (spec.figureCheck?.moved ?? []).flatMap((row) => row.bones);
+    const pushed = Object.entries(moved).filter(([bone]) => !allowed.some((b) => bone.startsWith(b)));
+    assert.ok(pushed.reduce((sum, [, cm2]) => sum + cm2, 0) <= 12, `${spec.id}: ${JSON.stringify(moved)} cm2 lie more than 2 cm forward or back of their place`);
+  }
+});
+
 for (const spec of generated) {
   test(`${spec.id} in every pose of the game: nothing torn, crumpled or bent wrong that is not known`, async () => {
     const known = (spec.figureCheck?.known ?? []).flatMap((row) => row.poses);
