@@ -431,5 +431,268 @@
    "w": 448,
    "h": 283
   }
+ ],
+ "REF-070": [
+  {
+   "source": "docs/history/buildings/star-and-garter-1880s-waitaki-103467.jpg",
+   "small": "ref-070-32f39724-s.jpg",
+   "full": "ref-070-32f39724.jpg",
+   "w": 1200,
+   "h": 752
+  }
+ ],
+ "REF-057": [
+  {
+   "source": "docs/history/buildings/colonial-bank-itchen-street-1880s-waitaki-100142.jpg",
+   "small": "ref-057-71f736d1-s.jpg",
+   "full": "ref-057-71f736d1.jpg",
+   "w": 1200,
+   "h": 857
+  }
+ ],
+ "REF-058": [
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-1-1911-waitaki-148783.jpg",
+   "small": "ref-058-2ddb1654-s.jpg",
+   "full": "ref-058-2ddb1654.jpg",
+   "w": 1200,
+   "h": 686
+  },
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-6-1911-waitaki-148787.jpg",
+   "small": "ref-058-f5ffca1e-s.jpg",
+   "full": "ref-058-f5ffca1e.jpg",
+   "w": 1200,
+   "h": 705
+  },
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-7-1911-waitaki-148788.jpg",
+   "small": "ref-058-fa3c5f28-s.jpg",
+   "full": "ref-058-fa3c5f28.jpg",
+   "w": 1200,
+   "h": 699
+  },
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-8-1911-waitaki-148789.jpg",
+   "small": "ref-058-6f5ba2d0-s.jpg",
+   "full": "ref-058-6f5ba2d0.jpg",
+   "w": 1200,
+   "h": 862
+  },
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-9-1911-waitaki-148790.jpg",
+   "small": "ref-058-828ffb67-s.jpg",
+   "full": "ref-058-828ffb67.jpg",
+   "w": 1200,
+   "h": 714
+  },
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-10-1911-waitaki-148791.jpg",
+   "small": "ref-058-2dd5a412-s.jpg",
+   "full": "ref-058-2dd5a412.jpg",
+   "w": 1200,
+   "h": 675
+  },
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-11-1911-waitaki-148792.jpg",
+   "small": "ref-058-9ce1b618-s.jpg",
+   "full": "ref-058-9ce1b618.jpg",
+   "w": 1200,
+   "h": 645
+  }
+ ],
+ "REF-059": [
+  {
+   "source": "docs/history/streets/thames-street-from-above-tree-rows-c1920-waitaki-103182.jpg",
+   "small": "ref-059-419da6fe-s.jpg",
+   "full": "ref-059-419da6fe.jpg",
+   "w": 1200,
+   "h": 816
+  }
+ ],
+ "REF-060": [
+  {
+   "source": "docs/history/streets/thames-street-tree-guards-c1915-waitaki-109361.jpg",
+   "small": "ref-060-3cea02de-s.jpg",
+   "full": "ref-060-3cea02de.jpg",
+   "w": 1200,
+   "h": 1196
+  }
+ ],
+ "REF-061": [
+  {
+   "source": "docs/history/streets/thames-street-from-severn-street-crowd-c1920-waitaki-102585.jpg",
+   "small": "ref-061-0c84595f-s.jpg",
+   "full": "ref-061-0c84595f.jpg",
+   "w": 1200,
+   "h": 832
+  }
+ ],
+ "REF-062": [
+  {
+   "source": "docs/history/streets/thames-street-looking-north-c1901-waitaki-100083.jpg",
+   "small": "ref-062-d5ccc62c-s.jpg",
+   "full": "ref-062-d5ccc62c.jpg",
+   "w": 1200,
+   "h": 857
+  }
+ ],
+ "REF-063": [
+  {
+   "source": "docs/history/streets/lower-thames-street-from-above-c1909-waitaki-103188.jpg",
+   "small": "ref-063-3a1027a0-s.jpg",
+   "full": "ref-063-3a1027a0.jpg",
+   "w": 1200,
+   "h": 818
+  }
+ ],
+ "REF-064": [
+  {
+   "source": "docs/history/streets/troopers-memorial-c1905-waitaki-100051.jpg",
+   "small": "ref-064-057a42aa-s.jpg",
+   "full": "ref-064-057a42aa.jpg",
+   "w": 1200,
+   "h": 857
+  },
+  {
+   "source": "docs/history/streets/troopers-memorial-looking-north-c1905-waitaki-103180.jpg",
+   "small": "ref-064-c0d60d2a-s.jpg",
+   "full": "ref-064-c0d60d2a.jpg",
+   "w": 1200,
+   "h": 690
+  },
+  {
+   "source": "docs/history/streets/troopers-memorial-looking-south-1920s-waitaki-102583.jpg",
+   "small": "ref-064-f449d92a-s.jpg",
+   "full": "ref-064-f449d92a.jpg",
+   "w": 1200,
+   "h": 858
+  }
+ ],
+ "REF-065": [
+  {
+   "source": "docs/history/streets/parade-thames-street-1914-1918-waitaki-105170.jpg",
+   "small": "ref-065-da7dd8dd-s.jpg",
+   "full": "ref-065-da7dd8dd.jpg",
+   "w": 1200,
+   "h": 899
+  },
+  {
+   "source": "docs/history/streets/peace-celebrations-memorial-1918-waitaki-106054.jpg",
+   "small": "ref-065-ae649f5a-s.jpg",
+   "full": "ref-065-ae649f5a.jpg",
+   "w": 944,
+   "h": 1200
+  },
+  {
+   "source": "docs/history/streets/thames-and-eden-streets-1930s-waitaki-104289.jpg",
+   "small": "ref-065-99e0f99d-s.jpg",
+   "full": "ref-065-99e0f99d.jpg",
+   "w": 1200,
+   "h": 829
+  }
+ ],
+ "REF-066": [
+  {
+   "source": "docs/history/streets/thames-itchen-tees-corner-c1880-waitaki-100132.jpg",
+   "small": "ref-066-5e752161-s.jpg",
+   "full": "ref-066-5e752161.jpg",
+   "w": 1200,
+   "h": 857
+  },
+  {
+   "source": "docs/history/streets/itchen-street-c1884-waitaki-100970.jpg",
+   "small": "ref-066-1f404025-s.jpg",
+   "full": "ref-066-1f404025.jpg",
+   "w": 1200,
+   "h": 858
+  },
+  {
+   "source": "docs/history/streets/itchen-street-from-thames-street-c1900-waitaki-100163.jpg",
+   "small": "ref-066-1ce4009a-s.jpg",
+   "full": "ref-066-1ce4009a.jpg",
+   "w": 1200,
+   "h": 815
+  },
+  {
+   "source": "docs/history/streets/itchen-street-1910s-waitaki-100128.jpg",
+   "small": "ref-066-a9f24c79-s.jpg",
+   "full": "ref-066-a9f24c79.jpg",
+   "w": 1200,
+   "h": 797
+  }
+ ],
+ "REF-067": [
+  {
+   "source": "docs/history/buildings/amp-building-itchen-street-1890s-waitaki-102048.jpg",
+   "small": "ref-067-e4c1bf46-s.jpg",
+   "full": "ref-067-e4c1bf46.jpg",
+   "w": 1200,
+   "h": 857
+  }
+ ],
+ "REF-068": [
+  {
+   "source": "docs/history/buildings/star-and-garter-1860s-waitaki-100165.jpg",
+   "small": "ref-068-57ad881b-s.jpg",
+   "full": "ref-068-57ad881b.jpg",
+   "w": 1200,
+   "h": 857
+  },
+  {
+   "source": "docs/history/buildings/star-and-garter-1870s-waitaki-100166.jpg",
+   "small": "ref-068-24e693d9-s.jpg",
+   "full": "ref-068-24e693d9.jpg",
+   "w": 1200,
+   "h": 880
+  },
+  {
+   "source": "docs/history/buildings/star-and-garter-and-flett-pre-1877-waitaki-101837.jpg",
+   "small": "ref-068-244374f2-s.jpg",
+   "full": "ref-068-244374f2.jpg",
+   "w": 1200,
+   "h": 827
+  },
+  {
+   "source": "docs/history/buildings/star-and-garter-from-the-creek-1877-waitaki-101364.jpg",
+   "small": "ref-068-dfb4dd46-s.jpg",
+   "full": "ref-068-dfb4dd46.jpg",
+   "w": 1200,
+   "h": 857
+  },
+  {
+   "source": "docs/history/buildings/star-and-garter-1928-1958-waitaki-103456.jpg",
+   "small": "ref-068-ff4078cc-s.jpg",
+   "full": "ref-068-ff4078cc.jpg",
+   "w": 1200,
+   "h": 770
+  }
+ ],
+ "REF-072": [
+  {
+   "source": "measure-everything/train/waimate.jpg",
+   "small": "ref-072-32517975-s.jpg",
+   "full": "ref-072-32517975.jpg",
+   "w": 950,
+   "h": 655
+  }
+ ],
+ "REF-074": [
+  {
+   "source": "docs/history/railway/engine-20-oamaru-station-1876-waitaki-102732.jpg",
+   "small": "ref-074-6a16fd65-s.jpg",
+   "full": "ref-074-6a16fd65.jpg",
+   "w": 1200,
+   "h": 842
+  }
+ ],
+ "REF-075": [
+  {
+   "source": "docs/history/railway/engine-f111-breakwater-c1936-waitaki-102727.jpg",
+   "small": "ref-075-c38d0cad-s.jpg",
+   "full": "ref-075-c38d0cad.jpg",
+   "w": 1200,
+   "h": 686
+  }
  ]
 }
