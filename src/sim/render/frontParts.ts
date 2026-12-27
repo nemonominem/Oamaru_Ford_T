@@ -455,7 +455,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     relief.add(flat);
   };
   const reveal = to.reveal ?? 0;
-  const stone = (outline: Point[], out: number, margin: number) => relief.add(dressedStone(outline, zf, out, margin, SUNK, far || margin === 0).stone);
+  const stone = (outline: Point[], out: number, margin: number, onWall = false) => relief.add(dressedStone(outline, zf, out, margin, SUNK, far || margin === 0, onWall).stone);
   const bed = (outline: Point[], out: number = Infinity) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + Math.min(BED, out - 0.03)));
   /** How much further out a thing at x stands, and under a pediment how much higher, with the slope there. */
   const breakAt = (breaks: Breaks | undefined, x: number) => breaks?.find(([a, b]) => x > at(a, 0)[0] && x < at(b, 0)[0])?.[2] ?? 0;
@@ -831,7 +831,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
         }
       } else if (p.flutes && !far) {
         relief.add(flutedFace(x0, x1, a, b, zf + on, zf + p.out, p.flutes));
-      } else stone(rectangle(x0, a, x1, b), p.out, 0);
+      } else stone(rectangle(x0, a, x1, b), p.out, 0, on > 0);
       if (head) stone(rectangle(x0, b + cap, x1, y1), p.out, 0);
       if (p.capital) {
         const wide = (p.wide ?? 0) * unit || w * 1.5;

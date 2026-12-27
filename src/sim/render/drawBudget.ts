@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { hiddenBehind, type Block } from './behindBuildings';
 import { coarserIndices } from './coarserSkin';
-import { IN_SIGHT_MASK, isOutOfSight } from './outOfSight';
 import { joinedWith, partsOf } from './joinStill';
+import { IN_SIGHT_MASK, isOutOfSight } from './outOfSight';
 import { setShadowShape } from './shadowShape';
 
 /**

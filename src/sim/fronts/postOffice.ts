@@ -8,6 +8,8 @@ import { along, block, frame, keys, many, moulding, opening, ornament, pilasters
  */
 export const POST_OFFICE: MeasuredFront = (() => {
   const W = 0.0255;
+  /** What ends at an opening stops a finger's breadth before its edge: two faces in one plane flicker. */
+  const CLEAR = 0.0006;
   /** How far each plane stands before the wall, m. */
   const [PIER, BLOCK, MIDDLE, MIDDLE_PIER, GROUND, ORDER] = [0.83, 0.52, 0.36, 0.67, 0.15, 0.36];
   /** One stretch of the building between its corners: `end` blocks with a pair of piers, and what lies between them. */
@@ -60,7 +62,7 @@ export const POST_OFFICE: MeasuredFront = (() => {
   };
   /** Rough or smooth stones round a ground floor arch, with the grooves of the wall running into them. */
   const roughHead = (name: string, c: number, half: number, spring: number, wall: number): Parts => ({
-    [`${name} stones`]: { is: 'wedges', box: wide(c, half * 4, spring, spring + half + 0.018), joints: [[22, half, half + 0.014], [43, half, half + 0.0155], [64, half, half + 0.0175], [81, half, half + 0.0185]], out: wall + 0.03, face: 'plain', margin: 0 },
+    [`${name} stones`]: { is: 'wedges', box: wide(c, half * 4, spring, spring + half + 0.018), joints: ([[22, 0.014], [43, 0.0155], [64, 0.0175], [81, 0.0185]] as const).map(([deg, high]) => [deg, half + CLEAR, half + high] as const), out: wall + 0.03, face: 'plain', margin: 0 },
     [`${name} key`]: { is: 'key', box: wide(c, 0.0135, spring + half - 0.003, 0.171), foot: 0.62, out: wall + 0.16, face: 'worm', margin: 0.0012 },
   });
   /** Bays between two blocks: arched windows below in a grooved wall, above between columns. */
@@ -81,7 +83,7 @@ export const POST_OFFICE: MeasuredFront = (() => {
         ...row(`${name} upper balustrade ${i + 1}`, [c - 0.0195, c + 0.0195], 6, 0.2, 0.2115, ORDER),
       }))),
       // The wall's own band at the springing, stopped by the arches.
-      ...many(`${name} band`, [a, ...middles, b].slice(1).map((c, i) => [[a, ...middles, b][i] + (i ? half : 0), c - (i < middles.length ? half : 0)] as const), (s) => moulding('impost', [s[0], 0.1175, s[1], 0.1285], GROUND + 0.1, { on: GROUND, turned: undefined })),
+      ...many(`${name} band`, [a, ...middles, b].slice(1).map((c, i) => [[a, ...middles, b][i] + (i ? half + CLEAR : 0), c - (i < middles.length ? half + CLEAR : 0)] as const), (s) => moulding('impost', [s[0], 0.1175, s[1], 0.1285], GROUND + 0.1, { on: GROUND, turned: undefined })),
       ...many(`${name} column pedestal`, columns, (c) => block(c - 0.0155, 0.1915, c + 0.0155, 0.2195, ORDER + 0.2)), ...many(`${name} column pedestal cap`, columns, (c) => moulding('impost', wide(c, 0.031, 0.2135, 0.2205), ORDER + 0.29, { on: ORDER + 0.2 })),
       ...many(`${name} column`, columns, (c) => ornament('plainColumn', wide(c, 0.022, 0.2205, 0.3425), 0.717, -0.2)), ...many(`${name} capital`, columns, (c) => ornament('roundCapital', wide(c, 0.0245, 0.3425, 0.3625), 0.8, -0.24)),
       ...pilasters(`${name} strip`, strips.map((c) => [c - 0.0065, c + 0.0065] as const), 0.2195, 0.3625, { out: 0.2, base: 0.009, cap: 0.02, capital: 'capital', wide: 0.021 }),
@@ -95,7 +97,7 @@ export const POST_OFFICE: MeasuredFront = (() => {
     [`${name} window`]: { ...opening('plate sash', 0, c - 0.0255, 0.0475, c + 0.0255, 0.154, 0.0255), fore: 0.05 },
     [`${name} arch`]: { is: 'arch moulding', profile: 'archivolt', box: [c - 0.0385, 0.1285, c + 0.0385, 0.167], ring: 0.011, out: 0.12, base: BLOCK },
     ...keys(`${name} key`, [c], 0.016, 0.152, 0.171, BLOCK + 0.2, false),
-    ...many(`${name} band`, [[a + pier, c - 0.0255], [c + 0.0255, b - pier]], (s) => moulding('impost', [s[0], 0.1175, s[1], 0.1285], BLOCK + 0.1, { on: BLOCK, turned: undefined })),
+    ...many(`${name} band`, [[a + pier, c - 0.0255 - CLEAR], [c + 0.0255 + CLEAR, b - pier]], (s) => moulding('impost', [s[0], 0.1175, s[1], 0.1285], BLOCK + 0.1, { on: BLOCK, turned: undefined })),
     ...many(`${name} pier`, [[a, a + pier], [b - pier, b]], (s) => block(s[0], 0.0475, s[1], 0.171, PIER)), ...many(`${name} pier band`, [[a, a + pier], [b - pier, b]], (s) => moulding('impost', [s[0], 0.1175, s[1], 0.1285], PIER + 0.09, { on: PIER, back: 0.3 - PIER })),
     ...many(`${name} pier grooves`, [[a, a + pier], [b - pier, b]], (s) => ({ is: 'joints', box: [s[0], 0.0555, s[1], 0.17], every: 0.008, ring: 0, out: PIER, arches: [] })),
     ...row(`${name} apron`, [c - 0.021, c + 0.021], 7, 0.0265, 0.0385, PIER),
@@ -182,11 +184,11 @@ export const POST_OFFICE: MeasuredFront = (() => {
       'middle ground': { is: 'forward wall', box: [0.4275, 0.013, 0.5725, 0.171], out: MIDDLE, arches: [[0.5, 0.112, 0.031]] },
       'middle grooves': { is: 'joints', box: [0.4495, 0.0555, 0.5505, 0.17], every: 0.008, ring: 0.016, out: MIDDLE, arches: [[0.453, 0.112, 0.547, 0.159]] },
       ...roughHead('door', 0.5, 0.031, 0.112, MIDDLE), 'door rim': { is: 'arch moulding', profile: 'archivolt', box: [0.4635, 0.112, 0.5365, 0.1485], ring: 0.0055, out: 0.08, base: MIDDLE },
-      ...many('door band', [[0.4495, 0.469], [0.531, 0.5505]], (s) => moulding('impost', [s[0], 0.106, s[1], 0.112], MIDDLE + 0.1, { on: MIDDLE, turned: undefined })),
+      ...many('door band', [[0.4495, 0.469 - CLEAR], [0.531 + CLEAR, 0.5505]], (s) => moulding('impost', [s[0], 0.106, s[1], 0.112], MIDDLE + 0.1, { on: MIDDLE, turned: undefined })),
       ...many('middle pier', [[0.4255, 0.4495], [0.5505, 0.5745]], (s) => block(s[0], 0.0475, s[1], 0.171, MIDDLE_PIER)), ...many('middle pier band', [[0.4255, 0.4495], [0.5505, 0.5745]], (s) => moulding('impost', [s[0], 0.1175, s[1], 0.1285], MIDDLE_PIER + 0.09, { on: MIDDLE_PIER })),
       ...many('middle pier grooves', [[0.4255, 0.4495], [0.5505, 0.5745]], (s) => ({ is: 'joints', box: [s[0], 0.0555, s[1], 0.17], every: 0.008, ring: 0, out: MIDDLE_PIER, arches: [] })),
       ...pilasters('middle pilaster', [[0.4275, 0.4505], [0.5495, 0.5725]], 0.2195, 0.3625, { out: MIDDLE_PIER, on: MIDDLE, base: 0.009, cap: 0.02, capital: 'capital', wide: 0.031 }),
-      ...blockWindow('middle upper window', 0.5, [0.4275, 0.5725], MIDDLE, MIDDLE_PIER),
+      ...blockWindow('middle upper window', 0.5, [0.429, 0.571], MIDDLE, MIDDLE_PIER),
       ...roundTop('left pediment', 0.0655), ...roundTop('right pediment', 0.9345),
       'middle pediment field': { is: 'outline', points: [[0.4205, 0.395], [0.5, 0.427], [0.5795, 0.395]], foot: 0.3945, out: MIDDLE_PIER, back: 0 },
       'middle pediment': { is: 'triangle', profile: 'crown', box: [0.4115, 0.395, 0.5885, 0.4337], rim: 0.0085, out: MIDDLE_PIER + 0.44 },
