@@ -53,14 +53,27 @@ export type CartPaint = keyof typeof CART_PAINTS;
 export type V3 = readonly [number, number, number];
 type Outline = readonly (readonly [number, number])[];
 
+type CartWords = { text: string } | {
+  /** Words in several places on one board: middle of each from the middle of the sign, and the size of its letters together. */
+  groups: readonly { text: string; at: readonly [number, number]; size: readonly [number, number] }[];
+};
+export type CartLettering = CartWords & { ground: string; letters: string; size: readonly [number, number] };
 /** Painted words. All of them share one texture; no trader's name that HISTORY.md does not vouch for. */
 export const CART_SIGNS = {
   pureNewMilk: { text: 'PURE NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.82, 0.15] },
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
-  baker: { text: 'FAMILY BAKER & CONFECTIONER', ground: '#2a211d', letters: '#dcb866', size: [0.9, 0.084] },
+  // Three groups under the raised top of the board, measured on REF-051 (H-146); the words are a guess.
+  baker: {
+    ground: '#2a211d', letters: '#dcb866', size: [0.99, 0.14],
+    groups: [
+      { text: 'FAMILY', at: [-0.314, -0.035], size: [0.355, 0.07] },
+      { text: 'BREAD', at: [0.034, 0.024], size: [0.33, 0.08] },
+      { text: 'BAKER', at: [0.351, -0.007], size: [0.285, 0.066] },
+    ],
+  },
   carrier: { text: 'CARRIER', ground: '#d8d2c0', letters: '#39414a', size: [0.36, 0.13] },
   brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
-} as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
+} as const satisfies Record<string, CartLettering>;
 export type CartSign = keyof typeof CART_SIGNS;
 
 /** One piece of a body or its load. `both` adds the mirror image on the cart's other side. */
@@ -277,7 +290,7 @@ const bakerBody = (): CartPiece[] => {
     ...[-0.6, 0.027].flatMap((z): CartPiece[] => [-0.03, 0.03].map((d) => ({ k: 'bar', from: [half.board, 1.59, A + z], to: [out(1.42) + 0.016, 1.42, A + z + d], r: 0.01, paint: 'iron', both: true }))),
     { k: 'side', x: half.board, thick: 0.02, top: put(boardTop), foot: put(boardTop.map(([z]) => [z, between(ledge, z) - 0.005] as const)), paint: 'bakerBoard' },
     { k: 'side', x: half.board, thick: 0.028, top: put(boardTop, 0.004), foot: put(boardTop, -0.009), paint: 'bakerGear' },
-    { k: 'sign', sign: 'baker', face: 'sides', at: [half.board + 0.0125, 1.693, A - 0.325] },
+    { k: 'sign', sign: 'baker', face: 'sides', at: [half.board + 0.0125, 1.706, A - 0.364] },
     { k: 'cross', z: A + ledge[0][0] + 0.012, thick: 0.02, top: [[-half.board, 1.712], [half.board, 1.712]], foot: 1.585, paint: 'bakerBody' },
     { k: 'cross', z: A + topTail + 0.002, thick: 0.03, top: [[-half.top, 1.6], [half.top, 1.6]], foot: tailTop - 0.004, paint: 'bakerBody' },
     // The load under its cover, the seat board and what carries the feet.

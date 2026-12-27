@@ -82,7 +82,12 @@
     {"what": "low front, height", "game": "lowFront", "real": 1.208, "margin": 0.03},
     {"what": "body at the tail, height", "game": "bodyTop", "real": 1.504, "margin": 0.028},
     {"what": "name board, length", "game": "boardLong", "real": 1.057, "margin": 0.035},
-    {"what": "name board, highest", "game": "boardHigh", "real": 1.794, "margin": 0.02}], "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: lettering, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge."},
+    {"what": "name board, highest", "game": "boardHigh", "real": 1.794, "margin": 0.02},
+    {"what": "letters at the left, length together", "game": "leftLong", "real": 0.359, "margin": 0.015},
+    {"what": "letters at the left, height", "game": "leftHigh", "real": 0.07, "margin": 0.007},
+    {"what": "letters in the middle, length together", "game": "middleLong", "real": 0.335, "margin": 0.015},
+    {"what": "letters in the middle, height", "game": "middleHigh", "real": 0.08, "margin": 0.007},
+    {"what": "middle letters above the left ones", "game": "middleUp", "real": 0.059, "margin": 0.008}], "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: the words, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge."},
 {"id": "loco", "kind": "vehicle", "name": "Harbour engine, F class", "near": "often", "basis": "written", "source": "H-080", "sizes": [
     {"what": "length", "game": "long", "real": 7.1, "margin": 0.05}], "note": "Height (3.47 m), width (2.30 m), tank, cab and chimney were proportioned by eye: no drawing or photograph measured."},
 {"id": "wagon", "kind": "vehicle", "name": "Railway wagons, L class", "near": "often", "basis": "written", "source": "H-081", "sizes": [

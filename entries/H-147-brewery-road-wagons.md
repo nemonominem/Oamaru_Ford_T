@@ -1,0 +1,7 @@
+HISTORY.md > 9. Vehicles and the Ford T
+| H-147 | Horse vehicles | How a country brewery of Otago sent its beer by road | verified (the picture and its title); inferred (what is on the wagons, read off the picture); unverified (the place on the road, the same sight in 1914 or near Oamaru) | "Black Horse Brewery Carting", 1894, of the brewery at Wetherstons near Lawrence: four big four-wheeled wagons one behind another on a clay road cut into a hillside, each with a long team of dark horses with pale harness straps. Three are covered with white canvas on hoops, a rolled sheet hanging at the side; the last carries bales stacked high. At the tail of the nearest two large casks stand on end behind a rope and a pole. Four men in felt hats, two with bottles, and a black and white dog. Not a town dray: it gives no size for the game's brewery cart, which stays without a measured picture | Clutha District Council heritage collection https://heritage.cluthadc.govt.nz/nodes/view/1922 |
+HISTORY.md > Reference pictures and standards
+| REF-054 | Picture | "Black Horse Brewery Carting", 1894 | H-147 | `docs/history/carts/brewery-wagons-black-horse-1894-clutha-1922.jpg` | https://heritage.cluthadc.govt.nz/nodes/view/1922, Clutha District Council: "free of known copyright restrictions", that is no known copyright restrictions |
+
+APPLICATIONS.md > 9. Vehicles and the Ford T
+| A-073 | H-147 | Available | A canvas-covered road wagon with a team of horses on the country road, met now and then by day, casks at its tail | none yet |

@@ -133,9 +133,10 @@ async function carrierCart() {
 }
 
 async function bakersCart() {
-  const { CART_KINDS } = await import('../../src/sim/cartKinds.ts');
+  const { CART_KINDS, CART_SIGNS } = await import('../../src/sim/cartKinds.ts');
   const { cartShape } = await import('../../src/sim/cartGeometry.ts');
   const { wheel, axle, pieces, ...rest } = CART_KINDS.bread;
+  const [left, middle] = CART_SIGNS.baker.groups;
   // What is drawn of one paint's side boards, on one side, clear of the shafts; places from the axle.
   const drawn = (paint) => {
     const { position } = cartShape({ wheel, axle, ...rest, pieces: pieces.filter((p) => p.k === 'side' && p.paint === paint) }).painted;
@@ -149,6 +150,7 @@ async function bakersCart() {
     wheelAcross: wheel.radius * 2, track: wheel.x * 2, tail: -tail, nose, floorTail: Math.min(...heights(tail, body)), lowFront: Math.max(...heights(nose, body)),
     bodyTop: Math.max(...heights(Math.min(...body.map(([, z]) => z)), body)),
     boardLong: Math.max(...board.map(([, z]) => z)) - Math.min(...board.map(([, z]) => z)), boardHigh: Math.max(...board.map(([y]) => y)),
+    leftLong: left.size[0], leftHigh: left.size[1], middleLong: middle.size[0], middleHigh: middle.size[1], middleUp: middle.at[1] - left.at[1],
   };
 }
 

@@ -4,7 +4,7 @@
  *
  * One shape per cart, near and far (cartBodies.ts says why).
  */
-import { CART_JOINT, CART_PAINTS, CART_SIGNS, type CartKind, type CartPaint, type CartPiece, type CartSign, type CartWheel, type V3 } from './cartKinds';
+import { CART_JOINT, CART_PAINTS, CART_SIGNS, type CartKind, type CartLettering, type CartPaint, type CartPiece, type CartSign, type CartWheel, type V3 } from './cartKinds';
 
 /** The most a round outline may be off, m: as smooth as the player's car's own wheels. */
 const OUTLINE_ERROR_M = 0.006;
@@ -118,14 +118,14 @@ function board(t: Triangles, top: readonly (readonly [number, number])[], foot: 
   for (let i = 1; i < top.length; i++) {
     const [[u0, y0], [u1, y1]] = [top[i - 1], top[i]];
     const [f0, f1] = [low(i - 1), low(i)];
-    t.quad(place(u0, f0, 1), place(u0, y0, 1), place(u1, y1, 1), place(u1, f1, 1), paint);
-    t.quad(place(u1, f1, 0), place(u1, y1, 0), place(u0, y0, 0), place(u0, f0, 0), paint);
-    t.quad(place(u0, y0, 1), place(u0, y0, 0), place(u1, y1, 0), place(u1, y1, 1), paint);
-    t.quad(place(u1, f1, 1), place(u1, f1, 0), place(u0, f0, 0), place(u0, f0, 1), paint);
+    t.quad(place(u1, f1, 1), place(u1, y1, 1), place(u0, y0, 1), place(u0, f0, 1), paint);
+    t.quad(place(u0, f0, 0), place(u0, y0, 0), place(u1, y1, 0), place(u1, f1, 0), paint);
+    t.quad(place(u1, y1, 1), place(u1, y1, 0), place(u0, y0, 0), place(u0, y0, 1), paint);
+    t.quad(place(u0, f0, 1), place(u0, f0, 0), place(u1, f1, 0), place(u1, f1, 1), paint);
   }
   const last = top.length - 1;
-  t.quad(place(top[0][0], low(0), 0), place(top[0][0], top[0][1], 0), place(top[0][0], top[0][1], 1), place(top[0][0], low(0), 1), paint);
-  t.quad(place(top[last][0], low(last), 1), place(top[last][0], top[last][1], 1), place(top[last][0], top[last][1], 0), place(top[last][0], low(last), 0), paint);
+  t.quad(place(top[0][0], low(0), 1), place(top[0][0], top[0][1], 1), place(top[0][0], top[0][1], 0), place(top[0][0], low(0), 0), paint);
+  t.quad(place(top[last][0], low(last), 0), place(top[last][0], top[last][1], 0), place(top[last][0], top[last][1], 1), place(top[last][0], low(last), 1), paint);
 }
 
 /** A tapering bar; `flat` corners for squared timber, else shaded round. `ends` false where both are buried in something. */
@@ -200,8 +200,16 @@ function lettering(t: Triangles, sign: CartSign, right: V3, at: V3) {
   const s = SIGN_SHEET.places[sign];
   const n = cross(right, [0, 1, 0]);
   const c = (x: number, y: number): Vec => [at[0] + right[0] * x * (w / 2), at[1] + y * (h / 2), at[2] + right[2] * x * (w / 2)];
+  // In parts of the sign: from left to right and from bottom to top, -1 to 1. Words in groups leave the board between them free.
+  const { groups } = CART_SIGNS[sign] as Extract<CartLettering, { groups: unknown }>;
+  const fields = groups?.map(({ at: [x, y], size: [gw, gh] }) => [x / (w / 2), y / (h / 2), gw / w, gh / h] as const) ?? [[0, 0, 1, 1] as const];
   const uv = (x: number, y: number) => [(s.x + ((x + 1) / 2) * s.w) / SIGN_SHEET.width, 1 - (s.y + ((1 - y) / 2) * s.h) / SIGN_SHEET.height] as const;
-  for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) t.corner(c(x, y), n, [1, 1, 1], uv(x, y));
+  for (const [mx, my, sx, sy] of fields) {
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) {
+      const [x, y] = [mx + i * sx, my + j * sy];
+      t.corner(c(x, y), n, [1, 1, 1], uv(x, y));
+    }
+  }
 }
 
 function addPiece(shape: { painted: Triangles; metal: Triangles }, p: CartPiece) {
