@@ -1,0 +1,18 @@
+{
+ "id":"outing-cart",
+ "note":"A spring cart with a party of women and a man on it, on a country road: a postcard sent by Gilles on 27 Dec 2026, 448 px wide; place, date and rights not known, so the picture is not in this repository. Used for the line of the shafts only. The wheel is taken as 1.40 m across, the distance between the wheels (1.51) from delivery-cart.json; the shafts are taken to stand 0.84 m apart. The horizon keeps the picture level.",
+ "size":[448,283],"eye":[-3,1.3,6],"markPx":1,
+ "unknowns":{"skyLeftX":500,"skyRightX":3000,"shaftBackY":1.0,"shaftBackZ":0.9,"shaftMidY":1.1,"shaftMidZ":1.8,"shaftTipY":1.2,"shaftTipZ":2.8},
+ "tyres":[
+  {"name":"near tyre","at":[-0.755,0.7,0],"radius":0.7,"tube":0.035,"box":[98,132.5,150.8,262]},
+  {"name":"far tyre","at":[0.755,0.7,0],"radius":0.7,"tube":0.035,"box":[206.7,null,null,262.5],"markPx":1.5}
+ ],
+ "points":[
+  {"name":"near nave, outer end","at":[-0.86,0.7,0],"px":[115.8,195.3],"markPx":2},
+  {"name":"near shaft, back","at":[-0.42,"shaftBackY","shaftBackZ"],"px":[190,170.3]},
+  {"name":"near shaft, middle","at":[-0.42,"shaftMidY","shaftMidZ"],"px":[240,165]},
+  {"name":"near shaft, tip","at":[-0.42,"shaftTipY","shaftTipZ"],"px":[311.7,157.2]},
+  {"name":"horizon, left","at":["skyLeftX",0,-3000],"px":[60,150.5],"markPx":2},
+  {"name":"horizon, right","at":["skyRightX",0,-3000],"px":[400,160],"markPx":2}
+ ]
+}

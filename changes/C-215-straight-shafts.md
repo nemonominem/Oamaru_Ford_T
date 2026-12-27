@@ -1,0 +1,3 @@
+2026-12-27 The carts' shafts are straight
+Each shaft had a kink where it left the cart; Gilles saw it on the brewery dray. Four photographs show one straight pole rising 7 to 9 cm a metre (H-150). `CART_JOINT` in `src/sim/cartKinds.ts` holds the one place all shafts pass and their rise, `shaftHeight()` in `src/sim/cartGeometry.ts` the line; the harness chains hang from it. The milk float follows the same rule without a picture of its own: a guess. Also taken out: a link called `node_modules` that had come into the repository with a merge and pointed at itself.
+Measured: carrier-cart, bakers-cart

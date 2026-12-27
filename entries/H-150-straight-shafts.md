@@ -1,0 +1,7 @@
+HISTORY.md > 9. Vehicles and the Ford T
+| H-150 | Horse vehicles | How the shafts of a two-wheeled cart run | verified (straight, on four photographs); inferred (the rise, in shares of a wheel of 1.40 m) | Each shaft is one straight pole that carries on the line of the cart's floor and rises gently to the horse's shoulder: 7.6 cm a metre on J. Searle's cart, 7.7 on Jamieson's, 8 to 9 on a spring cart with a party on an outing; the middle lies within 3 mm of the line between the ends. On Speight's dray it is straight too, but the picture is too small to say how steeply it rises. None has a bend between cart and horse. The game had one on every cart, steepest on the brewery dray | REF-048; REF-051; REF-055; REF-056 |
+HISTORY.md > Reference pictures and standards
+| REF-056 | Picture | A spring cart with ten or so passengers in hats, on a country road: a postcard, undated, place not known | H-150 | project files: `measure-everything/carts/outing-cart-postcard.png` | sent by Gilles on 27 Dec 2026; rights not known, so not stored here |
+
+ISSUES.md > Ledger
+| C-215 | 2026-12-27 | U | P2 | The shafts of the carts had a kink between cart and horse; Gilles, with a photograph: "The angle there is wrong" (H-150) | fixed-unverified (27 Dec, Claude PR) | S. One straight pole from `shaft.from` of each cart through the shared place in `CART_JOINT` (`src/sim/cartKinds.ts`, `shaftHeight()` in `cartGeometry.ts`); the harness chains follow (`horseHarness.ts`). Held by `tests/cartKinds.test.mjs`, `tests/harnessedHorse.test.mjs`, `tests/measures.test.mjs` |

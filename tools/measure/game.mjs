@@ -107,6 +107,15 @@ async function carts() {
   return { floatWheel: w.radius * 2, floatLong: j.shaftTipZ - Math.min(...k.milk.pieces.filter((p) => p.k === 'box').map((p) => p.at[2] - p.size[2] / 2)), floatWide: (w.x + 0.13) * 2 };
 }
 
+/** How much a cart's shafts rise a metre, off the triangles that are drawn. */
+const shaftRise = (cartShape, kind) => {
+  const { position } = cartShape({ ...kind, pieces: [] }).painted;
+  const ends = Array.from({ length: position.length / 3 }, (_, i) => position.slice(i * 3, i * 3 + 3)).filter(([x, , z]) => x > 0.2 && z > 0);
+  const middle = (z) => { const at = ends.filter((p) => Math.abs(p[2] - z) < 0.02).map((p) => p[1]); return (Math.min(...at) + Math.max(...at)) / 2; };
+  const [back, tip] = [Math.min(...ends.map((p) => p[2])), Math.max(...ends.map((p) => p[2]))];
+  return (middle(tip) - middle(back)) / (tip - back);
+};
+
 /** Off the triangles that are drawn, not off the table they come from. */
 async function carrierCart() {
   const { CART_KINDS, CART_JOINT } = await import('../../src/sim/cartKinds.ts');
@@ -128,7 +137,7 @@ async function carrierCart() {
   return {
     wheelAcross: wheel.radius * 2, track: wheel.x * 2, bodyLong: nose - tail, tail: axle.z - tail,
     floorTail: high(side, tail, Math.min), floorNose: high(side, nose, Math.min), plankNose: high(side, nose, Math.max), railNose: railAt(nose),
-    shaftShare: CART_JOINT.shaftY / horse.organic.withersHeight,
+    shaftShare: CART_JOINT.shaftY / horse.organic.withersHeight, shaftRise: shaftRise(cartShape, CART_KINDS.grain),
   };
 }
 
@@ -148,6 +157,7 @@ async function bakersCart() {
   const heights = (z, from) => from.filter((p) => Math.abs(p[1] - z) < 0.01).map(([y]) => y);
   return {
     wheelAcross: wheel.radius * 2, track: wheel.x * 2, tail: -tail, nose, floorTail: Math.min(...heights(tail, body)), lowFront: Math.max(...heights(nose, body)),
+    shaftRise: shaftRise(cartShape, CART_KINDS.bread),
     bodyTop: Math.max(...heights(Math.min(...body.map(([, z]) => z)), body)),
     boardLong: Math.max(...board.map(([, z]) => z)) - Math.min(...board.map(([, z]) => z)), boardHigh: Math.max(...board.map(([y]) => y)),
     leftLong: left.size[0], leftHigh: left.size[1], middleLong: middle.size[0], middleHigh: middle.size[1], middleUp: middle.at[1] - left.at[1],
