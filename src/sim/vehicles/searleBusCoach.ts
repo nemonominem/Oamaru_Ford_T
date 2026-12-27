@@ -203,7 +203,7 @@ export function putCanvas(put: Put): void {
   // The storm flap over the windscreen: folded up on itself, so it lies in slanting folds above a straight hem.
   const v = BUS.valance;
   const z0 = roof.line[0][0] - 0.004;
-  const wide = BUS.screen.halfWidth + 0.13;
+  const wide = v.halfWidth;
   put('valance', 'canvasFlap', skin(steps(3).map((t) => steps(24).map((k) => {
     const u = 1 - 2 * k;
     const saw = (((k * v.folds + t * 0.55) % 1) + 1) % 1;

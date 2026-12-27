@@ -28,8 +28,12 @@ export const BUS = {
   rack: { halfWidth: 0.6, height: 0.2, radius: 0.0095, bend: 0.12, loops: [[0.5, -0.12], [-1.0, -2.52]] },
   roll: { z: -0.17, radius: 0.075, halfLength: 0.5 },
   /** Over the windscreen: a storm flap, folded up, with a straight hem. */
-  valance: { drop: 0.135, folds: 5 },
-  screen: { z: 0.48, halfWidth: 0.53, foot: 1.17, bar: 1.49, top: 1.86, tube: 0.013, stayFoot: [0.33, 0.98, 1.0] },
+  valance: { drop: 0.15, folds: 5, halfWidth: 0.65 },
+  /** Both ends of its bars are read on the archive's larger copy, so width and place no longer lean on an assumed width: within 1 cm. */
+  /** The braces run past the bonnet; where they end is hidden: carried on along their line they meet the frame at the lamps' brackets. */
+  screen: { z: 0.435, halfWidth: 0.496, foot: 1.152, bar: 1.47, top: 1.768, tube: 0.013, stayFoot: [0.4, 0.545, 1.485] },
+  /** The front of the roof stands on two posts just outside the windscreen, one hoop with the bow under the canvas; they draw in to the cowl. [half width, y, z], within 3 cm. Painted: guess. */
+  roofPosts: { tube: 0.0135, line: [[0.645, 1.94, 0.455], [0.633, 1.81, 0.449], [0.592, 1.51, 0.434], [0.561, 1.22, 0.426], [0.53, 1.135, 0.445], [0.47, 1.1, 0.485]] },
   /** Bonnet sections [z, half width, shoulder, crown]: a cowl as wide as the body draws in to a straight bonnet at `waist`. */
   bonnet: {
     foot: 0.6,

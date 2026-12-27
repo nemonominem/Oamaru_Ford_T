@@ -37,7 +37,12 @@
 {"id": "bus", "kind": "vehicle", "name": "Searle's bus", "near": "often", "basis": "photograph", "source": "REF-016, camera solved (docs/history/motor-bus/searle-bus-sizes.md)", "sizes": [
     {"what": "fare board, top", "game": "boardTop", "real": 2.22, "margin": 0.03},
     {"what": "body, top edge", "game": "bodyTop", "real": 1.09, "margin": 0.02},
-    {"what": "windscreen, foot", "game": "screenFoot", "real": 1.17, "margin": 0.02},
+    {"what": "windscreen, foot", "game": "screenFoot", "real": 1.152, "margin": 0.02},
+    {"what": "windscreen, width", "game": "screenWide", "real": 0.992, "margin": 0.02},
+    {"what": "windscreen, bar", "game": "screenBar", "real": 1.47, "margin": 0.015},
+    {"what": "windscreen, top", "game": "screenTop", "real": 1.765, "margin": 0.02},
+    {"what": "roof posts, apart under the canvas", "game": "roofPostsTop", "real": 1.266, "margin": 0.06},
+    {"what": "roof posts, apart at the body", "game": "roofPostsFoot", "real": 1.122, "margin": 0.06},
     {"what": "driver's door, length", "game": "doorLong", "real": 0.54, "margin": 0.03},
     {"what": "radiator, top", "game": "radiatorTop", "real": 1.12, "margin": 0.02},
     {"what": "horn, bulb across", "game": "hornBulb", "real": 0.099, "margin": 0.006},

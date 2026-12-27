@@ -45,17 +45,21 @@ function joined(name, meshes, { z, half, bars, sides }) {
 const ford = buildFordModelT(true);
 const rig = createVehicleRig(ford, true);
 
-test("the bus's bars run into the uprights, and its braces from the bar to the bonnet", () => {
+test("the bus's bars run into the uprights, its braces from the bar to the frame, and the roof stands on its posts", () => {
   rig.show('searle-bus');
   const meshes = solids(rig.body().group);
   const { z, halfWidth: half, foot, bar, top, stayFoot } = BUS.screen;
-  joined('bus', meshes, { half, bars: [[bar, z]], sides: [[V(half, foot + 0.06, z), V(half, top - 0.06, z)], [V(half, bar, z), V(...stayFoot)]] });
+  joined('bus', meshes, { half, bars: [[bar, z]], sides: [[V(half, foot + 0.06, z), V(half, top - 0.06, z)], [V(half, bar, z), V(half, bar, z).lerp(V(...stayFoot), 0.35)]] });
   joined('bus, foot and top', meshes, { half: half - 0.06, bars: [[foot, z], [top, z]], sides: [] });
-  // The foot of the brace rests on the bonnet.
+  // Bonnet and lamps cross the brace's lower half in this view: its foot is held by the table, on the frame.
+  assert.ok(Math.abs(stayFoot[1] - (BUS.frame.y + BUS.frame.height / 2)) < 0.01 && Math.abs(stayFoot[0] - BUS.frame.halfWidth) < 0.05, 'the brace ends on the frame');
+  // Each roof post from the cowl to the canvas.
+  const { line } = BUS.roofPosts;
+  joined('roof posts', meshes, { half, bars: [], sides: line.slice(1).map((p, i) => [V(...p), V(...line[i])]) });
+  const [x, y, at] = line[0];
   for (const s of [-1, 1]) {
-    const [x, y, at] = stayFoot;
-    const down = new THREE.Raycaster(V(s * x * 1.02, y + 0.1, at + 0.03), V(0, -1, 0), 0, 1).intersectObjects(meshes, false)[0];
-    assert.ok(down && Math.abs(y - down.point.y) < 0.03, `brace ends ${down ? (y - down.point.y).toFixed(3) : '?'} m over the bonnet`);
+    const canvas = new THREE.Raycaster(V(s * x, y - 0.06, at + 0.02), V(0, 1, 0), 0, 0.12).intersectObjects(meshes, false)[0];
+    assert.ok(canvas, 'the post ends in the canvas');
   }
 });
 

@@ -100,7 +100,8 @@ async function buick() {
 async function bus() {
   const { BUS: b } = await import('../../src/sim/vehicles/searleBusTable.ts');
   return {
-    boardTop: b.board.top, bodyTop: b.tub.top, screenFoot: b.screen.foot, doorLong: b.door.front - b.door.rear, radiatorTop: b.radiator.crown + 0.02,
+    boardTop: b.board.top, bodyTop: b.tub.top, screenFoot: b.screen.foot, screenWide: 2 * b.screen.halfWidth, screenBar: b.screen.bar, screenTop: b.screen.top,
+    roofPostsTop: 2 * b.roofPosts.line[1][0], roofPostsFoot: 2 * b.roofPosts.line[3][0], doorLong: b.door.front - b.door.rear, radiatorTop: b.radiator.crown + 0.02,
     hornBulb: b.horn.bulbRadius * 2, hornBulbAt: b.horn.bulb[1], hornDrumAt: b.horn.foot[1], hornLean: (b.horn.foot[0] - b.horn.bulb[0]) / (b.horn.bulb[1] - b.horn.foot[1]), hornLow: Math.min(...b.horn.trumpets.map((t) => t.mouth[1])),
     hornMouths: b.horn.trumpets.reduce((sum, t) => sum + 2 * t.radius, 0) / 3, hornSpread: b.horn.trumpets[1].mouth[0] - b.horn.trumpets[2].mouth[0],
   };
