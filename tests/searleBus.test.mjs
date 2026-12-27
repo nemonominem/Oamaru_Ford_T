@@ -91,7 +91,7 @@ test('the bus is one picture and one kind of material, within its triangles', ()
     assert.ok(uv.array.every((x) => x >= 0 && x <= 1), `${m.name}: outside the picture`);
   }
   const all = body.reduce((n, m) => n + triangles(m), 0) + 4 * wheel.reduce((n, m) => n + triangles(m), 0);
-  assert.ok(all < 13_000, `${all} triangles: more than the Ford costs in the Thames Street view, which has little room`);
+  assert.ok(all < 15_000, `${all} triangles: more than the Ford in its place (15,600)`);
 });
 
 test('the canvas closes the rear corner: it lies over the rail, inside the roof, from the open side to the door post', () => {

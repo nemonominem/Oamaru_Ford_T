@@ -135,7 +135,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   // A gable, on the street or at the back, begins 4 cm above the wall head: the wall goes up to meet it, or daylight shows between the two.
   // Where the openings lie deep in the wall, the wall proper ends behind them and its pierced face stands before it.
   // So it is at a side wall with deep openings of its own.
-  const richSide = back && !layout.plan && layout.faces.some((f) => f.name === 'left') ? back : 0;
+  const richSides = back && !layout.plan ? layout.faces.filter((f) => f.name === 'left' || f.name === 'right') : [];
+  /** How far the wall proper ends behind each side. */
+  const [behindLeft, behindRight] = ['left', 'right'].map((name) => (richSides.some((f) => f.name === name) ? back : 0));
   const face = new Parts();
   if (layout.plan) {
     // Every wall a face of its own with the holes of its openings, and a plain body behind them that carries the roof.
@@ -145,9 +147,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     }
     const core = new THREE.ExtrudeGeometry(new THREE.Shape(insetPlan(layout.plan.map((p) => p.from), back).map(([x, z]) => new THREE.Vector2(x, -z))), { depth: top - 0.02 - footY, bevelEnabled: false });
     wall.add(core.rotateX(-Math.PI / 2).translate(0, footY, 0));
-  } else wall.shell(richSide / 2, [damp, dry, sooty, top + 0.05], zf - back - (stoneD - back) / 2, w - richSide, stoneD - back);
+  } else wall.shell((behindLeft - behindRight) / 2, [damp, dry, sooty, top + 0.05], zf - back - (stoneD - back) / 2, w - behindLeft - behindRight, stoneD - back);
   if (reveal && !layout.plan) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, back, voids, [0.1, dry, sooty]));
-  if (richSide) for (const f of layout.faces) if (f.name === 'left') face.add(piercedWall(d, footY, top, f.half, back, f.voids, [0.1, dry, sooty]).applyMatrix4(faceTurn(f)));
+  for (const f of richSides) face.add(piercedWall(d, footY, top, f.half, back, f.voids, [0.1, dry, sooty]).applyMatrix4(faceTurn(f)));
   const sheet = new Parts();
   if (stoneD < d) {
     // A little into the gable, or daylight shows between the two.
@@ -190,7 +192,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
       const into = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts(), faces: new Parts() };
       const [set, dials] = [[] as typeof ornaments, [] as typeof clocks];
       // Whatever begins over the wall's top stands on it: in a tower nothing does.
-      for (const part of f.parts) drawPart(part, f.half, layout.plan || f.name === 'left' ? top : Infinity, { ...into, ...(far ? { far } : { ornaments: set, clocks: dials }), reveal });
+      for (const part of f.parts) drawPart(part, f.half, layout.plan || richSides.includes(f) ? top : Infinity, { ...into, ...(far ? { far } : { ornaments: set, clocks: dials }), reveal });
       const to = far ? { trim: farTrim, relief: farRelief } : { wall: face, trim, relief, joint, faces: face };
       for (const [name, parts] of Object.entries(to)) for (const g of into[name as keyof typeof into].list) parts.add(g.applyMatrix4(by));
       for (const o of set) ornaments.push({ ...o, at: o.at.premultiply(by) });
@@ -279,12 +281,13 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];
   for (let i = 0; i < row.chimneys; i++) {
-    const [x, z] = [w * (i % 2 ? 0.3 : -0.3), -d * 0.2];
-    const y1 = top + roofHeightAt(b.roof, w, d, x, z) + ROOF.stackClear;
+    const [x, z] = row.stackAt ? [w * row.stackAt[0], d / 2 - row.stackAt[1]] : [w * (i % 2 ? 0.3 : -0.3), -d * 0.2];
+    const y1 = top + (row.stackAt ? row.stackAt[2] - 0.18 : roofHeightAt(b.roof, w, d, x, z) + ROOF.stackClear);
     wall.box(x, top, y1, z, 0.9, 0.9);
     trim.box(x, y1, y1 + 0.18, z, 1.08, 1.08);
-    trim.add(new THREE.CylinderGeometry(0.15, 0.19, 0.6, 8).translate(x, y1 + 0.48, z));
-    flues.push(new THREE.Vector3(x, y1 + 0.78, z));
+    const pot = row.stackAt ? 0 : 0.6;
+    if (pot) trim.add(new THREE.CylinderGeometry(0.15, 0.19, pot, 8).translate(x, y1 + 0.48, z));
+    flues.push(new THREE.Vector3(x, y1 + 0.18 + pot, z));
   }
 
   // The roof and its lantern (townRoofs.ts).

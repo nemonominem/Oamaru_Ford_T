@@ -59,6 +59,13 @@ test('C-196: doors and windows are where the pictures show them, and no others',
       const { marks } = record(own);
       check(openings.filter((o) => o.wall === name).filter((o) => o.y1 / frontLayout(b).unit < 1.16), pick(marks, front.plan.find((p) => p.wall === name)?.parts ?? {}), frontLayout(b).unit, own, 1, -length / 2);
     }
+    // A side wall as rich as the front, with a record of its own; its measure begins at the front's end.
+    for (const name of ['left', 'right']) {
+      const own = `${front?.record}-${name}`;
+      if (!front?.sides?.[name] || !existsSync(new URL(`../tools/measure/${own}.json`, import.meta.url))) continue;
+      const { unit, fore } = frontLayout(b);
+      check(openings.filter((o) => o.wall === name), pick(record(own).marks, front.sides[name]), unit, own, 1, (name === 'right' ? -1 : 1) * ((b.d - fore) / 2));
+    }
     const back = b.row.through && MEASURED_BACKS[b.row.id];
     if (back) check(openings.filter((o) => o.wall === 'back'), pick(record(back.record).marks, back.parts), b.w, `${b.row.id}, back`);
   }

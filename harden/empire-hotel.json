@@ -1,0 +1,38 @@
+{
+ "thing": "Empire Hotel, Thames Street",
+ "accepted": [
+  {
+   "day": "2026-12-28",
+   "words": "It all look good for beta. Just add a task to harden the researchthere later"
+  }
+ ],
+ "made": [
+  "src/sim/fronts/thamesStreet.ts",
+  "src/sim/thamesRows.ts"
+ ],
+ "register": [],
+ "findings": [
+  "H-129",
+  "H-149"
+ ],
+ "guesses": [
+  {
+   "guess": "The ground floor of 1914 is that of the 1880s: arches in stone and no veranda",
+   "settle": "A dated photograph of the east side of Thames Street, 1905 to 1918; the building permit or a newspaper report for the timber fronts and the iron veranda that stand there now; Oamaru newspapers of 1885 to 1914 for hotel alterations",
+   "searched": "The left edge of Te Papa 22854, 1880s (one arched door, no veranda); street view of July 2025 (timber fronts of no known date under a later iron veranda); the insurers' plan of March 1911 gives the name only; Culture Waitaki 102048, 100163, 103182 and 101048. Not yet searched: Hocken Collections, Auckland Libraries Heritage, the Heritage New Zealand file",
+   "state": "open"
+  },
+  {
+   "guess": "The other three arches are like the one on the plate",
+   "settle": "A photograph of the 1880s to 1910s that shows the whole front",
+   "searched": "Te Papa 22854, whose edge cuts the hotel off after the first door",
+   "state": "open"
+  },
+  {
+   "guess": "The first word carved over the door is EMPIRE",
+   "settle": "The same photograph; the hotel's name in the licensing reports of the 1880s",
+   "searched": "Te Papa 22854, which shows only OTEL",
+   "state": "open"
+  }
+ ]
+}

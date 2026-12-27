@@ -536,7 +536,7 @@ export type OrnamentShape = keyof typeof ORNAMENTS;
 
 /** Mouldings are washed cleaner than the wall: the light baked into the corners of all stone, for the shared material. */
 const WASHED = [0.95, 0.92, 0.87] as const;
-/** Hollows are darker: a corner that lies deep in its shape is in the shade of what stands round it. */
+/** Hollows are darker, in the stone's own colour: a corner that lies deep in its shape is in the shade of what stands round it. */
 function dress(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const g = mergeGeometries(parts.map(plain));
   parts.forEach((p) => p.dispose());
@@ -548,7 +548,7 @@ function dress(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   for (let i = 0; i < at.count; i++) {
     const depth = (at.getZ(i) - min.z) / Math.max(1e-6, max.z - min.z);
     const s = (0.6 + 0.4 * Math.sqrt(depth)) * (n.getY(i) < -0.4 ? 0.82 : 1) * g.attributes.lit.getX(i) ** 1.7;
-    colour.set([s * WASHED[0], s * WASHED[1] * (0.94 + 0.06 * s), s * WASHED[2] * (0.84 + 0.16 * s)], i * 3);
+    colour.set(WASHED.map((c) => c * s), i * 3);
   }
   g.deleteAttribute('lit');
   g.setAttribute('color', new THREE.BufferAttribute(colour, 3));

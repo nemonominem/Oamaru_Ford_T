@@ -110,7 +110,7 @@ import {
 import { installHeightFog } from '../sim/heightFog';
 import '../sim/render/unlitLamps';
 import { onShade } from '../sim/render/softShade';
-import { sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
+import { GROUND_BOUNCE, sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
 import { createArthurTourController } from '../sim/arthurTour';
@@ -463,7 +463,7 @@ const _cHorizonDay = new THREE.Color(0xd7e6ef);
 const _cZenithDusk = new THREE.Color(0x243656);
 const _cHorizonApricot = new THREE.Color(0xf0c09a);
 const _cHorizonNight = new THREE.Color(0x2c3548);
-const _cGroundDay = new THREE.Color(0x6d624c);
+const _cGroundDay = new THREE.Color(GROUND_BOUNCE);
 const _sunDir = new THREE.Vector3();
 // C-116 part 2b: the sun light sits this far from its target along the celestial direction; the shadow
 // box takes casters up to 45 m toward the sun and 25 m beyond the target, so a low sun (long shadows)
@@ -797,7 +797,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     orbitControls.maxDistance = 18;
     orbitControls.enabled = cameraModeRef.current === 'orbit';
 
-    const hemiLight = new THREE.HemisphereLight(0xd9e8f2, 0x6f624c, 0.72);
+    const hemiLight = new THREE.HemisphereLight(0xd9e8f2, GROUND_BOUNCE, 0.72);
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.15);
@@ -2142,7 +2142,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       ctx2.fillStyle = '#6f5d43';
       ctx2.font = '12px monospace';
       ctx2.fillText(
-        `1914 Ford Model T Touring · ${Math.round(st.speedMph)} mph · ${st.gear} Gear`,
+        `${st.vehicle === 'model-t' ? '1914 Ford Model T Touring' : VEHICLE_SPECS[st.vehicle].name} · ${Math.round(st.speedMph)} mph · ${st.gear} Gear`,
         snapCanvas.width - pad,
         textTop + 23
       );
@@ -5366,7 +5366,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       );
 
       _cHemiSky.copy(_cSkyCurrent);
-      _cHemiGround.setHex(0x6f624c).lerp(_cNightSky, nightFactor * 0.8);
+      _cHemiGround.setHex(GROUND_BOUNCE).lerp(_cNightSky, nightFactor * 0.8);
       hemiLight.color.copy(_cHemiSky);
       hemiLight.groundColor.copy(_cHemiGround);
       hemiLight.intensity = THREE.MathUtils.lerp(qFun ? 0.78 : 0.72, 0.28, nightFactor);
