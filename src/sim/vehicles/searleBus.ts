@@ -213,12 +213,17 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   }
 
   // --- Windscreen: two panes in a tube frame, braced to the bonnet ---
+  // One bent tube goes all the way round. The bar runs into it and is held there by a round clamp, where the brace starts too (H-092).
+  // The storm flap hides the upper corners on the photograph: bent like the lower ones, a guess.
+  const corner = (x: number, y: number) => V(x * ws.halfWidth, y, ws.z);
+  const hoop = rounded([corner(-1, ws.foot), corner(1, ws.foot), corner(1, ws.top), corner(-1, ws.top)], 0.06, 3, true);
+  put('screen', 'brass', tube(hoop, ws.tube, 6, true));
+  pipe('screen', 'brass', 0.008, [corner(-1, ws.bar), corner(1, ws.bar)]);
   for (const s of SIDES) {
-    pipe('screen', 'brass', ws.tube, [V(s * (ws.halfWidth - 0.05), ws.foot, ws.z), V(s * ws.halfWidth, ws.foot + 0.05, ws.z), V(s * ws.halfWidth, ws.top, ws.z)]);
-    pipe('screen', 'brass', 0.008, [V(s * ws.halfWidth, ws.bar, ws.z), V(s * ws.stayFoot[0], ws.stayFoot[1], ws.stayFoot[2])]);
+    put('screen', 'brass', new THREE.CylinderGeometry(0.02, 0.02, 0.034, 8), [s * ws.halfWidth, ws.bar, ws.z], [0, 0, Math.PI / 2]);
+    pipe('screen', 'brass', 0.008, [corner(s, ws.bar), V(s * ws.stayFoot[0], ws.stayFoot[1], ws.stayFoot[2])]);
     pipe('screen', 'steel', 0.012, [V(s * 0.4, 1.0, ws.z - 0.01), V(s * 0.46, ws.foot, ws.z)]);
   }
-  for (const y of [ws.foot, ws.bar, ws.top]) pipe('screen', 'brass', y === ws.bar ? 0.008 : ws.tube, [V(-ws.halfWidth + 0.04, y, ws.z), V(ws.halfWidth - 0.04, y, ws.z)]);
   for (const [y0, y1] of [[ws.foot, ws.bar], [ws.bar, ws.top]]) bin.add('screen-glass', glass, new THREE.PlaneGeometry(2 * ws.halfWidth, y1 - y0), [0, (y0 + y1) / 2, ws.z]);
 
   // --- Lamps, generator, horn ---
