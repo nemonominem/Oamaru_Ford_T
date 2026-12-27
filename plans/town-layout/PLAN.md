@@ -89,19 +89,26 @@ For the farewell of August 1914 (its own thread). The station lies 235 m to the 
 
 ## Arthur in Thames Street: draft lines
 
+Gilles, 28 Dec 2026, on the last line: two or three more of that tone, "the akmw of progress", to contrast with the war to come, and one on where the money of the town and region comes from. Arthur himself never hints at the war. The picture theatres have their own thread; the line on the Opera House waits for it.
+
 For Gilles to read before they are built. Each rests on a finding; a line with a day is only said from then on. No line quotes an Oamaru speed limit: there was none in 1912 and none is known for 1914 (H-022).
 
 | Where | Line | Rests on |
 |---|---|---|
 | Turning in at the A.M.P. corner | "Now, Thames Street. Two chains wide, they laid it out, so a bullock team could turn. Turns out it suits a motor car just as well." | width H-048; the bullocks are a common explanation, not sourced for Oamaru |
 | The bridge | "You'd not know there's a creek under us. They built the bridge as wide as the street, so nobody notices it but the trout." | H-164 |
-| Between the tree rows | "Horses and cabs keep to the middle, motors go to the kerb. Nobody passed a law. The horses just made their feelings known." | H-162, the 1920s, inferred for 1914 |
+| Between the tree rows | "The cabs had their stand in the middle of the street before there was a motor in the town. Where a motor's to stand, nobody has told me yet. So I ask the horses." | H-162: cab stand in the middle, January 1893. No by-law or report on where motors stood was found up to 1914 (searched 28 Dec 2026); horses in the middle and cars at the kerb are the 1920s (REF-059) |
 | Behind a dray | "Ease off behind him. The Council was asked to fix a speed for motors, and wouldn't. They leave it to the Magistrate to say what's too fast. So don't give him an opinion to form." | H-022 |
 | A corner | "Slow at the corners, mind. There is a by-law for that one, and Constable Finch knows it by heart. It's the only one he does." | H-022; Finch is invented |
 | Opera House | "Electric light in there, since nineteen-seven. And moving pictures now. You can watch a train come in without getting smuts in your eye." | H-033, H-069 |
 | Gas lamps, from 30 April | "Four to one, they voted for the electric light, all through the town. Thirty thousand pounds! In a year or two the lamplighter'll be out of a job, and I'll be mending dynamos." | H-166 (510 to 129) |
 | The young trees, from 27 June | "Plane trees down the middle, just planted. Half the town writes to the paper for them and half against. Don't you run one over and settle it." | H-068 |
 | Turning at the memorial | "Ten years ago I'd have shod a horse to come up here. Now look: motors, telephones, water in the pipes. I don't know what they'll find left to invent." | the telephone poles H-040; his own words otherwise |
+| On the way back: poles | "They're building us a telephone exchange with nobody in it. You ask a machine for the number, and the machine finds it. Think of that! Who's going to tell us the news?" | H-168, verified as ordered; not yet working in 1914 |
+| On the way back: a tap or trough | "That water comes all the way from the Waitaki, through the hills and over the gullies, and out of a tap in my kitchen. My father had two buckets and a bad back. Some nights I turn it on just to hear it." | H-168, verified; father and kitchen invented |
+| On the way back: the port in view, from 18 May | "A lamb goes into the cold here, sails right round the world, and comes out fresh on a plate in London. The big steamers call for them now. And I can't keep a chop till Tuesday." | H-060, H-067, verified |
+| A yard or workshop | "There's a builder here made his own motor car. Drives it to the job, hitches the engine to a saw, and it cuts his timber. Give it ten years and a man'll have nothing to do but steer." | H-168, verified (1909) |
+| The banks, or Harbour Street | "What paid for all this stone? Wool, wheat and mutton. The farmer grows it, the merchant stores it, the harbour sends it off, and the bank has the best columns. Draw your own conclusion." | H-058 (wool, grain, frozen meat, the quarries; secondary), H-127 (the merchants' stores, verified) |
 
 ## Where the game departs from the plan
 
