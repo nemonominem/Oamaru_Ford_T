@@ -4,7 +4,7 @@ import { loadModel, type LoadedModel, type ModelId } from '../assetModels';
 import { DRAW_RULES, setFarShapes, type TieredSkin } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
 import { finishInSlices, type Steps } from '../render/slices';
-import { armClear, frontOf, tooStoutToFold, type Front } from './armsClear';
+import { armClear, tooStoutToFold, trunkOf, type Trunk } from './armsClear';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT, BUILDS, jointsOf } from './builds';
 import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
@@ -225,10 +225,10 @@ export function createStreetPeople(
       built: { hat: own ? null : row.fit, neck: body !== head },
     };
   };
-  /** What a dress is drawn with, and how deep its trunk is before the arms. */
+  /** What a dress is drawn with, and where its trunk is in the way of the arms. */
   interface Shapes {
     shapes: readonly THREE.BufferGeometry[];
-    front: Front;
+    trunk: Trunk;
   }
   const worn = new Map<string, Shapes>();
   /** The layers in this dress as one figure, near first and one shape for each distance, with what is built on and what the person carries. */
@@ -243,7 +243,7 @@ export function createStreetPeople(
         figures.push([...layers.map(({ lighter }, i) => lightened(near[i], lighter[t])), builtOn[t + 1]].reduce(joined));
       }
       const shadow = figures[DRAW_RULES.generatedPeople.shadow];
-      all = { shapes: figures.map((f) => track(toGeometry(f, shadow))), front: frontOf(near[0], layers[0].model, jointsOf(BUILDS[d.build])) };
+      all = { shapes: figures.map((f) => track(toGeometry(f, shadow))), trunk: trunkOf(near[0], layers[0].model, jointsOf(BUILDS[d.build]), d.legs === 'trousers') };
       worn.set(key, all);
     }
     return all;
@@ -281,16 +281,16 @@ export function createStreetPeople(
     shared.wear(mesh, ownBones, mesh.matrixWorld);
     // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
-    let trunkFront: Front | null = null;
+    let trunkInTheWay: Trunk | null = null;
     if (generated) {
       const wornAs = JSON.stringify([dress, generated.look]);
       const wear = async (layers: Layer[]) => {
         if (closed) return;
-        const { shapes, front } = await finishInSlices(generatedShapes(generated, layers, dress, wornAs));
+        const { shapes, trunk } = await finishInSlices(generatedShapes(generated, layers, dress, wornAs));
         if (closed) return;
         if (!sits) {
-          trunkFront = front;
-          motion.tooStoutToFold = tooStoutToFold(front, motion.joints);
+          trunkInTheWay = trunk;
+          motion.tooStoutToFold = tooStoutToFold(trunk, motion.joints);
         }
         const own = onEachBones(shapes, ownBones).map(track);
         const body = new THREE.SkinnedMesh(own[0], cloth);
@@ -320,7 +320,7 @@ export function createStreetPeople(
       bones[BONE.head].rotation.set(pose[POSE.headPitch], pose[POSE.headYaw], pose[POSE.headRoll]);
       for (const side of [0, 1] as const) {
         const a = POSE.arm[side];
-        const clear = trunkFront && armClear(pose, side, motion.joints, trunkFront);
+        const clear = trunkInTheWay && armClear(pose, side, motion.joints, trunkInTheWay);
         bones[BONE.arm[side]].rotation.set(clear ? clear[0] : pose[a], clear ? clear[1] : pose[a + 1], clear ? clear[2] : pose[a + 2]);
         bones[BONE.elbow[side]].rotation.x = clear ? clear[3] : pose[a + 3];
         bones[BONE.hand[side]].rotation.x = pose[a + 4];
