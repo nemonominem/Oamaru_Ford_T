@@ -67,7 +67,7 @@ export const ATHENAEUM: MeasuredFront = (() => {
       ...many('upper corner foot', corners, ([a, b]) => block(a, 0.2407, b, 0.2761, PIER)), ...many('upper corner', corners, ([a, b]) => block(a + 0.0075, 0.2761, b, 0.4885, PIER - 0.12)),
       ...pilasters('corner pilaster', both([[0.0075, 0.0275], [0.0415, 0.0605]]), 0.2761, 0.4595, { out: PIER, on: PIER - 0.12, base: 0.0105, cap: 0.0245, capital: 'capital', wide: 0.026 }),
       // The middle: a round-headed door between columns with scrolled heads, on blocks that stand in pairs at the ends.
-      door: opening('arched doorway', 0, 0.5 - DOOR.half, 0.003, 0.5 + DOOR.half, DOOR.top, DOOR.half),
+      door: { ...opening('closed doors', 0, 0.5 - DOOR.half, 0.003, 0.5 + DOOR.half, DOOR.top, DOOR.half), red: true },
       'door ring': { is: 'arch moulding', profile: 'archivolt', box: [0.5 - 0.0436, DOOR.spring, 0.5 + 0.0436, DOOR.spring + 0.0436], ring: 0.0078, out: 0.12 },
       ...many('door jamb', both([[0.5 - 0.0436, 0.5 - DOOR.half - CLEAR]]), ([a, b]) => block(a, 0, b, DOOR.spring - 0.006, 0.07)), ...many('door impost', both([[0.4475, 0.5 - DOOR.half - CLEAR]]), ([a, b]) => moulding('impost', [a, DOOR.spring - 0.006, b, DOOR.spring], 0.14)),
       'door key': ornament('console', wide(0.5, 0.0345, DOOR.top - 0.0005, 0.197), 0.52), 'door step': block(0.462, 0, 0.538, 0.003, 0.35),

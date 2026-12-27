@@ -259,6 +259,17 @@ export function holdBehindQueue(
   return { targetLane: cap < 0.6 ? me.curLane : plan.targetLane, targetSpeed: cap };
 }
 
+/** How fast a driver on the circuit swings round at most, rad/s: quicker than a real vehicle, so that dodging looks prompt. */
+const SWING_RADPS = 3.2;
+/** The tightest circle of a touring car or a dray, m. */
+const TURNING_CIRCLE_M = 4.5;
+/**
+ * How fast somebody may turn who has just been struck: no faster than the wheels carry them round their tightest circle.
+ * The other vehicle is still against the side; at the full swing the nose went 8 cm into it in one tick.
+ */
+export const swingAfterBlow = (shaken: boolean, speedMps: number): number =>
+  shaken ? Math.min(SWING_RADPS, Math.max(1.2, speedMps) / TURNING_CIRCLE_M) : SWING_RADPS;
+
 /** Move one driver on by `dtStep`, easing towards `targetLane`, and turn it the way it goes. */
 export function advanceAlongCircuit(
   curProgress: number,
@@ -268,7 +279,8 @@ export function advanceAlongCircuit(
   speedMps: number,
   maxLatSpeed: number,
   laneDamp: number,
-  dtStep: number
+  dtStep: number,
+  swingRadps = SWING_RADPS
 ): { nextProgress: number; nextLane: number; x: number; z: number; yaw: number } {
   const dampedLane = damp(curLane, targetLane, laneDamp, dtStep);
   const maxDelta = maxLatSpeed * dtStep;
@@ -282,7 +294,7 @@ export function advanceAlongCircuit(
   const vLat = clamp(rawVLat, -maxLatSpeed * 0.65, maxLatSpeed * 0.65);
   const desiredYaw = Math.atan2(pos.fx * vFwd + pos.nx * vLat, pos.fz * vFwd + pos.nz * vLat);
   const yawDiff = shortestAngleDiff(curYaw, desiredYaw);
-  const maxYawStep = 3.2 * Math.max(0.001, dtStep);
+  const maxYawStep = swingRadps * Math.max(0.001, dtStep);
   const nextYaw = curYaw + clamp(yawDiff, -maxYawStep, maxYawStep);
   return { nextProgress, nextLane, x: pos.x, z: pos.z, yaw: nextYaw };
 }

@@ -163,7 +163,7 @@ export const POST_OFFICE: MeasuredFront = (() => {
 
   return {
     record: 'post-office', read: true, levels: [0, 0.1915, 0.395], wall: [W, 1 - W], before: W, reveal: 0.0165,
-    assumed: 'the doors and the steps before them, the side towards the north, which stood free, and the back',
+    assumed: 'the doors and the steps before them, the side towards the north, which stood free, and the back; the two lamps that stand before the door today are left out: no source of 1914 shows them',
     sides: {
       left: {
         ...girdle(side, [-LONG, 0]), ...body('corner', side[2]), ...body('recess', side[1]), ...body('rear corner', side[0]), ...body('near block', sideEnds[1]), ...body('far block', sideEnds[0]),

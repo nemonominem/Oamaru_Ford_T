@@ -14,7 +14,7 @@
 // Sources: HISTORY.md H-104 (windows and doors of the stores, sashes set back, shop fronts), H-070, H-031 (colours).
 import { frontLayout, frontOpenings, storeyOf } from './frontLayout';
 import { patternCells } from './frontPattern';
-import type { RoomKind } from './roomKinds';
+import { ROOMS, type RoomKind } from './roomKinds';
 import { SHOP_BODY, type ShopLayout } from './shopfrontPlan';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, bayWidth, cornerReturn, isWorkingGrade, verandahStoreys, type BuildingSpec } from './townBuildings';
 
@@ -173,6 +173,8 @@ export interface Opening {
   kind: OpeningKind;
   /** Set back in a measured front, without a surround or sill of its own. */
   bare?: true;
+  /** Dark red joinery, whatever the rest of the building has. */
+  red?: true;
   /** Middle, along the wall; sill and head above the wall's foot; width. */
   u: number;
   y0: number;
@@ -324,8 +326,8 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
       }
       // The front of a joined store comes from its layout (frontLayout.ts), and so does a back wall that is known.
       const pattern = name === 'back' && b.row?.through ? b.row.back : undefined;
-      const places: { mid: number; span: number; kind: OpeningKind; bay: number; box?: readonly [number, number, number, number]; rise?: number; fore?: number }[] = laid
-        ? laid.flatMap(({ part, box, unit }, bay) => (part.storey === storey ? [{ bay, mid: (box[0] + box[2]) / 2, span: box[2] - box[0] + 0.5, kind: part.kind, box, rise: (part.rise ?? 0) * unit, fore: part.fore }] : []))
+      const places: { mid: number; span: number; kind: OpeningKind; bay: number; box?: readonly [number, number, number, number]; rise?: number; fore?: number; red?: true }[] = laid
+        ? laid.flatMap(({ part, box, unit }, bay) => (part.storey === storey ? [{ bay, mid: (box[0] + box[2]) / 2, span: box[2] - box[0] + 0.5, kind: part.kind, box, rise: (part.rise ?? 0) * unit, fore: part.fore, red: part.red }] : []))
         : pattern
           ? patternCells(pattern, lengthM, storey).map((c, bay) => ({ ...c, bay }))
           : drawn
@@ -337,7 +339,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
               // Clear of the pilasters and their capitals (0.76 m wide).
               return { bay, mid: -(bays * bayM) / 2 + (bay + 0.5) * bayM, span: bayM - 0.78, kind };
             });
-      for (const { mid, span, kind: kindName, bay, box, rise, fore } of places) {
+      for (const { mid, span, kind: kindName, bay, box, rise, fore, red } of places) {
         const isDoor = isDoorway(kindName);
         if (isDoor && !use.open) continue;
         const k = KINDS[kindName];
@@ -346,6 +348,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
         const count = box ? 1 : k.count;
         const behind = isDoor ? use.door : room;
         const own = ONE_BAY.has(behind);
+        const { runsOnM = 0.1 } = ROOMS[behind];
         for (let i = 0; i < count; i++) {
           const u = mid + (i - (count - 1) / 2) * (width + k.gapM);
           const [y0, y1] = box ? [Math.max(box[1], 0.05), box[3]] : [foot + k.y0 * low, foot + k.y1 * low];
@@ -354,8 +357,8 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
           const [a, c, d, e] = [r(), r(), r(), r()];
           const sash = k.joinery === 'sash' || k.joinery === 'plateSash';
           openings.push({
-            frame: inWall(fore), wall: name, storey, bay, kind: kindName, ...(deep > 0 && { bare: true as const }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
-            box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - 0.1), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + 0.1), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
+            frame: inWall(fore), wall: name, storey, bay, kind: kindName, ...(deep > 0 && { bare: true as const }), ...(red && { red }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
+            box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - runsOnM), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + runsOnM), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
             origin: own ? mid - 1.7 : mid - 1,
             open: isDoor ? (use.leaf === 'boards' ? 1 : 2) : k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
             curtain: own && sash ? (d < 0.6 ? 'lace' : 'blind') : 'none',

@@ -40,9 +40,8 @@ const BANK_NSW: MeasuredFront = (() => {
     portico: {
       by: 0.178,
       parts: {
-        // The floor of the portico, with three steps between the two middle pedestals.
-        'floor 1': { is: 'block', box: [0.01, 0, 0.449, 0.03], back: 2.6 }, 'floor 2': { is: 'block', box: [0.551, 0, 0.99, 0.03], back: 2.6 },
-        'floor 3': { is: 'block', box: [0.449, 0, 0.551, 0.03], out: -0.7, back: 2.6 }, 'step 1': { is: 'block', box: [0.449, 0, 0.551, 0.01], out: 0.05, back: 0.8 }, 'step 2': { is: 'block', box: [0.449, 0, 0.551, 0.02], out: -0.33, back: 0.8 },
+        // Steps and a path to the door between the two middle pedestals; behind the rails lies the ground, dark in their openings.
+        'floor': { is: 'block', box: [0.449, 0, 0.551, 0.03], out: -0.7, back: 2.6 }, 'step 1': { is: 'block', box: [0.449, 0, 0.551, 0.01], out: 0.05, back: 0.8 }, 'step 2': { is: 'block', box: [0.449, 0, 0.551, 0.02], out: -0.33, back: 0.8 },
         ...Object.assign({}, ...spread(0.04).map((s, i) => {
           const p = pedestal(`pedestal ${i + 1}`, s, 1.1, 0.13);
           return { ...p, [`pedestal ${i + 1}`]: { is: 'block', box: [s[0], 0, s[1], 0.138], out: 0.13, back: 1.1 }, [`pedestal ${i + 1} head`]: { is: 'block', box: [s[0] + 0.002, 0.138, s[1] - 0.002, 0.1455], out: 0.1, back: 1.07 }, [`pedestal ${i + 1} panel`]: frame([s[0] + 0.0145, 0.046, s[1] - 0.0145, 0.098], 0.004, 0.13, 0.03) };
@@ -54,10 +53,11 @@ const BANK_NSW: MeasuredFront = (() => {
           const [a, b] = [columns[k] + 0.04, columns[k + 1] - 0.04];
           const n = `rail ${k + 1}`;
           return {
-            [`${n} foot`]: { is: 'block', box: [a, 0, b, 0.032], out: -0.2, back: 0.62 },
-            [n]: { is: 'forward wall', box: [a, 0.032, b, 0.088], out: -0.24, back: 0.58, arches: [0, 1, 2].map((i) => [a + ((i + 0.5) * (b - a)) / 3, 0.0715, 0.0088] as const) },
+            [`${n} foot`]: { is: 'block', box: [a, 0, b, 0.027], out: -0.2, back: 0.62 },
+            [n]: { is: 'forward wall', box: [a, 0.027, b, 0.088], out: -0.24, back: 0.58, arches: [0.13, 0.5, 0.87].map((at) => [a + at * (b - a), 0.0712, 0.0109] as const) },
+            [`${n} hollow`]: { is: 'shade', box: [a, 0.027, b, 0.088], out: -0.84 },
             [`${n} coping`]: moulding('impost', [a, 0.086, b, 0.099], 0.09, { on: -0.24, back: 0.34, turned: undefined }),
-            ...many(`${n} upright cap`, [1, 2], (i) => moulding('cap', wide(a + (i * (b - a)) / 3, 0.0105, 0.064, 0.0685), -0.2, { on: -0.24, back: 0.34 })),
+            ...many(`${n} upright cap`, [0.315, 0.685], (at) => moulding('cap', wide(a + at * (b - a), 0.0175, 0.064, 0.0685), -0.2, { on: -0.24, back: 0.34 })),
           };
         })),
         ceiling: { is: 'block', box: [0.0175, 0.664, 0.9825, 0.755], back: 2.7 },

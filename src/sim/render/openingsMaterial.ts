@@ -327,7 +327,7 @@ float opRough = 0.85;
           vec2 c = vec2((abs(abs(across) - 0.5) - 0.27) * h.x, (abs(up - pane.x) - pane.y) * 2.0 * h.y);
           if (up > 0.8) c.y += 0.9 * (abs(across) - 0.5) * (abs(across) - 0.5) * h.x;
           float edge = max(c.x, c.y);
-          paint = uGreen * mix(1.0, 0.85, smoothstep(aa, -aa, edge)) * (1.0 - 0.55 * opBar(edge, 0.0, 0.016, aa)) * (1.0 + 0.5 * opBar(edge, -0.05, 0.016, aa)) * (1.0 - 0.6 * opBar(q.x, 0.0, 0.007, ax));
+          paint = (o4.w > 0.5 ? uRed : uGreen) * mix(1.0, 0.85, smoothstep(aa, -aa, edge)) * (1.0 - 0.55 * opBar(edge, 0.0, 0.016, aa)) * (1.0 + 0.5 * opBar(edge, -0.05, 0.016, aa)) * (1.0 - 0.6 * opBar(q.x, 0.0, 0.007, ax));
           wood = 1.0;
         } else if (open > 1.5) {
           // A panelled pair opens under a fanlight of three panes.

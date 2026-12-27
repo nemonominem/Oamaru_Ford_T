@@ -58,6 +58,7 @@ import {
   type RoadUserAhead,
   noWayBetween,
   ROAD_EDGE_LANE,
+  swingAfterBlow,
 } from './circuitDriving';
 import {
   BREWERY,
@@ -930,9 +931,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     actor.x = now.x;
     actor.z = now.z;
   };
+  const isShaken = (s: Shove | undefined): boolean => !!s && s.shakenSec > 0;
   /** A shaken driver gathers speed as a 1914 car can, not at once. */
   const afterBlow = (s: Shove | undefined, before: number, wanted: number, dt: number): number =>
-    s && s.shakenSec > 0 ? Math.min(wanted, before + SHAKEN_ACCEL_MPS2 * dt) : wanted;
+    s && isShaken(s) ? Math.min(wanted, before + SHAKEN_ACCEL_MPS2 * dt) : wanted;
   const applyShove = (b: (typeof boxedObstacles)[number], s: Shove): void => {
     const at = b.root.position;
     // Moved since we last drew it: the traffic has put it back on its line. A parked car is never moved, so its line stays.
@@ -4716,7 +4718,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.curSpeedMps,
           1.35,
           3.0,
-          dt
+          dt,
+          swingAfterBlow(isShaken(shove), md.curSpeedMps)
         );
         md.progress = step.nextProgress;
         md.curLaneOffset = step.nextLane;
@@ -4827,7 +4830,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.curSpeedMps,
           mc.vehicle.sideMps,
           mc.vehicle.laneEase,
-          dt
+          dt,
+          swingAfterBlow(isShaken(shove), mc.curSpeedMps)
         );
         mc.progress = step.nextProgress;
         mc.totalDist += mc.curSpeedMps * dt;

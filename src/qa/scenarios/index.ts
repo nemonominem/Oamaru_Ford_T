@@ -1,3 +1,4 @@
+import { behindKerb } from '../../sim/thamesStreet';
 import { GAME_STATE_APP_VERSION, GAME_STATE_SCHEMA_VERSION } from '../../sim/gameState';
 import type { QaScenarioDefinition, QaScenarioSummary } from './types';
 
@@ -1170,7 +1171,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'idle',
       },
       car: {
-        x: -108.9,
+        x: behindKerb('west', -2.6), // in line with the parked dray at the kerb
         z: -146,
         yaw: Math.PI,
         speedMph: 8,

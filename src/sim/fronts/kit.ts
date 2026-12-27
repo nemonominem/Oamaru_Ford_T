@@ -21,6 +21,8 @@ export interface OpeningPart {
   recess?: Span;
   /** How far before the wall's face it lies, m: in a part that stands forward. Left out: as deep in the wall as `reveal` says. */
   fore?: number;
+  /** Dark red joinery, whatever the rest of the front has. */
+  red?: true;
 }
 /** What is carved, drawn in render/storeLetters.ts. */
 export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm' | 'deep worm';

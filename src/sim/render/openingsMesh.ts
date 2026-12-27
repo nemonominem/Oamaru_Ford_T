@@ -53,7 +53,7 @@ function pane(faces: Faces, o: Opening, table: OpeningsTable, red: boolean): voi
   const [hh, mid] = [(o.y1 - o.y0) / 2, (o.y0 + o.y1) / 2];
   const [w, top] = [o.w / 2 + t.jambM + MARGIN_M, hh + t.jambM + MARGIN_M];
   const corners = [[-w, -hh], [w, -hh], [w, top], [-w, top]] as const;
-  faces.quad(o, corners.map(([u, y]) => [o.u + u, mid + y, t.proudM] as const), corners, table.add(o, red));
+  faces.quad(o, corners.map(([u, y]) => [o.u + u, mid + y, t.proudM] as const), corners, table.add(o, o.red ?? red));
 }
 /** The rectangles alone, for a builder that merges them with its own. */
 export function openingPanes(list: readonly Opening[], table: OpeningsTable, redJoinery: boolean): THREE.BufferGeometry {
