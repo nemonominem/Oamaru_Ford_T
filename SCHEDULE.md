@@ -1,3 +1,7 @@
+## Added 27 Dec ~17:55 NZ (Gilles's answers in the 15:16 session); the 28 Dec 15:16 pass re-dates by them
+- **Blender on the Mac is there:** `~/.venvs/bpy313/bin/python` (bpy 5.3.1, Python 3.13). The Blender fits leave the cloud: P-9 hand, P-38 cat, P-39 elbows and neck, U-019 cats, passenger outfits, C-136 POV 4 run in Mac sessions (Work 15:16 after its qa push, or a Mac thread), one fit per session, staged on qa, reaching main by PR from a Duet pass. The Tue 29 cloud try is dropped. P-41 lion needs no Blender (prep.py).
+- **No Duet after Fri 8 Jan 2027** (the free US$500/week credit ends; Gilles: "Duet not needed after 8 Jan"). The rows now past 8 Jan (21 Dec block from Fri 1 Jan on, last on Sun 10 Jan) are re-planned by the 28 Dec 15:16 pass: fitted before 8 Jan by priority, moved to Gemini if Gemini-safe, or listed for Gilles as dropped.
+
 ## Re-dating 27 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 
 Why: the 09:16 Duet pass of Sun 27 left no trace on qa (no runs/2026-12-27-am.md, no STATE.md or USAGE.md line, no PLAN_TONIGHT draft) and its Sun 27 items were not done: C-092 slice, C-171 trigger, the `pip install bpy` try. Duet threads merged #189 to #199 instead (C-204 to C-211, U-090, STANDARDS.md); C-196 (#184) and C-212 (#200) are open, CI green. The 15:16 pass did not fetch the C-126 textures today (time kept for checks and the plan).
