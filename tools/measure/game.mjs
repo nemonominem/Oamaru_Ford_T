@@ -197,8 +197,12 @@ async function harbour() {
 }
 
 async function memorial() {
-  const { TROOPERS_MEMORIAL: m, MEMORIAL_SCALE } = await import('../../src/sim/troopersMemorial.ts');
-  return { high: m.heightM * MEMORIAL_SCALE };
+  const { MEMORIAL: m } = await import('../../src/sim/troopersMemorial.ts');
+  return {
+    high: m.top, foot: m.foot.half * 2, lip: m.lip.half * 2, block: m.block.half * 2, blockTop: m.block.top, sweepFoot: m.sweep.footHalf * 2,
+    sweepTop: m.sweep.topHalf * 2, capTop: m.cap.top, pedestalTop: m.pedestal.top, panel: m.order.top - m.pedestal.top, cornice: m.entablature.corniceHalf * 2,
+    corniceTop: m.entablature.top, atticTop: m.attic.top, piers: m.pier.at * 2, pierTop: m.pier.top, lampTop: m.pier.lampTop, lion: m.lion.half * 2,
+  };
 }
 
 async function thamesStreet() {

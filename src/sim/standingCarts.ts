@@ -3,7 +3,7 @@ import { THAMES_CENTRE_X, behindKerb, type ThamesSide } from './thamesStreet';
 
 /**
  * Carts left standing in Thames Street while the carter is inside: in the middle, between the two rows of trees, with their horses to the
- * north, as in REF-059; motor cars stand at the kerbs. The middle was the legal cab stand from 1892 and 1893 on (H-161). Which cart waits
+ * north, as in REF-059; motor cars stand at the kerbs. The middle was the legal cab stand from 1892 and 1893 on (H-162). Which cart waits
  * where is made up. One row a cart; terrain.ts makes each solid, oamaruTraffic.ts draws it with its horse.
  */
 export interface StandingCart {

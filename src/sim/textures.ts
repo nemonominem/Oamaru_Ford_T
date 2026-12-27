@@ -377,7 +377,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const stripedAwning = configureTexture(awnCanvas, 2, 1, maxAnisotropy, true);
   createdTextures.push(stripedAwning);
 
-  // 5d. Footpaths: rolled gravel, a little darker where people walk; no flags in any photograph of the town (H-161). 4.8 m across.
+  // 5d. Footpaths: rolled gravel, a little darker where people walk; no flags in any photograph of the town (H-162). 4.8 m across.
   const fpCanvas = document.createElement('canvas');
   fpCanvas.width = 512;
   fpCanvas.height = 512;
