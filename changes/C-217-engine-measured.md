@@ -1,0 +1,3 @@
+2026-12-27 The harbour train built to measured sizes
+Engine and wagons are rebuilt. The engine follows F 223, photographed about 1908 (H-156), and no. 13 for its widths (H-155): 32 cm narrower, cab, tank and running plate lower, the tank 74 cm longer with sides that flare out from a narrow top, lamp and sand box in their places, cylinders that slope, axles unevenly spaced. The wagons stand on wheels of 62 cm, 13 cm lower. `src/sim/railStock.ts` moves the rods along the slope and says where the smoke leaves the chimney. New: `tools/visual/trainbench/`, one vehicle through a photograph's camera. No cowcatcher: two engines of this class photographed at Oamaru, 1876 and about 1936, have none (H-157). Not drawn: lined panels, number plate.
+Measured: loco, wagon

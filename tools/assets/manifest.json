@@ -427,17 +427,17 @@
       "id": "loco-nzr-f-1914",
       "spec": "tools/assets/specs/loco-nzr-f-1914.json",
       "output": "public/models/loco-nzr-f-1914.glb",
-      "triangles": 10874,
-      "bytes": 127204,
-      "sha256": "7690a2e54385ced3799173bb3ad41ef136e1b0cf9b3ec69be62afecd89267391",
+      "triangles": 13472,
+      "bytes": 157264,
+      "sha256": "ce1924c5766e65451ba25da67082e2e633542a3afa9ce2040c6d175f94f42a7d",
       "boundsMin": [
-        -1.15,
+        -0.9963,
         0.0,
         -3.56
       ],
       "boundsMax": [
-        1.15,
-        3.475,
+        0.9963,
+        3.445,
         3.56
       ],
       "materials": [
@@ -449,10 +449,10 @@
         "glass"
       ],
       "nodes": {
-        "body": 4046,
-        "axle_0": 2068,
-        "axle_1": 2140,
-        "axle_2": 2068,
+        "body": 6788,
+        "axle_0": 2020,
+        "axle_1": 2092,
+        "axle_2": 2020,
         "rod_L": 144,
         "rod_R": 144,
         "conrod_L": 92,
@@ -467,8 +467,8 @@
       "spec": "tools/assets/specs/wagon-nzr-l-wool-1914.json",
       "output": "public/models/wagon-nzr-l-wool-1914.glb",
       "triangles": 6060,
-      "bytes": 96408,
-      "sha256": "7e5a4c14fc59a9f89a27ad9e4de3f83d290028940dc438fdee5ab8e1e5f96f70",
+      "bytes": 97912,
+      "sha256": "5caebab78be03cdab6cb9882288a230b1d57c9977d7151111b3c7836f0107863",
       "boundsMin": [
         -1.08,
         0.0,
@@ -476,7 +476,7 @@
       ],
       "boundsMax": [
         1.08,
-        2.8384,
+        2.6934,
         2.675
       ],
       "materials": [
@@ -497,8 +497,8 @@
       "spec": "tools/assets/specs/wagon-nzr-l-grain-1914.json",
       "output": "public/models/wagon-nzr-l-grain-1914.glb",
       "triangles": 5876,
-      "bytes": 76556,
-      "sha256": "89ccd3b5aa52e956915d74adc9badbd0092b687498b8dcf1f2c164593d2b6cf8",
+      "bytes": 76500,
+      "sha256": "fdac77f29a25a1e899b2a219eb05ed69d7ca107fd232cbfe81a8a603fd1835cf",
       "boundsMin": [
         -1.08,
         0.0,
@@ -506,7 +506,7 @@
       ],
       "boundsMax": [
         1.08,
-        2.245,
+        2.115,
         2.675
       ],
       "materials": [
@@ -526,8 +526,8 @@
       "spec": "tools/assets/specs/wagon-nzr-l-coal-1914.json",
       "output": "public/models/wagon-nzr-l-coal-1914.glb",
       "triangles": 5116,
-      "bytes": 75276,
-      "sha256": "afe9ff221608a72cededd5f1aa7dc25fda949ab486b25af594e882f7ee4ddbd2",
+      "bytes": 75204,
+      "sha256": "396b650630b9407aeb2a3a2197499db0b18db5ec0cdf160e73cef90177954ed3",
       "boundsMin": [
         -1.08,
         0.0,
@@ -535,7 +535,7 @@
       ],
       "boundsMax": [
         1.08,
-        1.9376,
+        1.8301,
         2.675
       ],
       "materials": [
