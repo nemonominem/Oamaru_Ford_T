@@ -132,6 +132,26 @@ async function carrierCart() {
   };
 }
 
+async function bakersCart() {
+  const { CART_KINDS } = await import('../../src/sim/cartKinds.ts');
+  const { cartShape } = await import('../../src/sim/cartGeometry.ts');
+  const { wheel, axle, pieces, ...rest } = CART_KINDS.bread;
+  // What is drawn of one paint's side boards, on one side, clear of the shafts; places from the axle.
+  const drawn = (paint) => {
+    const { position } = cartShape({ wheel, axle, ...rest, pieces: pieces.filter((p) => p.k === 'side' && p.paint === paint) }).painted;
+    return Array.from({ length: position.length / 3 }, (_, i) => position.slice(i * 3, i * 3 + 3)).filter(([x]) => x > 0.52).map(([, y, z]) => [y, z - axle.z]).filter(([, z]) => z < 0.87);
+  };
+  const [body, board] = [drawn('bakerBody'), drawn('bakerBrown')];
+  const low = body.filter(([y]) => y < 1.1);
+  const [tail, nose] = [Math.min(...low.map(([, z]) => z)), Math.max(...low.map(([, z]) => z))];
+  const heights = (z, from) => from.filter((p) => Math.abs(p[1] - z) < 0.01).map(([y]) => y);
+  return {
+    wheelAcross: wheel.radius * 2, track: wheel.x * 2, tail: -tail, nose, floorTail: Math.min(...heights(tail, body)), lowFront: Math.max(...heights(nose, body)),
+    bodyTop: Math.max(...heights(Math.min(...body.map(([, z]) => z)), body)),
+    boardLong: Math.max(...board.map(([, z]) => z)) - Math.min(...board.map(([, z]) => z)), boardHigh: Math.max(...board.map(([y]) => y)),
+  };
+}
+
 async function harbour() {
   const { HARBOUR_WORKS, lineLength, BREAKWATER_LIGHT } = await import('../../src/sim/harbour1914.ts');
   const out = { light: BREAKWATER_LIGHT.heightM };
@@ -156,7 +176,7 @@ async function road() {
 
 /** What each thing measures; `thing` as in register.json. */
 export const GAME = {
-  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, harbour, memorial, goods, road, streetLamp,
+  ford, buick, bus, triumph, bicycle, carts, 'float-length': carts, 'carrier-cart': carrierCart, 'bakers-cart': bakersCart, harbour, memorial, goods, road, streetLamp,
   loco: () => modelBox('loco-nzr-f-1914'),
   wagon: () => modelBox('wagon-nzr-l-coal-1914'),
 };

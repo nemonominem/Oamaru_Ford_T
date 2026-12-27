@@ -73,6 +73,16 @@
     {"what": "planked side at the nose, top", "game": "plankNose", "real": 1.462, "margin": 0.022},
     {"what": "upper rail at the nose, height", "game": "railNose", "real": 1.727, "margin": 0.02},
     {"what": "shafts, share of the horse's height", "game": "shaftShare", "real": 0.7, "margin": 0.03}], "note": "The picture gives shares of the wheel; the wheel's own size comes from the man on the cart. Width of the body between the wheels, springs, colours: guesses. Its horse is smaller than the game's."},
+{"id": "bakers-cart", "kind": "vehicle", "name": "Baker's cart", "near": "often", "basis": "photograph", "source": "H-144, REF-051 (Jamieson?, baker, 1920); how far the sides lean out REF-052; distance between the wheels REF-049", "sizes": [
+    {"what": "wheels, across", "game": "wheelAcross", "real": 1.42, "margin": 0.07},
+    {"what": "between the wheels", "game": "track", "real": 1.53, "margin": 0.06},
+    {"what": "floor behind the axle", "game": "tail", "real": 0.676, "margin": 0.015},
+    {"what": "floor ahead of the axle", "game": "nose", "real": 0.859, "margin": 0.015},
+    {"what": "floor at the tail, height", "game": "floorTail", "real": 1.008, "margin": 0.025},
+    {"what": "low front, height", "game": "lowFront", "real": 1.208, "margin": 0.03},
+    {"what": "body at the tail, height", "game": "bodyTop", "real": 1.504, "margin": 0.028},
+    {"what": "name board, length", "game": "boardLong", "real": 1.057, "margin": 0.035},
+    {"what": "name board, highest", "game": "boardHigh", "real": 1.794, "margin": 0.02}], "note": "The picture gives shares of the wheel; its own size is that of the carrier's cart. Width of floor and top 5 cm either way. Guesses: lettering, colours, load, seat, tailboard. The game's man sits in the middle, not on the edge."},
 {"id": "loco", "kind": "vehicle", "name": "Harbour engine, F class", "near": "often", "basis": "written", "source": "H-080", "sizes": [
     {"what": "length", "game": "long", "real": 7.1, "margin": 0.05}], "note": "Height (3.47 m), width (2.30 m), tank, cab and chimney were proportioned by eye: no drawing or photograph measured."},
 {"id": "wagon", "kind": "vehicle", "name": "Railway wagons, L class", "near": "often", "basis": "written", "source": "H-081", "sizes": [
@@ -92,7 +102,7 @@
     {"what": "gravel heap, height", "game": "heapHigh", "real": 0.457, "margin": 0.01},
     {"what": "lantern, height", "game": "lanternHigh", "real": 0.37, "margin": 0.01}]},
 {"id": "buildings-unmeasured", "kind": "building", "name": "Town buildings without a record", "near": "-", "basis": "none", "source": "27 of 36 have no size on record; their fronts are being measured with the streets"},
-{"id": "other-carts", "kind": "vehicle", "name": "Baker's cart, brewery dray", "near": "-", "basis": "none", "source": "photographs named in H-084, no copy held"},
+{"id": "other-carts", "kind": "vehicle", "name": "Brewery dray", "near": "-", "basis": "none", "source": "photograph named in H-084, no copy held"},
 {"id": "keepers-hut", "kind": "building", "name": "Keeper's hut and crossing gear", "near": "-", "basis": "none", "source": "no picture found"},
 {"id": "station", "kind": "building", "name": "Railway station, rails and points", "near": "-", "basis": "none", "source": "gauge is right by the book (1.067 m); nothing else measured"},
 {"id": "hand-goods", "kind": "street", "name": "Wheelbarrow, hand truck, packing cases", "near": "-", "basis": "none", "source": "type only, no picture measured"},
