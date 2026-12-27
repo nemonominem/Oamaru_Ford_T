@@ -27,6 +27,7 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from './terrain';
+import { groundHas, pushOut, rectHas } from './streetFrame';
 import { getAllPropColliders } from './propColliders';
 import { createCharacterPool, type ArticulatedAnimalRig } from './characterModels';
 import type { Company } from './people/generatedBody';
@@ -832,13 +833,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const everybodyOnFoot = () => (onFoot ??= [...walkers, ...spectators, ...beatConstables]);
   const GIVES_WAY_MPS = 6;
   const SIDESTEP_MPS = 0.9;
-  const clearOfWalls = (x: number, z: number) => getActiveWorldColliders(currentTrialMode).every((b) => x < b.minX - 0.3 || x > b.maxX + 0.3 || z < b.minZ - 0.3 || z > b.maxZ + 0.3);
+  const clearOfWalls = (x: number, z: number) => !getActiveWorldColliders(currentTrialMode).some((b) => rectHas(b, x, z, 0.3));
 
   /** Places taken by those who stand about, at home or at the far end of an errand. */
   let standing: { x: number; z: number }[] | undefined;
   /** The way of a spectator's errand (people/crowd.ts), clear of walls, goods, posts and everybody else's place. */
   const findErrand = (sp: IdleSpectator, seed: number): Errand | null => {
-    const path = FOOTPATH_RECTS.find((f) => sp.baseX > f.xMin && sp.baseX < f.xMax && sp.baseZ > f.zMin && sp.baseZ < f.zMax);
+    const path = FOOTPATH_RECTS.find((f) => groundHas(f, sp.baseX, sp.baseZ));
     if (!path || sp.plays || sp.mode === 'discussing') return null;
     standing ??= spectators.filter((o) => o.collidable).map((o) => ({ x: o.baseX, z: o.baseZ }));
     const others = standing.filter((o) => o.x !== sp.baseX || o.z !== sp.baseZ);
@@ -846,9 +847,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const things = [...getAllPropColliders(), ...obstacles.filter((o) => o.kind === 'prop')];
     const pad = 0.35;
     const free = (x: number, z: number) =>
-      x > path.xMin + pad && x < path.xMax - pad && z > path.zMin + pad && z < path.zMax - pad &&
+      groundHas(path, x, z, -pad) &&
       others.every((o) => Math.hypot(o.x - x, o.z - z) > ERRAND.clear) &&
-      walls.every((b) => x < b.minX - pad || x > b.maxX + pad || z < b.minZ - pad || z > b.maxZ + pad) &&
+      !walls.some((b) => rectHas(b, x, z, pad)) &&
       things.every((c) => Math.hypot(c.x - x, c.z - z) > c.radius + pad);
     const goes = errandFor(seed, sp.baseX, sp.baseZ, sp.group.rotation.y, path.xMax - path.xMin > path.zMax - path.zMin, free);
     if (goes) {
@@ -3753,8 +3754,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const figureSpotIsFree = (x: number, z: number, r: number): boolean => {
     const walls = getActiveWorldColliders(currentTrialMode);
     for (let i = 0; i < walls.length; i++) {
-      const b = walls[i];
-      if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return false;
+      if (pushOut(walls[i], x, z, r)) return false;
     }
     const near = getStaticPropCollidersNear(x, z, r + 0.6);
     for (let i = 0; i < near.length; i++) {
@@ -4390,24 +4390,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             nextZ = pZ + (carDz / carD) * 1.85;
           }
           for (let c = 0; c < activeColliders.length; c++) {
-            const box = activeColliders[c];
-            if (
-              nextX > box.minX - 0.5 &&
-              nextX < box.maxX + 0.5 &&
-              nextZ > box.minZ - 0.5 &&
-              nextZ < box.maxZ + 0.5
-            ) {
-              // Slide along outside of collider
-              const dxMin = Math.abs(nextX - (box.minX - 0.5));
-              const dxMax = Math.abs(box.maxX + 0.5 - nextX);
-              const dzMin = Math.abs(nextZ - (box.minZ - 0.5));
-              const dzMax = Math.abs(box.maxZ + 0.5 - nextZ);
-              const m = Math.min(dxMin, dxMax, dzMin, dzMax);
-              if (m === dxMin) nextX = box.minX - 0.5;
-              else if (m === dxMax) nextX = box.maxX + 0.5;
-              else if (m === dzMin) nextZ = box.minZ - 0.5;
-              else nextZ = box.maxZ + 0.5;
-            }
+            const out = pushOut(activeColliders[c], nextX, nextZ, 0.5);
+            if (out) ({ x: nextX, z: nextZ } = out); // slides along the outside of it
           }
 
           const moveYaw = Math.atan2(nextX - dg.x, nextZ - dg.z);
@@ -5497,19 +5481,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             nextZ = grudgeLive ? pZ + (carDz / carD) * 2.15 : Math.min(-3.8, pZ + (carDz / carD) * 2.15);
           }
           for (let c = 0; c < activeColliders.length; c++) {
-            const box = activeColliders[c];
-            const pad = 0.45;
-            if (nextX > box.minX - pad && nextX < box.maxX + pad && nextZ > box.minZ - pad && nextZ < box.maxZ + pad) {
-              const dxMin = Math.abs(nextX - (box.minX - pad));
-              const dxMax = Math.abs(box.maxX + pad - nextX);
-              const dzMin = Math.abs(nextZ - (box.minZ - pad));
-              const dzMax = Math.abs(box.maxZ + pad - nextZ);
-              const m = Math.min(dxMin, dxMax, dzMin, dzMax);
-              if (m === dxMin) nextX = box.minX - pad;
-              else if (m === dxMax) nextX = box.maxX + pad;
-              else if (m === dzMin) nextZ = box.minZ - pad;
-              else nextZ = box.maxZ + pad;
-            }
+            const out = pushOut(activeColliders[c], nextX, nextZ, 0.45);
+            if (out) ({ x: nextX, z: nextZ } = out);
           }
           ({ x: nextX, z: nextZ } = giveWay(nextX, nextZ, cop.x, cop.z, everybodyOnFoot(), cop, GIVES_WAY_MPS * dt));
           const moveYaw = Math.atan2(nextX - cop.x, nextZ - cop.z);
@@ -5683,32 +5656,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
           // Keep bagpiper out of buildings, blockades & crates
           for (let c = 0; c < activeColliders.length; c++) {
-            const box = activeColliders[c];
-            if (
-              nextPx > box.minX - 0.65 &&
-              nextPx < box.maxX + 0.65 &&
-              nextPz > box.minZ - 0.65 &&
-              nextPz < box.maxZ + 0.65
-            ) {
-              const dxMin = Math.abs(nextPx - (box.minX - 0.65));
-              const dxMax = Math.abs(box.maxX + 0.65 - nextPx);
-              const dzMin = Math.abs(nextPz - (box.minZ - 0.65));
-              const dzMax = Math.abs(box.maxZ + 0.65 - nextPz);
-              const m = Math.min(dxMin, dxMax, dzMin, dzMax);
-              if (m === dxMin) {
-                nextPx = box.minX - 0.65;
-                piper.vz += (piper.z >= (box.minZ + box.maxZ) * 0.5 ? 1 : -1) * 1.8 * per60;
-              } else if (m === dxMax) {
-                nextPx = box.maxX + 0.65;
-                piper.vz += (piper.z >= (box.minZ + box.maxZ) * 0.5 ? 1 : -1) * 1.8 * per60;
-              } else if (m === dzMin) {
-                nextPz = box.minZ - 0.65;
-                piper.vx += (piper.x >= (box.minX + box.maxX) * 0.5 ? 1 : -1) * 1.8 * per60;
-              } else {
-                nextPz = box.maxZ + 0.65;
-                piper.vx += (piper.x >= (box.minX + box.maxX) * 0.5 ? 1 : -1) * 1.8 * per60;
-              }
-            }
+            const out = pushOut(activeColliders[c], nextPx, nextPz, 0.65, piper);
+            if (!out) continue;
+            ({ x: nextPx, z: nextPz } = out);
+            piper.vx += out.along.x * 1.8 * per60;
+            piper.vz += out.along.z * 1.8 * per60;
           }
           for (let o = 0; o < ROAD_OBSTRUCTIONS.length; o++) {
             const obs = ROAD_OBSTRUCTIONS[o];

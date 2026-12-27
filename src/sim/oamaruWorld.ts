@@ -73,6 +73,7 @@ import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
+import { groundDistSq } from './streetFrame';
 import type { Chimney } from './render/chimneySmoke';
 import { buildHarbourWorks } from './harbourModel';
 import { createStoneMaterial } from './render/stoneMaterial';
@@ -195,10 +196,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     let nearest = 99;
     // Worn verges follow the same road list that builds the road meshes (terrain.ts).
     for (let r = 0; r < ROAD_RIBBON_SPECS.length; r++) {
-      const road = ROAD_RIBBON_SPECS[r];
-      const dx = x < road.xMin ? road.xMin - x : x > road.xMax ? x - road.xMax : 0;
-      const dz = z < road.zMin ? road.zMin - z : z > road.zMax ? z - road.zMax : 0;
-      nearest = Math.min(nearest, Math.hypot(dx, dz));
+      nearest = Math.min(nearest, Math.sqrt(groundDistSq(ROAD_RIBBON_SPECS[r], x, z)));
     }
     if (nearest < 0.4) return 1;
     if (nearest < 3.2) return 1 - (nearest - 0.4) / 2.8;

@@ -1,4 +1,5 @@
 import type { HarbourPlungeState } from './harbourPlunge';
+import type { StreetFrame } from './streetFrame';
 import type { VehicleId } from './vehicles/vehicleSpecs';
 export type SurfaceType =
   | 'macadam'
@@ -59,6 +60,8 @@ export interface ColliderBox {
   isBlockade?: boolean;
   /** Led away for the Race. */
   notInRace?: boolean;
+  /** Lies in a street at an angle (streetFrame.ts); left out, along the world's axes. */
+  frame?: StreetFrame;
 }
 
 export interface Landmark {

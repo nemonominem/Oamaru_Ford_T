@@ -50,6 +50,9 @@ export const REAL_NAMES: readonly string[] = [
   'Hood', "M'Diarmid", 'Thorne', 'Marshall', 'Perks', 'Dimick', 'Simpson', "M'Kenzie", 'Maude', 'Flett', 'Neill',
   'Connell', 'Clowes', 'Dalgety', 'Rattray', 'Lizzie', 'Walter', 'Searle', 'Dewar', 'Cowan', 'Brown',
   'Newton', 'Borton',
+  // Who stood in Thames Street in 1911 (townPlan.ts, H-163). J. Q. Finch is left out: the constable has his name (plans/town-layout/PLAN.md).
+  'Sewell', 'Todd', 'Hodge', 'Jones', 'Mitchell', 'McDonald', 'Headland', 'Bulleid', 'Milligan', 'Hamilton', 'Slater', 'Henderson', 'Kennedy', 'Grave', 'Robins',
+  'Procter', 'Oakden', 'Lane', 'Gillies', 'Renwick', 'Cagney', 'Rodman', 'Brownlee', 'Skinner', 'Mackay',
   // The dead of the South African War, as they stand on the Troopers' Memorial.
   ...new Set(MEMORIAL_INSCRIPTION.names.map(([, name]) => name.split(' ').pop()!)),
 ];

@@ -4,6 +4,7 @@ import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
 import { HARBOUR_BLOCK, HARBOUR_STREET_ROAD, HARBOUR_STREET_WALK, STREET_NAMES, TYNE_EAST_ROW, harbourBlockSolids, streetZ } from './harbourStreet';
 import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
+import { groundDistSq, groundHas, localX, localZ, rectDistSq, rectHas, worldX, worldZ, type FramedGround, type FramedRect } from './streetFrame';
 import { STANDING_CARTS, awayInRace, standingCartPlace } from './standingCarts';
 import { raceCourseSolids } from './raceCourse';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
@@ -400,7 +401,7 @@ const SHORE: ColliderBox[] = [
 export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -1.6, zMax: 0.6 } as const;
 
 /** Built ground, level with the streets: the lots, the shore's edge, and the whole block of Harbour Street with the road between its rows. */
-const LEVEL_LOTS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [HARBOUR_BLOCK, ...TOWN_LOTS, ...SHORE];
+const LEVEL_LOTS: readonly FramedRect[] = [HARBOUR_BLOCK, ...TOWN_LOTS, ...SHORE];
 
 export const WORLD_COLLIDERS: ColliderBox[] = [
   ...TOWN_LOTS,
@@ -567,11 +568,8 @@ function samplePotholeAt(x: number, z: number): { dip: number; bumpBoost: number
   return { dip: 0, bumpBoost: 0, rutBias: 0 };
 }
 
-export interface FootpathRect {
-  xMin: number;
-  xMax: number;
-  zMin: number;
-  zMax: number;
+export interface FootpathRect extends FramedGround {
+  /** By its own frame where it has one. */
   kerbEdge: 'north' | 'south' | 'east' | 'west';
 }
 
@@ -621,12 +619,8 @@ export function harbourShoreY(x: number, z: number): number {
 
 export type RoadMaterialKind = 'macadam' | 'cobbles';
 
-export interface RoadRibbonSpec {
+export interface RoadRibbonSpec extends FramedGround {
   id: string;
-  xMin: number;
-  xMax: number;
-  zMin: number;
-  zMax: number;
   segsX: number;
   segsZ: number;
   materialKind: RoadMaterialKind;
@@ -660,6 +654,9 @@ export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
   // C-196: Harbour Street in its true direction, either side of the wharf road, and the open corner by Familton's.
   ...HARBOUR_STREET_GROUND,
 ];
+
+/** Streets with a frame of their own. None yet: Thames Street north of Itchen Street is the first (plans/town-layout/PLAN.md). */
+const SLANTING_ROADS = ROAD_RIBBON_SPECS.filter((r) => r.frame);
 
 /** z spans of the kerbed walks on Thames Street north of Itchen Street, either side of the railway (z -104). */
 export const THAMES_NORTH_WALK_SPANS: readonly [number, number][] = [
@@ -703,8 +700,7 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
 
 export function isOnFootpath(x: number, z: number): boolean {
   for (let i = 0; i < FOOTPATH_RECTS.length; i++) {
-    const f = FOOTPATH_RECTS[i];
-    if (x >= f.xMin && x <= f.xMax && z >= f.zMin && z <= f.zMax) return true;
+    if (groundHas(FOOTPATH_RECTS[i], x, z)) return true;
   }
   return false;
 }
@@ -718,36 +714,36 @@ export function placeOnNearestFootpath(
   let bestDist = Infinity;
   for (let i = 0; i < FOOTPATH_RECTS.length; i++) {
     const f = FOOTPATH_RECTS[i];
-    const cx = Math.max(f.xMin, Math.min(f.xMax, x));
-    const cz = Math.max(f.zMin, Math.min(f.zMax, z));
-    const d = Math.hypot(cx - x, cz - z);
+    const d = groundDistSq(f, x, z);
     if (d < bestDist) {
       bestDist = d;
       best = f;
     }
   }
 
+  const lx = localX(best.frame, x, z);
+  const lz = localZ(best.frame, x, z);
   const midX = (best.xMin + best.xMax) * 0.5;
   const midZ = (best.zMin + best.zMax) * 0.5;
   const padX = Math.min(0.5, (best.xMax - best.xMin) * 0.35);
   const padZ = Math.min(0.5, (best.zMax - best.zMin) * 0.35);
 
-  let outX = Math.max(best.xMin + padX, Math.min(best.xMax - padX, x));
-  let outZ = Math.max(best.zMin + padZ, Math.min(best.zMax - padZ, z));
+  let outX = Math.max(best.xMin + padX, Math.min(best.xMax - padX, lx));
+  let outZ = Math.max(best.zMin + padZ, Math.min(best.zMax - padZ, lz));
 
-  if (x < best.xMin) {
+  if (lx < best.xMin) {
     outX = Math.min(midX, best.xMin + insetFromKerb);
-  } else if (x > best.xMax) {
+  } else if (lx > best.xMax) {
     outX = Math.max(midX, best.xMax - insetFromKerb);
-  } else if (z < best.zMin) {
+  } else if (lz < best.zMin) {
     outZ = Math.min(midZ, best.zMin + insetFromKerb);
-  } else if (z > best.zMax) {
+  } else if (lz > best.zMax) {
     outZ = Math.max(midZ, best.zMax - insetFromKerb);
   }
 
   outX = Number(Math.max(best.xMin + padX, Math.min(best.xMax - padX, outX)).toFixed(2));
   outZ = Number(Math.max(best.zMin + padZ, Math.min(best.zMax - padZ, outZ)).toFixed(2));
-  return { x: outX, z: outZ, footpath: best };
+  return { x: worldX(best.frame, outX, outZ), z: worldZ(best.frame, outX, outZ), footpath: best };
 }
 
 function isInsideWalkableBox(x: number, z: number, box: WalkableBoxDeckSpec, margin = 0): boolean {
@@ -789,32 +785,21 @@ function computeBaseDatumHeight(x: number, z: number): number {
 
 function isInUrbanBuildingLot(x: number, z: number): boolean {
   for (let i = 0; i < LEVEL_LOTS.length; i++) {
-    const b = LEVEL_LOTS[i];
-    if (x >= b.minX - 1 && x <= b.maxX + 1 && z >= b.minZ - 1 && z <= b.maxZ + 1) return true;
+    if (rectHas(LEVEL_LOTS[i], x, z, 1)) return true;
   }
   return false;
-}
-
-/** Squared, so that the nearest of many boxes is found without a root for each. */
-function boxDistSq(x: number, z: number, xMin: number, xMax: number, zMin: number, zMax: number): number {
-  const dx = x < xMin ? xMin - x : x > xMax ? x - xMax : 0;
-  const dz = z < zMin ? zMin - z : z > zMax ? z - zMax : 0;
-  return dx * dx + dz * dz;
 }
 
 function urbanVergeBlend(x: number, z: number): number {
   let sq = Infinity;
   for (let i = 0; i < ROAD_RIBBON_SPECS.length && sq > 0; i++) {
-    const r = ROAD_RIBBON_SPECS[i];
-    sq = Math.min(sq, boxDistSq(x, z, r.xMin, r.xMax, r.zMin, r.zMax));
+    sq = Math.min(sq, groundDistSq(ROAD_RIBBON_SPECS[i], x, z));
   }
   for (let i = 0; i < FOOTPATH_RECTS.length && sq > 0; i++) {
-    const f = FOOTPATH_RECTS[i];
-    sq = Math.min(sq, boxDistSq(x, z, f.xMin, f.xMax, f.zMin, f.zMax));
+    sq = Math.min(sq, groundDistSq(FOOTPATH_RECTS[i], x, z));
   }
   for (let i = 0; i < LEVEL_LOTS.length && sq > 0; i++) {
-    const b = LEVEL_LOTS[i];
-    sq = Math.min(sq, boxDistSq(x, z, b.minX - 1, b.maxX + 1, b.minZ - 1, b.maxZ + 1));
+    sq = Math.min(sq, rectDistSq(LEVEL_LOTS[i], x, z, 1));
   }
   const d = Math.sqrt(sq);
   return smoothstep(0.5, 6.5, d);
@@ -875,7 +860,8 @@ export function getTerrainHeightAndSurface(
   const onWansbeckRidge = Math.abs(z - 118) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
   const onWanbrowSummit = Math.abs(z - 196) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
   const onNorthCivicLoop = Math.abs(z - -148) <= 7.2 + EPS && x >= -160 - EPS && x <= THAMES_KERB.east + EPS;
-  const onHarbourStreet = HARBOUR_STREET_GROUND.some((r) => x >= r.xMin - EPS && x <= r.xMax + EPS && z >= r.zMin - EPS && z <= r.zMax + EPS);
+  const onHarbourStreet = HARBOUR_STREET_GROUND.some((r) => groundHas(r, x, z, EPS));
+  const onSlantingStreet = SLANTING_ROADS.some((r) => groundHas(r, x, z, EPS));
 
   // Bluestone Cobblestones on East Harbour Street & Quay corner (flush datum at macadam junctions)
   if ((onHarbourSt && x >= 12) || (onQuayRoad && z >= -22 && z <= 22)) {
@@ -925,7 +911,8 @@ export function getTerrainHeightAndSurface(
     onWansbeckRidge ||
     onWanbrowSummit ||
     onNorthCivicLoop ||
-    onHarbourStreet
+    onHarbourStreet ||
+    onSlantingStreet
   ) {
     const gravelMicro = skipPotholes ? 0 : Math.sin(x * 2.1 + z * 1.7) * 0.008;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
@@ -984,13 +971,7 @@ export function getRenderedGroundHeight(x: number, z: number): number {
   const EDGE_EPS = 1e-6;
   for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
     const r = ROAD_RIBBON_SPECS[i];
-    if (
-      x >= r.xMin - EDGE_EPS &&
-      x <= r.xMax + EDGE_EPS &&
-      z >= r.zMin - EDGE_EPS &&
-      z <= r.zMax + EDGE_EPS &&
-      r.yLift > roadLift
-    ) {
+    if (r.yLift > roadLift && groundHas(r, x, z, EDGE_EPS)) {
       roadLift = r.yLift;
     }
   }
@@ -1016,11 +997,11 @@ function isBuiltOrRestrictedPoint(x: number, z: number): string | null {
   if (isOnFootpath(x, z)) return 'footpath';
   for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
     const r = ROAD_RIBBON_SPECS[i];
-    if (x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax) return `road:${r.id}`;
+    if (groundHas(r, x, z)) return `road:${r.id}`;
   }
   for (let i = 0; i < WORLD_COLLIDERS.length; i++) {
     const c = WORLD_COLLIDERS[i];
-    if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) return `collider:${c.label || i}`;
+    if (rectHas(c, x, z)) return `collider:${c.label || i}`;
   }
   if (isNearRailway(x, z)) return 'railway';
   const s = getTerrainHeightAndSurface(x, z, true);

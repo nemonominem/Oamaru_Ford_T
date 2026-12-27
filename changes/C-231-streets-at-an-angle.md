@@ -1,0 +1,3 @@
+2026-12-28 A street may lie at an angle
+`src/sim/streetFrame.ts`: a road, footpath, building lot or crash box may carry a `frame`, a corner and an angle, and stays a rectangle in it. The ground (`terrain.ts`), the car's crashes (`physics.ts`, `rapierWorld.ts`), the camera's way round buildings and people on foot ask through it. Nothing in the game has a frame yet; Thames Street is the first to get one (`plans/town-layout/PLAN.md`). `tests/streetFrame.test.mjs` compares a slanting rectangle with a straight one; the traffic runs as before (same fingerprint of `tools/trafficTrace/run.mjs`).
+Measured: nothing visible
