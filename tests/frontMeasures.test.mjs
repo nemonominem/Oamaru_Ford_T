@@ -112,6 +112,16 @@ test('C-196: every part of the table is measured, read off the pictures, or name
   }
 });
 
+test('C-211: the windows lie as deep in the wall as on the photographs', () => {
+  // Read from the side of a jamb that a window far to one side of the camera shows (`deep` in the record); a sash lies about 0.1 m behind its stone.
+  for (const { b } of fronts) {
+    const { deep } = record(MEASURED[b.row.id].record);
+    if (!deep) continue;
+    const { reveal, parts: [{ unit }] } = frontLayout(b);
+    near(reveal + 0.1, deep * unit, `${b.row.id}: depth of the windows in metres`, 0.04);
+  }
+});
+
 test('C-196: no lettering runs over a pier, an opening or the edge of its front', () => {
   for (const { b } of rows) {
     const { parts } = frontLayout(b);

@@ -5,7 +5,7 @@
 //   npx tsx tools/visual/frontshots.mjs
 //   python3 tools/measure/overlay.py meek-1 frontshots-output/meek-1.jpg --game-box "$(cat frontshots-output/meek-1.box)" --pictures <folder> --out sheet.jpg
 //
-// FRONTSHOTS_OUT (default frontshots-output/), FRONTSHOTS_ONLY=meek-1,craig, BASE_URL.
+// FRONTSHOTS_OUT (default frontshots-output/), FRONTSHOTS_ONLY=meek-1,craig, FRONTSHOTS_PX (1800), BASE_URL.
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -14,7 +14,7 @@ const { frontLayout } = await import('../../src/sim/frontLayout.ts');
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.FRONTSHOTS_OUT ?? 'frontshots-output';
 const ONLY = process.env.FRONTSHOTS_ONLY?.split(',');
-const PX = 1800;
+const PX = Number(process.env.FRONTSHOTS_PX ?? 1800);
 /** Where the camera of Street View stands: what stands out from the wall is seen from below as it is there. */
 /** How far away most street pictures stood; a record with `stood` (in main widths, from flat.stand()) says otherwise. */
 const AWAY_M = 6.5;

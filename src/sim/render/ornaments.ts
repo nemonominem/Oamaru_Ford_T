@@ -123,7 +123,6 @@ function slopeBody(e: 1 | -1, n: number): THREE.BufferGeometry[] {
   const back = (t: number): number => (t < 0.28 ? 0.8 + 0.2 * Math.sin((t / 0.28) * Math.PI * 0.62) : 0.36 + 0.55 * (1 - Math.min(1, (t - 0.28) / 0.42)) ** 1.5);
   const at = (t: number): number => (t - 0.5) * 2.3;
   const face = net(n, 1, (t, s) => (e > 0 ? [at(t), (1 - s) * back(t), 0.6] : [-at(1 - t), (1 - s) * back(1 - t), 0.6]));
-  face.setIndex(Array.from(face.index!.array).reverse());
   const top = net(n, 1, (t, s) => (e > 0 ? [at(t), back(t), 0.6 - 1.2 * s] : [-at(1 - t), back(1 - t), 0.6 - 1.2 * s]));
   face.computeVertexNormals();
   // Rows run to the right here: turned over they look up and out.

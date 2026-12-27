@@ -30,7 +30,7 @@ const loan = (names: readonly (readonly [text: string, box: Box, bay: number])[]
     };
   };
   return {
-    record: 'loan-mercantile', read: true, levels: [0, 0.32, 0.69, 0.907], bay: true, bands: { to: 0.335, every: 0.0195, plinth: 0.055 }, reveal: 0.014,
+    record: 'loan-mercantile', read: true, levels: [0, 0.32, 0.69, 0.907], bay: true, bands: { to: 0.335, every: 0.0195, plinth: 0.055 }, reveal: 0.009,
     assumed: 'that the painted name was there in 1914: it is read off the wall as it stands today',
     parts: {
       'window 1': opening('round sash', 0, 0.183, 0.075, 0.263, 0.235, 0.04), 'window 2': opening('round sash', 0, 0.737, 0.075, 0.817, 0.235, 0.04),
@@ -62,13 +62,13 @@ const FARMERS: MeasuredFront = (() => {
   const inner = over([piers[1], piers[2]], 0.12, 0.003);
   const windows: readonly (readonly [number, Span])[] = [[0.105, [0.067, 0.213]], [0.195, [0.067, 0.213]], [0.285, [0.067, 0.213]], [0.708, [0.067, 0.213]], [0.8, [0, 0.213]], [0.892, [0.067, 0.213]]];
   return {
-    record: 'farmers-coop', read: true, levels: [0, 0.288], reveal: 0.012,
+    record: 'farmers-coop', read: true, levels: [0, 0.288], reveal: 0.002,
     parts: {
-      ...openings('window', 'tall sash', 0, [0.105, 0.195, 0.285], 0.057, 0.067, 0.213), 'window 4': opening('tall sash', 0, 0.6795, 0.067, 0.7365, 0.213), 'window 5': opening('tall sash', 0, 0.8635, 0.067, 0.9205, 0.213),
+      ...openings('window', 'plate sash', 0, [0.105, 0.195, 0.285], 0.057, 0.067, 0.213), 'window 4': opening('plate sash', 0, 0.6795, 0.067, 0.7365, 0.213), 'window 5': opening('plate sash', 0, 0.8635, 0.067, 0.9205, 0.213),
       door: opening('narrow doorway', 0, 0.7715, 0, 0.8285, 0.213), 'cart door': opening('doorway', 0, 0.395, 0, 0.59, 0.24),
       ...pilasters('pier', piers, 0, 0.288, { out: 0.18, foot: 0.05, courses: 12, margin: 0.003 }), ...many('pier cap', piers, ([a, b]) => moulding('impost', [a, 0.221, b, 0.24], 0.27, { on: 0.16 })),
       ...pilasters('slip', thin, 0, 0.25, { out: 0.09, foot: 0.055, cap: 0.018, capProfile: 'impost' }), ...many('neck', thin, ([a, b]) => moulding('neck', [a, 0.216, b, 0.221], 0.12, { on: 0.09 })),
-      ...many('transom', windows, ([m]) => ({ is: 'stone', box: wide(m, 0.057, 0.158, 0.166), out: -0.12, face: 'plain', margin: 0 })), ...many('sill', windows.filter((_, i) => i !== 4), ([m]) => ({ is: 'stone', box: wide(m, 0.066, 0.058, 0.067), out: 0.1, face: 'plain', margin: 0 })),
+      ...many('transom', windows, ([m]) => ({ is: 'timber', box: wide(m, 0.057, 0.158, 0.166), out: -0.02 })), ...many('sill', windows.filter((_, i) => i !== 4), ([m]) => ({ is: 'stone', box: wide(m, 0.066, 0.058, 0.067), out: 0.1, face: 'plain', margin: 0 })),
       'architrave left': along('neck', 0.25, 0.257, 0.1, undefined, [0.06, 0.33], { turned: undefined }), 'architrave right': along('neck', 0.25, 0.257, 0.1, undefined, [0.655, 0.94], { turned: undefined }),
       'cornice teeth': teeth(0.2715, 0.284, 0.013, 0.14, 0.03, inner), cornice: along('cornice', 0.284, 0.312, 0.4, inner, undefined, { shadow: true }),
       parapet: block(0, 0.312, 1, 0.371), 'parapet foot': along('plinth', 0.312, 0.323, 0.06, inner), 'coping left': along('cap', 0.36, 0.372, 0.09, undefined, [0, 0.33], { turned: undefined }), 'coping right': along('cap', 0.36, 0.372, 0.09, undefined, [0.655, 1], { turned: undefined }),
@@ -91,7 +91,7 @@ const MEEK_1: MeasuredFront = (() => {
   const attic: readonly Span[] = [[0.2995, 0.3375], [0.6495, 0.6875]];
   const breaks = over(attic, 0.1, 0.002);
   return {
-    record: 'meek-1', read: true, levels: [0, 0.3], bands: { to: 0.3, ends: 0.04, every: 0.0198, plinth: 0.045 }, reveal: 0.014,
+    record: 'meek-1', read: true, levels: [0, 0.3], bands: { to: 0.3, ends: 0.04, every: 0.0198, plinth: 0.045 }, reveal: 0.011,
     assumed: "the name on the pediment: 'Anderson & Co., Flour and Grain Merchants' in raised letters about 1882, J. & T. Meek's store by 1911; that the lantern of about 1882 still hung there",
     parts: {
       ...openings('window', 'arched window', 0, [0.095, 0.335, 0.648, 0.889], 0.066, 0.062, 0.215, true), ...openings('door', 'arched doorway', 0, [0.218, 0.766], 0.066, 0, 0.215, true), 'cart door': opening('arched cart door', 0, 0.4245, 0, 0.5595, 0.25, 0.0675),
@@ -153,7 +153,7 @@ const DARLING_1: MeasuredFront = (() => {
   const breaks = over(piers, 0.13, 0.003);
   const attic: readonly Span[] = [[0.337, 0.392], [0.597, 0.65]];
   return {
-    record: 'darling-1', read: true, levels: [0, 0.292], reveal: 0.014,
+    record: 'darling-1', read: true, levels: [0, 0.292], reveal: 0.0094,
     parts: {
       ...many('window', [[0.113, 0.083, 0.1537], [0.277, 0.2363, 0.307], [0.7155, 0.6855, 0.7562], [0.8795, 0.8388, 0.9095]] as const, ([m, a, b]) => ({ is: 'opening', kind: 'round sash', storey: 0, box: wide(m, 0.06, 0.066, 0.207), rise: 0.03, recess: [a, b] })),
       ...many('door', [[0.195, 0.1543, 0.2357], [0.7975, 0.7568, 0.8382]] as const, ([m, a, b]) => ({ is: 'opening', kind: 'arched doorway', storey: 0, box: wide(m, 0.06, 0, 0.207), rise: 0.03, recess: [a, b] })), 'cart door': opening('arched cart door', 0, 0.415, 0, 0.583, 0.255, 0.084),
@@ -161,7 +161,7 @@ const DARLING_1: MeasuredFront = (() => {
       'cart arch': { is: 'arch moulding', profile: 'archivolt', box: [0.397, 0.171, 0.601, 0.273], ring: 0.022, out: 0.16 }, ...keys('cart key', [0.499], 0.024, 0.248, 0.288, 0.21, false), 'cart light': { is: 'fanlight', box: [0.415, 0.171, 0.583, 0.255], bars: 7, from: -0.13 },
       ...many('cart impost', [[0.392, 0.415], [0.583, 0.595]] as Span[], ([a, b]) => moulding('impost', [a, 0.16, b, 0.171], 0.14, { turned: undefined })),
       // Between the lights stand round columns, their caps under the feet of the arches.
-      ...many('column', columns, (u) => ornament('column', wide(u, 0.02, 0.112, 0.167), 0.28, -0.22)), ...many('column cap', columns, (u) => moulding('impost', wide(u, 0.021, 0.163, 0.177), 0.09)), ...many('column foot', columns, (u) => block(u - 0.0105, 0, u + 0.0105, 0.112, 0.06)),
+      ...many('column', columns, (u) => ornament('column', wide(u, 0.02, 0.112, 0.167), 0.42, -0.22)), ...many('column cap', columns, (u) => moulding('impost', wide(u, 0.021, 0.163, 0.177), 0.09)), ...many('column foot', columns, (u) => block(u - 0.0105, 0, u + 0.0105, 0.112, 0.06)),
       ...many('impost', [[0.066, 0.083], [0.307, 0.324], [0.6685, 0.6855], [0.9095, 0.9265]] as Span[], ([a, b]) => moulding('impost', [a, 0.163, b, 0.177], 0.1)),
       ...many('sill', [0.113, 0.277, 0.7155, 0.8795], (m) => ({ is: 'stone', box: wide(m, 0.06, 0.056, 0.066), out: 0.1, face: 'plain', margin: 0 })),
       ...pilasters('pier', piers, 0, 0.292, { out: 0.18, foot: 0.115, courses: 5, margin: 0.004, cap: 0.015, head: 0.045 }), ...many('pier head panel', piers, ([a, b]) => frame([a + 0.01, 0.251, b - 0.01, 0.275], 0.004, 0.18)),

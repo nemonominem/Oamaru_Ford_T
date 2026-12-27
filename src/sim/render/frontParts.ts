@@ -11,6 +11,8 @@ import { ORNAMENTS, type OrnamentShape } from './ornaments';
 
 /** All in metres. */
 const M = {
+  /** The openings' own green (openingsMaterial.ts), over the light stone of the fronts. */
+  frameGreen: [0.028, 0.085, 0.058],
   pilaster: { cap: 0.3, foot: 0.4 },
   /** Joints every `everyM` over a plinth, heavy blocks at both ends; the skin of dressed stone stands `out` before the wall. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, joint: 0.045, round: 0.5 },
@@ -109,7 +111,8 @@ export class Parts {
     const flat = this.list.map((g) => (g.index ? g.toNonIndexed() : g));
     // Mouldings bring the light in their hollows with them (mouldings.ts); all else sees the whole sky.
     const lit = flat.flatMap((g) => (g.attributes.lit ? Array.from(g.attributes.lit.array) : new Array<number>(g.attributes.position.count).fill(1)));
-    for (const g of flat) g.deleteAttribute('lit');
+    const dye = flat.flatMap((g) => (g.attributes.dye ? Array.from(g.attributes.dye.array) : new Array<number>(g.attributes.position.count * 3).fill(1)));
+    for (const g of flat) { g.deleteAttribute('lit'); g.deleteAttribute('dye'); }
     const mesh = new THREE.Mesh(mergeGeometries(flat), material);
     for (const g of new Set([...this.list, ...flat])) g.dispose();
     mesh.name = name;
@@ -120,7 +123,7 @@ export class Parts {
       for (let i = 0; i < at.count; i++) {
         const s = shade(at.getY(i)) * lit[i] ** 1.5;
         // Dirt is brown: it takes more of the blue than of the red.
-        colour.set([s * tint[0], s * (0.9 + 0.1 * s) * tint[1], s * (0.76 + 0.24 * s) * tint[2]], i * 3);
+        colour.set([s * tint[0] * dye[i * 3], s * (0.9 + 0.1 * s) * tint[1] * dye[i * 3 + 1], s * (0.76 + 0.24 * s) * tint[2] * dye[i * 3 + 2]], i * 3);
       }
       mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
     }
@@ -465,6 +468,13 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       if (!far) bed(rectangle(x0, y0, x1, y1), p.out);
       stone(rectangle(x0, y0, x1, y1), p.out, p.margin * unit);
       break;
+    case 'timber': {
+      if (far) break;
+      const rail = new THREE.BoxGeometry(w, y1 - y0, 0.1).toNonIndexed().translate(mid, (y0 + y1) / 2, zf + p.out - 0.05);
+      rail.setAttribute('dye', new THREE.Float32BufferAttribute(Array.from({ length: rail.attributes.position.count }, () => M.frameGreen).flat(), 3));
+      relief.add(rail);
+      break;
+    }
     case 'frame': {
       if (far) break;
       // Four sides of a moulding that slopes to the panel, mitred.
@@ -491,7 +501,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'ornament': {
       const deep = p.deep ?? w * ORNAMENTS[p.shape].deep;
       const turn = ((p.turn ?? 0) * Math.PI) / 180;
-      const m = new THREE.Matrix4().makeTranslation(mid, turn ? (y0 + y1) / 2 : y0, zf + (p.from ?? 0));
+      // A column between two lights stands half out of the wall behind them, however shallow the reveal is.
+      const engaged = to.reveal && (p.shape === 'column' || p.shape === 'capital' || p.shape === 'ionic');
+      const from = engaged ? Math.max(p.from ?? 0, 0.02 - to.reveal!) : p.from ?? 0;
+      const m = new THREE.Matrix4().makeTranslation(mid, turn ? (y0 + y1) / 2 : y0, zf + from);
       if (turn) m.multiply(new THREE.Matrix4().makeRotationZ(turn)).multiply(new THREE.Matrix4().makeTranslation(0, -h / 2, 0));
       to.ornaments?.push({ shape: p.shape, at: m.multiply(new THREE.Matrix4().makeScale(w, h, deep)) });
       break;
@@ -789,7 +802,8 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'fanlight': {
       if (far) break;
       // Dark timber: the shade baked into its corners paints it.
-      const z = zf + p.from;
+      // Never behind the opening itself, whose glass and room begin at the back of the reveal.
+      const z = zf + Math.max(p.from, 0.02 - (to.reveal ?? 0));
       const bar = (a: Point, b: Point, thick: number) => {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const [nx, ny] = [(-(b[1] - a[1]) / len) * thick / 2, ((b[0] - a[0]) / len) * thick / 2];

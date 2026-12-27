@@ -38,6 +38,8 @@ export type StonePart =
   | { is: 'key'; box: Box; foot: number; out: number; face: 'worm' | 'plain'; margin?: number }
   /** One squared stone with a smooth margin round its face, or a plain slab. */
   | { is: 'stone'; box: Box; out: number; face: 'worm' | 'plain'; margin: number }
+  /** A painted timber across an opening, in the dark green of the frames (H-031). */
+  | { is: 'timber'; box: Box; out: number }
   /** A sunk or raised panel in a plain face: only its moulded frame is drawn. */
   | { is: 'frame'; box: Box; rim: number; from: number; out: number }
   /** The wall's face brought forward, but for the arches cut out of it: middle, spring and radius of each. */
@@ -175,7 +177,7 @@ export function twin(name: string, mid: number, o: { half: number; spring: numbe
     [`${name} key`]: { is: 'key', box: wide(mid, 0.036, o.crown - o.ring * 1.15, o.crown + 0.014), foot: 0.62, out: 0.22, face: 'plain' },
     [`${name} leaf`]: ornament('keyleaf', wide(mid, 0.028, o.crown - o.ring * 0.95, o.crown + 0.01), 0.07, 0.215),
     [`${name} rosette`]: ornament('rosette', [mid - o.half * 0.66, o.rose[0], mid + o.half * 0.66, o.rose[1]], 0.07),
-    [`${name} column`]: ornament('column', wide(mid, o.column, o.sill, head - (o.capital ? 0.018 : 0.014)), 0.24, -0.2),
+    [`${name} column`]: ornament('column', wide(mid, o.column, o.sill, head - (o.capital ? 0.018 : 0.014)), 0.38, -0.2),
     [`${name} column cap`]: o.capital ? ornament(o.capital, wide(mid, o.column * 1.5, head - 0.02, head), 0.3, -0.24) : moulding('impost', wide(mid, o.apart - o.light - 0.004, head - 0.015, head), 0.1),
     ...Object.fromEntries([-1, 1].map((s) => [`${name} light rim ${s < 0 ? 1 : 2}`, { is: 'arch moulding', profile: 'cap', box: [mid + (s * o.apart) / 2 - r - 0.012, head, mid + (s * o.apart) / 2 + r + 0.012, head + r + 0.012], ring: 0.012, out: 0.05 } as FrontPart])),
   };

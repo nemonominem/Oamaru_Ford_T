@@ -167,10 +167,10 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     const E = M.verge;
     const [foot, ridge] = [roofHeightAt(b.roof, w, d, w / 2, zf), ridgeHeight(b.roof, w, d)];
     const [slant, depth] = [Math.atan2(ridge - foot, w / 2), E.back + E.out];
-    for (const side of [-1, 1]) {
-      trim.add(new THREE.BoxGeometry(Math.hypot(w / 2, ridge - foot), E.thick, depth).rotateZ(-side * slant)
-        .translate((side * w) / 4, top + (ridge + foot) / 2 + E.lift - (E.thick / 2) / Math.cos(slant), zf + E.out - depth / 2));
-    }
+    // One piece from eaves to eaves, mitred at the ridge.
+    const [low, high, thick] = [top + foot + E.lift, top + ridge + E.lift, E.thick / Math.cos(slant)];
+    const line = [[-w / 2, low], [0, high], [w / 2, low], [w / 2, low - thick], [0, high - thick], [-w / 2, low - thick]] as const;
+    trim.add(new THREE.ExtrudeGeometry(new THREE.Shape(line.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false }).translate(0, 0, zf + E.out - depth));
   } else if (b.roof.parapetRound) {
     // The parapet goes round the other three sides, plain.
     const T = ROOF.parapetThick;

@@ -3,6 +3,7 @@
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
  "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
+ "deep": 0.016,
  "box": [
   -0.03,
   -0.03,

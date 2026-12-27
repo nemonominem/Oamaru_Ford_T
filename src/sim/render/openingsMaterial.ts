@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { INTERIOR, PALETTE } from './palette';
 import { PICTURE_IDS, PICTURE_PX, createRoomPictures, pictureOf, type PictureId } from './roomPictures';
 import { ROOMS, ROOM_KINDS } from '../roomKinds';
-import { JOINERY, KINDS, LIT_SHARE, TRIMS, type Opening } from '../openings';
+import { JOINERY, KINDS, LIT_SHARE, trimOf, type Opening } from '../openings';
 
 /** Texels a line of the table takes, and how many lines lie side by side in its texture. */
 const TEXELS = 8;
@@ -36,7 +36,7 @@ const CURTAIN = { none: 0, lace: 1, blind: 2 } as const;
 /** An opening's line, seen from its own middle. `red`: dark red joinery on the shop front, else dark green (H-031). */
 export function openingLine(o: Opening, red: boolean): number[] {
   const k = KINDS[o.kind];
-  const t = TRIMS[k.trim];
+  const t = trimOf(o);
   const mid = (o.y0 + o.y1) / 2;
   return [
     o.w / 2, (o.y1 - o.y0) / 2, k.revealM + t.proudM, o.rise,

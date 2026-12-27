@@ -10,7 +10,7 @@ const EXCHANGE: MeasuredFront = (() => {
   const four = [piers[0], piers[1], piers[4], piers[5]];
   const parapet: readonly Span[] = [[0.033, 0.187], [0.22, 0.387], [0.603, 0.765], [0.798, 0.962]];
   return {
-    record: 'exchange', read: true, levels: [0, 0.31, 0.539], reveal: 0.013,
+    record: 'exchange', read: true, levels: [0, 0.31, 0.539], reveal: 0.002,
     parts: {
       ...openings('window', 'plate sash', 0, [0.126, 0.312, 0.684, 0.875], 0.07, 0.075, 0.232), door: opening('narrow doorway', 0, 0.46, 0, 0.535, 0.232), ...openings('upper window', 'plate sash', 1, [0.127, 0.313, 0.497, 0.685, 0.877], 0.07, 0.333, 0.462),
       ...pilasters('pier', piers, 0, 0.3, { out: 0.13, foot: 0.062, base: 0.012, cap: 0.011, capProfile: 'cap', head: 0.035, flutes: 4 }),
@@ -44,7 +44,7 @@ const DALGETY: MeasuredFront = (() => {
   const four = [piers[0], piers[1], piers[4], piers[5], piers[6]];
   const windows = [0.102, 0.239, 0.5445, 0.722, 0.908];
   return {
-    record: 'dalgety', read: true, levels: [0, 0.298], reveal: 0.013,
+    record: 'dalgety', read: true, levels: [0, 0.298], reveal: 0.003,
     parts: {
       ...openings('window', 'plate sash', 0, windows, 0.07, 0.07, 0.225), door: opening('narrow doorway', 0, 0.342, 0, 0.416, 0.225),
       ...pilasters('pier', piers, 0, 0.298, { out: 0.13, foot: 0.05, base: 0.012, cap: 0.011, capProfile: 'cap', head: 0.035, flutes: 4 }),
@@ -73,7 +73,7 @@ const FAMILTON: MeasuredFront = (() => {
   const piers: readonly Span[] = [[0.025, 0.075], [0.345, 0.395], [0.565, 0.61], [0.89, 0.935]];
   const imposts: readonly Span[] = [[0.065, 0.093], [0.17, 0.228], [0.305, 0.345], [0.395, 0.415], [0.535, 0.565]];
   return {
-    record: 'familton', read: true, levels: [0, 0.357], reveal: 0.014, assumed: 'the painted name on the frieze; that the middle arch was blank already',
+    record: 'familton', read: true, levels: [0, 0.357], reveal: 0.0025, assumed: 'the painted name on the frieze; that the middle arch was blank already',
     parts: {
       'window 1': opening('round sash', 0, 0.093, 0.09, 0.17, 0.28, 0.0125), 'window 2': opening('round sash', 0, 0.228, 0.09, 0.305, 0.28, 0.0125), 'cart door': opening('doorway', 0, 0.65, 0, 0.89, 0.305),
       'arch 1': { is: 'surround', profile: 'archivolt', ring: 0.021, rise: 0.023, out: 0.14, box: [0.067, 0.25, 0.1985, 0.305] }, 'arch 2': { is: 'surround', profile: 'archivolt', ring: 0.021, rise: 0.023, out: 0.14, box: [0.2065, 0.25, 0.338, 0.305] }, 'blank arch': { is: 'surround', profile: 'archivolt', ring: 0.019, rise: 0.033, out: 0.13, box: [0.392, 0.25, 0.554, 0.305] },
@@ -94,7 +94,7 @@ const CRAIG: MeasuredFront = (() => {
   const piers: readonly Span[] = [[0.025, 0.075], [0.305, 0.36], [0.625, 0.685], [0.925, 0.975]];
   const lights = { half: 0.1025, spring: 0.27, head: 0.268, crown: 0.365, ring: 0.03, light: 0.044, apart: 0.08, sill: 0.09, rose: [0.295, 0.334] as Span, column: 0.021 };
   return {
-    record: 'craig', read: true, levels: [0, 0.388], reveal: 0.016, assumed: 'the painted name on the raised parapet',
+    record: 'craig', read: true, levels: [0, 0.388], reveal: 0.005, assumed: 'the painted name on the raised parapet',
     parts: {
       ...pair(['window 1', 'window 2'], 0, 0.19, 0.08, 0.044, 0.09, 0.29), ...pair(['window 3', 'window 4'], 0, 0.808, 0.08, 0.044, 0.09, 0.29),
       'cart door': opening('arched cart door', 0, 0.4025, 0, 0.5825, 0.325, 0.09),
@@ -115,7 +115,7 @@ const CRAIG: MeasuredFront = (() => {
 const TOWNSEND: MeasuredFront = (() => {
   const upper = [0.155, 0.374, 0.594, 0.812];
   return {
-    record: 'townsend', read: true, levels: [0, 0.3, 0.55], reveal: 0.02, assumed: 'the painted name between the floors',
+    record: 'townsend', read: true, levels: [0, 0.3, 0.55], reveal: 0.0127, assumed: 'the painted name between the floors',
     parts: {
       'window 1': opening('tall sash', 0, 0.024, 0.068, 0.12, 0.205), 'window 2': opening('tall sash', 0, 0.338, 0.068, 0.418, 0.205), 'window 3': opening('tall sash', 0, 0.665, 0.068, 0.745, 0.205), 'window 4': opening('tall sash', 0, 0.855, 0.068, 0.935, 0.205),
       'cart door': opening('doorway', 0, 0.165, 0, 0.285, 0.205), door: opening('narrow doorway', 0, 0.535, 0, 0.605, 0.205),
@@ -135,7 +135,7 @@ const MAIL: MeasuredFront = (() => {
   const low = { half: 0.107, spring: 0.3, head: 0.293, crown: 0.41, ring: 0.03, light: 0.044, apart: 0.08, sill: 0.105, rose: [0.324, 0.366] as Span, column: 0.034 };
   const high = { ...low, spring: 0.755, head: 0.728, crown: 0.86, sill: 0.595, rose: [0.776, 0.816] as Span };
   return {
-    record: 'oamaru-mail', read: true, levels: [0, 0.55, 0.929], reveal: 0.02, assumed: "the newspaper's painted name; the second line under 'Union' cannot be read and is left out",
+    record: 'oamaru-mail', read: true, levels: [0, 0.55, 0.929], reveal: 0.0105, assumed: "the newspaper's painted name; the second line under 'Union' cannot be read and is left out",
     parts: {
       ...pair(['window 1', 'window 2'], 0, 0.185, 0.08, 0.044, 0.105, 0.315), ...pair(['window 3', 'window 4'], 0, 0.815, 0.08, 0.044, 0.105, 0.315), door: opening('arched cart door', 0, 0.385, 0, 0.615, 0.372, 0.1),
       ...pair(['upper window 1', 'upper window 2'], 1, 0.185, 0.08, 0.044, 0.59, 0.75), ...pair(['upper window 3', 'upper window 4'], 1, 0.5, 0.08, 0.044, 0.59, 0.75), ...pair(['upper window 5', 'upper window 6'], 1, 0.815, 0.08, 0.044, 0.59, 0.75),

@@ -34,6 +34,8 @@ game is laid over the photograph before anybody is shown a picture.
   Say so in `note`, and take its height where it meets the wall.
 - **Two views of one front** meet where neither looks steeply along it. Check the join by a cornice that runs through both, and by the
   distance of the feet of one and the same pier in both, never by its width: a pier stands proud, so each view shows another side of it.
+- How deep the windows lie (`deep`, in main widths): take a window far to one side of the camera, read how much of its jamb shows between stone
+  and frame, and multiply by the camera's distance over the window's distance along the front.
 - **What is set back** (door leaves, panes, fanlights) shifts towards the viewer: take the edge of the opening in the wall, not of the joinery.
 - `notBuilt`: what was measured and is not in the game, by name. A mark without a part fails the test.
 

@@ -49,7 +49,10 @@ export const TRIMS = {
   /** Cut straight through a banded front (render/rowStores.ts), which stands proud of the pane: no surround. */
   cut: { jambM: 0.04, proudM: 0.06, sill: true, timber: false },
   timber: { jambM: 0.09, proudM: 0.09, sill: false, timber: true },
+  /** Nothing: the front is measured and brings its own stones (`bare`). The pane stands just clear of the wall behind it. */
+  none: { jambM: 0, proudM: 0.012, sill: false, timber: false },
 } as const;
+export const trimOf = (o: Pick<Opening, 'kind' | 'bare'>): (typeof TRIMS)[keyof typeof TRIMS] => TRIMS[o.bare ? 'none' : KINDS[o.kind].trim];
 export const KINDS: Record<OpeningKind, KindSpec> = {
   doorway: { w: 2.48, y0: 0.05, y1: 3.28, count: 1, gapM: 0, revealM: 0.26, joinery: 'none', trim: 'stone' },
   'shop doorway': { w: 1.2, y0: 0.07, y1: 2.82, count: 1, gapM: 0, revealM: 0.5, joinery: 'shopDoor', trim: 'timber' },
@@ -161,6 +164,8 @@ export interface Opening {
   storey: number;
   bay: number;
   kind: OpeningKind;
+  /** Set back in a measured front, without a surround or sill of its own. */
+  bare?: true;
   /** Middle, along the wall; sill and head above the wall's foot; width. */
   u: number;
   y0: number;
@@ -338,7 +343,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
           const [a, c, d, e] = [r(), r(), r(), r()];
           const sash = k.joinery === 'sash' || k.joinery === 'plateSash';
           openings.push({
-            frame, wall: name, storey, bay, kind: kindName, u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
+            frame, wall: name, storey, bay, kind: kindName, ...(b.row && name === 'front' && frontLayout(b).reveal > 0 && { bare: true as const }), u, y0, y1, w: width, rise: box ? rise! : k.round ? width / 2 : 0, room: behind,
             box: { u0: own ? mid - (span + 0.78) / 2 + 0.06 : Math.min(-lengthM / 2 + 0.35, u - width / 2 - 0.1), u1: own ? mid + (span + 0.78) / 2 - 0.06 : Math.max(lengthM / 2 - 0.35, u + width / 2 + 0.1), y0: foot + 0.04, y1: Math.max(foot + high - 0.3, y1 + 0.1) },
             origin: own ? mid - 1.7 : mid - 1,
             open: isDoor ? (use.leaf === 'boards' ? 1 : 2) : k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
