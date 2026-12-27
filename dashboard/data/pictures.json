@@ -209,6 +209,15 @@
    "h": 1250
   }
  ],
+ "REF-046": [
+  {
+   "source": "measure-everything/ford-sheet.jpg",
+   "small": "ref-046-95e83128-s.jpg",
+   "full": "ref-046-95e83128.jpg",
+   "w": 964,
+   "h": 2000
+  }
+ ],
  "REF-047": [
   {
    "source": "measure-everything/lamps-sheet.jpg",
@@ -216,6 +225,60 @@
    "full": "ref-047-11f6a889.jpg",
    "w": 1251,
    "h": 2000
+  }
+ ],
+ "REF-048": [
+  {
+   "source": "docs/history/carts/carrier-searle-waimate-cd016.jpg",
+   "small": "ref-048-4e859499-s.jpg",
+   "full": "ref-048-4e859499.jpg",
+   "w": 923,
+   "h": 722
+  }
+ ],
+ "REF-049": [
+  {
+   "source": "docs/history/carts/delivery-cart-meehan-before-1914-waimate-p1125.jpg",
+   "small": "ref-049-5b15b57a-s.jpg",
+   "full": "ref-049-5b15b57a.jpg",
+   "w": 950,
+   "h": 700
+  }
+ ],
+ "REF-050": [
+  {
+   "source": "docs/history/carts/cart-percy-price-c1915-waimate-cd036.jpg",
+   "small": "ref-050-68b8e4f2-s.jpg",
+   "full": "ref-050-68b8e4f2.jpg",
+   "w": 900,
+   "h": 506
+  }
+ ],
+ "REF-051": [
+  {
+   "source": "docs/history/carts/bakers-cart-jamieson-1920-waitaki-101110.jpg",
+   "small": "ref-051-59fed452-s.jpg",
+   "full": "ref-051-59fed452.jpg",
+   "w": 1200,
+   "h": 722
+  }
+ ],
+ "REF-052": [
+  {
+   "source": "docs/history/carts/bakers-cart-murray-studholme-1913-waimate-p2169.jpg",
+   "small": "ref-052-dcee945a-s.jpg",
+   "full": "ref-052-dcee945a.jpg",
+   "w": 950,
+   "h": 650
+  }
+ ],
+ "REF-053": [
+  {
+   "source": "docs/history/carts/delivery-carts-blair-morven-c1905-waimate-p1523.jpg",
+   "small": "ref-053-d4aaaa66-s.jpg",
+   "full": "ref-053-d4aaaa66.jpg",
+   "w": 950,
+   "h": 643
   }
  ],
  "REF-029": [
@@ -270,6 +333,24 @@
    "h": 734
   }
  ],
+ "REF-037": [
+  {
+   "source": "docs/history/buildings/harbour-street-looking-north-c1882-waitaki-101048.jpg",
+   "small": "ref-037-85131e85-s.jpg",
+   "full": "ref-037-85131e85.jpg",
+   "w": 1200,
+   "h": 907
+  }
+ ],
+ "REF-038": [
+  {
+   "source": "docs/history/buildings/oamaru-street-plan-5-1911-waitaki-148786.jpg",
+   "small": "ref-038-4064b6d6-s.jpg",
+   "full": "ref-038-4064b6d6.jpg",
+   "w": 1200,
+   "h": 487
+  }
+ ],
  "REF-034": [
   {
    "source": "docs/history/motor-cars/mclaughlin-buick-model-25-catalogue-1914.jpg",
@@ -286,6 +367,69 @@
    "full": "ref-035-9459ab11.jpg",
    "w": 987,
    "h": 758
+  }
+ ],
+ "REF-039": [
+  {
+   "source": "docs/history/buildings/thames-street-c1881-burton-hocken-53277.jpg",
+   "small": "ref-039-34e1db7e-s.jpg",
+   "full": "ref-039-34e1db7e.jpg",
+   "w": 1200,
+   "h": 864
+  }
+ ],
+ "REF-040": [
+  {
+   "source": "docs/history/buildings/oamaru-looking-west-c1911-waitaki-101363.jpg",
+   "small": "ref-040-8608eb0c-s.jpg",
+   "full": "ref-040-8608eb0c.jpg",
+   "w": 1200,
+   "h": 857
+  }
+ ],
+ "REF-041": [
+  {
+   "source": "building-shapes/photos/oamaru-view-north-east-c1900-waitaki-101358.jpg",
+   "small": "ref-041-f48fe7a4-s.jpg",
+   "full": "ref-041-f48fe7a4.jpg",
+   "w": 1200,
+   "h": 889
+  }
+ ],
+ "REF-042": [
+  {
+   "source": "building-shapes/photos/thames-street-square-postcard-1910s.png",
+   "small": "ref-042-69ea6a2d-s.jpg",
+   "full": "ref-042-69ea6a2d.jpg",
+   "w": 1600,
+   "h": 1057
+  }
+ ],
+ "REF-054": [
+  {
+   "source": "docs/history/carts/brewery-wagons-black-horse-1894-clutha-1922.jpg",
+   "small": "ref-054-fe421490-s.jpg",
+   "full": "ref-054-fe421490.jpg",
+   "w": 1400,
+   "h": 934
+  }
+ ],
+ "REF-055": [
+  {
+   "source": "measure-everything/carts/beer-carts-speights-dunedin-teara-23453.png",
+   "small": "ref-055-ae07a059-s.jpg",
+   "full": "ref-055-ae07a059.jpg",
+   "w": 660,
+   "h": 397
+  }
+ ],
+ "REF-056": [
+  {
+   "source": "measure-everything/carts/outing-cart-postcard.png",
+   "small": "ref-056-f980fe47-s.jpg",
+   "full": "ref-056-f980fe47.jpg",
+   "w": 448,
+   "h": 283
   }
  ]
 }
