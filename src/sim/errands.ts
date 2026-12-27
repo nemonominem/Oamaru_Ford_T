@@ -1,3 +1,4 @@
+import { stopBefore } from './historicalBuildings';
 import { STREET_NAMES, occupantOf, storePlace } from './harbourStreet';
 import { behindKerb } from './thamesStreet';
 
@@ -36,8 +37,7 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     title: 'Royal Mail Dispatch',
     pickup: {
       label: 'Chief Post Office',
-      x: -104,
-      z: -27,
+      ...stopBefore('chief-post-office'),
       prompt: 'Stop by the Chief Post Office on Thames St to collect the mail sacks.',
     },
     dropoff: {
@@ -75,7 +75,7 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     dropoff: {
       label: 'Oamaru Courthouse',
       x: behindKerb('west', -8),
-      z: 56,
+      z: stopBefore('oamaru-courthouse').z,
       prompt: 'Deliver the sealed grain ledger to the Oamaru Courthouse on Thames St.',
     },
     rewardNote: 'Wheat sample lodged with the Magistrate!',
@@ -89,8 +89,7 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
     },
     dropoff: {
       label: 'Cape Wanbrow Signal Station',
-      x: 42,
-      z: 196,
+      ...stopBefore('cape-wanbrow-lookout'),
       prompt: 'Climb the 12% Cape Wanbrow grade in Low gear to reach the Cape Wanbrow Signal Station.',
     },
     rewardNote: 'Survey stores delivered safely to the Cape Wanbrow Signal Station!',

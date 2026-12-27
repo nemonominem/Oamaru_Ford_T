@@ -1,0 +1,3 @@
+2026-12-28 Places in the town are said by street and building
+The legs of the circuit have names (`CIRCUIT_LEGS` in `terrain.ts`); `circuitDist(leg, share)` and `START_LINE_DIST` (`circuitPath.ts`) replace the typed metres of the start line, the race grid, Arthur's remarks and the starting places of carts and motorists. Plaques of Thames Street, the errands and Mrs. Kensington's stop follow their building (`stopBefore()` in `historicalBuildings.ts`). So they go along when the street does (`plans/town-layout/PLAN.md`, step 2). Every plaque, errand and fare is where it was, Arthur speaks within 1.1 m of where he did; carts and motorists set out within 20 cm of their old places. Test: `tests/circuitPlaces.test.mjs`.
+Measured: nothing visible

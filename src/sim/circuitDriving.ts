@@ -59,6 +59,9 @@ const HELD_UP_WITHIN = 0.94;
 /** What a racing driver pays for a lane that leaves him held up: more than moving over by the little that is missing. */
 const HELD_UP_COST = 0.6;
 
+/** What it costs to stay on the side of a standing thing where there is no way past it: more than any lane on the other side. */
+const NO_WAY_COST = 90;
+
 /** Half the player's car, wheels included, and the least room between two sides when a driver squeezes past it. */
 const PLAYER_HALF_WIDTH_M = 0.9;
 const SQUEEZE_GAP_M = 0.25;
@@ -178,6 +181,9 @@ export function chooseLaneAndSpeed(
       const rearScale = o.fwdArc < 0 && !o.isPlayer ? 0.35 : 1.0;
       const timeWeight = ((o.isPlayer ? 4.8 : 2.2) * rearScale) / Math.max(0.6, Math.max(0, o.fwdArc) + 1.2);
       const latGapCand = Math.abs(cand - o.lane);
+      /** No way between it and the edge of the road on this side: he has to cross over before it, however near it is (C-233). */
+      const shut = (lane: number): boolean => o.isStatic && o.fwdArc > 0 && noWayBetween(lane, o.lane, myRadius + o.r, me.progress);
+      if (shut(cand)) cost += NO_WAY_COST * timeWeight;
       if (latGapCand < o.clearLat) {
         const deficit = o.clearLat - latGapCand;
         cost += deficit * deficit * 14.0 * timeWeight;
@@ -186,6 +192,7 @@ export function chooseLaneAndSpeed(
       if (
         o.fwdArc > -0.6 &&
         o.fwdArc < 10.5 &&
+        !shut(curLane) &&
         Math.abs(curLane - o.lane) > 0.25 &&
         (curLane - o.lane) * (cand - o.lane) < 0
       ) {

@@ -14,6 +14,7 @@ import {
   clearCircuitDistance,
   sampleCircuitLoop,
   START_LINE_DIST,
+  circuitDist,
 } from './circuitPath';
 import {
   ROAD_OBSTRUCTIONS,
@@ -2024,9 +2025,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     speedMps: number;
     laneOffset: number;
   }[] = [
-    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9 },
-    { coat: chestnutHorseHex, cart: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2 },
-    { coat: dappleGreyHex, cart: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2 },
+    { coat: bayHorseHex, cart: 'grain', progress: circuitDist('severn', 0.14), speedMps: 3.1, laneOffset: -2.9 },
+    { coat: chestnutHorseHex, cart: 'milk', progress: circuitDist('wharf-road', 0.452), speedMps: 2.45, laneOffset: 4.2 },
+    { coat: dappleGreyHex, cart: 'bread', progress: circuitDist('wharf-road', 0.643), speedMps: 2.7, laneOffset: -4.2 },
   ];
   movingDraySpecs.forEach((spec) => {
     const dray = createDrivenDray(spec.coat, spec.cart);
@@ -2098,7 +2099,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       id: 'car-roadster',
       name: 'Blue Buick',
-      startProgress: 82,
+      startProgress: circuitDist('wharf-road', 0.412),
       speedMps: 7.9,
       laneOffset: 2.3,
       gridProgress: START_LINE_DIST - 9.8,
@@ -2110,7 +2111,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       id: 'car-navy-tourer',
       name: 'Grey Buick',
-      startProgress: 310,
+      startProgress: circuitDist('quay', 0.584),
       speedMps: 7.6,
       laneOffset: 2.1,
       gridProgress: START_LINE_DIST - 9.8,
@@ -2122,7 +2123,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       id: 'car-tourer',
       name: 'Blue Buick, hood up',
-      startProgress: 520,
+      startProgress: circuitDist('cape-road', 0.534),
       speedMps: 7.4,
       laneOffset: -2.2,
       gridProgress: START_LINE_DIST - 9.8,
@@ -2135,7 +2136,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       id: 'triumph',
       name: 'Triumph motor cycle',
-      startProgress: 400,
+      startProgress: circuitDist('cape-road', 0.048),
       speedMps: 8.2,
       laneOffset: 1.2,
       gridProgress: START_LINE_DIST - 6.3,
@@ -2211,7 +2212,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       id: 'bike-finlayson',
       name: 'Mr. Finlayson (Bicycle)',
-      startProgress: 210,
+      startProgress: circuitDist('quay', 0.074),
       speedMps: 4.5,
       laneOffset: 4.1,
       gridProgress: START_LINE_DIST + 0.6,
@@ -2220,7 +2221,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     {
       id: 'bike-alfie',
       name: 'Alfie the Apprentice (Bicycle)',
-      startProgress: 840,
+      startProgress: circuitDist('severn', 0.606),
       speedMps: 4.2,
       laneOffset: -4.1,
       gridProgress: START_LINE_DIST + 0.6,
