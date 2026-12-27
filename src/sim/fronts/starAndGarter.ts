@@ -20,6 +20,8 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
   /** Middles of the pilasters, alike on both floors, and of the windows between them. */
   const PIERS = both([1.38, 2.32, 4.88, 7.43, 10, 12.61, 15.15, 16.0]);
   const [PORTALS, WINDOWS] = [[-8.7, 8.7], both([3.6, 6.16, 11.3, 13.88])];
+  /** The bay with a small door instead of a window in the 1880s (REF-070). It is a window on the picture of 1928 to 1958; when it was changed is not known, after the fire of 1915 is likeliest. */
+  const SMALL_DOOR = 6.16;
   const UPPER = both([3.6, 6.16, 8.7, 11.3, 13.88]);
   /** The three bays with a door stand forward with all their mouldings; so does each pilaster. */
   const STEP = 0.14;
@@ -72,12 +74,14 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
   const BACK = -0.9;
   return {
     record: 'star-garter', read: true, levels: [0, v(4.58), v(8.38)], reveal: s(0.24),
-    assumed: 'how far the doors lie back in their porches; the walls behind and at the sides',
+    assumed: 'how far the doors lie back in their porches; that the small door of the 1880s was still there in 1914; the walls behind and at the sides',
     parts: {
-      ...Object.assign({}, ...WINDOWS.map((x, i): Parts => ({
+      ...Object.assign({}, ...WINDOWS.map((x, i): Parts => (x === SMALL_DOOR ? {} : {
         [`window ${i + 1}`]: opening('arched window', 0, u(x - 0.52), v(0.78), u(x + 0.52), v(3.25), s(0.52)), ...arched(`window ${i + 1}`, x, 0.52, 2.73, 0.21),
         [`window ${i + 1} sill`]: moulding('cap', mid(x, 1.5, 0.58, 0.78), 0.14, { turned: undefined }), [`window ${i + 1} vent`]: { is: 'shade', box: mid(x, 0.24, -0.33, -0.21), out: 0.1 },
       }))),
+      'small door': opening('arched doorway', 0, u(SMALL_DOOR - 0.52), v(-0.2), u(SMALL_DOOR + 0.52), v(3.25), s(0.52)), ...arched('small door', SMALL_DOOR, 0.52, 2.73, 0.21),
+      'small door transom': { is: 'timber', box: mid(SMALL_DOOR, 1.04, 2.5, 2.6), out: -0.2 },
       ...Object.assign({}, ...PORTALS.map((x, i): Parts => ({ [`side door ${i + 1}`]: opening('arched doorway', 0, u(x - 0.76), v(-0.2), u(x + 0.76), v(3.5), s(0.76)), ...arched(`side door ${i + 1}`, x, 0.76, 2.74, 0.12) }))),
       ...keys('side door key', PORTALS.map(u), s(0.4), v(3.5), v(4.0), 0.09, false),
       door: opening('arched doorway', 0, u(-0.76), v(-0.2), u(0.76), v(3.44), s(0.76)), ...arched('door', 0, 0.76, 2.68, 0.12), ...keys('door key', [0.5], s(0.4), v(3.44), v(4.0), 0.09, false),
@@ -86,7 +90,7 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
       lantern: { is: 'lantern', box: mid(0.45, 0.62, 2.85, 3.62), from: 0.5 },
       ...pilasters('ground pilaster', PIERS.filter((x) => Math.abs(Math.abs(x) - 1.85) > 0.5 && Math.abs(x) < 15).map((x) => span(x, 0.34)), v(-RAISED), v(4.05), { out: 0.16, foot: s(0.6), base: s(0.06), cap: s(0.12), capProfile: 'impost', courses: 10 }),
       ...pilasters('corner pilaster', PIERS.filter((x) => Math.abs(Math.abs(x) - 1.85) <= 0.5 || Math.abs(x) > 15).map((x) => span(x, 0.36)), v(-RAISED), v(4.05), { out: 0.17, foot: s(0.6), base: s(0.06), cap: s(0.12), capProfile: 'impost', courses: 10, alternate: true }),
-      ...many('plinth', [[-LONG / 2, -9.46], [-7.94, -0.76], [0.76, 7.94], [9.46, LONG / 2]], ([a, b]) => along('plinth', v(-RAISED), v(0.3), 0.09, undefined, [u(a), u(b)])),
+      ...many('plinth', [[-LONG / 2, -9.46], [-7.94, -0.76], [0.76, SMALL_DOOR - 0.52], [SMALL_DOOR + 0.52, 7.94], [9.46, LONG / 2]], ([a, b]) => along('plinth', v(-RAISED), v(0.3), 0.09, undefined, [u(a), u(b)])),
       'string dentils': teeth(v(4.13), v(4.27), s(0.19), 0.1, 0.03, overPiers(0.36)), 'string bed': along('plain', v(4.05), v(4.13), 0.05, overPiers(0.36)), 'string course': along('crown', v(4.29), v(4.57), 0.3, overPiers(0.4), [0, 1], { shadow: true }),
       ...pilasters('upper pilaster', PIERS.map((x) => span(x, 0.25)), v(4.57), v(8.38), { out: 0.17, foot: s(0.3), base: s(0.16), cap: s(0.47), capital: 'capital', wide: s(0.6) }),
       ...Object.assign({}, ...UPPER.map((x, i) => upper(`upper window ${i + 1}`, x, Math.abs(x) !== 8.7))), ...upper('upper middle window', 0, false), ...keys('upper middle key', [0.5], s(0.3), v(7.95), v(8.38), 0.22),

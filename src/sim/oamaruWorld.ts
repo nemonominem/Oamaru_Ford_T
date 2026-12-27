@@ -3338,7 +3338,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
-  const fineFronts: { x: number; z: number; setFar: (far: boolean) => void }[] = [];
+  const fineFronts: { carving: THREE.Box3; setFar: (far: boolean) => void }[] = [];
   const ornamentsAt = new Map<OrnamentShape | GasLight, THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks, and a place of the building's own frame in the world.
@@ -3358,8 +3358,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const store = buildRowStore(spec, rowMats, rowSigns.cell, footY, groundAt, plan);
     at.add(store.group);
     if (store.setFar) {
-      const [x, z] = inTown(0, spec.d / 2);
-      fineFronts.push({ x, z, setFar: store.setFar });
+      at.updateMatrixWorld(true);
+      fineFronts.push({ carving: new THREE.Box3().setFromObject(store.group.getObjectByName('front')!), setFar: store.setFar });
     }
     hangBills(spec, index, at);
     const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
@@ -3832,7 +3832,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     drawFollowers.push((camera, zoom, full) => {
       const e = camera.matrixWorld.elements;
       fineFronts.forEach((f, i) => {
-        const d = Math.hypot(f.x - e[12], f.z - e[14]) * zoom;
+        // To the nearest stone of it: the bank at the corner of Itchen Street is 20 m deep and carved on two sides.
+        const { min, max } = f.carving;
+        const d = Math.hypot(Math.max(min.x - e[12], 0, e[12] - max.x), Math.max(min.z - e[14], 0, e[14] - max.z)) * zoom;
         const now = !full && d > DRAW_RULES.frontFineToM * (far[i] ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
         if (now !== far[i]) f.setFar((far[i] = now));
       });

@@ -399,7 +399,7 @@ frontLayout.ts              metres, bays, holes and the depth of the reveal
 render/rowStores.ts         wall, roof, steps, and all of it joined
 ```
 
-- **Near and far.** The full shape is drawn within `DRAW_RULES.frontFineToM`, beyond it a plain shape of the same outline. The plain one throws the shadow of both. Ornaments change by distance on their own (`repeatByDistance.ts`), and by size: a plain shape is made for one of 0.4 m (`DRAW_RULES.ornamentMadeForM`), so the metre-high capitals of the banks keep their leaves nearly three times as far.
+- **Near and far.** The full shape is drawn within `DRAW_RULES.frontFineToM` of its nearest stone, beyond it a plain shape of the same outline. The plain one throws the shadow of both. Ornaments change by distance on their own (`repeatByDistance.ts`), and by size: a plain shape is made for one of 0.4 m (`DRAW_RULES.ornamentMadeForM`), so the metre-high capitals of the banks keep their leaves nearly three times as far.
 - **One material.** Mouldings and ornaments carry the light in their hollows in their corners (`lit`), painted timber its colour (`dye`). So a front adds no shader program.
 - **What a mark covers.** A mark is compared with the part of its name alone, or with that part and all whose names begin with it (`balustrade 1`, `balustrade 1 foot`). Parts without a mark were read by eye off the straightened picture (`read`) or are named in `assumed`.
 - **Depth.** A window sits `reveal` behind the front plus its kind's own `revealM`. `deep` in the record is read from the jamb a far window shows; too deep a reveal hides the glass from the side and makes every window look narrow.
