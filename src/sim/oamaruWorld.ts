@@ -78,6 +78,8 @@ import type { Chimney } from './render/chimneySmoke';
 import { buildHarbourWorks } from './harbourModel';
 import { createStoneMaterial } from './render/stoneMaterial';
 import { trackBedGeometry } from './render/trackBed';
+import { BITTS, BOLLARD, CHOCK, FORECASTLE_EDGE, MOORING_LINES, POOP_EDGE, ROPE, UPPER_HULL_HALF_BEAM, chockPlace, mooringPath } from './moorings';
+import { ropeSkin } from './render/ropeSkin';
 import { DRAW_RULES, tileGround, tileInstances, type DrawFollower } from './render/drawBudget';
 import { repeatByDistance } from './render/repeatByDistance';
 import { PALETTE } from './render/palette';
@@ -1843,7 +1845,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   lowerHull.position.y = 0.95;
 
   const upperHullGeo = track(
-    new THREE.ExtrudeGeometry(makeHullShape(4.4, -21.4, 23.6), {
+    new THREE.ExtrudeGeometry(makeHullShape(UPPER_HULL_HALF_BEAM, -21.4, 23.6), {
       depth: 2.25,
       bevelEnabled: true,
       bevelThickness: 0.16,
@@ -1882,14 +1884,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   mainDeck.position.y = 3.38;
   mainDeck.receiveShadow = true;
 
-  // Raised Forecastle (bow) & Poop Deck (stern)
-  const fcastleShape = new THREE.Shape();
-  fcastleShape.moveTo(14.0, -3.55);
-  fcastleShape.bezierCurveTo(17.5, -3.1, 20.6, -1.7, 23.6, 0);
-  fcastleShape.bezierCurveTo(20.6, 1.7, 17.5, 3.1, 14.0, 3.55);
-  fcastleShape.closePath();
+  // Raised Forecastle (bow) & Poop Deck (stern).
+  /** A deck from its quay-side edge, stern to bow, and the mirror of it. */
+  const deckShape = ([a, b, c, d]: typeof FORECASTLE_EDGE) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(a[0], -a[1]);
+    shape.bezierCurveTo(b[0], -b[1], c[0], -c[1], d[0], -d[1]);
+    if (d[1]) shape.lineTo(d[0], d[1]);
+    shape.bezierCurveTo(c[0], c[1], b[0], b[1], a[0], a[1]);
+    shape.closePath();
+    return shape;
+  };
   const fcastleGeo = track(
-    new THREE.ExtrudeGeometry(fcastleShape, { depth: 0.92, bevelEnabled: false, curveSegments: 12 })
+    new THREE.ExtrudeGeometry(deckShape(FORECASTLE_EDGE), { depth: 0.92, bevelEnabled: false, curveSegments: 12 })
   );
   fcastleGeo.rotateX(Math.PI / 2);
   const forecastle = new THREE.Mesh(fcastleGeo, hullMat);
@@ -1899,13 +1906,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   fcastleDeck.scale.set(0.98, 0.08, 0.94);
   fcastleDeck.position.y = 4.24;
 
-  const poopShape = new THREE.Shape();
-  poopShape.moveTo(-21.3, -1.9);
-  poopShape.bezierCurveTo(-21.5, -3.7, -17.5, -4.15, -14.2, -4.15);
-  poopShape.lineTo(-14.2, 4.15);
-  poopShape.bezierCurveTo(-17.5, 4.15, -21.5, 3.7, -21.3, 1.9);
-  poopShape.closePath();
-  const poopGeo = track(new THREE.ExtrudeGeometry(poopShape, { depth: 0.78, bevelEnabled: false, curveSegments: 10 }));
+  const poopGeo = track(new THREE.ExtrudeGeometry(deckShape(POOP_EDGE), { depth: 0.78, bevelEnabled: false, curveSegments: 10 }));
   poopGeo.rotateX(Math.PI / 2);
   const poopDeck = new THREE.Mesh(poopGeo, hullMat);
   poopDeck.position.y = 4.02;
@@ -2141,125 +2142,55 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     fender.position.set(fx, WHARF_DECK_SPEC.topY - 1.25, WHARF_DECK_SPEC.zMin - 0.12);
     mooringFittings.add(fender);
   }
-  const wharfBollardGeo = track(new THREE.CylinderGeometry(0.17, 0.21, 0.5, 8));
-  const wharfBollardCapGeo = track(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 8));
+  const wharfBollardGeo = track(new THREE.CylinderGeometry(BOLLARD.topRadius, BOLLARD.footRadius, BOLLARD.height, 12));
+  const wharfBollardCapGeo = track(new THREE.CylinderGeometry(BOLLARD.capRadius, BOLLARD.capRadius, BOLLARD.capHeight, 12));
   WHARF_MOORING_BOLLARDS.forEach(([bx, bz]) => {
     const bol = new THREE.Mesh(wharfBollardGeo, bollardMat);
-    bol.position.set(bx, WHARF_DECK_SPEC.topY + 0.25, bz);
+    bol.position.set(bx, WHARF_DECK_SPEC.topY + BOLLARD.height / 2, bz);
     bol.castShadow = true;
     const cap = new THREE.Mesh(wharfBollardCapGeo, bollardMat);
-    cap.position.set(bx, WHARF_DECK_SPEC.topY + 0.52, bz);
+    cap.position.set(bx, WHARF_DECK_SPEC.topY + BOLLARD.height + BOLLARD.capHeight / 2, bz);
     mooringFittings.add(bol, cap);
   });
-  // [ship-local fairlead (x, y, z), bollard index]: head line, forward spring, after spring, stern line.
-  // 13 Dec playtest (Gilles, vs the HMS Philomel at Auckland photo, 1914): each rope must leave the ship through a
-  // fairlead on the wharf-side edge (forecastle and poop ends, sheer amidships), outboard of every deckhouse, and
-  // run down to a bollard at the wharf edge as a visible hemp rope, not a hairline from inside the saloon.
-  const mooringLines: { local: THREE.Vector3; bollard: number }[] = [
-    { local: new THREE.Vector3(18.6, 4.34, 2.78), bollard: 3 },
-    { local: new THREE.Vector3(8.0, 3.52, 4.35), bollard: 1 },
-    { local: new THREE.Vector3(-8.0, 3.52, 4.35), bollard: 2 },
-    { local: new THREE.Vector3(-19.0, 4.16, 3.78), bollard: 0 },
-  ];
+  // C-221: the chocks and bitts on her decks and the four ropes, all from moorings.ts.
   const fairleadMat = track(new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.55, metalness: 0.4 }));
-  const fairleadBase = track(new THREE.BoxGeometry(0.62, 0.12, 0.34));
-  const fairleadHorn = track(new THREE.BoxGeometry(0.12, 0.22, 0.3));
-  const bittGeo = track(new THREE.CylinderGeometry(0.11, 0.12, 0.42, 8));
-  mooringLines.forEach((ml) => {
+  const chockBaseGeo = track(new THREE.BoxGeometry(CHOCK.length, CHOCK.base, CHOCK.depth));
+  const chockHornGeo = track(new THREE.BoxGeometry(CHOCK.hornWidth, CHOCK.hornHeight, CHOCK.hornDepth));
+  const bittGeo = track(new THREE.CylinderGeometry(BITTS.radius, BITTS.radius, BITTS.height, 10));
+  MOORING_LINES.forEach((line) => {
+    const { at, yaw } = chockPlace(line);
     const chock = new THREE.Group();
-    chock.position.set(ml.local.x, ml.local.y - 0.08, ml.local.z - 0.12);
-    const base = new THREE.Mesh(fairleadBase, fairleadMat);
-    const hornA = new THREE.Mesh(fairleadHorn, fairleadMat);
-    hornA.position.set(-0.25, 0.15, 0);
-    const hornB = new THREE.Mesh(fairleadHorn, fairleadMat);
-    hornB.position.set(0.25, 0.15, 0);
-    chock.add(base, hornA, hornB);
-    // Twin bitts inboard of the fairlead, where the rope is made fast on deck.
-    [-0.28, 0.28].forEach((bxo) => {
+    chock.position.set(...at);
+    chock.rotation.y = yaw;
+    const base = new THREE.Mesh(chockBaseGeo, fairleadMat);
+    base.position.y = CHOCK.base / 2;
+    chock.add(base);
+    for (const side of [-1, 1]) {
+      const horn = new THREE.Mesh(chockHornGeo, fairleadMat);
+      horn.position.set(side * CHOCK.hornAt, CHOCK.base + CHOCK.hornHeight / 2, 0);
       const bitt = new THREE.Mesh(bittGeo, fairleadMat);
-      bitt.position.set(bxo, 0.2, -0.75);
-      chock.add(bitt);
-    });
+      bitt.position.set((side * BITTS.apart) / 2, BITTS.height / 2, -BITTS.inboard);
+      chock.add(horn, bitt);
+    }
     shipGroup.add(chock);
   });
-  const MOOR_SEGS = 12;
-  const ROPE_R = 0.045;
-  const ropeMat = track(new THREE.MeshStandardMaterial({ color: 0x8b7752, roughness: 0.95 }));
-  const ropeSegGeo = track(new THREE.CylinderGeometry(ROPE_R, ROPE_R, 1, 6, 1, true));
-  const ropeMesh = new THREE.InstancedMesh(ropeSegGeo, ropeMat, mooringLines.length * (MOOR_SEGS + 1));
+  group.add(mooringFittings);
+  // C-189: no part of the steamer moves by itself (the ropes and the smoke are not in these groups or no plain meshes), so all of them are joined.
+  for (const still of [shipGroup, mooringFittings]) joinStillParts(still).forEach(track);
+  const onShip = new THREE.Vector3();
+  const mooringPaths = () => {
+    shipGroup.updateMatrixWorld(true);
+    return MOORING_LINES.map((line) => mooringPath(line, (p) => shipGroup.localToWorld(onShip.fromArray(p)).toArray()));
+  };
+  const ropes = ropeSkin(mooringPaths(), ROPE.radius, ROPE.sides);
+  track(ropes.geometry);
   // The ropes move with the ship by a metre at most: one fixed sphere round all four.
-  ropeMesh.boundingSphere = new THREE.Sphere(shipGroup.position.clone(), 40);
+  ropes.geometry.boundingSphere = new THREE.Sphere(shipGroup.position.clone(), 40);
+  const ropeMesh = new THREE.Mesh(ropes.geometry, track(new THREE.MeshStandardMaterial({ color: 0x8b7752, roughness: 0.95 })));
+  ropeMesh.name = 'mooring-ropes';
+  ropeMesh.userData.moves = true;
   ropeMesh.castShadow = true;
   group.add(ropeMesh);
-  // The eye of each rope dropped over its bollard.
-  const eyeGeo = track(new THREE.TorusGeometry(0.25, ROPE_R, 6, 14));
-  mooringLines.forEach((ml) => {
-    const [bx, bz] = WHARF_MOORING_BOLLARDS[ml.bollard];
-    const eye = new THREE.Mesh(eyeGeo, ropeMat);
-    eye.rotation.x = Math.PI / 2;
-    eye.position.set(bx, WHARF_DECK_SPEC.topY + 0.4, bz);
-    mooringFittings.add(eye);
-  });
-  group.add(mooringFittings);
-  // C-189: no part of the steamer moves by itself (the ropes and the smoke are no plain meshes), so all of them are joined.
-  for (const still of [shipGroup, mooringFittings]) joinStillParts(still).forEach(track);
-  const moorTmp = new THREE.Vector3();
-  const segA = new THREE.Vector3();
-  const segB = new THREE.Vector3();
-  const segDir = new THREE.Vector3();
-  const segMid = new THREE.Vector3();
-  const segQuat = new THREE.Quaternion();
-  const segScale = new THREE.Vector3();
-  const segMat = new THREE.Matrix4();
-  const yAxis = new THREE.Vector3(0, 1, 0);
-  const updateMooringLines = () => {
-    shipGroup.updateMatrixWorld(true);
-    let idx = 0;
-    const put = (a: THREE.Vector3, b: THREE.Vector3) => {
-      segDir.subVectors(b, a);
-      const len = segDir.length();
-      segMid.addVectors(a, b).multiplyScalar(0.5);
-      segQuat.setFromUnitVectors(yAxis, segDir.multiplyScalar(1 / Math.max(len, 1e-4)));
-      segScale.set(1, len, 1);
-      segMat.compose(segMid, segQuat, segScale);
-      ropeMesh.setMatrixAt(idx++, segMat);
-    };
-    mooringLines.forEach((ml) => {
-      moorTmp.copy(ml.local);
-      shipGroup.localToWorld(moorTmp);
-      const [bx, bz] = WHARF_MOORING_BOLLARDS[ml.bollard];
-      const ex = bx;
-      const ey = WHARF_DECK_SPEC.topY + 0.42;
-      const ez = bz;
-      const span = Math.hypot(ex - moorTmp.x, ez - moorTmp.z);
-      const sag = Math.min(0.45, span * 0.02);
-      for (let k = 0; k < MOOR_SEGS; k++) {
-        const t0 = k / MOOR_SEGS;
-        const t1 = (k + 1) / MOOR_SEGS;
-        segA.set(
-          moorTmp.x + (ex - moorTmp.x) * t0,
-          moorTmp.y + (ey - moorTmp.y) * t0 - sag * 4 * t0 * (1 - t0),
-          moorTmp.z + (ez - moorTmp.z) * t0
-        );
-        segB.set(
-          moorTmp.x + (ex - moorTmp.x) * t1,
-          moorTmp.y + (ey - moorTmp.y) * t1 - sag * 4 * t1 * (1 - t1),
-          moorTmp.z + (ez - moorTmp.z) * t1
-        );
-        put(segA, segB);
-      }
-      // Short inboard lead from the fairlead to the bitts on deck.
-      segA.copy(ml.local);
-      segA.y += 0.1;
-      shipGroup.localToWorld(segA);
-      segB.set(ml.local.x, ml.local.y + 0.18, ml.local.z - 0.87);
-      shipGroup.localToWorld(segB);
-      put(segB, segA);
-    });
-    ropeMesh.count = idx;
-    ropeMesh.instanceMatrix.needsUpdate = true;
-  };
-  updateMooringLines();
 
   const harbour: HarbourWater = createHarbourWater();
   group.add(harbour.mesh);
@@ -4190,7 +4121,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       shipGroup.position.y = -1.08 + Math.sin(elapsedTime * 1.1) * 0.07;
       shipGroup.rotation.z = Math.sin(elapsedTime * 0.85) * 0.012;
       shipGroup.rotation.x = Math.cos(elapsedTime * 0.65) * 0.008;
-      updateMooringLines();
+      ropes.lay(mooringPaths());
 
       for (let i = 0; i < shipSmokePuffs.length; i++) {
         const phase = (elapsedTime * 0.24 + i / shipSmokePuffs.length) % 1;

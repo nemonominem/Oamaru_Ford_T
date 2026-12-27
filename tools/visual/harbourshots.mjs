@@ -32,6 +32,14 @@ const VIEWS = {
   'summit': { from: [97, 1.9, 192], to: [190, -8, -20], fov: 50 },
   'above': { from: [60, 60, 190], to: [170, 0, -10], fov: 55 },
   'harbour-night': { from: [98, 1.9, -90], to: [240, 4, -110], fov: 40, hour: 21 },
+  // C-221: how the steamer is made fast. The first three from her own height, then from the quay and from a car on the wharf.
+  'rope-spring-deck': { from: [155.4, 4.9, -6.2], to: [154.6, 2.55, -8.3], fov: 45 },
+  'rope-head-deck': { from: [165.2, 6.2, -7.6], to: [166.3, 4.1, -10.4], fov: 45 },
+  'rope-stern-deck': { from: [128, 5.2, -7], to: [128.9, 3.2, -9], fov: 45 },
+  'rope-bollard': { from: [140.8, 1.5, -5], to: [139, 0.4, -6.75], fov: 45 },
+  'rope-from-car': { from: [148, 1.7, -2.5], to: [154.6, 2.2, -8.3], fov: 50 },
+  'rope-from-wharf': { from: [130, 1.8, 4], to: [150, 1.8, -8], fov: 60 },
+  'rope-from-quay': { from: [98, 1.9, 6], to: [150, 2, -10], fov: 25 },
   'light-tower': { from: [225, 4.5, -98], to: [240, 5, -114], fov: 50 },
 };
 
