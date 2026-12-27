@@ -9,6 +9,8 @@ export interface EyeSpec {
   yaw: number;
   pitch?: number;
   fov?: number;
+  /** Every part in its near shape: a wide angle makes a wall close by small in the picture, but whoever stands there sees all of it. */
+  full?: boolean;
 }
 
 /** A copy of the game's camera at that place. */

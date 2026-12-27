@@ -95,6 +95,7 @@ const CARVED: Record<Motif, { size: [w: number, h: number]; deep: number; /** Cu
   } },
   // Worm-eaten: winding ridges between deep grooves, computed from numbers (reliefPicture.ts). Stones take a piece of it, in metres.
   worm: { size: [WORM.w, WORM.h], deep: 0 },
+  'deep worm': { size: [WORM.w, WORM.h], deep: 0 },
   // A face picked with the point: ridges between small hollows.
   pits: { size: [96, 64], deep: 2, sunk: true, draw: (c, w, h) => {
     let seed = 11;
@@ -150,8 +151,11 @@ function write(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
   const wide = letters.map((c) => ctx.measureText(c).width);
   const sum = wide.reduce((a, b) => a + b, 0);
   // A bowed line is an arc over a chord that leaves room for the first and the last letter, which lean outward.
-  const chord = w - cap * (rise > 1 ? 1.5 : 0.3);
-  const r = rise > 1 ? (chord * chord) / (8 * rise) + rise / 2 : 0;
+  const circle = (c: number) => (rise > 1 ? (c * c) / (8 * rise) + rise / 2 : 0);
+  let chord = w - cap * (rise > 1 ? 1.5 : 0.3);
+  // On an arc near a half round the last letters lie on their sides: their whole height goes to the width.
+  if (rise > 1) for (let i = 0; i < 4; i++) chord = w - cap * Math.max(1.5, 2 * Math.min(1, chord / 2 / circle(chord)));
+  const r = circle(chord);
   const room = r ? 2 * r * Math.asin(Math.min(1, chord / 2 / r)) : chord;
   const stretch = Math.min(1.15, room / sum);
   const space = Math.min(cap * 0.3, Math.max(0, (room - sum * stretch) / Math.max(1, letters.length - 1)));
@@ -202,9 +206,9 @@ export function letterAtlas(list: readonly Lettering[]): { map: THREE.CanvasText
     ctx.beginPath();
     ctx.rect(c.x, c.y, c.w, c.h);
     ctx.clip();
-    if (c.l.motif === 'worm') {
+    if (c.l.motif === 'worm' || c.l.motif === 'deep worm') {
       const picture = ctx.createImageData(WORM.w, WORM.h);
-      picture.data.set(wormPicture());
+      picture.data.set(wormPicture(c.l.motif === 'deep worm'));
       ctx.putImageData(picture, c.x, c.y);
       ctx.restore();
       continue;

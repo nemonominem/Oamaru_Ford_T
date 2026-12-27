@@ -35,6 +35,8 @@ What went wrong before, so that it does not again:
 
 - **Two photographs solved apart** are worth more than one. If they disagree by more than their margins, find out why before building.
 - **A photograph from the corner ties depth to width.** A width that is assumed sets the length. The Ford's folded hood was assumed 27 cm too narrow and came out 26 cm too long. Find the width from both ends of the part, or from a written size, first.
+- **Two standpoints give the depth.** The same edge read from two places along the street shifts by how far it lies before or behind the wall. The Farmers' arched field lies 40 cm behind its short piers; read as if it were level with them, it came out 2 % of the front too small, and everything over it was squeezed. Where a record has two views, take the depth from them; write how far the wall lies behind the plane that was read as `behind`.
+- **Take a wide picture with every part in its near shape** (`full` in `pictureFrom()`): a wide angle counts as a great distance and swaps carving for its plain shape. For a day the sheets showed tall fronts plainer than the game does.
 - **What stands out from a wall reads too high** from the street, because it covers wall above itself; what lies back shifts towards the viewer. Take a cornice where it meets the wall, and a door by the edge of its opening.
 - **A height read off a photograph is not yet a height.** The camera stands higher or lower than the thing, so 70 % up the windscreen in the picture can be 62 % in the car. Draw the level line through the solved camera and read it there.
 - **Close pictures for detail.** The whole front gives the sizes; carving is read from pictures about four times closer, taken from the same stand and tied to the same camera.

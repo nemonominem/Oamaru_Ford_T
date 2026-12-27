@@ -43,7 +43,8 @@ for (const b of harbourRows()) {
   const layout = frontLayout(b);
   const { unit } = layout.parts[0];
   const record = `tools/measure/${b.row.front.record ?? b.row.id}.json`;
-  const stood = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')).stood : undefined;
+  // `behind`: how far the wall lies behind the plane on which the shares were read, m. The box is that of the plane.
+  const { stood, behind = 0 } = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : {};
   const away = stood ? stood * unit : AWAY_M;
   const high = Math.max(...layout.parts.map((p) => p.box[3])) + (b.row.front.gable ? b.w * 0.36 : 0);
   const side = Math.max(b.w * 1.14, 2 * (high - EYE_M) * 1.08, 2 * (EYE_M + 1));
@@ -52,10 +53,10 @@ for (const b of harbourRows()) {
   const { picture, floorY, eyeY } = await page.evaluate(({ spec, title, id }) => {
     const q = window.__oamaruQa;
     return { ...q.pictureFrom(spec), floorY: q.floorOf(id), eyeY: q.groundHeight(spec.x, spec.z) + spec.height };
-  }, { id: b.row.id, title: b.title, spec: { x, z: b.z, height: EYE_M, yaw: look > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: 0, fov: (2 * Math.atan(side / 2 / away) * 180) / Math.PI } });
-  const low = (eyeY - floorY - side / 2) / unit;
-  const middle = b.w / 2 / unit;
-  const box = [middle - side / 2 / unit, low, middle + side / 2 / unit, low + side / unit].map((v) => v.toFixed(4)).join(',');
+  }, { id: b.row.id, title: b.title, spec: { x, z: b.z, height: EYE_M, full: true, yaw: look > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: 0, fov: (2 * Math.atan(side / 2 / away) * 180) / Math.PI } });
+  const half = ((side / 2) * (away - behind)) / away / unit;
+  const [middle, eye] = [b.w / 2 / unit, (eyeY - floorY) / unit];
+  const box = [middle - half, eye - half, middle + half, eye + half].map((v) => v.toFixed(4)).join(',');
   writeFileSync(`${OUT}/${b.row.id}.jpg`, Buffer.from(picture.split(',')[1], 'base64'));
   writeFileSync(`${OUT}/${b.row.id}.box`, box);
   console.log(b.row.id, box);

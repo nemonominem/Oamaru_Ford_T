@@ -5,52 +5,56 @@ import { HARBOUR_BOARD } from './harbourBoard';
 /** One bay of the Loan and Mercantile store, three storeys: banded foot, worm-eaten stones round the loading doors, hoods of stone rope. */
 const loan = (names: readonly (readonly [text: string, box: Box, bay: number])[]): MeasuredFront => {
   const ends: readonly Span[] = [[0, 0.025], [0.975, 1]];
-  const windows = [0.215, 0.785];
+  const windows = [0.2175, 0.7825];
   const breaks = over(ends, 0.13);
   // A roll of twisted stone between two toothed consoles, a grooved scroll for its key, plain jambs below.
   const hood = (floor: string, foot: number, crown: number, sill: number): Parts => {
     const feet = windows.flatMap((m) => [m - 0.054, m + 0.054]);
     return {
-      ...many(`hood ${floor}`, windows, (m) => ({ is: 'rope', box: wide(m, 0.12, foot, crown), ring: 0.0185, lay: 0.0058, out: 0.17 })),
-      ...many(`hood ${floor} console`, feet, (u) => ornament('modillion', wide(u, 0.02, foot - 0.029, foot - 0.006), 0.2)), ...many(`hood ${floor} console cap`, feet, (u) => moulding('cap', wide(u, 0.021, foot - 0.007, foot), 0.23, { on: 0.18 })),
+      ...many(`hood ${floor}`, windows, (m) => ({ is: 'rope', box: wide(m, 0.127, foot, crown), ring: 0.0185, lay: 0.0058, out: 0.17 })),
+      ...many(`hood ${floor} console`, feet, (u) => ornament('modillion', wide(u, 0.02, foot - 0.029, foot - 0.006), 0.2)), ...many(`hood ${floor} console cap`, feet, (u) => moulding('cap', wide(u, 0.017, foot - 0.007, foot), 0.23, { on: 0.18 })),
       ...many(`hood ${floor} console teeth`, feet, (u) => ({ is: 'teeth', box: wide(u, 0.021, foot - 0.013, foot - 0.008), every: 0.0053, out: 0.03, from: 0.2 })),
-      ...many(`hood ${floor} key`, windows, (m) => ornament('console', wide(m, 0.028, crown - 0.022, crown + 0.011), 0.26)), ...many(`hood ${floor} jamb`, feet, (u) => block(u - 0.007, sill, u + 0.007, foot - 0.029, 0.05)),
+      ...many(`hood ${floor} key`, windows, (m) => ({ is: 'key', box: wide(m, 0.03, crown - 0.022, crown + 0.0005), foot: 0.74, out: 0.185, face: 'plain' })),
+      // Two grooves part its face into three.
+      ...many(`hood ${floor} key fillet`, windows.flatMap((m) => [m - 0.0092, m, m + 0.0092]), (u) => ({ is: 'key', box: wide(u, 0.0075, crown - 0.0205, crown + 0.0005), foot: 0.8, out: 0.2, face: 'plain' })), ...many(`hood ${floor} jamb`, feet, (u) => block(u - 0.007, sill, u + 0.007, foot - 0.029, 0.05)),
     };
   };
-  // Seven worm-eaten stones over the door and two on each side of it stand out from plain ones between them.
+  // Five worm-eaten stones over the door and two on each side of it stand out from plain ones between them: their inner ends are the edge of the opening.
   const worm = (floor: string, inner: Box, spring: number, jambs: readonly Span[], top: number): Parts => {
     const mid = (inner[0] + inner[2]) / 2; const r = (inner[2] - inner[0]) / 2;
+    const around: Box = [mid - 0.0925, spring, mid + 0.0925, top];
+    const rough = { out: 0.075, face: 'worm', margin: 0.0006, coarse: 1.35 } as const;
     return {
-      [`rough stones ${floor}`]: { is: 'wedges', box: [0.41, spring, 0.597, top], joints: [[0, r + 0.002, 0.0925], [20, r + 0.002, 0.0925]], out: 0.13, face: 'worm', margin: 0.0025 },
-      [`rough stones ${floor} above`]: { is: 'wedges', box: [0.41, spring, 0.597, top], joints: [[40, r + 0.002, 0.0925], [57.5, r + 0.002, 0.0925]], out: 0.13, face: 'worm', margin: 0.0025 },
-      [`rough stones ${floor} key`]: { is: 'key', box: wide(mid, 0.033, inner[3] + 0.001, top), foot: 0.62, out: 0.17, face: 'worm', margin: 0.0025 },
-      [`rough stones ${floor} between`]: { is: 'arch moulding', profile: 'plain', box: wide(mid, 0.178, spring, spring + 0.089), ring: 0.089 - r - 0.001, out: 0.05 },
-      ...many(`rough stones ${floor} strip`, [[inner[0] - 0.024, jambs[0][0], inner[0], spring], [inner[2], jambs[0][0], inner[2] + 0.024, spring]] as Box[], ([a, c, d, e]) => block(a, c, d, e, 0.05)),
-      ...many(`rough stones ${floor} jamb`, jambs.flatMap(([a, b]) => [[0.41, a, inner[0], b], [inner[2], a, 0.597, b]] as Box[]), (box) => ({ is: 'stone', box, out: 0.13, face: 'worm', margin: 0.0025 })),
+      [`rough stones ${floor}`]: { is: 'wedges', box: around, joints: [[0, r, 0.0925], [21, r, 0.0925]], ...rough },
+      [`rough stones ${floor} above`]: { is: 'wedges', box: around, joints: [[40.5, r, 0.0925], [60.5, r, 0.0925]], ...rough },
+      [`rough stones ${floor} key`]: { is: 'key', box: wide(mid, 0.0325, inner[3], top), foot: 0.62, ...rough, out: 0.1 },
+      [`rough stones ${floor} between`]: { is: 'arch moulding', profile: 'plain', box: wide(mid, 0.178, spring, spring + 0.089), ring: 0.089 - r - 0.001, out: 0.035 },
+      ...many(`rough stones ${floor} strip`, [[inner[0] - 0.0185, jambs[0][0], inner[0], spring], [inner[2], jambs[0][0], inner[2] + 0.0185, spring]] as Box[], ([a, c, d, e]) => block(a, c, d, e, 0.035)),
+      ...many(`rough stones ${floor} jamb`, jambs.flatMap(([a, b]) => [[around[0], a, inner[0], b], [inner[2], a, around[2], b]] as Box[]), (box) => ({ is: 'stone', box, ...rough })),
     };
   };
   return {
-    record: 'loan-mercantile', read: true, levels: [0, 0.32, 0.69, 0.907], bay: true, bands: { to: 0.335, every: 0.0195, plinth: 0.055 }, reveal: 0.009,
+    record: 'loan-mercantile', read: true, levels: [0, 0.32, 0.69, 0.951], bay: true, bands: { to: 0.335, every: 0.0195, plinth: 0.055 }, reveal: 0.009,
     assumed: 'that the painted name was there in 1914: it is read off the wall as it stands today',
     parts: {
       'window 1': opening('round sash', 0, 0.183, 0.075, 0.263, 0.235, 0.04), 'window 2': opening('round sash', 0, 0.737, 0.075, 0.817, 0.235, 0.04),
       'cart door': opening('arched cart door', 0, 0.415, 0, 0.585, 0.28, 0.085),
-      'left window first floor': opening('round sash', 1, 0.167, 0.405, 0.263, 0.547, 0.048), 'right window first floor': opening('round sash', 1, 0.737, 0.405, 0.833, 0.547, 0.048),
-      'loading door first floor': opening('arched loading door', 1, 0.442, 0.335, 0.56, 0.548, 0.059),
-      'left window second floor': opening('round sash', 2, 0.167, 0.695, 0.263, 0.835, 0.048), 'right window second floor': opening('round sash', 2, 0.737, 0.695, 0.833, 0.835, 0.048),
-      'loading door second floor': opening('arched loading door', 2, 0.442, 0.695, 0.56, 0.855, 0.059),
+      'left window first floor': opening('round sash', 1, 0.1725, 0.405, 0.2625, 0.5525, 0.045), 'right window first floor': opening('round sash', 1, 0.7375, 0.405, 0.8275, 0.5525, 0.045),
+      'loading door first floor': opening('arched loading door', 1, 0.438, 0.335, 0.557, 0.552, 0.0595),
+      'left window second floor': opening('round sash', 2, 0.1725, 0.695, 0.2625, 0.839, 0.045), 'right window second floor': opening('round sash', 2, 0.7375, 0.695, 0.8275, 0.839, 0.045),
+      'loading door second floor': opening('arched loading door', 2, 0.438, 0.695, 0.557, 0.863, 0.0595),
       ...many('ground sill', [0.223, 0.777], (m) => ({ is: 'stone', box: wide(m, 0.1, 0.0645, 0.075), out: 0.12, face: 'plain', margin: 0 })), 'cart light': { is: 'fanlight', box: [0.415, 0.195, 0.585, 0.28], bars: 5, from: -0.15 },
       'band line left': along('neck', 0.337, 0.344, 0.06, undefined, [0, 0.408], { turned: undefined }), 'band line right': along('neck', 0.337, 0.344, 0.06, undefined, [0.594, 1], { turned: undefined }),
       'cornice 1 left': along('impost', 0.382, 0.397, 0.2, over([ends[0]], 0.13), [0, 0.415], { turned: undefined, shadow: true }), 'cornice 1 right': along('impost', 0.382, 0.397, 0.2, over([ends[1]], 0.13), [0.585, 1], { turned: undefined, shadow: true }),
-      ...pilasters('pier', ends, 0, 0.907, { out: 0.14, foot: 0.05 }),
-      ...hood('first floor', 0.512, 0.562, 0.4), ...hood('second floor', 0.798, 0.85, 0.695),
+      ...pilasters('pier', ends, 0, 0.951, { out: 0.14, foot: 0.05 }),
+      ...hood('first floor', 0.514, 0.572, 0.4), ...hood('second floor', 0.8, 0.858, 0.695),
       ...many('upper sill', windows, (m) => ({ is: 'stone', box: wide(m, 0.122, 0.684, 0.695), out: 0.12, face: 'plain', margin: 0 })),
-      ...worm('first floor', [0.442, 0.335, 0.56, 0.548], 0.489, [[0.406, 0.4265], [0.4465, 0.4665]], 0.58), ...worm('second floor', [0.442, 0.695, 0.56, 0.855], 0.796, [[0.71, 0.732], [0.752, 0.775]], 0.887),
+      ...worm('first floor', [0.438, 0.335, 0.557, 0.552], 0.4925, [[0.4107, 0.4303], [0.4509, 0.4708]], 0.584), ...worm('second floor', [0.438, 0.695, 0.557, 0.863], 0.8035, [[0.7203, 0.7403], [0.762, 0.7815]], 0.895),
       'console 1': ornament('console', [0.408, 0.345, 0.432, 0.402], 0.34), 'console 2': ornament('console', [0.57, 0.345, 0.594, 0.402], 0.34),
-      'rope course': { is: 'rope', box: [0, 0.62, 1, 0.633], lay: 0.006, out: 0.11 }, 'cornice 2 teeth': teeth(0.6335, 0.643, 0.0192, 0.08, 0.05, breaks), 'cornice 2': along('cornice', 0.641, 0.664, 0.3, breaks, undefined, { turned: undefined, shadow: true }), 'cornice 2 foot': along('plain', 0.628, 0.643, 0.05, breaks, undefined, { turned: undefined }),
-      'architrave': along('neck', 0.868, 0.875, 0.07, breaks, undefined, { turned: undefined }), 'cornice teeth': teeth(0.8965, 0.905, 0.0092, 0.08, 0.05, breaks), 'cornice bed': along('cap', 0.905, 0.911, 0.17, breaks, undefined, { turned: undefined }),
-      ...many('bracket', Array.from({ length: 14 }, (_, i) => (i + 0.5) / 14), (u) => ornament('modillion', wide(u, 0.02, 0.898, 0.924), 0.46, 0.04)),
-      cornice: along('crown', 0.907, 0.924, 0.62, breaks, undefined, { turned: undefined, shadow: true }), 'blocking course': block(0, 0.924, 1, 0.987, 0.05), 'blocking cap': along('cap', 0.978, 0.989, 0.12, undefined, undefined, { turned: undefined }),
+      'rope course': { is: 'rope', box: [0, 0.6393, 1, 0.6577], lay: 0.006, out: 0.11 }, 'cornice 2 teeth': teeth(0.66, 0.6735, 0.0246, 0.08, 0.05, breaks), 'cornice 2': along('cornice', 0.67, 0.6845, 0.3, breaks, undefined, { turned: undefined, shadow: true }), 'cornice 2 foot': along('plain', 0.6575, 0.672, 0.05, breaks, undefined, { turned: undefined }),
+      'architrave': along('neck', 0.889, 0.904, 0.07, breaks, undefined, { turned: undefined }), 'cornice teeth': teeth(0.937, 0.949, 0.0098, 0.08, 0.05, breaks), 'cornice bed': along('cap', 0.949, 0.954, 0.17, breaks, undefined, { turned: undefined }),
+      ...many('bracket', Array.from({ length: 14 }, (_, i) => (i + 0.5) / 14), (u) => ornament('modillion', wide(u, 0.02, 0.945, 0.97), 0.36, 0.04)),
+      cornice: along('crown', 0.953, 0.985, 0.45, breaks, undefined, { turned: undefined, shadow: true }), 'blocking course': block(0, 0.985, 1, 1.004, 0.05), 'blocking cap': along('cap', 0.995, 1.006, 0.12, undefined, undefined, { turned: undefined }),
       ...Object.fromEntries(names.map(([text, box, bay], i) => [`letters ${i + 1}`, letters('painted', text, box, { only: bay })])),
     },
   };
@@ -58,6 +62,7 @@ const loan = (names: readonly (readonly [text: string, box: Box, bay: number])[]
 
 const FARMERS: MeasuredFront = (() => {
   const piers: readonly Span[] = [[0, 0.06], [0.33, 0.395], [0.59, 0.655], [0.94, 1]];
+  const [posts, ends]: readonly (readonly Span[])[] = [[[0.333, 0.388], [0.6, 0.655]], [[0.334, 0.366], [0.619, 0.651]]];
   const thin: readonly Span[] = [[0.1375, 0.1625], [0.2275, 0.2525], [0.7415, 0.7665], [0.8335, 0.8585]];
   const inner = over([piers[1], piers[2]], 0.12, 0.003);
   const windows: readonly (readonly [number, Span])[] = [[0.105, [0.067, 0.213]], [0.195, [0.067, 0.213]], [0.285, [0.067, 0.213]], [0.708, [0.067, 0.213]], [0.8, [0, 0.213]], [0.892, [0.067, 0.213]]];
@@ -74,13 +79,15 @@ const FARMERS: MeasuredFront = (() => {
       parapet: block(0, 0.312, 1, 0.371), 'parapet foot': along('plinth', 0.312, 0.323, 0.06, inner), 'coping left': along('cap', 0.36, 0.372, 0.09, undefined, [0, 0.33], { turned: undefined }), 'coping right': along('cap', 0.36, 0.372, 0.09, undefined, [0.655, 1], { turned: undefined }),
       ...many('parapet panel', [[0.075, 0.32], [0.665, 0.925]] as Span[], ([a, b]) => frame([a, 0.33, b, 0.353], 0.003, 0)),
       'end block 1': block(0, 0.371, 0.06, 0.39, 0.06), 'end block 2': block(0.94, 0.371, 1, 0.39, 0.06), ...many('end block cap', [piers[0], piers[3]], ([a, b]) => moulding('cap', [a, 0.386, b, 0.394], 0.12, { on: 0.06 })),
-      ...many('pediment pier', [piers[1], piers[2]], ([a, b]) => block(a, 0.312, b, 0.392, 0.1)), ...many('pediment pier cap', [piers[1], piers[2]], ([a, b]) => moulding('impost', [a, 0.385, b, 0.402], 0.24, { on: 0.1 })),
+      // The arched field lies 40 cm behind the two short piers, read from two standpoints: its depths are counted from the field.
+      ...many('pediment pier', posts, ([a, b]) => block(a, 0.312, b, 0.362, 0.4)), ...many('pediment pier cap', posts, ([a, b]) => moulding('impost', [a, 0.359, b, 0.371], 0.54, { on: 0.4 })), ...many('pediment pier block', ends, ([a, b]) => block(a, 0.371, b, 0.405, 0.2)),
       // A cornice bent over the middle: it lies level on two blocks at its ends, and its teeth follow the curve.
-      pediment: { is: 'round', box: [0.325, 0.312, 0.66, 0.527], spring: 0.43, rim: 0.004, out: 0.02 }, 'pediment rim': { is: 'arch moulding', profile: 'cornice', box: [0.322, 0.43, 0.663, 0.529], ring: 0.026, out: 0.34 }, 'pediment teeth': { is: 'teeth', box: [0.3485, 0.422, 0.6365, 0.5025], ring: 0.009, every: 0.0115, out: 0.13, from: 0.02 },
-      ...many('pediment return', [[0.325, 0.36], [0.625, 0.66]] as Span[], ([a, b]) => moulding('cornice', [a, 0.404, b, 0.431], 0.32, { on: 0.02 })), ...many('pediment return teeth', [[0.325, 0.36], [0.625, 0.66]] as Span[], ([a, b]) => ({ is: 'teeth', box: [a, 0.397, b, 0.406], every: 0.0115, out: 0.12, from: 0.03 })),
-      'pediment ring': { is: 'arch moulding', profile: 'archivolt', box: [0.3875, 0.353, 0.5975, 0.458], ring: 0.012, out: 0.09 }, 'pediment ring within': { is: 'arch moulding', profile: 'cap', box: [0.4095, 0.349, 0.5755, 0.433], ring: 0.008, out: 0.05 },
-      'pediment leaf': ornament('keyleaf', [0.479, 0.466, 0.507, 0.499], 0.16, 0.1),
-      'letters arch': letters('raised', 'GRAIN & SEED MERCHANTS', [0.412, 0.345, 0.583, 0.42], { bow: 0.76, out: 0.05 }), 'letters 2': letters('raised', 'STORE', [0.457, 0.352, 0.537, 0.367], { out: 0.05 }),
+      pediment: { is: 'round', box: [0.34, 0.312, 0.645, 0.513], spring: 0.4195, rim: 0.004, out: 0.02 }, 'pediment rim': { is: 'arch moulding', profile: 'cornice', box: [0.339, 0.4195, 0.6455, 0.5145], ring: 0.0165, out: 0.43 }, 'pediment teeth': { is: 'teeth', box: [0.3585, 0.42, 0.6265, 0.4985], ring: 0.006, every: 0.0094, out: 0.1, from: 0.13 },
+      ...many('pediment return', ends, ([a, b]) => moulding('cornice', [a, 0.404, b, 0.4197], 0.43, { on: 0.02 })), ...many('pediment return teeth', ends, ([a, b]) => ({ is: 'teeth', box: [a, 0.3985, b, 0.4055], every: 0.0094, out: 0.1, from: 0.15 })),
+      'pediment ring': { is: 'arch moulding', profile: 'archivolt', box: [0.364, 0.345, 0.622, 0.474], ring: 0.013, out: 0.07 }, 'pediment ring within': { is: 'arch moulding', profile: 'cap', box: [0.399, 0.3455, 0.587, 0.4395], ring: 0.007, out: 0.035 },
+      'pediment bed': { is: 'arch moulding', profile: 'archivolt', box: [0.34, 0.345, 0.646, 0.498], ring: 0.0145, out: 0.13 }, 'pediment foot': block(0.388, 0.312, 0.6, 0.343, 0.05),
+      'pediment leaf': ornament('keyleaf', [0.4855, 0.4705, 0.5, 0.493], 0.14, 0.1), 'pediment key': ornament('console', [0.4825, 0.485, 0.504, 0.513], 0.3, 0.2), 'pediment finial': ornament('finial', [0.4795, 0.511, 0.5075, 0.5415], 0.24, 0.26),
+      'letters arch': letters('raised', 'GRAIN & SEED MERCHANTS', [0.4125, 0.3505, 0.574, 0.427], { bow: 0.83, out: 0.05 }), 'letters 2': letters('raised', 'STORE', [0.452, 0.3575, 0.538, 0.375], { out: 0.05 }),
     },
   };
 })();

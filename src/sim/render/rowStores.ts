@@ -7,7 +7,7 @@ import { PANE_AIR_M, frontLayout } from '../frontLayout';
 import type { BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { TRIMS, isDoorway, type Opening } from '../openings';
-import { Parts, bandedWall, breakForward, drawPart, frontCarvings, hungBoard, metresUv, piercedWall, type FrontStone, type Point } from './frontParts';
+import { BOARD, Parts, bandedWall, breakForward, drawPart, frontCarvings, hungBoard, metresUv, piercedWall, type FrontStone, type Point } from './frontParts';
 import { WORM } from './reliefPicture';
 import type { LetterCell, Lettering } from './storeLetters';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
@@ -61,7 +61,7 @@ function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
 }
 
 /** All lettering of a store: its front's, and the name painted large on the wall along the wharf road. */
-export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung'; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[] }[] {
+export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung'; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[]; coarse?: number }[] {
   const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, box: [x0, y0, x1, y1] }) => part.is === 'letters'
     ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 }]
     : []);
@@ -71,7 +71,7 @@ export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung
     const [y, z] = hungBoard(part, y1, 0);
     const [w, h] = [part.size[0] * 0.88, part.size[1]];
     for (const turn of [-1, 1]) for (const [text, up, high] of [[part.text, 0.17, 0.4], [part.second, -0.24, 0.26]] as const) {
-      list.push({ place: 'hung', lettering: { text, style: 'painted', bow: 0, w, h: h * high }, x: z, y: y + h * up, out: (x0 + x1) / 2 + turn * 0.026, turn });
+      list.push({ place: 'hung', lettering: { text, style: 'painted', bow: 0, w, h: h * high }, x: z, y: y + h * up, out: (x0 + x1) / 2 + turn * (BOARD.thick / 2 + 0.003), turn });
     }
   }
   if (b.row!.sideName && b.row!.side) {
@@ -250,12 +250,12 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   }
 
   const boards: THREE.BufferGeometry[] = [];
-  for (const { place, lettering, x, y, out, turn, outline } of storeLetters(b)) {
+  for (const { place, lettering, x, y, out, turn, outline, coarse = 1 } of storeLetters(b)) {
     const c = cellOf(lettering);
     if (outline) {
       // A piece of the picture, laid in metres; another piece for every stone.
       const face = new THREE.ShapeGeometry(new THREE.Shape(outline.map(([px, py]) => new THREE.Vector2(px, py))));
-      const [wide, high] = [WORM.w / WORM.perM, WORM.h / WORM.perM];
+      const [wide, high] = [(coarse * WORM.w) / WORM.perM, (coarse * WORM.h) / WORM.perM];
       const [free, up] = [Math.max(0, wide - lettering.w), Math.max(0, high - lettering.h)];
       const [du, dv] = [free * (0.5 + 0.5 * Math.sin(x * 37 + y * 11)), up * (0.5 + 0.5 * Math.sin(x * 23 + y * 41))];
       const [at, uv] = [face.attributes.position, face.attributes.uv];
