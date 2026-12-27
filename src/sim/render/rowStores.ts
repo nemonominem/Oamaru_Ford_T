@@ -7,7 +7,7 @@ import { frontLayout } from '../frontLayout';
 import type { BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { TRIMS, isDoorway, type Opening } from '../openings';
-import { Parts, bandedWall, breakForward, drawPart, frontCarvings, metresUv, piercedWall, type FrontStone, type Point } from './frontParts';
+import { Parts, bandedWall, breakForward, drawPart, frontCarvings, hungBoard, metresUv, piercedWall, type FrontStone, type Point } from './frontParts';
 import { WORM } from './reliefPicture';
 import type { LetterCell, Lettering } from './storeLetters';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
@@ -61,11 +61,19 @@ function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
 }
 
 /** All lettering of a store: its front's, and the name painted large on the wall along the wharf road. */
-export function storeLetters(b: BuildingSpec): { place: 'front' | 'side'; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[] }[] {
+export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung'; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[] }[] {
   const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, box: [x0, y0, x1, y1] }) => part.is === 'letters'
     ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 }]
     : []);
   for (const { motif, w, h, ...at } of frontCarvings(frontLayout(b).parts)) list.push({ place: 'front', lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
+  // Two lines on both faces of a hanging board, the first one larger; x is how far they stand before the wall.
+  for (const { part, box: [x0, , x1, y1] } of frontLayout(b).parts) if (part.is === 'hung sign') {
+    const [y, z] = hungBoard(part, y1, 0);
+    const [w, h] = [part.size[0] * 0.88, part.size[1]];
+    for (const turn of [-1, 1]) for (const [text, up, high] of [[part.text, 0.17, 0.4], [part.second, -0.24, 0.26]] as const) {
+      list.push({ place: 'hung', lettering: { text, style: 'painted', bow: 0, w, h: h * high }, x: z, y: y + h * up, out: (x0 + x1) / 2 + turn * 0.026, turn });
+    }
+  }
   if (b.row!.sideName && b.row!.side) {
     const w = Math.min(11, b.d * 0.4);
     list.push({ place: 'side', lettering: { text: b.title.toUpperCase(), style: 'painted', bow: 0, w, h: Math.min(0.9, w / (b.title.length * 0.62)) }, x: Math.max(w / 2 + 1.2, b.d * 0.28), y: -1.05, out: 0.2 });
@@ -110,7 +118,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   // Where the openings lie deep in the wall, the wall proper ends behind them and its pierced face stands before it.
   wall.shell(0, [damp, dry, sooty, top + 0.05], zf - reveal - (stoneD - reveal) / 2, w, stoneD - reveal);
   const face = new Parts();
-  if (reveal) face.add(piercedWall(w, footY, top, zf, reveal, voids, [0.1, dry, sooty]));
+  if (reveal) face.add(piercedWall(w, footY, top + (openFront(b.roof.kind) ? 0.05 : 0), zf, reveal, voids, [0.1, dry, sooty]));
   const sheet = new Parts();
   if (stoneD < d) {
     // A little into the gable, or daylight shows between the two.
@@ -136,8 +144,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   }
   const crown = layout.parts.find((q) => q.part.is === 'cornice' && q.box[1] > top - 0.02);
   if (crown) for (const q of layout.parts) if (q.part.is === 'pier' && q.part.style === 'blocks' && Math.abs(q.box[3] - top) < 0.05) breakForward(q, crown, zf, trim);
-  // Rough walls have dressed stones at the corners and beside the openings, bonded into them. Between two of them the rough wall shows.
-  if (rough) {
+  // Rough walls have dressed stones at the corners and beside the openings, bonded into them; a measured front has its own in its table. Between two of them the rough wall shows.
+  if (rough && !layout.measured) {
     const T = M.toothed;
     // All in the wall's courses: where a corner has its long stone, the opening beside it has its short one.
     const jamb = (x: number, side: 1 | -1, y0: number, y1: number, first: 0 | 1) => {
@@ -254,8 +262,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
       continue;
     }
     const board = new THREE.PlaneGeometry(lettering.w, lettering.h);
-    if (turn) board.rotateZ(turn);
-    if (place === 'front') board.translate(x, y, zf + out);
+    if (place === 'hung') board.rotateY((turn! * Math.PI) / 2).translate(out, y, zf + x);
+    else if (place === 'front') board.rotateZ(turn ?? 0).translate(x, y, zf + out);
     else {
       const side = row.side!.wall === 'left' ? -1 : 1;
       board.rotateY((side * Math.PI) / 2).translate(side * (w / 2 + out), top + y, zf - x);

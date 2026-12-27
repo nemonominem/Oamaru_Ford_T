@@ -26,7 +26,7 @@ export const HARBOUR_BOARD: MeasuredFront = (() => {
   const wider = (by: number) => over.map(([a, b, more]) => [Math.max(0, a - by), Math.min(1, b + by), more] as const);
   const bracket = (n: string, c: number, from: number): Record<string, FrontPart> => ({ [`bracket ${n}`]: { is: 'ornament', shape: 'console', box: [c - 0.0145, 1.18, c + 0.0145, 1.238], from, deep: 0.3 } });
   return {
-    record: 'harbour-board', levels: [0, 0.715, 1.221], reveal: 0.033,
+    record: 'harbour-board', read: true, levels: [0, 0.715, 1.221], reveal: 0.033,
     assumed: 'the painted name on the panel, which is bare today; no year on the right-hand pedestal, which today bears that of the repair; the lantern (one hung in the same street about 1882)',
     voids: {
       ...Object.fromEntries(bays.map((c, i) => [`doorway ${i + 1}`, { box: [c - 0.1165, 0, c + 0.1165, 0.434] as Box, arch: [c - 0.0805, c + 0.0805, 0.539] as const }])),

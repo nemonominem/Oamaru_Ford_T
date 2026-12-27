@@ -111,6 +111,9 @@ export interface MeasuredFront {
   voids?: Readonly<Record<string, { box: Box; arch?: readonly [u0: number, u1: number, top: number] }>>;
   /** The measure is of one bay; a wide front has several side by side. */
   bay?: true;
+  /** Set where the lesser mouldings, stones and ornaments were read by eye on the straightened pictures of the record, laid on a grid, and have no mark of
+   *  their own. How far each stands out is always such a reading. */
+  read?: true;
   /** Parts of a front that no picture shows as it was in 1914. */
   assumed?: string;
 }

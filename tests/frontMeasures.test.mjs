@@ -79,23 +79,36 @@ test('C-196: the stone is drawn where the pictures show it', () => {
           placed.box.forEach((v, k) => near((k % 2 ? v : v - left) / unit, m[k], id));
           continue;
         }
-        const to = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts(), faces: new Parts() };
         // A moulding that goes round the corner of its wall reaches past it by as much as it stands out.
         const over = Math.max(LIP, placed.part.is === 'moulding' ? placed.part.out + Math.max(0, ...(placed.part.breaks ?? []).map((b) => b[2])) : 0);
-        drawPart(placed, 0, top, to);
-        const box = new THREE.Box3();
-        for (const p of Object.values(to)) for (const g of p.list) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position));
+        const drawn = (parts) => {
+          const box = new THREE.Box3();
+          for (const part of parts) {
+            const to = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts(), faces: new Parts() };
+            const ornaments = [];
+            drawPart(part, 0, top, { ...to, ornaments });
+            for (const p of Object.values(to)) for (const g of p.list) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position));
+            for (const o of ornaments) box.union(new THREE.Box3(new THREE.Vector3(-0.5, 0, 0), new THREE.Vector3(0.5, 1, 1)).applyMatrix4(o.at));
+          }
+          return box;
+        };
+        // What was measured as one thing may be built of several: its own part, and those named after it ('balustrade 1 foot').
+        const sides = (box) => [box.min.x - left, box.min.y, box.max.x - left, box.max.y].map((v) => v / unit);
+        const fits = (box) => sides(box).every((v, k) => Math.abs(v - m[k]) <= ALLOWED + (k % 2 ? LIP : over) / unit);
+        const alone = drawn([placed]);
+        const box = fits(alone) ? alone : drawn([placed, ...layout.parts.filter((p) => p.bay === 0 && p.name.startsWith(`${name} `))]);
         [box.min.x - left, box.min.y, box.max.x - left, box.max.y].forEach((v, k) => near(v / unit, m[k], `${id}, side ${k}`, (k % 2 ? LIP : over) / unit));
       }
     }
   }
 });
 
-test('C-196: every part of the table is measured, or named as assumed, or too high for the picture', () => {
+test('C-196: every part of the table is measured, read off the pictures, or named as assumed', () => {
   for (const [id, front] of Object.entries(MEASURED)) {
     const { marks } = record(front.record);
     const loose = Object.entries(front.parts).filter(([n, p]) => !marks[n] && p.is !== 'outline').map(([n]) => n);
-    if (loose.length) assert.ok(front.assumed, `${id}: ${loose.join(', ')} without a mark and nothing assumed`);
+    if (loose.length) assert.ok(front.assumed || front.read, `${id}: ${loose.join(', ')} without a mark, not read off a picture and nothing assumed`);
+    if (front.read) assert.ok(record(front.record).views.length, `${id}: read off no picture`);
   }
 });
 

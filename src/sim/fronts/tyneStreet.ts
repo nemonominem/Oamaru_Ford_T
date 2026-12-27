@@ -10,7 +10,7 @@ const EXCHANGE: MeasuredFront = (() => {
   const four = [piers[0], piers[1], piers[4], piers[5]];
   const parapet: readonly Span[] = [[0.033, 0.187], [0.22, 0.387], [0.603, 0.765], [0.798, 0.962]];
   return {
-    record: 'exchange', levels: [0, 0.31, 0.539], reveal: 0.013,
+    record: 'exchange', read: true, levels: [0, 0.31, 0.539], reveal: 0.013,
     parts: {
       ...openings('window', 'plate sash', 0, [0.126, 0.312, 0.684, 0.875], 0.07, 0.075, 0.232), door: opening('narrow doorway', 0, 0.46, 0, 0.535, 0.232), ...openings('upper window', 'plate sash', 1, [0.127, 0.313, 0.497, 0.685, 0.877], 0.07, 0.333, 0.462),
       ...pilasters('pier', piers, 0, 0.3, { out: 0.13, foot: 0.062, base: 0.012, cap: 0.011, capProfile: 'cap', head: 0.035, flutes: 4 }),
@@ -25,7 +25,7 @@ const EXCHANGE: MeasuredFront = (() => {
       'upper neck line': along('neck', 0.4995, 0.503, 0.05),
       ...surrounds('upper surround', at([0.127, 0.313, 0.497, 0.685, 0.877], 0.07, 0.333, 0.462), 0.019, 0.1, 0.323),
       cornice: along('cornice', 0.535, 0.555, 0.28, over(piers, 0.1), undefined, { shadow: true }),
-      ...Object.fromEntries(parapet.map(([a, b], i) => [`parapet ${i + 1}`, { is: 'niches', box: [a, 0.551, b, 0.628], n: 7, wide: 0.62, foot: 0.02, head: 0.066, deep: 0.1 } as FrontPart])),
+      ...Object.fromEntries(parapet.map(([a, b], i) => [`balustrade ${i < 2 ? 1 : 2} bay ${(i % 2) + 1}`, { is: 'niches', box: [a, 0.551, b, 0.628], n: 7, wide: 0.62, foot: 0.02, head: 0.066, deep: 0.1 } as FrontPart])),
       'balustrade 1': along('cap', 0.626, 0.638, 0.08, undefined, [0, 0.387]), 'balustrade 2': along('cap', 0.626, 0.638, 0.08, undefined, [0.603, 1]),
       ...many('parapet pier', four, ([a, b]) => block(a, 0.551, b, 0.65, 0.07)), ...many('parapet pier foot', four, ([a, b]) => moulding('plinth', [a, 0.553, b, 0.572], 0.12, { on: 0.07 })), ...many('parapet pier cap', four, ([a, b]) => moulding('cap', [a, 0.638, b, 0.655], 0.15, { on: 0.07 })),
       attic: block(0.387, 0.551, 0.603, 0.695), 'attic pier 1': block(0.387, 0.551, 0.42, 0.7, 0.1), 'attic pier 2': block(0.57, 0.551, 0.603, 0.7, 0.1),
@@ -44,7 +44,7 @@ const DALGETY: MeasuredFront = (() => {
   const four = [piers[0], piers[1], piers[4], piers[5], piers[6]];
   const windows = [0.102, 0.239, 0.5445, 0.722, 0.908];
   return {
-    record: 'dalgety', levels: [0, 0.298], reveal: 0.013,
+    record: 'dalgety', read: true, levels: [0, 0.298], reveal: 0.013,
     parts: {
       ...openings('window', 'plate sash', 0, windows, 0.07, 0.07, 0.225), door: opening('narrow doorway', 0, 0.342, 0, 0.416, 0.225),
       ...pilasters('pier', piers, 0, 0.298, { out: 0.13, foot: 0.05, base: 0.012, cap: 0.011, capProfile: 'cap', head: 0.035, flutes: 4 }),
@@ -73,7 +73,7 @@ const FAMILTON: MeasuredFront = (() => {
   const piers: readonly Span[] = [[0.025, 0.075], [0.345, 0.395], [0.565, 0.61], [0.89, 0.935]];
   const imposts: readonly Span[] = [[0.065, 0.093], [0.17, 0.228], [0.305, 0.345], [0.395, 0.415], [0.535, 0.565]];
   return {
-    record: 'familton', levels: [0, 0.357], reveal: 0.014, assumed: 'the painted name on the frieze; that the middle arch was blank already',
+    record: 'familton', read: true, levels: [0, 0.357], reveal: 0.014, assumed: 'the painted name on the frieze; that the middle arch was blank already',
     parts: {
       'window 1': opening('round sash', 0, 0.093, 0.09, 0.17, 0.28, 0.0125), 'window 2': opening('round sash', 0, 0.228, 0.09, 0.305, 0.28, 0.0125), 'cart door': opening('doorway', 0, 0.65, 0, 0.89, 0.305),
       'arch 1': { is: 'surround', profile: 'archivolt', ring: 0.021, rise: 0.023, out: 0.14, box: [0.067, 0.25, 0.1985, 0.305] }, 'arch 2': { is: 'surround', profile: 'archivolt', ring: 0.021, rise: 0.023, out: 0.14, box: [0.2065, 0.25, 0.338, 0.305] }, 'blank arch': { is: 'surround', profile: 'archivolt', ring: 0.019, rise: 0.033, out: 0.13, box: [0.392, 0.25, 0.554, 0.305] },
@@ -94,7 +94,7 @@ const CRAIG: MeasuredFront = (() => {
   const piers: readonly Span[] = [[0.025, 0.075], [0.305, 0.36], [0.625, 0.685], [0.925, 0.975]];
   const lights = { half: 0.1025, spring: 0.27, head: 0.268, crown: 0.365, ring: 0.03, light: 0.044, apart: 0.08, sill: 0.09, rose: [0.295, 0.334] as Span, column: 0.021 };
   return {
-    record: 'craig', levels: [0, 0.388], reveal: 0.016, assumed: 'the painted name on the raised parapet',
+    record: 'craig', read: true, levels: [0, 0.388], reveal: 0.016, assumed: 'the painted name on the raised parapet',
     parts: {
       ...pair(['window 1', 'window 2'], 0, 0.19, 0.08, 0.044, 0.09, 0.29), ...pair(['window 3', 'window 4'], 0, 0.808, 0.08, 0.044, 0.09, 0.29),
       'cart door': opening('arched cart door', 0, 0.4025, 0, 0.5825, 0.325, 0.09),
@@ -115,7 +115,7 @@ const CRAIG: MeasuredFront = (() => {
 const TOWNSEND: MeasuredFront = (() => {
   const upper = [0.155, 0.374, 0.594, 0.812];
   return {
-    record: 'townsend', levels: [0, 0.3, 0.55], reveal: 0.02, assumed: 'the painted name between the floors',
+    record: 'townsend', read: true, levels: [0, 0.3, 0.55], reveal: 0.02, assumed: 'the painted name between the floors',
     parts: {
       'window 1': opening('tall sash', 0, 0.024, 0.068, 0.12, 0.205), 'window 2': opening('tall sash', 0, 0.338, 0.068, 0.418, 0.205), 'window 3': opening('tall sash', 0, 0.665, 0.068, 0.745, 0.205), 'window 4': opening('tall sash', 0, 0.855, 0.068, 0.935, 0.205),
       'cart door': opening('doorway', 0, 0.165, 0, 0.285, 0.205), door: opening('narrow doorway', 0, 0.535, 0, 0.605, 0.205),
@@ -135,7 +135,7 @@ const MAIL: MeasuredFront = (() => {
   const low = { half: 0.107, spring: 0.3, head: 0.293, crown: 0.41, ring: 0.03, light: 0.044, apart: 0.08, sill: 0.105, rose: [0.324, 0.366] as Span, column: 0.034 };
   const high = { ...low, spring: 0.755, head: 0.728, crown: 0.86, sill: 0.595, rose: [0.776, 0.816] as Span };
   return {
-    record: 'oamaru-mail', levels: [0, 0.55, 0.929], reveal: 0.02, assumed: "the newspaper's painted name; the second line under 'Union' cannot be read and is left out",
+    record: 'oamaru-mail', read: true, levels: [0, 0.55, 0.929], reveal: 0.02, assumed: "the newspaper's painted name; the second line under 'Union' cannot be read and is left out",
     parts: {
       ...pair(['window 1', 'window 2'], 0, 0.185, 0.08, 0.044, 0.105, 0.315), ...pair(['window 3', 'window 4'], 0, 0.815, 0.08, 0.044, 0.105, 0.315), door: opening('arched cart door', 0, 0.385, 0, 0.615, 0.372, 0.1),
       ...pair(['upper window 1', 'upper window 2'], 1, 0.185, 0.08, 0.044, 0.59, 0.75), ...pair(['upper window 3', 'upper window 4'], 1, 0.5, 0.08, 0.044, 0.59, 0.75), ...pair(['upper window 5', 'upper window 6'], 1, 0.815, 0.08, 0.044, 0.59, 0.75),
@@ -169,7 +169,7 @@ const UNION: MeasuredFront = (() => {
   const breaks = over(piers, 0.16, 0.004);
   const brackets = [0.128, 0.176, 0.374, 0.436, 0.4935, 0.551, 0.613, 0.819, 0.867];
   return {
-    record: 'union-company', levels: [0, 0.575, 1.095], reveal: 0.026, assumed: "the hanging sign: no picture of one is known; the Union Company's own name and trade, put as its offices did",
+    record: 'union-company', read: true, levels: [0, 0.575, 1.095], reveal: 0.026, assumed: "the hanging sign: no picture of one is known; the Union Company's own name and trade, put as its offices did",
     parts: {
       'window 1': opening('plate sash', 0, 0.113, 0.13, 0.235, 0.415, 0.061), door: opening('arched doorway', 0, 0.76, 0, 0.882, 0.415, 0.061),
       'light 1': opening('tall sash', 0, 0.341, 0.13, 0.396, 0.417), 'light 2': opening('plate sash', 0, 0.43, 0.13, 0.555, 0.417), 'light 3': opening('tall sash', 0, 0.593, 0.13, 0.648, 0.417),
@@ -184,7 +184,7 @@ const UNION: MeasuredFront = (() => {
       'sill course': along('impost', 0.672, 0.685, 0.16, over(piers, 0.14, 0.004)), 'sill course 0': along('impost', 0.115, 0.13, 0.16, undefined, [0.08, 0.7]),
       architrave: along('architrave', 0.4555, 0.468, 0.12, breaks), frieze: along('plain', 0.468, 0.515, 0.04, breaks), 'string teeth': teeth(0.518, 0.528, 0.0193, 0.06, 0.05, breaks),
       'string course': along('cornice', 0.526, 0.567, 0.36, breaks, undefined, { shadow: true }),
-      ...many('pedestal', piers, ([a, b]) => block(a - 0.004, 0.567, b + 0.004, 0.68, 0.2)), ...many('pedestal panel', piers, ([a, b]) => frame([a + 0.01, 0.6, b - 0.01, 0.652], 0.005, 0.2)), ...many('apron panel', [[0.1, 0.24], [0.335, 0.66], [0.755, 0.895]] as Span[], ([a, b]) => frame([a, 0.598, b, 0.652], 0.007, 0)),
+      ...Object.fromEntries(piers.map(([a, b], i) => [`upper pier ${i + 1} pedestal`, block(a - 0.004, 0.567, b + 0.004, 0.68, 0.2)])), ...many('pedestal panel', piers, ([a, b]) => frame([a + 0.01, 0.6, b - 0.01, 0.652], 0.005, 0.2)), ...many('apron panel', [[0.1, 0.24], [0.335, 0.66], [0.755, 0.895]] as Span[], ([a, b]) => frame([a, 0.598, b, 0.652], 0.007, 0)),
       // Upstairs round columns stand on the pedestals.
       ...many('upper pier', piers, ([a, b]) => block(a + 0.004, 0.685, b - 0.004, 1.05, 0.08)), ...many('column', heads, (h) => ornament('column', wide(halfway(h), 0.058, 0.692, 0.99), 0.3, 0.02)), ...many('capital', heads, (h) => ornament('capital', wide(halfway(h), 0.088, 0.984, 1.046), 0.36, 0.05)),
       ...many('upper jamb', [[0.082, 0.11], [0.237, 0.25], [0.318, 0.343], [0.396, 0.414], [0.573, 0.593], [0.647, 0.677], [0.743, 0.757], [0.884, 0.912]] as Span[], ([a, b]) => block(a, 0.685, b, 0.9, 0.05)), ...many('upper impost', [[0.082, 0.11], [0.237, 0.25], [0.318, 0.343], [0.396, 0.43], [0.557, 0.593], [0.647, 0.677], [0.743, 0.757], [0.884, 0.912]] as Span[], ([a, b]) => moulding('impost', [a, 0.898, b, 0.918], 0.1, { turned: undefined })),
@@ -199,7 +199,7 @@ const UNION: MeasuredFront = (() => {
       'end foot 1': block(0.08, 1.144, 0.17, 1.19, 0), 'end foot 2': block(0.825, 1.144, 0.915, 1.19, 0),
       'slope 1': ornament('slopeLeft', [0.16, 1.18, 0.25, 1.24], 0.2, -0.16), 'slope 2': ornament('slopeRight', [0.745, 1.18, 0.835, 1.24], 0.2, -0.16),
       letters: letters('raised', 'UNION OFFICES', [0.35, 1.2, 0.645, 1.23], { out: 0.05 }),
-      sign: { is: 'hung sign', box: [0.982, 0.38, 0.988, 0.5], text: 'UNION S.S. CO.', second: 'OF N.Z. LTD.', reach: 1.35, size: [1.05, 0.56] },
+      sign: { is: 'hung sign', box: [0.7455, 0.38, 0.7515, 0.5], text: 'UNION S.S. CO.', second: 'OF N.Z. LTD.', reach: 1.35, size: [1.05, 0.56] },
     },
   };
 })();
@@ -208,7 +208,7 @@ const DALGETY_REAR: MeasuredFront = (() => {
   const piers: readonly Span[] = [[0, 0.04], [0.328, 0.377], [0.652, 0.699], [0.953, 1]];
   const windows = [0.1265, 0.2475, 0.454, 0.575];
   return {
-    record: 'dalgety-rear', levels: [0, 0.35], reveal: 0.014, assumed: 'the painted name on the gable',
+    record: 'dalgety-rear', read: true, levels: [0, 0.35], reveal: 0.014, assumed: 'the painted name on the gable',
     parts: {
       ...openings('window', 'round sash', 0, windows, 0.07, 0.055, 0.232, true), 'cart door': opening('arched cart door', 0, 0.7485, 0, 0.9035, 0.228, 0.032),
       ...many('arch', windows, (m) => ({ is: 'arch moulding', profile: 'archivolt', box: wide(m, 0.118, 0.2, 0.262), ring: 0.022, out: 0.13 })), ...keys('arch key', windows, 0.022, 0.234, 0.268, 0.18, false),
@@ -225,11 +225,11 @@ const DALGETY_REAR: MeasuredFront = (() => {
 export const TYNE_STREET: Readonly<Record<string, MeasuredFront>> = {
   craig: CRAIG, townsend: TOWNSEND, familton: FAMILTON, exchange: EXCHANGE, dalgety: DALGETY, 'oamaru-mail': MAIL, 'union-company': UNION, 'dalgety-rear': DALGETY_REAR,
   'exchange-rear': {
-    record: 'exchange-rear', levels: [0, 0.535], reveal: 0.016,
+    record: 'exchange-rear', read: true, levels: [0, 0.535], reveal: 0.016,
     parts: {
       'window 1': opening('tall sash', 0, 0.1, 0.11, 0.21, 0.29), 'window 2': opening('tall sash', 0, 0.765, 0.11, 0.875, 0.29), 'cart door': opening('arched cart door', 0, 0.375, 0, 0.622, 0.41, 0.1235),
-      'arch stones': { is: 'arch', box: [0.3605, 0.395, 0.6365, 0.462], ring: 0.04, out: 0.03 }, 'cart light': { is: 'fanlight', box: [0.375, 0.2865, 0.622, 0.41], bars: 7, from: -0.12 }, ...many('cart impost', [[0.345, 0.375], [0.622, 0.652]] as Span[], ([a, b]) => moulding('impost', [a, 0.272, b, 0.288], 0.14)),
-      ...many('sill', [[0.088, 0.222], [0.753, 0.887]] as Span[], ([a, b]) => ({ is: 'stone', box: [a, 0.095, b, 0.11], out: 0.1, face: 'plain', margin: 0 })), ...many('lintel', [[0.085, 0.225], [0.75, 0.89]] as Span[], ([a, b]) => ({ is: 'stone', box: [a, 0.292, b, 0.316], out: 0.04, face: 'plain', margin: 0 })),
+      'arch stones': { is: 'arch', box: [0.3605, 0.395, 0.6365, 0.462], ring: 0.04, out: 0.03 }, 'cart light': { is: 'fanlight', box: [0.375, 0.2865, 0.622, 0.41], bars: 7, from: -0.12 }, 'cart ring': { is: 'arch moulding', profile: 'plain', box: [0.3575, 0.2865, 0.6395, 0.4275], ring: 0.0175, out: 0.03 }, ...many('cart impost', [[0.315, 0.375], [0.622, 0.682]] as Span[], ([a, b]) => ({ is: 'stone', box: [a, 0.268, b, 0.2865], out: 0.12, face: 'plain', margin: 0 })), ...many('cart impost foot', [[0.315, 0.375], [0.622, 0.682]] as Span[], ([a, b]) => moulding('cap', [a + 0.008, 0.259, b - 0.004, 0.268], 0.08)),
+      ...many('sill', [[0.088, 0.222], [0.753, 0.887]] as Span[], ([a, b]) => moulding('impost', [a, 0.095, b, 0.11], 0.12)), ...many('lintel', [[0.085, 0.225], [0.75, 0.89]] as Span[], ([a, b]) => ({ is: 'stone', box: [a, 0.292, b, 0.316], out: 0.04, face: 'plain', margin: 0 })),
       'letters arch': letters('painted', 'AUCTIONEERS', [0.375, 0.38, 0.622, 0.455], { bow: 0.667, out: 0.06 }),
     },
   },

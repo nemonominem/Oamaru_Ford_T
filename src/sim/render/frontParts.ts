@@ -412,6 +412,9 @@ function rope(at: (t: number) => { c: readonly number[]; n: readonly number[] },
   return g.geometry();
 }
 
+/** Where the board of a hanging sign has its middle: height, and how far along the arm. */
+export const hungBoard = (p: Extract<Placed['part'], { is: 'hung sign' }>, top: number, zf: number): [y: number, z: number] => [top - 0.12 - p.size[1] / 2, zf + p.reach - p.size[0] / 2 - 0.05];
+
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
 export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, zf: number, top: number, to: FrontStone): void {
   const { wall, trim, relief, joint, faces = relief } = to;
@@ -833,7 +836,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
         }
         for (const s of [-1, 1]) iron(new THREE.BoxGeometry(0.015, 0.1, 0.015).translate(mid, y1 - 0.07, zf + reach - bw / 2 - 0.05 + s * bw * 0.4));
       }
-      iron(new THREE.BoxGeometry(0.045, bh, bw).translate(mid, y1 - 0.12 - bh / 2, zf + reach - bw / 2 - 0.05), 0.95);
+      iron(new THREE.BoxGeometry(0.045, bh, bw).translate(mid, ...hungBoard(p, y1, zf)), 0.95);
       break;
     }
     case 'opening':
