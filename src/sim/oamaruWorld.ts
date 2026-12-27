@@ -90,7 +90,7 @@ import { urnGeometry } from './render/frontParts';
 import { letterAtlas } from './render/storeLetters';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
-import { VERANDA, layoutShopfronts } from './shopfrontPlan';
+import { layoutShopfronts } from './shopfrontPlan';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -669,6 +669,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       side: THREE.DoubleSide,
     })
   );
+  /** The flagstone picture holds four flags by six rows: stones of 0.9 by 0.6 m. */
+  const FLAGSTONE_PICTURE_M = 3.6;
   const addFootpathBlock = (
     xMin: number,
     xMax: number,
@@ -691,6 +693,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const wz = cz + tp.getZ(i);
       const h = getTerrainHeightAndSurface(wx, wz, true, true).height + 0.144;
       tp.setY(i, h);
+      // Flags of one size whatever the length of the path, their rows across it.
+      topGeo.attributes.uv.setXY(i, (w > d ? wx : wz) / FLAGSTONE_PICTURE_M, (w > d ? wz : wx) / FLAGSTONE_PICTURE_M);
     }
     topGeo.computeVertexNormals();
     const topMesh = new THREE.Mesh(topGeo, footpathMat);
@@ -2487,7 +2491,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   /** Every verandah roof over a footpath, for the shade under it beyond the shadow map (vegetation.ts). */
   const verandahRoofs: VerandahRoof[] = layoutShopfronts().map((l) => ({
     x: l.frontX, z: (l.body.zMin + l.body.zMax) / 2, outX: l.outward, outZ: 0,
-    widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (VERANDA.roofAtWallM + VERANDA.roofAtEdgeM) / 2,
+    widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (l.veranda.roofAtWallM + l.veranda.roofAtEdgeM) / 2,
   }));
   const buildingBodies: Block[] = [];
   /** Painted murals and pasted bills on the side walls (openings.ts). */

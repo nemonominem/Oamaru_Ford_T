@@ -405,7 +405,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     fpCtx.fillStyle = 'rgba(92,82,68,0.38)';
     fpCtx.fillRect(0, r * fpH, 512, 2);
   }
-  const footpathStone = configureTexture(fpCanvas, 12, 3, maxAnisotropy, true);
+  const footpathStone = configureTexture(fpCanvas, 1, 1, maxAnisotropy, true);
   createdTextures.push(footpathStone);
 
   // 6. Heavy Timber Doors (neutral plank base tinted dark red or dark green per building, H-031)

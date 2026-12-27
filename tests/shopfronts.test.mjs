@@ -21,6 +21,7 @@ test('C-122: every shop name is written as HISTORY.md H-062 writes it, once, wit
   assert.ok(h062, 'H-062 row present');
   const seen = new Set();
   for (const slot of SHOPFRONT_SLOTS) {
+    if (slot.verandaOnly) continue;
     const o = SHOP_OCCUPANTS[slot.id];
     assert.ok(o, `${slot.id} has an occupant entry (name null = plain fascia)`);
     if (!o.name) continue;
@@ -69,8 +70,22 @@ test('C-122: slots on one side never overlap, and every veranda has posts at a s
   for (const l of layouts) {
     assert.ok(l.posts.length >= (l.slot.abutsPrevious ? 1 : 2), `${l.slot.id}: ${l.posts.length} posts`);
     const zs = [...l.posts.map((p) => p.z)].sort((a, b) => a - b);
-    for (let i = 1; i < zs.length; i++) assert.ok(zs[i] - zs[i - 1] <= VERANDA.maxPostSpacingM + 2.4, `${l.slot.id}: posts ${zs[i - 1]}..${zs[i]} too far apart`);
+    for (let i = 1; i < zs.length; i++) assert.ok(zs[i] - zs[i - 1] <= VERANDA.maxPostSpacingM + 1.2, `${l.slot.id}: posts ${zs[i - 1]}..${zs[i]} too far apart`);
   }
+});
+
+test('C-220: the footpath of the east side is covered without a break from Thorne to Marshall, over its whole width, as in REF-059', () => {
+  const east = layoutShopfronts().filter((l) => l.slot.side === 'east' && l.slot.zMin >= 36 && l.slot.zMax <= 76).sort((a, b) => a.slot.zMin - b.slot.zMin);
+  assert.ok(east.length >= 6 && east[0].slot.zMin === 36.5 && east.at(-1).slot.zMax === 75.5);
+  for (let i = 1; i < east.length; i++) assert.equal(east[i].slot.zMin, east[i - 1].slot.zMax, `gap before ${east[i].slot.id}`);
+  for (const l of layoutShopfronts()) {
+    const v = l.veranda;
+    const depth = Math.abs(l.verandaEdgeX - l.frontX);
+    assert.ok(depth > 4.5 && depth < 4.6, `${l.slot.id}: ${depth.toFixed(2)} m deep, the footpath is 4.6 m`);
+    assert.ok(v.eaveBottomM > 2.9 && v.eaveBottomM < 3.3, 'read off REF-059: 3.15 m under the deep board, to 5 %');
+    assert.ok(v.roofAtWallM > v.roofAtEdgeM && v.roofAtWallM + v.bulgeM < 5.1, 'falls to the street and starts under the parapet');
+  }
+  assert.ok(new Set(east.map((l) => l.slot.veranda)).size === 3, 'roofs that step from shop to shop');
 });
 
 test('C-122: no veranda post stands in a tree guard or telegraph pole', () => {

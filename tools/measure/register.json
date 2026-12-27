@@ -127,6 +127,14 @@
     {"what": "north mole, length", "game": "north-mole", "real": 490, "margin": 5},
     {"what": "Holmes Wharf, length", "game": "holmes-wharf", "real": 315, "margin": 15},
     {"what": "breakwater light, height", "game": "light", "real": 7.9, "margin": 0.1}], "licence": "Lengths are 0.35 and 0.165 of the real ones, so that the harbour fits the map.", "accepted": "Gilles, 26 Dec 2026"},
+{"id": "thames-street", "kind": "street", "name": "Thames Street across, its trees and covered footpaths", "near": "always", "basis": "photograph", "source": "H-049: two chains from front to front; H-154: REF-059, one camera, 9.2 m up", "sizes": [
+    {"what": "front to front", "game": "across", "real": 40.2, "margin": 0.3},
+    {"what": "footpath", "game": "footpath", "real": 4.7, "margin": 0.2},
+    {"what": "rows of trees, apart", "game": "rowsApart", "real": 6.45, "margin": 0.25},
+    {"what": "trees, along the street", "game": "treeStep", "real": 7.5, "margin": 0.8},
+    {"what": "veranda posts, apart", "game": "postStep", "real": 1.85, "margin": 0.4},
+    {"what": "veranda, under the deep board", "game": "eaveBottom", "real": 3.15, "margin": 0.16},
+    {"what": "veranda, top of the deep board", "game": "eaveTop", "real": 3.94, "margin": 0.2}]},
 {"id": "goods", "kind": "street", "name": "Cases and wool bales", "near": "often", "basis": "written", "source": "NZ Maritime Museum 38371 (case end 358 x 240 mm); modern wool pack 0.98 m", "sizes": [
     {"what": "benzine case, end height", "game": "caseEndHigh", "real": 0.358, "margin": 0.01},
     {"what": "benzine case, end width", "game": "caseEndWide", "real": 0.24, "margin": 0.01}], "note": "Wool bale 1.2 m long: no size of 1914 found."},

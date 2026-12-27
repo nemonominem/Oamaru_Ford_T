@@ -677,7 +677,7 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
   { xMin: HARBOUR_STREET_WALK.minX, xMax: HARBOUR_STREET_WALK.maxX, zMin: 12.2, zMax: 106, kerbEdge: 'west' },
   // Thames St East & West Flagstone Pavements (South of Harbour & Harbour-to-Itchen split cleanly below)
   { xMin: fromFront('west', 0.2), xMax: THAMES_KERB.west, zMin: 10.8, zMax: 105, kerbEdge: 'east' },
-  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin: 10.8, zMax: 105, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', 0.2), zMin: 10.8, zMax: 105, kerbEdge: 'west' },
   // Itchen, Severn, Thames North & Summit Flagstone Pavements (split around the Thames Street carriageway)
   { xMin: -143, xMax: THAMES_KERB.west, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
   { xMin: THAMES_KERB.east, xMax: -31.5, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
@@ -688,13 +688,13 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
   // C-026: open at the level crossing, so the rails lie flush across the walk (THAMES_NORTH_WALK_SPANS).
   ...THAMES_NORTH_WALK_SPANS.flatMap(([zMin, zMax]): FootpathRect[] => [
     { xMin: fromFront('west', 0.2), xMax: THAMES_KERB.west, zMin, zMax, kerbEdge: 'east' },
-    { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin, zMax, kerbEdge: 'west' },
+    { xMin: THAMES_KERB.east, xMax: fromFront('east', 0.2), zMin, zMax, kerbEdge: 'west' },
   ]),
   { xMin: fromFront('west', 0.2), xMax: THAMES_KERB.west, zMin: -57.8, zMax: -10.8, kerbEdge: 'east' },
-  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin: -57.8, zMax: BANK_FORECOURT.zMin, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', 0.2), zMin: -57.8, zMax: BANK_FORECOURT.zMin, kerbEdge: 'west' },
   // The bank that stands back has its flagstones up to its pedestals.
-  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6 + BANK_FORECOURT.back), zMin: BANK_FORECOURT.zMin, zMax: BANK_FORECOURT.zMax, kerbEdge: 'west' },
-  { xMin: THAMES_KERB.east, xMax: fromFront('east', -0.6), zMin: BANK_FORECOURT.zMax, zMax: -10.8, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', 0.2 + BANK_FORECOURT.back), zMin: BANK_FORECOURT.zMin, zMax: BANK_FORECOURT.zMax, kerbEdge: 'west' },
+  { xMin: THAMES_KERB.east, xMax: fromFront('east', 0.2), zMin: BANK_FORECOURT.zMax, zMax: -10.8, kerbEdge: 'west' },
   { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
 ];
 
