@@ -1,4 +1,4 @@
-// The measured fronts of Harbour Street and Tyne Street in the game, taken square on so that tools/measure/overlay.py can lay them over
+// The measured fronts of the town in the game, taken square on so that tools/measure/overlay.py can lay them over
 // the straightened photographs (C-196). One picture a store; what each shows of the front is written beside it (<id>.box, for overlay.py).
 //
 //   npm run build && npx vite preview --port 4173 &
@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const { harbourRows } = await import('../../src/sim/harbourRows.ts');
+const { TOWN_BUILDINGS } = await import('../../src/sim/townBuildings.ts');
 const { frontLayout } = await import('../../src/sim/frontLayout.ts');
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.FRONTSHOTS_OUT ?? 'frontshots-output';
@@ -38,7 +38,7 @@ await page.evaluate(async () => {
   for (let n = 0; n < 40 && q.stillLoading?.(); n++) await new Promise((r) => setTimeout(r, 250));
   q.stepSim(60, 1 / 60);
 });
-for (const b of harbourRows()) {
+for (const b of TOWN_BUILDINGS.filter((q) => q.row)) {
   if (ONLY && !ONLY.includes(b.row.id)) continue;
   const layout = frontLayout(b);
   const { unit } = layout.parts[0];

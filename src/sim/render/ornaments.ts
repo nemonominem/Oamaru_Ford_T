@@ -181,6 +181,44 @@ export const ORNAMENTS = {
     ],
     far: () => [levelMoulding('plinth', -0.36, 0.36, 0, 0.88, 0, 0.5, [], false, true), levelMoulding('plain', -0.46, 0.46, 0.88, 1, 0, 0.72, [], false, true)],
   },
+  /** The same leaves round a free-standing column: eight below, eight between them, and a scroll under each corner of the slab. What faces the wall behind is left plain. */
+  roundCapital: {
+    deep: 1, shadow: true,
+    near: () => [
+      new THREE.LatheGeometry(([[0.33, 0], [0.33, 0.5], [0.42, 0.88]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 12),
+      ...[-2, -1, 0, 1, 2].map((k) => move(acanthus(0.27, 0.42, 0.1, 0.075), 0, 0.01, 0.33).rotateY((k * Math.PI) / 4)),
+      ...[-1.5, -0.5, 0.5, 1.5].map((k) => move(acanthus(0.29, 0.7, 0.14, 0.085), 0, 0.02, 0.33).rotateY((k * Math.PI) / 4)),
+      ...([-1, 1] as const).flatMap((e) => [
+        cord([[e * 0.06, 0.52], [e * 0.13, 0.68], ...spiral(e * 0.35, 0.76, 0.12, e, e > 0 ? 0.32 : 0.18, 1.4, 12)], 0.075, 0.6, 0.06, 0.37),
+        cord([[e * 0.06, 0.52], [e * 0.13, 0.68], ...spiral(e * 0.35, 0.76, 0.12, e, e > 0 ? 0.32 : 0.18, 1.4, 12)], 0.075, 0.6, 0.06, 0.37).rotateY((e * Math.PI) / 2),
+      ]),
+      ...shell(0.13, 0.05, 3, 1.2).map((g) => move(g, 0, 0.8, 0.42)),
+      levelMoulding('cap', -0.42, 0.42, 0.88, 1, 0.42, 0.08, [], true, false, 0.84),
+    ].map((g) => g.translate(0, 0, 0.5)),
+    far: () => [new THREE.LatheGeometry(([[0.36, 0], [0.4, 0.5], [0.5, 0.86]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 6), levelMoulding('plain', -0.5, 0.5, 0.88, 1, 0.5, 0, [], false, true, 1)].map((g) => g.translate(0, 0, 0.5)),
+  },
+  /** A free-standing fluted column on its square foot (Bank of New South Wales): two rolls with a hollow between, a shaft that narrows upwards, a ring under the capital. */
+  flutedColumn: {
+    deep: 1, shadow: true,
+    near: () => {
+      const FLUTES = 20;
+      const shaft: [r: number, y: number][] = [[0.355, 0.056], [0.335, 0.066], [0.33, 0.38], [0.288, 0.968], [0.298, 0.978]];
+      return [
+        levelMoulding('plain', -0.5, 0.5, 0, 0.015, 0.5, 0, [], false, false, 1),
+        new THREE.LatheGeometry(([[0.5, 0.015], [0.5, 0.027], [0.42, 0.031], [0.4, 0.038], [0.44, 0.043], [0.42, 0.05], [0.36, 0.053]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 16),
+        // Three points a flute: its edge, and two in the hollow.
+        net(shaft.length - 1, FLUTES * 3, (t, s) => {
+          const [r, y] = shaft[Math.round(t * (shaft.length - 1))];
+          const k = Math.round(s * FLUTES * 3);
+          const a = Math.PI * 2 * s - Math.PI;
+          const cut = k % 3 && t > 0.1 && t < 0.9 ? 0.93 : 1;
+          return [Math.sin(a) * r * cut, y, Math.cos(a) * r * cut];
+        }, (t, s) => (Math.round(s * FLUTES * 3) % 3 && t > 0.1 && t < 0.9 ? 0.66 : 1)),
+        new THREE.LatheGeometry(([[0.298, 0.978], [0.335, 0.984], [0.335, 0.993], [0.3, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 14),
+      ].map((g) => g.translate(0, 0, 0.5));
+    },
+    far: () => [new THREE.LatheGeometry(([[0.5, 0], [0.5, 0.027], [0.345, 0.055], [0.335, 0.38], [0.288, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(0, 0, 0.5)],
+  },
   /** A bracket under the cornice: head block with its own cap, a long foot that eases back to the wall, two grooves down its face. */
   console: {
     deep: 1.1, shadow: true,

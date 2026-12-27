@@ -1,0 +1,113 @@
+{
+ "id": "bank-nsw",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 13 m apart: both cameras were settled together on points found in both pictures, and each part was read on its own plane, the columns' on 0 and the wall behind them on -0.178 (shares of the width; 2.7 m). Repeated parts were read on every copy; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs.",
+ "box": [-0.1, -0.03, 1.1, 1.0],
+ "views": [
+  {
+   "name": "whole",
+   "file": "nsw.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1013,170.9691&heading=118&pitch=7&fov=35",
+   "size": [1389, 868],
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": -8.6
+   },
+   "places": [
+    [
+     [401, 735],
+     [0.005, 0.0]
+    ],
+    [
+     [1147, 650],
+     [1.0213, 0.0]
+    ]
+   ]
+  },
+  {
+   "name": "near",
+   "file": "nsw2.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1015,170.9692&heading=110&pitch=10&fov=75",
+   "size": [1389, 868],
+   "camera": {
+    "focal": 566,
+    "pitch": 10,
+    "turn": -0.6
+   },
+   "places": [
+    [
+     [102.8, 640],
+     [0.0079, -0.0106]
+    ],
+    [
+     [699.5, 588],
+     [1.0078, -0.0106]
+    ]
+   ]
+  },
+  {
+   "name": "close capitals",
+   "file": "nswc.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1013,170.9691&heading=107&pitch=14&fov=15",
+   "size": [1389, 868],
+   "beside": "whole",
+   "camera": {
+    "focal": 3297,
+    "pitch": 14,
+    "turn": 2.4
+   }
+  }
+ ],
+ "marks": {
+  "pedestal 1": [0.0013, 0, 0.0813, 0.138],
+  "column 1": [0.0043, 0.145, 0.0783, 0.573],
+  "capital 1": [0.0038, 0.573, 0.0788, 0.643],
+  "pedestal 2": [0.1847, 0, 0.2647, 0.138],
+  "column 2": [0.1878, 0.145, 0.2617, 0.573],
+  "capital 2": [0.1872, 0.573, 0.2622, 0.643],
+  "pedestal 3": [0.3683, 0, 0.4482, 0.138],
+  "column 3": [0.3713, 0.145, 0.4452, 0.573],
+  "capital 3": [0.3708, 0.573, 0.4457, 0.643],
+  "pedestal 4": [0.5517, 0, 0.6318, 0.138],
+  "column 4": [0.5547, 0.145, 0.6288, 0.573],
+  "capital 4": [0.5543, 0.573, 0.6292, 0.643],
+  "pedestal 5": [0.7352, 0, 0.8153, 0.138],
+  "column 5": [0.7382, 0.145, 0.8123, 0.573],
+  "capital 5": [0.7378, 0.573, 0.8127, 0.643],
+  "pedestal 6": [0.9187, 0, 0.9988, 0.138],
+  "column 6": [0.9217, 0.145, 0.9958, 0.573],
+  "capital 6": [0.9213, 0.573, 0.9962, 0.643],
+  "architrave": [0.018, 0.643, 0.982, 0.668],
+  "letters": [0.25, 0.68, 0.36, 0.7],
+  "letters 2": [0.41, 0.68, 0.765, 0.7],
+  "dentils": [0.013, 0.712, 0.987, 0.723],
+  "modillions": [0.006, 0.724, 0.994, 0.738],
+  "cornice": [-0.034, 0.738, 1.034, 0.754],
+  "attic": [0.018, 0.754, 0.982, 0.846],
+  "upper window 1": [0.0965, 0.43, 0.1695, 0.588],
+  "panel 1": [0.077, 0.363, 0.189, 0.388],
+  "upper window 2": [0.28, 0.43, 0.353, 0.588],
+  "panel 2": [0.2605, 0.363, 0.3725, 0.388],
+  "upper window 3": [0.4635, 0.43, 0.5365, 0.588],
+  "panel 3": [0.444, 0.363, 0.556, 0.388],
+  "upper window 4": [0.647, 0.43, 0.72, 0.588],
+  "panel 4": [0.6275, 0.363, 0.7395, 0.388],
+  "upper window 5": [0.8305, 0.43, 0.9035, 0.588],
+  "panel 5": [0.811, 0.363, 0.923, 0.388],
+  "window 1": [0.0965, 0.16, 0.1695, 0.325],
+  "window 2": [0.28, 0.16, 0.353, 0.325],
+  "window 3": [0.647, 0.16, 0.72, 0.325],
+  "window 4": [0.8305, 0.16, 0.9035, 0.325],
+  "door": [0.4625, 0.03, 0.5375, 0.325],
+  "pilaster 1": [-0.072, 0.15, -0.022, 0.643],
+  "pilaster 2": [0.0163, 0.15, 0.0663, 0.643],
+  "pilaster 3": [0.1998, 0.15, 0.2497, 0.643],
+  "pilaster 4": [0.3832, 0.15, 0.4333, 0.643],
+  "pilaster 5": [0.5667, 0.15, 0.6168, 0.643],
+  "pilaster 6": [0.7502, 0.15, 0.8003, 0.643],
+  "pilaster 7": [0.9337, 0.15, 0.9838, 0.643],
+  "pilaster 8": [1.022, 0.15, 1.072, 0.643]
+ }
+}

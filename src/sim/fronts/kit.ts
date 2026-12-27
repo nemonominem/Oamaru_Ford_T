@@ -29,7 +29,7 @@ export type Breaks = readonly (readonly [u0: number, u1: number, more: number])[
 export type StonePart =
   /** A moulding with a real outline (render/mouldings.ts), level from u0 to u1. `breaks`: from, to, how much further out it stands there, m. `turned`:
    *  at its ends it goes round the corner to the wall, its overhang past the box, else it is cut off at the neighbour. */
-  | { is: 'moulding'; box: Box; profile: ProfileName; out: number; breaks?: Breaks; turned?: true; /** How far the pier it goes round stands out, m: `out` counts from the wall all the same. */ on?: number; shadow?: true }
+  | { is: 'moulding'; box: Box; profile: ProfileName; out: number; breaks?: Breaks; turned?: true; /** How far behind its plane its ends run back, m; left out: to the wall. */ back?: number; /** How far the pier it goes round stands out, m: `out` counts from the wall all the same. */ on?: number; shadow?: true }
   /** The same round an arch: `box` is its outer edge from the spring up, `ring` its width. */
   | { is: 'arch moulding'; box: Box; profile: ProfileName; ring: number; out: number; base?: number }
   /** Separate wedge stones round an arch whose middle lies at the foot of the box: at each joint its angle over the level, inner and outer radius. Left and right alike.
@@ -44,7 +44,7 @@ export type StonePart =
   /** A sunk or raised panel in a plain face: only its moulded frame is drawn. */
   | { is: 'frame'; box: Box; rim: number; from: number; out: number }
   /** The wall's face brought forward, but for the arches cut out of it: middle, spring and radius of each. */
-  | { is: 'forward wall'; box: Box; out: number; arches: readonly (readonly [u: number, v: number, r: number])[] }
+  | { is: 'forward wall'; box: Box; out: number; /** How far behind its plane its back lies, m. */ back?: number; arches: readonly (readonly [u: number, v: number, r: number])[] }
   /** Teeth under a cornice (dentils), one `every` so much. `from`: where their back lies, m; `breaks` as in a moulding.
    *  With a `ring` they follow an arch, that high: `box` is its outer edge from the spring up. */
   | { is: 'teeth'; box: Box; every: number; out: number; ring?: number; from?: number; breaks?: Breaks }
@@ -77,7 +77,9 @@ export type StonePart =
   /** Carving in low relief: a picture on the stone, like the raised letters. */
   | { is: 'carving'; box: Box; motif: Motif; out?: number }
   /** A plain block or slab: below the wall's top it stands on the wall's face, above it on the wall. */
-  | { is: 'block'; box: Box; out?: number }
+  | { is: 'block'; box: Box; out?: number; /** A solid that goes back this far behind its plane, m: a pedestal, the attic of a portico. */ back?: number }
+  /** One ornament again and again under a cornice, one `every` so much (modillions). `from` and `deep` as in an ornament. */
+  | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number }
   /** Foot, turned balusters and coping, both as high as M.baluster says unless they are measured. */
   | { is: 'balustrade'; box: Box; n: number; foot?: number; coping?: number; /** Radius of a belly, share of a baluster's height; left out: 0.18. */ belly?: number }
   /** The moulded ring over an opening; `box` is its outer edge from the spring up. */
@@ -112,6 +114,13 @@ export interface MeasuredFront {
    *  without `voids` the holes are the openings themselves. */
   reveal?: number;
   voids?: Readonly<Record<string, { box: Box; arch?: readonly [u0: number, u1: number, top: number] }>>;
+  /** Where the ends of the building's wall lie, when the width that was measured is not the wall's own: 0 and 1 are then the ends of its portico. */
+  wall?: Span;
+  /** What stands before the wall on columns: `by` is how far, a share like all places (read from two standpoints), and `parts` are placed on the plane
+   *  so far out. The building's depth includes it. */
+  portico?: { by: number; parts: Readonly<Record<string, FrontPart>> };
+  /** The building stands free: mouldings, teeth and rows that run the whole length of its wall go round its other sides too. */
+  free?: true;
   /** The measure is of one bay; a wide front has several side by side. */
   bay?: true;
   /** Set where the lesser mouldings, stones and ornaments were read by eye on the straightened pictures of the record, laid on a grid, and have no mark of

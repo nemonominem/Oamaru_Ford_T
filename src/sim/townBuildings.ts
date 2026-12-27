@@ -7,6 +7,7 @@ import type { BuildingUse } from './openings';
 import type { RoofSpec } from './townRoofs';
 import { FLOUR_MILL } from './terrain';
 import { harbourRows, type RowPlace } from './harbourRows';
+import { thamesRows } from './thamesRows';
 
 export type ArchitecturalVariant =
   | 'italianate-verandah'
@@ -17,7 +18,7 @@ export type ArchitecturalVariant =
   | 'carriage-arch'
   | 'portico-palazzo'
   | 'clocktower-civic'
-  /** One of a joined row: its front is `row.front` (harbourRows.ts), drawn by render/rowStores.ts. */
+  /** Its front is measured or a known pattern: `row.front` (harbourRows.ts, thamesRows.ts), drawn by render/rowStores.ts. */
   | 'row-store';
 
 /** What is on record of the real building, m. `wallM` is the height of its walls, `heightM` of the whole front. */
@@ -68,7 +69,7 @@ export const verandahStoreys = (b: BuildingSpec): 0 | 1 | 2 => (b.variant === 'i
 
 /** Corner buildings whose dressed front is carried round to the sides. */
 export const cornerReturn = (b: BuildingSpec): boolean =>
-  named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'LOAN & MERCANTILE', 'QUEEN’S', 'PRIVATE HOTEL', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD', 'FELLMONGERY');
+  named(b, 'CRITERION', 'OPERA HOUSE', 'BANK OF NEW SOUTH WALES', 'COURTHOUSE', 'NATIONAL BANK', 'LOAN & MERCANTILE', 'QUEEN’S', 'PRIVATE HOTEL', 'UNION BANK', 'POST OFFICE', 'HARBOUR BOARD');
 
 /** Buildings of the working quarter: weathered stone, bills on the side walls. */
 export function isWorkingGrade(b: BuildingSpec, index: number): boolean {
@@ -124,21 +125,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'Harbour & Tyne',
     signBg: '#1c242b',
   },
-  // Bank of New South Wales on Thames & Itchen
-  {
-    x: onThamesFront('east', 19.5),
-    z: -48,
-    w: 20,
-    d: 19.5,
-    floors: 2,
-    facing: 'west',
-    variant: 'portico-palazzo',
-    use: 'bank',
-    roof: { kind: 'hip', parapetRound: true, basis: 'seen' },
-    title: 'Bank of New South Wales',
-    subtitle: 'Thames St Portico · Est. 1883',
-    signBg: '#1f232c',
-  },
+  ...thamesRows(),
   // Extended Thames–Severn Civic Block
   {
     x: onThamesFront('west', 17),
@@ -210,20 +197,6 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'South Terrace',
   },
   // Denser Precinct Block Infills (North-West, Harbour North, South-West, South Quay, Civic)
-  {
-    x: behindKerb('east', 17.8),
-    z: -24,
-    w: 18.6,
-    d: 22,
-    floors: 2,
-    facing: 'south',
-    variant: 'italianate-verandah',
-    use: 'wool store',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
-    title: 'FELLMONGERY & WOOL',
-    subtitle: 'Wool Store',
-    signBg: '#27241e',
-  },
   {
     x: -52,
     z: -48,

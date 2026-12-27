@@ -1,0 +1,87 @@
+{
+ "id": "national-bank",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "",
+ "box": [
+  -0.35,
+  -0.03,
+  1.4,
+  1.25
+ ],
+ "views": [
+  {
+   "name": "front",
+   "file": "nat2.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1012,170.9692&heading=105&pitch=8&fov=60",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 752,
+    "pitch": 8,
+    "turn": 4.4
+   },
+   "places": [
+    [
+     [
+      632,
+      677
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    [
+     [
+      1168,
+      682
+     ],
+     [
+      1,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "side",
+   "file": "nat.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1013,170.9691&heading=92&pitch=7&fov=35",
+   "size": [
+    1389,
+    868
+   ],
+   "camera": {
+    "focal": 1376,
+    "pitch": 7,
+    "turn": 18.4
+   },
+   "places": [
+    [
+     [
+      217,
+      716
+     ],
+     [
+      0.0014,
+      0.0244
+     ]
+    ],
+    [
+     [
+      606,
+      738
+     ],
+     [
+      1.0005,
+      0.0244
+     ]
+    ]
+   ]
+  }
+ ],
+ "marks": {}
+}

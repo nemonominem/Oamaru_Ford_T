@@ -2585,7 +2585,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
               spec.title.includes('Star & Garter')
             ? 'darkCream'
             : titleUpper.includes('STABLES') ||
-                titleUpper.includes('FELLMONGERY') ||
                 titleUpper.includes('SAILORS') ||
                 titleUpper.includes('SPORTS PAVILION') ||
                 titleUpper.includes('WOOL & SKIN')
@@ -2616,7 +2615,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const useRedVerandah =
       titleUpper.includes('PRIVATE HOTEL') ||
       spec.title.includes('Queen’s') ||
-      titleUpper.includes('FELLMONGERY') ||
       spec.title.includes('Dalgety') ||
       spec.title.includes('Oamaru Mail') ||
       (!isCriterion && !isOperaHouse && buildingSeedIdx % 2 === 1);

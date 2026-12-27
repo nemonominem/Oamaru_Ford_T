@@ -300,6 +300,8 @@ export interface FrontStone {
   faces?: Parts;
   /** How deep the openings lie: ends of mouldings go back that far. */
   reveal?: number;
+  /** Ends of mouldings on a portico go back to the wall, those along the wall of a free building to its rear, m. */
+  root?: number;
   /** Takes the things that are modelled once for all fronts (ornaments.ts), each with its place in the building. */
   ornaments?: { shape: OrnamentShape | 'lantern'; at: THREE.Matrix4 }[];
 }
@@ -346,7 +348,8 @@ export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: numb
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     return { motif: coarse > 1 ? 'deep worm' : 'worm', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, out: out - SUNK + 0.004, turn: 0, outline: field, coarse };
   };
-  return parts.flatMap(({ part: p, box: [x0, y0, x1, y1], unit, at }): ReturnType<typeof frontCarvings> => {
+  return parts.flatMap((q): ReturnType<typeof frontCarvings> => (q.fore ? carved(q).map((c) => ({ ...c, out: c.out + q.fore })) : carved(q)));
+  function carved({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed): ReturnType<typeof frontCarvings> {
     const [x, y, w, h] = [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
     if (p.is === 'carving') return [{ motif: p.motif, x, y, w, h, out: p.out ?? 0.03, turn: 0 }];
     if (p.is === 'leaf') return [{ motif: 'leaf', x, y, w, h, out: (p.out ?? LEAF_OUT) + 0.01, turn: 0 }];
@@ -356,7 +359,7 @@ export function frontCarvings(parts: readonly Placed[]): { motif: Motif; x: numb
     if (p.is === 'stone' && p.face === 'worm') return [worked(rectangle(x0, y0, x1, y1), p.out, p.margin * unit, p.coarse)];
     if (p.is === 'rough stones') return roughStones(p, x0, x1, y1, at).map(([sx, sy, sw, sh, turn]) => ({ motif: 'pits', x: sx, y: sy, w: sw, h: sh, out: p.out + 0.01, turn }));
     return [];
-  });
+  }
 }
 
 const arcPath = (cx: number, cy: number, r: number, n: number): { p: Point; n: Point }[] =>
@@ -443,7 +446,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
   const bed = (outline: Point[], out: number = Infinity) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + Math.min(BED, out - 0.03)));
   switch (p.is) {
     case 'moulding':
-      (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (stands ? back : reveal)));
+      (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (p.back ?? to.root ?? (stands ? back : reveal))));
       break;
     case 'arch moulding': {
       const ring = p.ring * unit;
@@ -494,8 +497,8 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'forward wall': {
       const cuts = p.arches.map(([u, v, r]) => ({ c: at(u, v), r: r * unit })).sort((a, b) => a.c[0] - b.c[0]);
       const n = far ? 10 : 22;
-      const outline: Point[] = [[x0, y0], ...cuts.flatMap(({ c, r }) => Array.from({ length: n + 1 }, (_, i): Point => [c[0] - Math.cos((Math.PI * i) / n) * r, c[1] + Math.sin((Math.PI * i) / n) * r])), [x1, y0], [x1, y1], [x0, y1]];
-      const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.out, bevelEnabled: false }).translate(0, 0, zf);
+      const outline: Point[] = [[x0, y0], ...cuts.flatMap(({ c, r }): Point[] => [...(c[1] > y0 + 0.01 ? [[c[0] - r, y0] as Point] : []), ...Array.from({ length: n + 1 }, (_, i): Point => [c[0] - Math.cos((Math.PI * i) / n) * r, c[1] + Math.sin((Math.PI * i) / n) * r]), ...(c[1] > y0 + 0.01 ? [[c[0] + r, y0] as Point] : [])]), [x1, y0], [x1, y1], [x0, y1]];
+      const g = new THREE.ExtrudeGeometry(shapeOf(outline), { depth: p.out + (p.back ?? 0), bevelEnabled: false }).translate(0, 0, zf - (p.back ?? 0));
       metresUv(g);
       faces.add(g);
       break;
@@ -524,9 +527,16 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       for (let i = 0; i < (p.blocks ?? 0); i++) relief.box(x0 + ((i + 0.5) * w) / p.blocks!, y0, y0 + h * 0.45, zf + (p.out * B.share) / 2, B.w, p.out * B.share, 'top');
       break;
     }
+    case 'row': {
+      if (far) break;
+      const n = Math.max(1, Math.round(w / (p.every * unit)));
+      for (let i = 0; i < n; i++) to.ornaments?.push({ shape: p.shape, at: new THREE.Matrix4().makeTranslation(x0 + ((i + 0.5) * w) / n, y0, zf + p.from).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
+      break;
+    }
     case 'block':
+      if (p.back !== undefined) faces.box(mid, y0, y1, zf + ((p.out ?? 0) - p.back) / 2, w, (p.out ?? 0) + p.back);
       // Set back from the wall's face, in a recess.
-      if (p.out && p.out < 0) faces.box(mid, y0, y1, zf + p.out - 0.1, w, 0.2);
+      else if (p.out && p.out < 0) faces.box(mid, y0, y1, zf + p.out - 0.1, w, 0.2);
       else if (stands && !p.out) slab(wall, x0, x1, y0, y1, 0);
       else slab(stands ? trim : faces, x0, x1, y0, y1, p.out ?? 0.05);
       break;

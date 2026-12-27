@@ -62,8 +62,8 @@ function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
 
 /** All lettering of a store: its front's, and the name painted large on the wall along the wharf road. */
 export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung'; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[]; coarse?: number }[] {
-  const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, box: [x0, y0, x1, y1] }) => part.is === 'letters'
-    ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 }]
+  const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, fore, box: [x0, y0, x1, y1] }) => part.is === 'letters'
+    ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: (part.out ?? 0.03) + fore }]
     : []);
   for (const { motif, w, h, ...at } of frontCarvings(frontLayout(b).parts)) list.push({ place: 'front', lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
   // Two lines on both faces of a hanging board, the first one larger; x is how far they stand before the wall.
@@ -96,11 +96,15 @@ export interface RowStoreBuilt {
  * One store in its own frame: x along the front, z towards the street, y from its floor. `footY` is how far the walls go down below it,
  * `groundAt(x, z)` the ground in the same frame, for the steps at the doors; `openings` its doors and windows (openings.ts).
  */
-export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: Lettering) => LetterCell, footY: number, groundAt: (x: number, z: number) => number, openings: readonly Opening[]): RowStoreBuilt {
+export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: Lettering) => LetterCell, footY: number, at: (x: number, z: number) => number, plan: readonly Opening[]): RowStoreBuilt {
   const row = b.row!;
   const front = row.front;
-  const [w, d, zf] = [b.w, b.d, b.d / 2];
   const layout = frontLayout(b);
+  const { fore } = layout;
+  // Without its portico: the wall stands at zf, what is on columns before it, and all is moved back into the building's own frame at the end.
+  const [w, d, zf] = [b.w, b.d - fore, (b.d - fore) / 2];
+  const groundAt = (x: number, z: number) => at(x, z - fore / 2);
+  const openings = fore ? plan.map((o) => ({ ...o, frame: { ...o.frame, z: o.frame.z + fore / 2 } })) : plan;
   const top = layout.levels[layout.levels.length - 1];
   const ground = layout.levels[1];
   // `trim` throws shadows; `relief` lies flat on the wall or is too fine for its shadow to be missed, and throws none.
@@ -132,6 +136,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     sheet.add(g);
   }
   base.box(0, footY, 0.42, -back / 2, w, d - back);
+  if (fore) base.box(layout.zero + layout.unit / 2, footY, 0.02, zf + fore / 2, layout.unit, fore);
 
   const street = openings.filter((o) => o.wall === 'front');
   if (layout.bands) bandedWall(w, zf, street.filter((o) => o.storey === 0), layout.bands.to, layout.bands.ends, relief, joint, layout.bands.every, layout.bands.plinth);
@@ -141,8 +146,18 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   const [farTrim, farRelief] = [new Parts(), new Parts()];
   for (const part of layout.parts) {
     // Its attic and pediment are of the same dressed stone as its mouldings.
-    drawPart(part, zf, top, { wall: fine ? face : wall, trim, relief, joint, ornaments, reveal, faces: fine ? face : undefined });
-    if (fine) drawPart(part, zf, top, { wall: new Parts(), trim: farTrim, relief: farRelief, joint: new Parts(), faces: new Parts(), far: true, reveal });
+    const round = layout.free && !part.fore && part.box[0] < 0.01 - w / 2 && part.box[2] > w / 2 - 0.01;
+    const root = part.fore && part.box[1] < top - 0.02 ? part.fore : round ? d : undefined;
+    drawPart(part, zf + part.fore, top, { wall: fine ? face : wall, trim, relief, joint, ornaments, reveal, root, faces: fine ? face : undefined });
+    if (fine) drawPart(part, zf + part.fore, top, { wall: new Parts(), trim: farTrim, relief: farRelief, joint: new Parts(), faces: new Parts(), far: true, reveal, root });
+    // Teeth and modillions stand along the other sides as well.
+    if (round && (part.part.is === 'teeth' || part.part.is === 'row')) for (const [turn, half, out] of [[Math.PI / 2, d / 2, w / 2], [-Math.PI / 2, d / 2, w / 2]]) {
+      const [stones, set] = [new Parts(), [] as RowStoreBuilt['ornaments']];
+      drawPart({ ...part, box: [-half, part.box[1], half, part.box[3]] }, out, top, { wall: stones, trim: stones, relief: stones, joint: stones, ornaments: set });
+      const by = new THREE.Matrix4().makeRotationY(turn);
+      for (const g of stones.list) relief.add(g.applyMatrix4(by));
+      for (const o of set) ornaments.push({ ...o, at: o.at.premultiply(by) });
+    }
   }
   const crown = layout.parts.find((q) => q.part.is === 'cornice' && q.box[1] > top - 0.02);
   if (crown) for (const q of layout.parts) if (q.part.is === 'pier' && q.part.style === 'blocks' && Math.abs(q.box[3] - top) < 0.05) breakForward(q, crown, zf, trim);
@@ -176,7 +191,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   } else if (b.roof.parapetRound) {
     // The parapet goes round the other three sides, plain.
     const T = ROOF.parapetThick;
-    const high = Math.max(...layout.parts.filter((q) => q.name.startsWith('balustrade')).map((q) => q.box[3]));
+    const high = Math.max(...layout.parts.filter((q) => /^(balustrade|parapet)/.test(q.name)).map((q) => q.box[3]));
     wall.box(0, top, high, -zf + T / 2, w, T);
     for (const side of [-1, 1]) wall.box(side * (w / 2 - T / 2), top, high, 0, T, d - 2 * T);
   }
@@ -204,7 +219,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
     const { x: fx, z: fz, nx, nz } = o.frame;
     // Along the wall u runs to the right as seen from outside.
     const [tx, tz] = [nz, -nx];
-    const deep = o.wall === 'front' ? reveal : 0;
+    const deep = o.wall === 'front' ? reveal + fore : 0;
     const place = (out: number): [number, number] => [fx + tx * o.u + nx * (out + deep), fz + tz * o.u + nz * (out + deep)];
     const drop = -groundAt(...place(0.3));
     const steps = Math.ceil((drop - 0.05) / M.step.rise);
@@ -311,6 +326,12 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   } else for (const mesh of [trim.mesh(mats.trim, 'trim', shade, M.wornTrim), relief.mesh(mats.trim, 'relief', shade, M.wornTrim)]) if (mesh) group.add(mesh);
   // Painted shade throws none.
   for (const mesh of group.children) if (mesh.name === 'joints' || mesh.name === 'relief') mesh.castShadow = false;
+  if (fore) {
+    group.position.z = -fore / 2;
+    const back = new THREE.Matrix4().makeTranslation(0, 0, -fore / 2);
+    flues.forEach((f) => f.applyMatrix4(back));
+    ornaments.forEach((o) => o.at.premultiply(back));
+  }
   return { group, flues, wallTop: top, ornaments, setFar };
 }
 

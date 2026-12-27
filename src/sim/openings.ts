@@ -209,12 +209,14 @@ function dice(...at: number[]): () => number {
 }
 
 export function wallsOf(b: BuildingSpec): Record<WallName, { frame: WallFrame; lengthM: number }> {
+  // A portico stands before the wall, within the building's depth.
+  const fore = b.row ? frontLayout(b).fore : 0;
   const [hw, hd] = [b.w / 2, b.d / 2];
   return {
-    front: { frame: { x: 0, y: 0, z: hd, nx: 0, nz: 1 }, lengthM: b.w },
+    front: { frame: { x: 0, y: 0, z: hd - fore, nx: 0, nz: 1 }, lengthM: b.w },
     back: { frame: { x: 0, y: 0, z: -hd, nx: 0, nz: -1 }, lengthM: b.w },
-    left: { frame: { x: -hw, y: 0, z: 0, nx: -1, nz: 0 }, lengthM: b.d },
-    right: { frame: { x: hw, y: 0, z: 0, nx: 1, nz: 0 }, lengthM: b.d },
+    left: { frame: { x: -hw, y: 0, z: -fore / 2, nx: -1, nz: 0 }, lengthM: b.d - fore },
+    right: { frame: { x: hw, y: 0, z: -fore / 2, nx: 1, nz: 0 }, lengthM: b.d - fore },
   };
 }
 

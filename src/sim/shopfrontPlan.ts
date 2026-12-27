@@ -29,7 +29,7 @@ export interface ShopfrontSlot {
   side: StreetSide;
   zMin: number;
   zMax: number;
-  /** Body depth behind the front wall (E1 is shallow: the fellmongery's west wall is 4 m behind the shops' fronts). */
+  /** Body depth behind the front wall. */
   depthM: number;
   /** True when the previous slot ends where this one starts (shared corner post). */
   abutsPrevious?: boolean;
@@ -84,8 +84,8 @@ export const SHOP_BODY = {
 } as const;
 
 export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
-  { id: 'E1a', side: 'east', zMin: -36, zMax: -25, depthM: 3.6 },
-  { id: 'E1b', side: 'east', zMin: -25, zMax: -14, depthM: 3.6, abutsPrevious: true },
+  { id: 'E1b', side: 'east', zMin: -19.4, zMax: -11.4, depthM: 8 },
+  { id: 'E1a', side: 'east', zMin: 44, zMax: 53, depthM: 8 },
   { id: 'E2', side: 'east', zMin: 36.5, zMax: 42.5, depthM: 8 },
   { id: 'E3', side: 'east', zMin: 67.5, zMax: 75.5, depthM: 8 },
   { id: 'E4', side: 'east', zMin: 98.5, zMax: 105, depthM: 8 },
