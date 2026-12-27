@@ -6,6 +6,7 @@ Sources (edit these, never dashboard/dashboard.html):
   dashboard/data/decisions.json  standing decisions, newest last
   dashboard/data/reviews.json    peer reviews and the state of their points
   dashboard/data/research.json   research notes (pointers + one-line summaries)
+    Gilles quotes the ids (T-015, shown as A15; N7): a new entry takes the next free number, an id is never reused.
   dashboard/data/pictures.json   previews published for the Research tab (scripts/history_pictures.py)
   dashboard/data/measured.json   the game's objects measured, last snapshot (scripts/measured_snapshot.py)
   dashboard/data/places.json     words behind the Research tab's place filter
@@ -72,10 +73,19 @@ def issues(text):
     return rows
 
 
+def load_numbered(name, pattern):
+    """The entries of a data file whose ids Gilles quotes: every one has an id of its own, or the build stops."""
+    out = load(name)
+    ids = [x.get("id", "") for x in out]
+    wrong = sorted({i or "(none)" for i in ids if not re.fullmatch(pattern, i) or ids.count(i) > 1})
+    assert not wrong, f"dashboard/data/{name}: missing, malformed or repeated id: {', '.join(wrong)}"
+    return out
+
+
 def tasks_with_thumbs():
     """Look checks carry an `image` (dashboard/thumbs/*.jpg) inlined as a data URL, so the page stays one file."""
     import base64
-    out = load("tasks.json")
+    out = load_numbered("tasks.json", r"T-\d{3}")
     for t in out:
         if t.get("image") and t["status"] != "done":
             p = D / t["image"]
@@ -93,7 +103,7 @@ def main():
         "tasks": tasks_with_thumbs(),
         "decisions": load("decisions.json"),
         "reviews": load("reviews.json"),
-        "notes": load("research.json"),
+        "notes": load_numbered("research.json", r"N[1-9]\d*"),
         "history": history,
         "runs": runs(),
         "state": state(),

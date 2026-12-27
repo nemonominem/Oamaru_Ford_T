@@ -35,7 +35,7 @@ section>h2+p{margin-top:8px}
 .block{margin-top:30px}.block>h3{margin-bottom:10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px}
-.card h3{font-size:18px;margin-bottom:8px}.ask{display:inline-block;padding:0 8px;margin-right:4px;border:1px solid currentColor;border-radius:5px;font-variant-numeric:tabular-nums}.card>:last-child{margin-bottom:0}
+.card h3{font-size:18px;margin-bottom:8px}.num{display:inline-block;white-space:nowrap;padding:0 8px;margin-right:4px;border:1px solid currentColor;border-radius:5px;font-variant-numeric:tabular-nums}.card>:last-child{margin-bottom:0}
 .card p{overflow-wrap:anywhere}
 .look{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));margin-bottom:12px}
 .look .pic{margin-bottom:10px}
@@ -157,7 +157,7 @@ $("built").textContent=`Built ${nz(D.built)} from branch qa and ${D.main}.`;
 const open=D.tasks.filter(t=>t.status!=="done"),done=D.tasks.filter(t=>t.status==="done");
 /* The number of an ask is its task number: T-015 is A15. Nothing else is stored, so it never moves or repeats. */
 const ask=t=>"A"+Number(t.id.slice(2));
-const task=t=>`<div class="card" id="${ask(t).toLowerCase()}"><h3><span class="ask">${ask(t)}</span> ${esc(t.title)}</h3>${t.img?`<button class="pic" type="button" data-task="${esc(t.id)}"><img src="${t.img}" alt="${esc(t.title)}"></button>`:""}${t.questions?`<ol>${t.questions.map(q=>`<li>${rich(q)}</li>`).join("")}</ol>`:""}${t.steps?`<ol>${t.steps.map(x=>`<li>${rich(x)}</li>`).join("")}</ol>`:""}${t.questions?`<details><summary class="mute">Background</summary><p class="mute">${rich(t.detail)}</p></details>`:`<p>${rich(t.detail)}</p>`}${t.reference?`<p class="mute">${rich(t.reference)}</p>`:""}</div>`;
+const task=t=>`<div class="card" id="${ask(t).toLowerCase()}"><h3><span class="num">${ask(t)}</span> ${esc(t.title)}</h3>${t.img?`<button class="pic" type="button" data-task="${esc(t.id)}"><img src="${t.img}" alt="${esc(t.title)}"></button>`:""}${t.questions?`<ol>${t.questions.map(q=>`<li>${rich(q)}</li>`).join("")}</ol>`:""}${t.steps?`<ol>${t.steps.map(x=>`<li>${rich(x)}</li>`).join("")}</ol>`:""}${t.questions?`<details><summary class="mute">Background</summary><p class="mute">${rich(t.detail)}</p></details>`:`<p>${rich(t.detail)}</p>`}${t.reference?`<p class="mute">${rich(t.reference)}</p>`:""}</div>`;
 const looks=open.filter(t=>t.questions);
 $("looks").innerHTML=looks.map(task).join("")||"<p>Nothing to judge right now.</p>";
 $("todo").innerHTML=open.filter(t=>!t.questions).map(task).join("");
@@ -183,7 +183,7 @@ const inside=f=>{const ps=picsOf(f),quiet=f.refs.map(r=>R.get(r)).filter(r=>r&&!
 <p>${rich(f.detail)}</p>${f.status.toLowerCase().replace(/;$/,"")!==f.grade?`<div><h5>How sure</h5><p>${rich(f.status)}</p></div>`:""}
 <div><h5>In the game</h5>${f.uses.length?`<ul>${f.uses.map(a=>A.get(a)).map(a=>`<li><b>${esc(a.decision)}</b>: ${rich(a.text)} <span class="mute">${esc(a.id)}${a.issues?", "+rich(a.issues):""}</span></li>`).join("")}</ul>`:"<p>Nothing recorded yet.</p>"}</div>
 <div><h5>Sources</h5><ul>${f.sources.map(s=>`<li>${rich(s.label)}${s.links.filter(u=>!s.label.includes(u.replace(/^https?:\/\//,""))).map(u=>` <a href="${esc(u)}">Open the source</a>`).join("")}</li>`).join("")}${quiet.map(r=>`<li>${esc(r.what)} <span class="mute">${r.id}${r.hidden?", not shown":""}</span></li>`).join("")}</ul></div></div>`};
-const row=f=>{const ps=picsOf(f);return `<details class="f" id="${f.id.toLowerCase()}"><summary>${ps.length?`<img loading="lazy" src="pictures/${esc(ps[0].p.small)}" alt="">`:""}<div><h4>${esc(f.claim)}</h4><span class="mute"><span class="g ${esc(f.grade)}">${esc(f.grade[0].toUpperCase()+f.grade.slice(1))}</span> · ${USE[f.use]} · ${esc(f.topic)} · <span class="nw">${f.id}</span>${ps.length>1?` · ${ps.length} pictures`:""}</span></div></summary></details>`};
+const row=f=>{const ps=picsOf(f);return `<details class="f" id="${f.id.toLowerCase()}"><summary>${ps.length?`<img loading="lazy" src="pictures/${esc(ps[0].p.small)}" alt="">`:""}<div><h4><span class="num">${f.id}</span> ${esc(f.claim)}</h4><span class="mute"><span class="g ${esc(f.grade)}">${esc(f.grade[0].toUpperCase()+f.grade.slice(1))}</span> · ${USE[f.use]} · ${esc(f.topic)}${ps.length>1?` · ${ps.length} pictures`:""}</span></div></summary></details>`};
 const fields=["q","fdomain","fplace","fgrade","fuse"];
 const list=()=>{const [q,d,p,g,u]=fields.map(i=>$(i).value),words=q.toLowerCase().split(/\s+/).filter(Boolean),pic=$("fpic").checked;
   const hit=H.findings.filter(f=>(!d||f.domain===d)&&(!p||f.places.includes(p))&&(!g||f.grade===g)&&(!u||f.use===u)&&(!pic||picsOf(f).length)&&words.every(w=>hay.get(f.id).includes(w)));
@@ -204,7 +204,7 @@ const table=(head,rows)=>`<div class="scroll"><table class="stack"><thead><tr>${
 $("sub-research-names").innerHTML=`<p>V: the building and its name are verified for the time. A: the name is of another time. U: no source found. Only V names may stand on signs.</p>${table(["Name in the game","Grade","What it was in 1914","Source"],H.names)}<div class="block"><h3>Real buildings whose user in 1914 is still to be found</h3>${table(["Building","Where","Source"],H.candidates)}</div>`;
 const later=H.apps.filter(a=>/^(Available|Deferred)/.test(a.decision));
 $("sub-research-ideas").innerHTML=`<p class="mute">Ideas that rest on a finding and are not built. Say the word in the project chat and one becomes work.</p><div class="cards">${later.map(a=>`<div class="card"><p>${rich(a.text)}</p><p class="mute">${a.id} · rests on ${hs(a.findings)}${/^Def/.test(a.decision)?" · put off":""}</p></div>`).join("")}</div><div class="block"><h3>Departures from fact that you approved</h3>${md(H.licences)}</div><div class="block md"><h3>To look up next</h3>${md(H.tocheck)}</div>`;
-$("sub-research-notes").innerHTML=`<div class="cards">${[...D.notes].reverse().map(x=>`<div class="card"><h3>${esc(x.title)}</h3><p class="mute">${esc(x.date||"No date")}</p><p>${rich(x.summary)}</p><p class="mute">Kept in: ${rich(x.where)}</p></div>`).join("")}</div>`;
+$("sub-research-notes").innerHTML=`<div class="cards">${[...D.notes].reverse().map(x=>`<div class="card" id="${x.id.toLowerCase()}"><h3><span class="num">${x.id}</span> ${esc(x.title)}</h3><p class="mute">${esc(x.date||"No date")}</p><p>${rich(x.summary)}</p><p class="mute">Kept in: ${rich(x.where)}</p></div>`).join("")}</div>`;
 if(H.measured){const O=H.measured.objects,WORD={off:"To correct",accepted:"Kept as it is: you accepted the look","meant to differ":"Different on purpose",right:"Right","no reference":"Nothing to measure from"};
   const wrong=o=>o.sizes.filter(s=>!s.right),worst=o=>Math.max(0,...wrong(o).map(s=>Math.abs(s.off_percent||0)));
   const seen=o=>[...new Set(o.refs.flatMap(r=>F.has(r)?F.get(r).refs:[r]))].flatMap(id=>(R.get(id)?.pics||[]).map((p,i)=>({id,i,p})));
