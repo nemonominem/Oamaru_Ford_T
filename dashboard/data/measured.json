@@ -1,5 +1,5 @@
 {
- "commit": "main 10e4251",
+ "commit": "main 20a50ce",
  "objects": [
   {
    "id": "ford",
@@ -884,13 +884,18 @@
    "id": "loco",
    "name": "Harbour engine, F class",
    "kind": "vehicle",
-   "basis": "written",
+   "basis": "photograph",
    "refs": [
-    "H-080"
+    "H-080",
+    "H-155",
+    "REF-073",
+    "H-156",
+    "REF-024",
+    "REF-072"
    ],
    "state": "right",
-   "source": "H-080",
-   "note": "Height (3.47 m), width (2.30 m), tank, cab and chimney were proportioned by eye: no drawing or photograph measured.",
+   "source": "H-080 (length, wheels, wheelbase, written); H-155, REF-073; H-156, REF-024, REF-072",
+   "note": "The first twelve are read on no. 13 of 1872 (Neilson), preserved (H-155); the rest on F 223, photographed about 1908, solved together with the engine in a Waimate photograph of 1907 (H-156, solid/loco-f223.json): it agrees with no. 13 within the margins where both are read, but for the widths, which it gives 10 to 20 cm narrower and less surely. Builders differed, and which engine worked at Oamaru in 1914 is not known. Guesses: the right side, inside the cab, how far cylinders and rods stand out. Not drawn: cowcatcher, lined panels, number plate; both engines of 1907 and 1908 have a cowcatcher.",
    "sizes": [
     {
      "what": "length",
@@ -900,6 +905,195 @@
      "sure": 0.05,
      "unit": "m",
      "right": true
+    },
+    {
+     "what": "height to the chimney's rim",
+     "real": 3.42,
+     "game": 3.42,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "width over the running plate",
+     "real": 1.98,
+     "game": 1.992,
+     "off_percent": 1,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "running plate, height",
+     "real": 0.91,
+     "game": 0.9,
+     "off_percent": 1,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cab eave, height",
+     "real": 2.77,
+     "game": 2.76,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cab, length at the eave",
+     "real": 1.44,
+     "game": 1.42,
+     "off_percent": 1,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "tank, length",
+     "real": 3.24,
+     "game": 3.24,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "tank, width",
+     "real": 1.5,
+     "game": 1.5,
+     "off_percent": 0,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "tank, top",
+     "real": 2.34,
+     "game": 2.31,
+     "off_percent": 1,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "dome, top",
+     "real": 2.75,
+     "game": 2.78,
+     "off_percent": 1,
+     "sure": 0.06,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "front axle, ahead of the middle",
+     "real": 1.53,
+     "game": 1.53,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "rear axle, behind the middle",
+     "real": 1.67,
+     "game": 1.67,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "chimney, ahead of the middle axle",
+     "real": 2.31,
+     "game": 2.31,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "chimney's stem, thickness",
+     "real": 0.314,
+     "game": 0.314,
+     "off_percent": 0,
+     "sure": 0.014,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "lamp, top of its funnel",
+     "real": 2.9,
+     "game": 2.9,
+     "off_percent": 0,
+     "sure": 0.035,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "sand box on the tank, top",
+     "real": 2.71,
+     "game": 2.71,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "tank, front ahead of the middle axle",
+     "real": 1.93,
+     "game": 1.93,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "dome, ahead of the middle axle",
+     "real": 0.47,
+     "game": 0.47,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "dome, thickness",
+     "real": 0.554,
+     "game": 0.554,
+     "off_percent": 0,
+     "sure": 0.018,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "tool box on the plate, top",
+     "real": 1.305,
+     "game": 1.3,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cab side, height of the ledge",
+     "real": 1.762,
+     "game": 1.76,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "cab roof, top",
+     "real": 2.966,
+     "game": 2.97,
+     "off_percent": 0,
+     "sure": 0.032,
+     "unit": "m",
+     "right": true
     }
    ]
   },
@@ -907,13 +1101,14 @@
    "id": "wagon",
    "name": "Railway wagons, L class",
    "kind": "vehicle",
-   "basis": "written",
+   "basis": "photograph",
    "refs": [
-    "H-081"
+    "H-081",
+    "H-156"
    ],
    "state": "right",
-   "source": "H-081",
-   "note": "Height of the sides and spacing of the wheels unchecked.",
+   "source": "H-081 (length, width, written); H-156 (the rest)",
+   "note": "Heights and wheel are those of the wagon behind F 223, about 1908 (H-156): an iron one, so of another type than the timber L. The height of the sides follows from the written 234 cubic feet as well. Its wheels may stand up to 20 cm nearer together than the game's 2.74 m; not settled.",
    "sizes": [
     {
      "what": "length over buffers",
@@ -930,6 +1125,42 @@
      "game": 2.16,
      "off_percent": 1,
      "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "sides, height",
+     "real": 0.72,
+     "game": 0.75,
+     "off_percent": 4,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "sides, foot above the rail",
+     "real": 0.85,
+     "game": 0.87,
+     "off_percent": 2,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "sides, top above the rail",
+     "real": 1.625,
+     "game": 1.62,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "wheel, across",
+     "real": 0.62,
+     "game": 0.622,
+     "off_percent": 0,
+     "sure": 0.05,
      "unit": "m",
      "right": true
     }
@@ -1094,7 +1325,7 @@
    ],
    "state": "right",
    "source": "H-148, REF-055 (Speight's drays, Dunedin, undated); distance between the wheels REF-049",
-   "note": "Margins are those of the picture (660 px wide); the wheel's own size, 5 % either way, comes from the casks' 54 gallons and the man's height. Guesses: front of the deck, sills, seat, hues, the name at the tail. Shafts and horse are those of every cart, so the horse stands nearer than on the photograph.",
+   "note": "Margins are those of the picture (660 px wide); the wheel's own size, 5 % either way, comes from the casks' 54 gallons and the man's height. Guesses: front of the deck, sills, seat, footstool, hues, the name at the tail. Shafts and horse are those of every cart, so the horse stands nearer than on the photograph.",
    "sizes": [
     {
      "what": "wheels, across",
