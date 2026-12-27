@@ -8,6 +8,7 @@
 //   fares     PASSENGERS (passengers.ts): the townspeople with somewhere to go
 //
 // One person is in one place: whereabouts() is the only answer to where a character is, claims() to which row they ride in.
+import { addressed, type Addressed } from './address';
 import { behindKerb } from './thamesStreet';
 import type { ModelId } from './assetModels';
 import type { TalkerId } from './driverLines';
@@ -52,8 +53,6 @@ export interface CompanyRow {
   /** What the others call them, where it is not the name on the card. */
   called?: string;
   kind: RiderKind;
-  /** A few words under the name, on the start card and the map. */
-  about: string;
   mapInitial: string;
   /** Audio role (audio.ts); a dog barks and its words are subtitles. */
   voiceRole: string;
@@ -69,6 +68,8 @@ export interface CompanyRow {
   /** Can take the wheel. `playable` only when the figure is finished: own arms and hands with a grip (tests/roster.test.mjs). */
   drives?: {
     id: DriverId;
+    /** What strangers take them for when they call out to the driver (address.ts). */
+    addressed: Addressed;
     portrait: string;
     playable: boolean;
     /** Talks at the wheel, with lines of their own (driverLines.ts). */
@@ -97,8 +98,8 @@ const wanbrowRoad = (x: number, z = 206): StreetPlace => ({
   x, z, yaw: Math.PI, label: 'Cape Wanbrow road', approach: { x: x + 5, z: Math.min(z - 5.6, 202.5), yaw: -Math.PI / 2 },
 });
 const WALKING_THE_DOGS: StreetPlace = { ...wanbrowRoad(-49), label: 'Walking the dogs, Cape Wanbrow road' };
-const dog = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', name: string, about: string, x: number, z?: number): CompanyRow => ({
-  id, name, about, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: wanbrowRoad(x, z),
+const dog = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', name: string, x: number, z?: number): CompanyRow => ({
+  id, name, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: wanbrowRoad(x, z),
   greeting: ['Wuff!', 'Arf! Arf!', 'Wuff-wuff!'], farewell: ['Wuff.', 'Arf!', 'Hff.'],
   remarks: DOG_REMARKS, surfacing: dogSurfacing(name),
 });
@@ -108,12 +109,11 @@ export const COMPANY: readonly CompanyRow[] = [
     id: 'gilles',
     name: 'Gilles',
     kind: 'person',
-    about: 'Linen motoring coat, tweed cap',
     mapInitial: 'G',
     voiceRole: 'Gilles',
     figure: { model: 'driver-gilles-1914', heightM: 1.78, onSeat: { dx: -0.035, dz: -0.06, legReach: 0.5 } },
     street: WALKING_THE_DOGS,
-    drives: { id: 'gilles', portrait: 'portraits/gilles.jpg', playable: true },
+    drives: { id: 'gilles', addressed: 'man', portrait: 'portraits/gilles.jpg', playable: true },
     greeting: ['Room for two more? I promise not to touch the levers.', 'Good timing. We were about to walk back, which nobody wants.', 'Thank you. I shall only give directions if asked.'],
     farewell: ['This will do nicely. Mind how you go.', 'We will walk from here and call it exercise.', 'Many thanks. The motor and I both needed that.'],
     remarks: {
@@ -134,12 +134,11 @@ export const COMPANY: readonly CompanyRow[] = [
     id: 'amanda',
     name: 'Amanda',
     kind: 'person',
-    about: 'Dress with dots and cherries, straw hat',
     mapInitial: 'A',
     voiceRole: 'Amanda',
     figure: { model: 'passenger-amanda-1914', heightM: 1.62 },
     street: WALKING_THE_DOGS,
-    drives: { id: 'amanda', portrait: 'portraits/amanda.jpg', playable: true },
+    drives: { id: 'amanda', addressed: 'woman', portrait: 'portraits/amanda.jpg', playable: true },
     greeting: ['At last. I was starting to make friends with the gorse.', 'Move over a little. No, the other way.', 'Lovely. Where are we going? No, do not tell me.'],
     farewell: ['Drop us here. I should like to arrive somewhere on purpose.', 'Thank you. I shall tell everyone it was the horses.', 'That was fun. Come back for us before dark.'],
     remarks: {
@@ -162,14 +161,13 @@ export const COMPANY: readonly CompanyRow[] = [
     name: 'Archie Drysdale',
     called: 'Archie',
     kind: 'person',
-    about: 'Bowler, brown tweed, no collar',
     mapInitial: 'A',
     voiceRole: 'Archie',
     figure: { model: 'driver-archie-1914', heightM: 1.76, waits: 'waitSway' },
     street: { x: -42, z: 9.8, yaw: Math.PI, label: 'The wharf road, outside the Criterion', approach: { x: -36, z: 4.4, yaw: -Math.PI / 2 } },
-    drives: { id: 'archie', portrait: 'portraits/archie.jpg', playable: true, talks: 'archie', manner: WANDERING },
+    drives: { id: 'archie', addressed: 'man', portrait: 'portraits/archie.jpg', playable: true, talks: 'archie', manner: WANDERING },
     greeting: [
-      'A motor! And not one question about my breath. You are a gentleman, whoever you are.',
+      'A motor! And not one question about my breath. You are a saint, whoever you are.',
       'I was only resting against the building. It looked tired.',
       'Is there room? I can be quite narrow when I concentrate.',
       'You are very kind. I had been waiting for the hotel to change its mind.',
@@ -206,12 +204,11 @@ export const COMPANY: readonly CompanyRow[] = [
     id: 'upperlip',
     name: 'Miss Upperlip',
     kind: 'person',
-    about: 'Black serge, white ribbon',
     mapInitial: 'U',
     voiceRole: 'Upperlip',
     figure: { model: 'driver-upperlip-1914', heightM: 1.72, waits: 'waitFolded' },
     street: { x: behindKerb('west', 1.3), z: 84, yaw: Math.PI / 2, label: 'Thames Street, outside the Athenaeum', approach: { x: behindKerb('west', -2.7), z: 90, yaw: Math.PI } },
-    drives: { id: 'upperlip', portrait: 'portraits/upperlip.jpg', playable: true, talks: 'upperlip' },
+    drives: { id: 'upperlip', addressed: 'woman', portrait: 'portraits/upperlip.jpg', playable: true, talks: 'upperlip' },
     greeting: [
       'You may take me as far as is necessary. I shall say when.',
       'I accept. I do not wish it to be thought that I am enjoying it.',
@@ -245,11 +242,11 @@ export const COMPANY: readonly CompanyRow[] = [
       "Miss Upperlip stands on the quay and drips. 'We shall not refer to this again, {driver}.'",
     ],
   },
-  dog('bibi', 'Bibi', 'Slim white poodle cross', -57),
-  dog('teddy', 'Teddy', 'White poodle cross', -38.8),
-  dog('lili', 'Lili', 'Small, long coat, curled tail', -45),
-  dog('satchi', 'Satchi', 'Small, tan, ears up', -49, 210),
-  dog('chloe', 'Chloe', 'Small, tan head, grey back', -50, 205.8),
+  dog('bibi', 'Bibi', -57),
+  dog('teddy', 'Teddy', -38.8),
+  dog('lili', 'Lili', -45),
+  dog('satchi', 'Satchi', -49, 210),
+  dog('chloe', 'Chloe', -50, 205.8),
 ];
 
 export function companyRow(id: CompanyId): CompanyRow {
@@ -375,5 +372,14 @@ export function whereabouts(id: CompanyId, driver: CharacterId, boarded: readonl
   return trialMode !== 'race' && boarded.includes(id) ? 'aboard' : 'street';
 }
 
-/** Puts the driver's name into a line. */
-export const say = (line: string, driver: DriverId) => line.replaceAll('{driver}', driverRow(driver).called ?? driverRow(driver).name);
+/** A line as this driver is told it: their name for `{driver}`, and the right word for `{sir}` and its like (address.ts). */
+export const say = (line: string, driver: DriverId) => {
+  const { drives, called, name } = driverRow(driver);
+  return addressed(line.replaceAll('{driver}', called ?? name), drives.addressed);
+};
+
+/** The lines of a pool that can be said to this driver: nobody talks about somebody to their face. */
+export const sayableTo = (pool: readonly string[], driver: DriverId): readonly string[] => {
+  const own = driverRow(driver).name.split(' ').at(-1)!;
+  return pool.filter((line) => !line.includes(own));
+};

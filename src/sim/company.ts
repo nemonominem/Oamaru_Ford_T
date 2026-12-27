@@ -24,6 +24,7 @@ import {
   companyRow,
   driverRow,
   partnerOf,
+  sayableTo,
   partyOf,
   say,
   whereabouts,
@@ -465,7 +466,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     remark: (event, n) => {
       const row = whoSpeaks(riding(), n);
       if (!row) return null;
-      const pool = row.remarks[event];
+      const pool = sayableTo(row.remarks[event], driver);
       return {
         row,
         text: say(variedLine(`company:${row.id}`, (c) => pool[c % pool.length], n), driver),

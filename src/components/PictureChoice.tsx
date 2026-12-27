@@ -25,7 +25,7 @@ export function PictureChoice<Id extends string>({ name, legend, options, chosen
   return (
     <fieldset data-testid={`${name}-choice`} className="min-w-0">
       <legend className="mb-2 text-sm font-semibold [@media(max-height:480px)_and_(min-width:640px)]:text-xs text-[#F6F1E7]">{legend}</legend>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3 [@media(max-height:480px)_and_(min-width:640px)]:grid-cols-2 [@media(max-height:480px)_and_(min-width:640px)]:gap-2">
+      <div className="grid grid-cols-2 gap-3 [@media(max-height:480px)_and_(min-width:640px)]:gap-2">
         {options.map((o) => (
           <label
             key={o.id}
