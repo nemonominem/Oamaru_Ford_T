@@ -198,6 +198,7 @@ async function thamesStreet() {
   return {
     across: t.fromFront('east', 0) - t.fromFront('west', 0), footpath: t.THAMES_FRONT_BEHIND_KERB, rowsApart: t.THAMES_TREE_ROW * 2, treeStep: STREET_TREE_STEP_M,
     postStep: (posts.at(-1).z - posts[0].z) / (posts.length - 1), eaveBottom: VERANDA_KINDS.panelled.eaveBottomM, eaveTop: VERANDA_KINDS.panelled.eaveTopM,
+    crossingGap: t.THAMES_CROSSING.gapM, gutterWide: t.THAMES_KERBSIDE.east.gutterM, railHigh: t.HITCHING_RAIL.highM,
   };
 }
 
