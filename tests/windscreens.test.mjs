@@ -11,7 +11,7 @@ stubDocument();
 const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
 const { createVehicleRig } = await import('../src/sim/vehicles/vehicleRig.ts');
 const { BUS } = await import('../src/sim/vehicles/searleBus.ts');
-const { FORD } = await import('../src/sim/vehicles/fordTable.ts');
+const { FORD, halfAt } = await import('../src/sim/vehicles/fordTable.ts');
 const { BUICK } = await import('../src/sim/vehicles/buickTable.ts');
 const { createBuickModel } = await import('../src/sim/vehicles/buick25.ts');
 
@@ -26,9 +26,10 @@ function solids(root) {
   for (const o of out) if (o.material.side !== undefined) o.material.side = THREE.DoubleSide;
   return out;
 }
-/** Is there metal at this place of the screen, seen from straight ahead? */
-function metalAt(meshes, p, within = 0.03) {
-  const ray = new THREE.Raycaster(V(p.x, p.y, p.z + within), V(0, 0, -1), 0, within * 2);
+/** Is there metal at this place, seen from straight ahead, or from above for a bar that runs lengthwise? */
+function metalAt(meshes, p, above = false, within = 0.03) {
+  const to = above ? V(0, 1, 0) : V(0, 0, 1);
+  const ray = new THREE.Raycaster(V(p.x, p.y, p.z).addScaledVector(to, within), to.clone().negate(), 0, within * 2);
   return ray.intersectObjects(meshes, false).length > 0;
 }
 function joined(name, meshes, { z, half, bars, sides }) {
@@ -37,7 +38,7 @@ function joined(name, meshes, { z, half, bars, sides }) {
   for (const [from, to] of sides)
     for (const s of [-1, 1]) for (let k = 0; k <= 60; k++) {
       const p = from.clone().lerp(to, k / 60);
-      if (!metalAt(meshes, V(s * p.x, p.y, p.z))) gaps.push(`side ${s} at ${p.y.toFixed(3)} m`);
+      if (!metalAt(meshes, V(s * p.x, p.y, p.z), Math.abs(to.z - from.z) > Math.abs(to.y - from.y))) gaps.push(`side ${s} at ${p.y.toFixed(3)} m`);
     }
   assert.deepEqual(gaps.slice(0, 6), [], `${name}: ${gaps.length} places without metal`);
 }
@@ -72,10 +73,19 @@ for (const up of [false, true])
     const upper = [bar[0], top - tube];
     joined('Ford', solids(ford.root), { half, bars: [[bar[1], bar[0]]], sides: [[at([foot[0] - 0.02, foot[1] + 0.05]), at(bar)], [at(bar), at([upper[0], upper[1] - 0.05])]] });
     joined('Ford, foot and top', solids(ford.root), { half: half - 0.05, bars: [[foot[1], foot[0]], [upper[1], upper[0]]], sides: [] });
+    // The stays run from the discs to the body; with the hood up a strap ties its front bow to each disc, and its irons join on (H-161).
+    const { stay, disc } = FORD.screen;
+    const run = (path) => path.slice(1).map((p, i) => [V(...path[i]), V(...p)]);
+    const meshes = solids(ford.root);
+    joined("Ford's stays", meshes, { half, bars: [], sides: run(stay) });
+    assert.ok(Math.hypot(stay[0][1] - disc.y, stay[0][2] - disc.z) < disc.radius, 'the stay starts on its disc');
+    assert.ok(Math.abs(stay.at(-1)[1] - FORD.rail) < 0.02 && Math.abs(stay.at(-1)[0] - halfAt(stay.at(-1)[2])) < 0.02, "the stay ends on the body's rail");
     if (!up) return;
-    // The iron that holds the hood runs from its front bow to the frame.
-    const { hoodUp } = FORD;
-    joined("Ford's hood iron", solids(ford.root), { half, bars: [], sides: [[V(half, top - 0.02, bar[0]), V(hoodUp.half - 0.03, hoodUp.line[0][1] - 0.06, hoodUp.line[0][0])]] });
+    const { strap, irons, stations } = FORD.hoodUp;
+    joined("Ford's straps and irons", meshes, { half, bars: [], sides: [strap, ...irons].flatMap(run) });
+    assert.ok(Math.hypot(strap.at(-1)[1] - disc.y, strap.at(-1)[2] - disc.z) < disc.radius, 'the strap ends on the disc');
+    // The top rail of the screen is right behind the front bow's hem: no daylight between them.
+    assert.ok(stations[0][1] - FORD.hoodUp.band < upper[1] && stations[0][0] - bar[0] < 0.05, 'the hood closes on the screen');
   });
 
 test("the other motorists' Buick: bars, uprights and braces", () => {
