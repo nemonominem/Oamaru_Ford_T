@@ -24,10 +24,11 @@ cd ~/oamaru-mistral
 npm install
 npm install --no-save playwright@1
 npx playwright install chromium
-python3 -m venv ~/.oamaru-venv
-source ~/.oamaru-venv/bin/activate
-pip install pillow numpy
+conda activate python_313x
+python3 -c "import PIL, numpy; print('ok')"
 ```
+
+`python_313x` is the Conda environment; `conda env list` shows its exact name. Only if the last line does not print `ok`: `python -m pip install pillow numpy`.
 
 Then two guards, because `main` feeds the published game. The first refuses every push to `main`; the second keeps Vibe away from merging and from commands that destroy work.
 
@@ -44,7 +45,7 @@ echo .vibe/ >> .git/info/exclude
 
 ## Each time
 
-1. `cd ~/oamaru-mistral && source ~/.oamaru-venv/bin/activate && vibe`
+1. `cd ~/oamaru-mistral && conda activate python_313x && vibe`
 2. Sign in if asked, trust the folder if asked (without it Vibe does not read the project's rules), and choose Mistral 5 Flash as the model.
 3. Leave the approval policy on `accept-edits`. **Never use `auto-approve`: under it Vibe does not look at the denylist.**
 4. Paste the prompt. A new conversation for each step.
