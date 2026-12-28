@@ -1,3 +1,23 @@
+## Re-dating 28 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: the free Duet credit ran out on Sun 27/Mon 28 Dec; the 09:16 Duet pass left no trace on 27 or 28 Dec, and the Duet threads are paused until the reset on Thu 31 Dec 16:00 NZ (one-shot tasks trig_… resume the 1911 town, "Measure everything" and the troop train at 16:10/16:15 NZ; their plan: "the most costly work goes first"). No Duet slot exists after Fri 8 Jan 2027 (free credit ends 9 Jan 20:59 NZ; Gilles 27 Dec: "Duet not needed after 8 Jan"). That leaves **eight 09:16 Duet passes, Fri 1 to Fri 8 Jan**, at about three build items each (an L counts as two), shared with the threads' own work. The order below is by what blocks what; everything that does not fit is listed at the end for Gilles.
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Fri 1 Jan, 09:16 Duet, first | delete claude/farm-dog, claude/goose, claude/pale-roofs (§2i.7); `tools/ledger.py fold` of entries/ (§2i.8) (were Mon 28) | docs-only PR for the fold |
+| Fri 1 Jan, 09:16 Duet | C-171 trigger: knock scolding only with somebody in sight, passenger's line not preempted (was Mon 28) | `OamaruViewport.tsx`; tonight's Gemini passes 1 and 2 change only the words of the `bump` pools |
+| Fri 1 to Tue 5 Jan, 09:16 Duet, one slice a day | C-092 rest of part 1, five slices (were Mon 28 to Fri 1) | each proved with `tools/trafficTrace/run.mjs` |
+| Wed 6 Jan, 09:16 Duet | C-093 part 1 (L) (was Sat 2) | behind the last C-092 slice |
+| Thu 7 Jan, 09:16 Duet | C-093 part 2 (L) (was Sun 3) | |
+| Thu 31 Dec, 15:16 Work (Mac), after the qa push | C-126 POV 1, first half: fetch the CC0 textures (Poly Haven, ambientCG), stage under `research/` with licence lines (was Mon 28 15:16) | not done today: the pass kept to checks and the plan under the credit squeeze; a download of files needs Gilles's yes in that session |
+| Fri 8 Jan, 09:16 Duet | C-126 POV 1, second half: the comparison build (was Tue 29) | only if the Thu 31 fetch happened |
+| any Duet pass from Fri 1 | P-41 lion fit without Blender (`staged/street-bodies-2026-12-27/tools/prep.py`) | small; fits beside a C-092 slice |
+| Mac session, one fit each, from Tue 29 | P-9 hand, P-38 cat, P-39 elbows and neck, U-019 cats, passenger outfits (lady first), then C-136 POV 4 | bpy on the Mac (`~/.venvs/bpy313`); staged on qa, to main by PR from a Duet pass before 8 Jan or by a Mac thread |
+| dropped | `pip install bpy` try in the cloud (was Mon 28) | moot: bpy is on the Mac since 27 Dec 17:55 |
+| tonight, 21:16 Gemini | passes 1, 2, 7 (C-171 words, TOUCHES.md pool sizes) (skipped 25 to 27 Dec, files held by open PRs) | no open PR at 15:16 |
+
+**No Duet slot before 8 Jan (open on the ledger; Gilles decides: a Mac Work session on standard credits, a thread after Thu 31, or drop).** None is Gemini-safe (code, not text). From the 21 Dec block and its later moves: U-020 voices in recordings (P1, L), C-034 output-based QA checks (P1, M), U-024 invisible walls + U-032 bollards check-or-close (P1/P2), U-027 HUD (P1, L), U-030 player saves (M), C-042 report-a-bug key, C-047 orbit camera repro-or-close, C-057 part 1 town rhythm (L), C-058 traffic mix, C-061 radiator water, C-062 gravity fuel, U-036a-d race day selector (L), C-056 hill climb (L), C-066 part 1a check-or-close, C-059 rest, C-063 rest, C-054 rest, C-033 recording frame rate, C-043 input replays, C-044 reference shots check-or-close, U-021 record start, C-107 clock half, C-127/P-14 mocap POV 2. The P1 rows (U-020, C-034, U-024, U-027) are the ones to keep if any slot frees.
+
 ## Added 27 Dec ~17:55 NZ (Gilles's answers in the 15:16 session); the 28 Dec 15:16 pass re-dates by them
 - **Blender on the Mac is there:** `~/.venvs/bpy313/bin/python` (bpy 5.3.1, Python 3.13). The Blender fits leave the cloud: P-9 hand, P-38 cat, P-39 elbows and neck, U-019 cats, passenger outfits, C-136 POV 4 run in Mac sessions (Work 15:16 after its qa push, or a Mac thread), one fit per session, staged on qa, reaching main by PR from a Duet pass. The Tue 29 cloud try is dropped. P-41 lion needs no Blender (prep.py).
 - **No Duet after Fri 8 Jan 2027** (the free US$500/week credit ends; Gilles: "Duet not needed after 8 Jan"). The rows now past 8 Jan (21 Dec block from Fri 1 Jan on, last on Sun 10 Jan) are re-planned by the 28 Dec 15:16 pass: fitted before 8 Jan by priority, moved to Gemini if Gemini-safe, or listed for Gilles as dropped.
