@@ -4,6 +4,8 @@
 //   npm run build && npx vite preview --port 4173 &
 //   PICTURES=<folder with the photographs> npx tsx tools/visual/frontviews.mjs bank-nsw [...]
 //
+// VIEWS=burton,front: only these views of the record, for a front of which not every photograph is at hand.
+//
 // The sun stands where it lights the front (HOUR: another hour), on a summer's day before the street trees were planted (DAY). What stands in front of it is
 // left out: WITHOUT, kinds joined by commas; empty for the street as it is.
 //
@@ -44,6 +46,7 @@ for (const asked of process.argv.slice(2)) {
     return { size, at: [Math.max(0, Math.round(-right)) * 2, Math.max(0, Math.round(-down)) * 2] };
   };
   for (const v of viewsOf(side ? `${id}-${side}` : b.row.front.record ?? id)) {
+    if (process.env.VIEWS && !process.env.VIEWS.split(',').includes(v.name)) continue;
     const plate = plateOf(v);
     const page = await browser.newPage({ viewport: { width: plate.size[0], height: plate.size[1] } });
     page.on('pageerror', (e) => console.log('page error:', e.message.slice(0, 200)));

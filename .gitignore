@@ -10,6 +10,11 @@ coverage/
 # Browser smoke-test screenshots
 smoke-output/
 
+# Pictures and check sheets made while working (handover/mistral-new-town/SHEETS.md)
+townviews-output/
+frontviews-output/
+sheets/
+
 # Blender asset pipeline: preview renders and local venv
 tools/assets/previews/
 .venv-assets/

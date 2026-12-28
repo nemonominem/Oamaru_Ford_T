@@ -92,6 +92,7 @@ The route is a generated mesh, cleaned and rigged by scripts (`tools/assets/READ
 ## 7. Showing Gilles
 
 - **What is shown**: photograph and game side by side or overlaid, before and after, same camera, with close-ups of what matters. Name the remaining differences and the guesses yourself.
+- **Where a record or a plan exists, `tools/measure/check_sheet.py` makes the sheet**: numbered red lines, a table of differences, PASS or FAIL by fixed limits. A FAIL is not shown.
 - **Look at the sheet first**, close up, at hands, joints, seams and lettering. A defect he finds that you could have seen is a fault in the check: mend the check as well as the object.
 - **Ask one to three exact questions** that need his eye or ear, each with its picture and the words for what it refers to. Never ask him to approve a pull request.
 - **Keep every sheet**: a dated copy in the Progress index, then his answer in his own words (project files, `progress/README.md`; dashboard tab Progress). A verdict he did not give is never written down.

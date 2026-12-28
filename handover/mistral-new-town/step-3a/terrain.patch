@@ -1,0 +1,70 @@
+diff --git a/src/sim/terrain.ts b/src/sim/terrain.ts
+index c88bc5ff..875aec21 100644
+--- a/src/sim/terrain.ts
++++ b/src/sim/terrain.ts
+@@ -1,3 +1,5 @@
++import { TOWN } from './town';
++import { CIRCUIT_1911, roads1911, walks1911 } from './town1911';
+ import { BANK_FORECOURT, HITCHING_RAIL, HITCHING_RAILS, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront, gutterDip } from './thamesStreet';
+ import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
+ import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
+@@ -19,7 +21,7 @@ export interface CircuitCheckpoint {
+   radius: number;
+ }
+ 
+-export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
++const CIRCUIT_NOW: readonly [number, number][] = [
+   [-104, 0], // Turn 6 exit onto Harbour St
+   [95, 0], // Turn 1 onto Quay Esplanade
+   [95, 196], // Turn 2: Cape Wanbrow Coastal Climb Summit
+@@ -27,6 +29,7 @@ export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
+   [-152, -148], // Turn 4: Severn St North
+   [-104, -148], // Turn 5: Thames North Civic Loop
+ ];
++export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = TOWN === '1911' ? CIRCUIT_1911 : CIRCUIT_NOW;
+ 
+ /** The legs of the circuit, in the order of its corners: each runs from its own point of CIRCUIT_LOOP_POINTS to the next. */
+ export const CIRCUIT_LEGS = ['wharf-road', 'quay', 'cape-road', 'severn', 'north-corner', 'thames'] as const;
+@@ -36,7 +39,7 @@ export const CIRCUIT_CHECKPOINTS: CircuitCheckpoint[] = [
+   { index: 0, label: 'Start / Finish (Wharf Road)', x: -56, z: 0, radius: 11 },
+   { index: 1, label: 'Sector 1 (Cape Wanbrow Climb)', x: 95, z: 152, radius: 14 },
+   { index: 2, label: 'Sector 2 (Cape Wanbrow Summit Ridge)', x: -28, z: 196, radius: 14 },
+-  { index: 3, label: 'Sector 3 (Thames North Speed Trap)', x: -128, z: -148, radius: 14 },
++  { index: 3, label: 'Sector 3 (Thames North Speed Trap)', x: -128, z: TOWN === '1911' ? -68 : -148, radius: 14 },
+ ];
+ 
+ export const RADIATOR_STANDPIPE = {
+@@ -642,7 +645,7 @@ const HARBOUR_STREET_GROUND: readonly RoadRibbonSpec[] = (
+   ] as const
+ ).map(([id, { minX, maxX }, zMin, zMax, segsZ]) => ({ id, xMin: minX, xMax: maxX, zMin, zMax, segsX: 4, segsZ, materialKind: 'macadam', yLift: 0.026 }));
+ 
+-export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
++const ROADS_NOW: readonly RoadRibbonSpec[] = [
+   { id: 'harbour-west', xMin: behindKerb('west', 0.5), xMax: 12, zMin: -7.2, zMax: 7.2, segsX: 32, segsZ: 6, materialKind: 'macadam', yLift: 0.03 },
+   // U-058: ends at the wharf deck (x 103); it ran on to x 104 and would poke through the deck.
+   { id: 'harbour-cobbles', xMin: 12, xMax: 103, zMin: -7.2, zMax: 7.2, segsX: 26, segsZ: 6, materialKind: 'cobbles', yLift: HARBOUR_COBBLES_YLIFT },
+@@ -658,6 +661,7 @@ export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
+   // C-196: Harbour Street in its true direction, either side of the wharf road, and the open corner by Familton's.
+   ...HARBOUR_STREET_GROUND,
+ ];
++export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = TOWN === '1911' ? roads1911(ROADS_NOW) : ROADS_NOW;
+ 
+ /** Streets with a frame of their own. None yet: Thames Street north of Itchen Street is the first (plans/town-layout/PLAN.md). */
+ const SLANTING_ROADS = ROAD_RIBBON_SPECS.filter((r) => r.frame);
+@@ -668,7 +672,7 @@ export const THAMES_NORTH_WALK_SPANS: readonly [number, number][] = [
+   [-102.3, -77.6],
+ ];
+ 
+-export const FOOTPATH_RECTS: FootpathRect[] = [
++const WALKS_NOW: FootpathRect[] = [
+   // Harbour St North & South Flagstone Pavements (spanning kerb to building plinth line)
+   { xMin: fromFront('east', -1), xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+   { xMin: -16.5, xMax: HARBOUR_STREET_ROAD.minX, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+@@ -701,6 +705,7 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
+   { xMin: THAMES_KERB.east, xMax: fromFront('east', 0.2), zMin: BANK_FORECOURT.zMax, zMax: -10.8, kerbEdge: 'west' },
+   { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
+ ];
++export const FOOTPATH_RECTS: FootpathRect[] = TOWN === '1911' ? walks1911(WALKS_NOW) : WALKS_NOW;
+ 
+ export function isOnFootpath(x: number, z: number): boolean {
+   for (let i = 0; i < FOOTPATH_RECTS.length; i++) {

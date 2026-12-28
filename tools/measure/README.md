@@ -43,3 +43,7 @@ The rule and the steps for each kind of thing are in `STANDARDS.md` at the root.
 
 The fronts of Harbour Street and Tyne Street: the table is `src/sim/frontMeasures.ts`, the test `tests/frontMeasures.test.mjs`, the game's
 pictures square on come from `tools/visual/frontshots.mjs`.
+
+## The check sheet
+
+`built.mts` writes what the game has built (`front <id>` or `plan`) as numbers; `check_sheet.py` compares it with the record of the photograph or with the plan of 1911 and draws the sheet for Gilles: PASS or FAIL across the top, exit code 1 on FAIL. Its limits are the constants at its top. What each kind shows and proves: `handover/mistral-new-town/SHEETS.md`.
