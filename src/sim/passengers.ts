@@ -608,10 +608,10 @@ function rideLineAt(
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
         'BAAA-AAAH! My prized Merino curls just bounced out of position!',
-        'Maaaa! Watch that pothole—I am a pedigree ewe, not a sack of turnips!',
+        'Maaa! Watch where you aim—I am a pedigree ewe, not a sack of turnips!',
         'Baaa! My woollen dignity did not consent to that jolt!',
         'Maaa! Mind the springs—a pedigree back deserves smoother travel!',
-        'Baaa! That crater nearly unpinned my blue rosette—mind those ruts!',
+        'Baaa! That knock nearly unpinned my blue rosette—kindly steer clear!',
         'Maaa! A champion fleece deserves soft clover, not rattling floorboards.',
       ],
       speeding: [
@@ -671,11 +671,11 @@ function rideLineAt(
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
         'Oh heavens above! My floral hat just flew clean off my pins!',
-        'Goodness gracious! Kindly steer around the craters—my sponge cake is trembling!',
+        'Goodness gracious! Kindly steer clear of things—my sponge cake is trembling!',
         'Oh dear me! Do try to cushion those jolts—my hatpin is quite askew!',
         'My word! A gentlewoman’s parasol is not meant to rattle like crockery!',
         'My word, that jolt nearly dislodged my brooch and shook my very teeth!',
-        'Pray mind those hollows, driver—my best china teapot suffered less in a gale.',
+        'Pray steer with more care, driver—my best china teapot suffered less in a gale.',
       ],
       speeding: [
         'Mercy me! Such headlong haste! My poor pearls are flying backwards!',
