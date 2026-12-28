@@ -9,6 +9,7 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 "Everything must be true to what the city plan and layout was in 1914" (Gilles, 28 Dec 2026). So:
 
 - Every street and building stands at its true place, in its true direction, width and distance. No scale but 1, no departure for convenience. What is not known is marked as a guess, not bent to fit.
+- **It holds for the harbour, the creek and the hills too**, "except the few 'fancy' villas we added" (Gilles, same day): the row on the Cape Wanbrow road (U-071) stays as a licence. It may move with its hill, but is not measured against 1914.
 - **The day is August 1914, the plan is of March 1911.** What was built, burnt, moved, opened or renamed in between has to be found, street by street, before a place counts as true (3a-2, slice 1). Until then a place is "1911, not checked for 1914". The switch keeps its name `?town=1911`.
 
 ## What changes
@@ -88,6 +89,9 @@ The game on `main` can be played after each. A step that is meant to change noth
    4. The east side from the bridge to Wear Street, then the west side: covered footpaths, shops of 4 to 7 m (Snadden, Procter, Mackintosh have pictures).
    5. North of Wear Street to the memorial.
 
+6. **The harbour at true size**, after the town: `LENGTH_SCALE` 1, by the engineer's plan of 28 July 1914 (Culture Waitaki 120208, H-114 to H-122), joined to the true shore of 3a-2. To settle first: how far the ground and the sea are drawn, and what the view costs.
+7. **The hills at true shape**: Cape Wanbrow and the rise behind the town. **No source of heights is chosen yet.** To look for: a survey plan of the time; today's official height data, with later cuttings and quarries taken out. Rights and accuracy are recorded before use.
+
 **A plain building until its front is measured**: a box of the plot's width and depth, its roof by `roofShape()`, wall by the plan's material, doors and windows from its trade (`USES`), a veranda where the plan draws one, no name, no ornament. Grey is not a colour of the game: it wears the pale stone or painted wood of its row, and `basis: 'guess'`. Nothing is invented on it.
 
 **Speed.** Thames Street's view grows from about 100 m to 500 m and gains some sixty buildings. Its ceilings are 500,000 triangles, of them 250,000 for buildings, and 750 draw calls; on 28 Dec 438,073, 239,732 and 543 are used. So:
@@ -147,5 +151,5 @@ For Gilles to read before they are built. Each rests on a finding; a line with a
 | Fronts north of the wharf road at 71 % of their width | 3a-2, slice 3 |
 | The wharf road is a full road; in 1911 only a right of way ran there between Tees and Tyne Streets, and every circuit uses it | 3a-2, slice 2 (its true width) and 3f (the circuit goes another way) |
 | Quay and cape road run in straight lines | 3a-2, slice 4 |
-
-Open, being asked of Gilles: the harbour works stand at 0.35 of their real length (`LENGTH_SCALE` in `harbour1914.ts`).
+| Harbour works at 0.35 of their real length (`LENGTH_SCALE` in `harbour1914.ts`) | step 6 |
+| The shape and height of the hills are drawn without a source | step 7 |
