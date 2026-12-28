@@ -19,8 +19,8 @@ Paste these into a terminal, one block after the other. They make a clone of its
 
 ```bash
 curl -LsSf https://mistral.ai/vibe/install.sh | bash
-git clone https://github.com/nemonominem/Oamaru_Ford_T.git ~/oamaru-mistral
-cd ~/oamaru-mistral
+git clone https://github.com/nemonominem/Oamaru_Ford_T.git ~/Work/ClaudeProjects/oamaru-mistral
+cd ~/Work/ClaudeProjects/oamaru-mistral
 npm install
 npm install --no-save playwright@1
 npx playwright install chromium
@@ -45,7 +45,7 @@ echo .vibe/ >> .git/info/exclude
 
 ## Each time
 
-1. `cd ~/oamaru-mistral && conda activate python_313x && vibe`
+1. `cd ~/Work/ClaudeProjects/oamaru-mistral && conda activate python_313x && vibe`
 2. Sign in if asked, trust the folder if asked (without it Vibe does not read the project's rules), and choose Mistral 5 Flash as the model.
 3. Leave the approval policy on `accept-edits`. **Never use `auto-approve`: under it Vibe does not look at the denylist.**
 4. Paste the prompt. A new conversation for each step.
@@ -60,7 +60,7 @@ echo .vibe/ >> .git/info/exclude
 
 ## What comes back
 
-The sheets lie in `~/oamaru-mistral/sheets/`. Each says PASS or FAIL across the top; a FAIL is not to be shown. Mistral pushes a branch and stops. **It never opens or merges a pull request**: a Claude check reads the change, runs the tests, opens the pull request and merges it.
+The sheets lie in `~/Work/ClaudeProjects/oamaru-mistral/sheets/`. Each says PASS or FAIL across the top; a FAIL is not to be shown. Mistral pushes a branch and stops. **It never opens or merges a pull request**: a Claude check reads the change, runs the tests, opens the pull request and merges it.
 
 ## Not confirmed
 
