@@ -19,15 +19,19 @@ Paste these into a terminal, one block after the other. They make a clone of its
 
 ```bash
 curl -LsSf https://mistral.ai/vibe/install.sh | bash
-git clone https://github.com/nemonominem/Oamaru_Ford_T.git ~/oamaru-mistral
-cd ~/oamaru-mistral
-npm install
+git clone https://github.com/nemonominem/Oamaru_Ford_T.git ~/Work/ClaudeProjects/oamaru-mistral
+cd ~/Work/ClaudeProjects/oamaru-mistral
+npm ci
 npm install --no-save playwright@1
 npx playwright install chromium
-python3 -m venv ~/.oamaru-venv
-source ~/.oamaru-venv/bin/activate
-pip install pillow numpy
+conda activate python_313x
+python3 -c "import PIL, numpy; print('ok')"
+git status --short
 ```
+
+The last line must print nothing: the trial starts from an unchanged copy. (`npm ci` leaves `package-lock.json` alone; `npm install` may rewrite it.)
+
+`python_313x` is the Conda environment; `conda env list` shows its exact name. Only if the Python check does not print `ok`: `python -m pip install pillow numpy`.
 
 Then two guards, because `main` feeds the published game. The first refuses every push to `main`; the second keeps Vibe away from merging and from commands that destroy work.
 
@@ -42,9 +46,20 @@ T
 echo .vibe/ >> .git/info/exclude
 ```
 
+Last, with the Conda environment still active, a small starter. Inside Vibe another `python3` may come first; the recipes put `.vibe/env` before every command that needs the right one.
+
+```bash
+conda activate python_313x
+printf '#!/bin/sh\nPATH="%s/bin:$PATH"\nexport PATH\nexec "$@"\n' "$CONDA_PREFIX" > .vibe/env
+chmod +x .vibe/env
+.vibe/env python3 -c "import PIL, numpy; print('ok')"
+```
+
+It must print `ok`.
+
 ## Each time
 
-1. `cd ~/oamaru-mistral && source ~/.oamaru-venv/bin/activate && vibe`
+1. `cd ~/Work/ClaudeProjects/oamaru-mistral && vibe`
 2. Sign in if asked, trust the folder if asked (without it Vibe does not read the project's rules), and choose Mistral 5 Flash as the model.
 3. Leave the approval policy on `accept-edits`. **Never use `auto-approve`: under it Vibe does not look at the denylist.**
 4. Paste the prompt. A new conversation for each step.
@@ -59,7 +74,7 @@ echo .vibe/ >> .git/info/exclude
 
 ## What comes back
 
-The sheets lie in `~/oamaru-mistral/sheets/`. Each says PASS or FAIL across the top; a FAIL is not to be shown. Mistral pushes a branch and stops. **It never opens or merges a pull request**: a Claude check reads the change, runs the tests, opens the pull request and merges it.
+The sheets lie in `~/Work/ClaudeProjects/oamaru-mistral/sheets/`. Each says PASS or FAIL across the top; a FAIL is not to be shown. Mistral pushes a branch and stops. **It never opens or merges a pull request**: a Claude check reads the change, runs the tests, opens the pull request and merges it.
 
 ## Not confirmed
 

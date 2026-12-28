@@ -25,12 +25,12 @@ What `front` does not prove: it compares the table the game builds from with the
 ```bash
 # a front
 npx tsx tools/measure/built.mts front <id> > sheets/<step>/built.json
-python3 tools/measure/check_sheet.py front sheets/<step>/built.json --view <view> --game frontviews-output/<id>-<view>.jpg --title "..." --ref REF-000 --out sheets/<step>/<id>.jpg
+.vibe/env python3 tools/measure/check_sheet.py front sheets/<step>/built.json --view <view> --game frontviews-output/<id>-<view>.jpg --title "..." --ref REF-000 --out sheets/<step>/<id>.jpg
 # the layout
 OAMARU_TOWN=1911 npx tsx tools/measure/built.mts plan > sheets/<step>/new.json
-python3 tools/measure/check_sheet.py plan sheets/<step>/new.json --before sheets/<step>/old.json --expect <ids> --title "..." --ref "..." --out sheets/<step>/plan.jpg
+.vibe/env python3 tools/measure/check_sheet.py plan sheets/<step>/new.json --before sheets/<step>/old.json --expect <ids> --title "..." --ref "..." --out sheets/<step>/plan.jpg
 # views, before and after in the same order
-python3 tools/measure/check_sheet.py views --same --before a.jpg b.jpg --after c.jpg d.jpg --title "..." --ref none --out sheets/<step>/same.jpg
+.vibe/env python3 tools/measure/check_sheet.py views --same --before a.jpg b.jpg --after c.jpg d.jpg --title "..." --ref none --out sheets/<step>/same.jpg
 ```
 
 A sheet with a photograph that has no free licence never goes into the repository. The pictures used in these recipes are free ones.

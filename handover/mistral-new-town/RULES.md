@@ -52,6 +52,7 @@ Do not run the whole test suite. The Claude check does.
 - **Your shell stops a command after 300 seconds, and everything started with `&` ends with its command.** Start the preview server with your shell tool's background option (`background = true`), never with `&`.
 - **One preview server for each folder.** `Found another Vite preview process` means that yours is still running: use it. It serves each new build by itself; do not restart it after a build.
 - **The picture tools show the last build.** After every change to `src/`: first `npx vite build`, then pictures.
+- **Python**: your shell may find another `python3` than the one with the picture libraries. Write `.vibe/env` in front, exactly as the recipe does; it also serves scripts that call `python3` themselves.
 - **Paths**: run every command from the root of the repository.
 - **North is minus z, the sea is plus x.** Thames Street leans 7.8 degrees to the sea. A road or footpath in it is written as if it ran due north, and carries a `frame` (`src/sim/streetFrame.ts`). Never turn the numbers yourself.
 - **The town of now must not change.** It is what the public plays. The new town is seen only with `?town=1911`.
