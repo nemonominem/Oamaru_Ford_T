@@ -150,6 +150,7 @@ For Gilles to read before they are built. Each rests on a finding; a line with a
 | Tees Street 8 m, Wansbeck Street 12 m off | 3a-2, slice 2 |
 | Fronts north of the wharf road at 71 % of their width | 3a-2, slice 3 |
 | The wharf road is a full road; in 1911 only a right of way ran there between Tees and Tyne Streets, and every circuit uses it | 3a-2, slice 2 (its true width) and 3f (the circuit goes another way) |
+| The Criterion Private Hotel stands across Tyne Street from its true place (`harbourStreet.ts`, `CRITERION_CORNERS`) | 3a-2, slice 3 |
 | Quay and cape road run in straight lines | 3a-2, slice 4 |
 | Harbour works at 0.35 of their real length (`LENGTH_SCALE` in `harbour1914.ts`) | step 6 |
 | The shape and height of the hills are drawn without a source | step 7 |
