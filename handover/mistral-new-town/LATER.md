@@ -11,6 +11,15 @@
 | 3f circuit | 1. the lap; 2. everybody who drives it; 3. small map | the lap's length; traffic trace without a stuck vehicle |
 | 3g words | only after Gilles has said yes to the lines in the plan | |
 
+**Before any recipe for a front (3d and later): the `front` sheet must measure what is drawn.** Found on the trial's Star and Garter sheet, 28 December 2026: it said PASS although the name is drawn about 3.1 m wide and the photograph has 3.96 m. The tool compares the game's table with the record and never looks at the drawing, and 2 % of a front 32.8 m wide lets 66 cm through. To do, by Claude, not by Mistral:
+
+1. Read the size of each part from the drawn stone and letters, not from the table.
+2. Limits in centimetres for each part, by its size.
+3. A list on each sheet of lamps, urns, crests and other ornament: there, missing or different.
+4. Then mend the hotel: the name's width, the lamp, the reveals of the right windows, urns and crests, and the measure of `upper middle window`, whose red box lies right of the real window.
+
+Until then a PASS on a `front` sheet proves the table only.
+
 Hard for any model, so split off for Claude unless 3b and 3c went well: slice 3d.1, because drawing, crash box, doors and signs must all turn alike, and all of 3f, because the way up and the way back share one street and the code that finds a place on the circuit can take one for the other.
 
 The change-over, when the new town becomes the one everybody plays, is not Mistral's.

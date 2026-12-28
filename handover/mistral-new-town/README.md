@@ -61,7 +61,7 @@ It must print `ok`.
 
 1. `cd ~/Work/ClaudeProjects/oamaru-mistral && vibe`
 2. Sign in if asked, trust the folder if asked (without it Vibe does not read the project's rules), and choose Mistral 5 Flash as the model.
-3. Leave the approval policy on `accept-edits`. **Never use `auto-approve`: under it Vibe does not look at the denylist.**
+3. Approval policy: `accept-edits`, or `smart-approve`, where a classifier runs what it judges safe and asks for the rest. By Vibe's own documentation the denylist comes before every approval, and only `auto-approve` leaves it out; we have not tested that. The guard against pushing to `main` is in git and holds under every policy. **Never use `auto-approve`: under it Vibe does not look at the denylist.**
 4. Paste the prompt. A new conversation for each step.
 
 **Prompt for the trial**
