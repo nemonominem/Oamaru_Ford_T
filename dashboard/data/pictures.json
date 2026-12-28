@@ -702,6 +702,29 @@
    "h": 686
   }
  ],
+ "REF-076": [
+  {
+   "source": "docs/history/streets/troopers-memorial-front-c1905-waitaki-100658.jpg",
+   "small": "ref-076-2a804216-s.jpg",
+   "full": "ref-076-2a804216.jpg",
+   "w": 861,
+   "h": 1200
+  },
+  {
+   "source": "docs/history/streets/troopers-memorial-waitaki-100061.jpg",
+   "small": "ref-076-47ec7003-s.jpg",
+   "full": "ref-076-47ec7003.jpg",
+   "w": 858,
+   "h": 1200
+  },
+  {
+   "source": "docs/history/streets/troopers-memorial-postcard-1910-waitaki-136254.jpg",
+   "small": "ref-076-446bacc3-s.jpg",
+   "full": "ref-076-446bacc3.jpg",
+   "w": 1200,
+   "h": 770
+  }
+ ],
  "REF-078": [
   {
    "source": "docs/history/buildings/national-bank-1880s-burton-tepapa-22854.jpg",
@@ -709,6 +732,60 @@
    "full": "ref-078-e7265da6.jpg",
    "w": 2000,
    "h": 1537
+  }
+ ],
+ "REF-080": [
+  {
+   "source": "docs/history/creek/thames-street-bridge-1871-waitaki-103046.jpg",
+   "small": "ref-080-2c948bec-s.jpg",
+   "full": "ref-080-2c948bec.jpg",
+   "w": 1200,
+   "h": 813
+  }
+ ],
+ "REF-081": [
+  {
+   "source": "docs/history/creek/railway-bridge-creek-1876-waitaki-101149.jpg",
+   "small": "ref-081-dc6043f3-s.jpg",
+   "full": "ref-081-dc6043f3.jpg",
+   "w": 1200,
+   "h": 857
+  }
+ ],
+ "REF-082": [
+  {
+   "source": "docs/history/creek/railway-bridge-creek-c1910-waitaki-101987.jpg",
+   "small": "ref-082-b143aef9-s.jpg",
+   "full": "ref-082-b143aef9.jpg",
+   "w": 860,
+   "h": 1200
+  }
+ ],
+ "REF-090": [
+  {
+   "source": "docs/history/picture-theatre/severn-street-majestic-1930s-waitaki-166015.jpg",
+   "small": "ref-090-d75535f5-s.jpg",
+   "full": "ref-090-d75535f5.jpg",
+   "w": 1200,
+   "h": 921
+  }
+ ],
+ "REF-091": [
+  {
+   "source": "docs/history/picture-theatre/severn-street-pictures-snow-1920s-waitaki-102599.jpg",
+   "small": "ref-091-939b1e71-s.jpg",
+   "full": "ref-091-939b1e71.jpg",
+   "w": 1200,
+   "h": 581
+  }
+ ],
+ "REF-092": [
+  {
+   "source": "docs/history/picture-theatre/severn-street-1930s-waitaki-104665.jpg",
+   "small": "ref-092-ce52c3e6-s.jpg",
+   "full": "ref-092-ce52c3e6.jpg",
+   "w": 927,
+   "h": 1200
   }
  ]
 }

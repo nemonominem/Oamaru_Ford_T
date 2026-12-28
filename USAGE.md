@@ -148,3 +148,4 @@ Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, o
 | 2026-12-27 | 15:16 Work pass (Mac, standard credits) | n/a | n/a | n/a | n/a | about 35 | 15:16 to ~15:45 NZ: checks, plan rewritten (no 09:16 draft), re-dating, P-52. Meter not readable |
 | 2026-12-27 | 21:16 evening Gemini slice (Mac, standard credits) | n/a | n/a | n/a | n/a | about 50 | 21:16 to ~21:45 NZ: pull, republish, D1, D2 pushed and republished, EXTRA stopped (Meshy not signed in). Meter not readable |
 | 2026-12-28 | 15:16 Work pass (Mac, standard credits) | n/a | n/a | n/a | n/a | about 25 | 15:16 to ~15:35 NZ: checks, CI red found, plan rewritten (no 09:16 draft), re-dating to Fri 1-Fri 8 Jan. Meter not readable |
+| 2026-12-28 | 21:16 evening Gemini slice (Mac, standard credits) | n/a | n/a | n/a | n/a | about 40 | 21:16 to ~21:35 NZ: pull, republish, passes 1, 2, 7 pushed and republished, dashboard. Meter not readable |
