@@ -11,7 +11,11 @@ This document records every granular **script gag, cinematography decision, crow
 
 Street and passenger lines never name a place, surface, animal, or object that may not be near the car (`C-129`, `U-061`), speaking instead of the motorcar, its wheels, its tail, the town, or the street as appropriate. A slide on grass or mud is scolded as off-road, not as a skid (rule table `src/sim/badDriving.ts`, where `classifyBadDriving` ranks soft-surface slides above `skid` so the verge never triggers road-skid remarks).
 
-- **Current pool sizes (`v1.9.5`)**: Baa-bara (`src/sim/passengers.ts`, `pickPassengerRideLine`, `id === 'sheep'`) holds 6 each in `bump`, `speeding`, `horn`, `skid`, `near_piper`, `slow_cruise`, `race_pressure`, and `raceSpeedLines`; street warnings (`src/sim/streetVoices.ts`, `SCOLDING_LINES`) hold 9 each in `skid`, `offroad`, `hornSpam`, `piperHit`, `beerBarrel`, and `kiwiGrudge`.
+- **Current pool sizes (`v1.9.5`)**:
+  - Baa-bara (`src/sim/passengers.ts`, `pickPassengerRideLine`, `id === 'sheep'`): 6 each in `bump`, `speeding`, `horn`, `skid`, `near_piper`, `slow_cruise`, `race_pressure`, and `raceSpeedLines`.
+  - Street warnings & Race (`src/sim/streetVoices.ts`): `SCOLDING_LINES` holds 9 each in `skid`, `offroad`, `hornSpam`, `livestock`, `piperHit`, `speedTrap`, `kiwiGrudge`, `kiwiGrudgeRemembered`, `grudgeShout`, `kiwiCleared`, and `beerBarrel` (`impact` 8, `speeding` 10); `RACE_SPECTATOR_CHEERS` 9; `RACE_CONSTABLE_LINES` 9.
+  - Company remarks (`src/sim/roster.ts`, `COMPANY`): `gilles` holds `bump` 4, `speeding` 6, `horn` 6, `skid` 6, `near_piper` 6, `slow_cruise` 7; `amanda` holds `bump` 5, `speeding` 7, `horn` 6, `skid` 6, `near_piper` 6, `slow_cruise` 8.
+  - Talking drivers (`src/sim/driverLines.ts`, `DRIVER_LINES`): `archie` holds `driving` (`slow_cruise` 18, `drift` 9, `bump` 5, `speeding` 5, `horn` 6, `skid` 5, `near_piper` 6) and `passing.upperlip` 16; `upperlip` holds `driving` (`slow_cruise` 20, `bump` 5, `speeding` 5, `horn` 6, `skid` 5, `near_piper` 6) and `passing.archie` 18.
 
 **Who is told (U-091)**: the player may be Amanda or Miss Upperlip as well as Gilles or Archie. Words of address go in braces (`{sir}`, `{mister}`, `{lad}`, `{young man}`; table in `src/sim/address.ts`), and nobody aboard speaks of the driver by name as if they were not there (`sayableTo()`).
 
