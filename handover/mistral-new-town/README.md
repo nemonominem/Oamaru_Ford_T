@@ -21,14 +21,17 @@ Paste these into a terminal, one block after the other. They make a clone of its
 curl -LsSf https://mistral.ai/vibe/install.sh | bash
 git clone https://github.com/nemonominem/Oamaru_Ford_T.git ~/Work/ClaudeProjects/oamaru-mistral
 cd ~/Work/ClaudeProjects/oamaru-mistral
-npm install
+npm ci
 npm install --no-save playwright@1
 npx playwright install chromium
 conda activate python_313x
 python3 -c "import PIL, numpy; print('ok')"
+git status --short
 ```
 
-`python_313x` is the Conda environment; `conda env list` shows its exact name. Only if the last line does not print `ok`: `python -m pip install pillow numpy`.
+The last line must print nothing: the trial starts from an unchanged copy. (`npm ci` leaves `package-lock.json` alone; `npm install` may rewrite it.)
+
+`python_313x` is the Conda environment; `conda env list` shows its exact name. Only if the Python check does not print `ok`: `python -m pip install pillow numpy`.
 
 Then two guards, because `main` feeds the published game. The first refuses every push to `main`; the second keeps Vibe away from merging and from commands that destroy work.
 
