@@ -1,8 +1,15 @@
-# The town in its true layout of 1911
+# The town in its true layout of 1914
 
 Gilles, 28 Dec 2026, on three faults of the layout (Thames Street ends at Itchen Street, where the A.M.P. building closes the view; both banks stand beyond the railway and the creek; the Church of England has the west corner of Tees Street): "Fix everything".
 
 The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townPlan.test.mjs`): true metres of 1911, and one rule that places them in the game. This file says what hangs on the old layout, in which order it moves, and where the game knowingly departs. It goes when the last step is merged.
+
+## The rule
+
+"Everything must be true to what the city plan and layout was in 1914" (Gilles, 28 Dec 2026). So:
+
+- Every street and building stands at its true place, in its true direction, width and distance. No scale but 1, no departure for convenience. What is not known is marked as a guess, not bent to fit.
+- **The day is August 1914, the plan is of March 1911.** What was built, burnt, moved, opened or renamed in between has to be found, street by street, before a place counts as true (3a-2, slice 1). Until then a place is "1911, not checked for 1914". The switch keeps its name `?town=1911`.
 
 ## What changes
 
@@ -15,7 +22,7 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 
 ## Decided by Gilles, 28 Dec 2026
 
-- **The Race's lap grows to about 2.0 km**, up Thames Street to the memorial and back: "Absolutely requied indeed."
+- **The Race's lap grows to about 2.0 km** (reckoned with the old town at 0.72; at true scale it has to be worked out again, and if it comes out much longer, Gilles is asked), up Thames Street to the memorial and back: "Absolutely requied indeed."
 - **Arthur's lesson goes down Thames Street too**: "he can takes us down Thams street toio and give a bit of an contemprary comment on how the 'new' car traffic is being handed", "and how the city is getting very modern". It drives the Race's circuit, so there is one circuit in the game: 2,050 m, some five and a half minutes at his pace, three now.
 - **The creek**: "We also need a good rendering of the crrek".
 - **Building waits** until the credits renew on 31 Dec 2026, 4 pm. Until then only plan and research.
@@ -49,12 +56,29 @@ The game on `main` can be played after each. A step that is meant to change noth
    | | What | Size | Proof |
    |---|---|---|---|
    | 3a | **One switch.** `town.ts` picks the layout once, at the start. `ROAD_RIBBON_SPECS`, `FOOTPATH_RECTS`, `CIRCUIT_LOOP_POINTS`, the lots and the checkpoints of the new town are made from `townPlan.ts`, with a frame for Thames Street and all that leaves it | medium | old town: same traffic fingerprint, same pictures; new: `townPlan.test.mjs` compares roads with the plan |
+   | 3a-2 | **The true scale**, before 3b, in the slices below | large | `plan` sheet: every street within 1 m, no departure used; every building south of Itchen Street within 1 m |
    | 3b | **The ground north**: `WORLD_EDGE`, `GROUND_MESH` and the fence to z -900 (the station, and Thames Street as far as Ribble Street); level ground for the town (`computeBaseDatumHeight` rises beyond z -160); far ground joined | medium | no step in the road over 2 cm, no hole at the edge |
    | 3c | **Railway and creek**: main line by `PLAN_RAILWAY`, crossing 41 m north of Itchen Street with keeper and hut; the bridge, banks, water and the timber railway bridge (below) | large | train, crossing and crash tests on both layouts |
    | 3d | **The measured buildings at their places**, turned with the street: Bank of New South Wales, National Bank, Empire Hotel, Post Office, Opera House, court, Athenaeum; St Luke's place kept free on its corner. `ThamesRow` gets its place from `PLAN_PLOTS`. Street things (trees, gutter, crossing, rails, verandas, carts, cars) are laid in the frame | large | fronts against their records; ceilings |
    | 3e | **All other plots as plain buildings** (below) | medium | `PLAN_PLOTS`: right width, depth, storeys; ceilings |
    | 3f | **The circuit**: Race and lesson, start line, ropes, grid, the turn round the memorial, brewery dray, blockades, people, dogs, Tommy's place, small map | large | race tests, no one stands over 10 s in six trial races, a lap by Arthur without touching anything |
    | 3g | **Arthur's lines**, plaques, street names, help pages, `HISTORY` words in `whosWho.ts` | small | tour tests; Gilles reads the lines first |
+
+   **3a-2 in slices.** At true scale, with the corner of Thames and Itchen Streets where it is (x -104, z -68), the middle lines lie about here in the game:
+
+   | Street | At 0.72 | True |
+   |---|---|---|
+   | Tees Street, south end | x -112, z 106 | x -115, z 174 |
+   | Tyne Street | x -24, z -62 to 104 | x 7, z -60 to 171 |
+   | Harbour Street | x 7, z -18 to 107 | x 51, z 1 to 176 |
+   | Wharfe Street | x -199, z -99 to 107 | x -236, z -112 to 176 |
+   | Wansbeck Street | z 107, x -199 to 8 | z 176, x -235 to 52 |
+
+   1. **1911 to 1914** (research, no code): newspapers, council and building notices, photographs with a date, for every street and plot of `townPlan.ts`; each find a row in `entries/`; the table gets the state of August 1914.
+   2. **The streets**: `southScale` 1; the roads south of Itchen Street made from `PLAN_STREETS` like those of 3a, with their real widths, Itchen Street west and Wansbeck Street with them. 3a still takes the old roads as they are.
+   3. **The buildings**: `PLAN_PLOTS` holds none south of Itchen Street yet. They are read off the insurers' sheets first, then the measured rows of Harbour, Tyne and Itchen Streets are set on them at full width.
+   4. **The edge**: true Wharfe Street lies 46 m beyond today's west edge of the world (x -190), and true Wansbeck Street 20 m from where the cape road now runs (z 196). So the edge, the hill, the villas, the cape road and the quay move with them. How the shore lies to the true streets is measured before anything is moved.
+   5. **The lap** worked out on the true streets, before 3f.
 
 4. **The change-over**, after Gilles has seen it: the new town is the game, the old layout and the switch are deleted in the same pull request.
 5. **Fronts**, one or two in a pull request, by their pictures (`STANDARDS.md` §3), in the order in which one passes them closest:
@@ -110,15 +134,18 @@ For Gilles to read before they are built. Each rests on a finding; a line with a
 | A yard or workshop | "There's a builder here made his own motor car. Drives it to the job, hitches the engine to a saw, and it cuts his timber. Give it ten years and a man'll have nothing to do but steer." | H-168, verified (1909) |
 | The banks, or Harbour Street | "What paid for all this stone? Wool, wheat and mutton. The farmer grows it, the merchant stores it, the harbour sends it off, and the bank has the best columns. Draw your own conclusion." | H-058 (wool, grain, frozen meat, the quarries; secondary), H-127 (the merchants' stores, verified) |
 
-## Where the game departs from the plan
+## Departures: withdrawn
 
-Held by `TOWN_DEPARTURES` and its test.
+"Everything must be true to what the city plan and layout was in 1914" (Gilles, 28 Dec 2026). The 0.72 south of Itchen Street was never his choice. None of the rows below is allowed any more; `TOWN_DEPARTURES` in `townPlan.ts` still lists them, because the game is still built that way, and loses each row in the step that mends it.
 
-| Departure | Why |
+| Departure, as built | Mended in |
 |---|---|
-| The old town south of Itchen Street is drawn at 0.72 of its distances, with buildings of true size | as built before; for the beta. Direction and scale are values in the table |
-| Wharfe Street 47 m too near | the villas and the edge of the world stand behind it |
-| Harbour Street 15 m too far to the sea | the stores between it and Tyne Street have their true depth |
-| Tees Street 8 m, Wansbeck Street 12 m off | the roads stay where they were built |
-| The wharf road is a full road | in 1911 only a right of way ran there between Tees and Tyne Streets; every circuit uses it |
-| Quay and cape road run in straight lines | as built before |
+| South of Itchen Street distances are drawn at 0.72, buildings at their true size | 3a-2, slice 2: `southScale` 1 |
+| Wharfe Street 47 m too near | 3a-2, slices 2 and 4 |
+| Harbour Street up to 16 m too far to the sea | 3a-2, slices 2 and 3 |
+| Tees Street 8 m, Wansbeck Street 12 m off | 3a-2, slice 2 |
+| Fronts north of the wharf road at 71 % of their width | 3a-2, slice 3 |
+| The wharf road is a full road; in 1911 only a right of way ran there between Tees and Tyne Streets, and every circuit uses it | 3a-2, slice 2 (its true width) and 3f (the circuit goes another way) |
+| Quay and cape road run in straight lines | 3a-2, slice 4 |
+
+Open, being asked of Gilles: the harbour works stand at 0.35 of their real length (`LENGTH_SCALE` in `harbour1914.ts`).
