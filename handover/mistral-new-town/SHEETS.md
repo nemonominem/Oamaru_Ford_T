@@ -11,7 +11,7 @@ One tool makes them: `tools/measure/check_sheet.py`. Never compose a sheet by ha
 
 The tool ends with code 1 and writes FAIL if it is not right. Then mend the fault, not the sheet.
 
-What `front` does not prove: it compares the table the game builds from with the record of the photograph. That the stone is drawn there is seen in the laid-over picture.
+What `front` does not prove: it compares the table the game builds from with the record of the photograph. That the stone is drawn there is seen in the laid-over picture. It has let a name through that is drawn 0.9 m too narrow (`LATER.md`).
 
 ## Every sheet needs
 
