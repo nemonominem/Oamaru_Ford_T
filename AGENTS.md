@@ -28,6 +28,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 | `docs/TECHNICAL.md` | **Technical paper** (read its **Working tips** first, at the top): engine decision, layers and single data sources, simulation/collision and rendering architecture, verification stages, proofs of concept and structural debts. Read before changing the engine, the simulation, collisions, rendering or the pipeline; update it in the same PR when such a decision changes. |
 | `plans/visuals/PLAN.md` | Ordered Three.js shader/rendering pass architecture and strict visual boundaries (e.g., no town-wide bloom). |
 | `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.9.5`) and regression fix audit. Never add to it by hand. |
+| `handover/` | **Step-by-step recipes for another model** that builds a part of a plan (`handover/mistral-new-town/`: the town of 1911). They point to the plan and the standards and repeat neither. A recipe is tried line by line before it is handed over. |
 | `changes/` | **Each change since then, one small file each** (`changes/README.md`), so that pull requests do not collide. Add yours with every fix; `node tools/changelog.mjs fold` joins them into `FIXES_AUDIT.md` when a version is made. |
 | `IDEAS.md` | Feature backlog with verified statuses: **`done`**, **`partial`**, or **`not done`**. Update status and link to `GAME_DESIGN.md` / `PLATFORM.md` when shipped. |
 | `PLATFORM.md` | Desktop & mobile touch capabilities, keyboard shortcuts, and hardware vs. software-GL matrix. |
