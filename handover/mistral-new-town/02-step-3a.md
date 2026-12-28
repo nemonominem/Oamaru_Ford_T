@@ -12,7 +12,7 @@
 
 1. Run `git fetch origin && git status --short`. Nothing may be printed after the fetch lines.
 2. Run `git switch -c mistral/town-3a origin/main`. It must name the new branch.
-3. Run `mkdir -p sheets/3a && npx vite build`. The last line must begin with `✓ built in`.
+3. Run `mkdir -p sheets/3a && npx vite build`. It must print a line beginning with `✓ built in`; warnings after it are normal.
 4. Start in the background: `npx vite preview --port 4173 --strictPort`. It must print `http://localhost:4173/`. Leave it running until line 24.
 5. Run `TOWN=now TOWNVIEWS_OUT=sheets/3a/before npx tsx tools/visual/townviews.mjs`. It must print ten lines with `triangles`.
 6. Run `npx tsx tools/trafficTrace/run.mjs`. Write down the fingerprint at the end of the last line. (On our machine: `aad8045d7df851ed`.)
@@ -31,7 +31,7 @@
 13. Run `npx tsc --noEmit`. It must print nothing.
 14. Run `npx tsx --test tests/town1911.test.mjs tests/townPlan.test.mjs tests/streetFrame.test.mjs tests/streetGround.test.mjs tests/circuitPlaces.test.mjs`. It must print `# pass 23` and `# fail 0`.
 15. Run `npx tsx tools/trafficTrace/run.mjs`. The fingerprint must be the one of line 6, all 16 characters.
-16. Run `npx vite build`. The last line must begin with `✓ built in`.
+16. Run `npx vite build`. It must print a line beginning with `✓ built in`; warnings after it are normal.
 17. Run `TOWN=now TOWNVIEWS_OUT=sheets/3a/now npx tsx tools/visual/townviews.mjs`. It must print the same ten lines as line 5.
 18. Run `TOWN=1911 TOWNVIEWS_OUT=sheets/3a/new npx tsx tools/visual/townviews.mjs`. It must print ten lines and no `PAGE ERRORS`.
 19. Run `OAMARU_TOWN=1911 npx tsx tools/measure/built.mts plan > sheets/3a/new.json`. It must print nothing.

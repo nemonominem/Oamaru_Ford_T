@@ -10,7 +10,7 @@
 2. Run `node --version`. It must print `v22` or a higher number.
 3. Run `python3 -c "import PIL, numpy; print('ok')"`. It must print `ok`. If not: STOP, the environment `~/.oamaru-venv` was not activated before you were started.
 4. Run `mkdir -p sheets/trial && npx tsc --noEmit`. It must print nothing.
-5. Run `npx vite build`. The last line must begin with `✓ built in`.
+5. Run `npx vite build`. It must print a line beginning with `✓ built in`; warnings after it are normal.
 6. Start in the background: `npx vite preview --port 4173 --strictPort`. It must print `http://localhost:4173/`. Leave it running until line 19.
 
 ## B. Our sheet again

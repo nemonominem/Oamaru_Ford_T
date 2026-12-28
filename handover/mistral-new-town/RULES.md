@@ -40,7 +40,7 @@ Times are from a Linux machine; yours may differ by a factor of three.
 | Command | Right when it prints | Time |
 |---|---|---|
 | `npx tsc --noEmit` | nothing | 5 s |
-| `npx vite build` | a last line beginning `✓ built in` (warnings about chunk size are normal) | 3 s |
+| `npx vite build` | a line beginning `✓ built in` (warnings after it are normal) | 3 s |
 | `npx tsx --test tests/<name>.test.mjs` | `# fail 0` | 1 s |
 | `npx tsx tools/trafficTrace/run.mjs` | a last line ending in `fingerprint` and 16 characters | 100 s |
 | `TOWN=now npx tsx tools/visual/townviews.mjs` | ten lines with `triangles` and `calls`, no `PAGE ERRORS` | 40 s |

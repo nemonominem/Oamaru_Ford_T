@@ -75,7 +75,7 @@ def sheet(a, panels, faults, tables=(), passed="PASS"):
     """Panels are rows of (caption, picture); each row is laid out over the whole width."""
     blank = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     verdict = passed if not faults else "FAIL, not to be shown: " + "; ".join(faults[:6]) + (f" and {len(faults) - 6} more" if len(faults) > 6 else "")
-    texts = [(a.title, 38, INK), (verdict, 28, GREEN if not faults else RED), (f"Reference: {a.ref}", 22, INK)]
+    texts = [(a.title, 38, INK), (verdict, 28, RED if faults else GREEN if passed == "PASS" else INK), (f"Reference: {a.ref}", 22, INK)]
     texts += [(f"Guess: {g}", 22, BLUE) for g in a.guess] or [("Guesses: none named", 22, BLUE)]
     texts += [(f"Still different: {o}", 22, RED) for o in a.open]
     lines = [(line, size, colour) for text, size, colour in texts for line in wrapped(blank, text, size, WIDE - 2 * GAP)]
