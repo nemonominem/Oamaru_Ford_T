@@ -40,15 +40,15 @@
 
 20. The town of now has not changed. The line must end in `PASS`:
     ```bash
-    python3 tools/measure/check_sheet.py views --same --before sheets/3a/before/*.jpg --after sheets/3a/now/*.jpg --title "Step 3a: the town of now has not changed" --ref none --out sheets/3a/1-same.jpg
+    .vibe/env python3 tools/measure/check_sheet.py views --same --before sheets/3a/before/*.jpg --after sheets/3a/now/*.jpg --title "Step 3a: the town of now has not changed" --ref none --out sheets/3a/1-same.jpg
     ```
 21. The streets lie where the plan has them. The line must end in `PASS`:
     ```bash
-    python3 tools/measure/check_sheet.py plan sheets/3a/new.json --before sheets/3a/old.json --expect thames,tees,itchen-east,tyne,harbour,wharfe,steward,medway,wear,coquet,severn --title "Step 3a: the streets of 1911" --ref "REF-030 to REF-033, plan of March 1911" --guess "Streets whose width the plan does not give are 10 m wide" --open "Itchen Street west of Tees Street and Wansbeck Street are missing: step 3b" --open "All buildings still stand in their old places: step 3d" --out sheets/3a/2-plan.jpg
+    .vibe/env python3 tools/measure/check_sheet.py plan sheets/3a/new.json --before sheets/3a/old.json --expect thames,tees,itchen-east,tyne,harbour,wharfe,steward,medway,wear,coquet,severn --title "Step 3a: the streets of 1911" --ref "REF-030 to REF-033, plan of March 1911" --guess "Streets whose width the plan does not give are 10 m wide" --open "Itchen Street west of Tees Street and Wansbeck Street are missing: step 3b" --open "All buildings still stand in their old places: step 3d" --out sheets/3a/2-plan.jpg
     ```
 22. How it looks. The line must end in `For the eye: nothing is measured on this sheet`:
     ```bash
-    python3 tools/measure/check_sheet.py views --before sheets/3a/before/corner-north.jpg sheets/3a/before/crossing-north.jpg sheets/3a/before/above-corner.jpg --after sheets/3a/new/corner-north.jpg sheets/3a/new/crossing-north.jpg sheets/3a/new/above-corner.jpg --photo docs/history/buildings/oamaru-street-plan-4-1911-waitaki-148785.png --title "Step 3a: the streets of 1911 in the game, unfinished" --ref "plan of March 1911, sheet 4" --open "Ground, railway, creek and buildings follow in steps 3b to 3d" --out sheets/3a/3-views.jpg
+    .vibe/env python3 tools/measure/check_sheet.py views --before sheets/3a/before/corner-north.jpg sheets/3a/before/crossing-north.jpg sheets/3a/before/above-corner.jpg --after sheets/3a/new/corner-north.jpg sheets/3a/new/crossing-north.jpg sheets/3a/new/above-corner.jpg --photo docs/history/buildings/oamaru-street-plan-4-1911-waitaki-148785.png --title "Step 3a: the streets of 1911 in the game, unfinished" --ref "plan of March 1911, sheet 4" --open "Ground, railway, creek and buildings follow in steps 3b to 3d" --out sheets/3a/3-views.jpg
     ```
 23. Open the three sheets. Write for each what you see, in one sentence.
 24. Stop the preview server you started in line 4.
@@ -60,7 +60,7 @@
       - `town.ts` & `town1911.ts` (C-236): which town is shown, decided once (`?town=1911`, for tools `OAMARU_TOWN=1911`), and the roads, footpaths and circuit of 1911 made from `townPlan.ts`. The town of now stays the default until the change-over (`plans/town-layout/PLAN.md`). Pictures: `tools/visual/townviews.mjs`.
     ```
 26. Read `changes/README.md`. Write `changes/C-236-streets-of-1911.md` in its form: two sentences on what changed, one on what is still missing, and the last line `Measured: no reference, streets compared with the plan of March 1911 (REF-030 to REF-033) by tools/measure/check_sheet.py`.
-27. Run `npx tsx --test tests/changelog.test.mjs tests/standards.test.mjs`. It must print `# fail 0`.
+27. Run `.vibe/env npx tsx --test tests/changelog.test.mjs tests/standards.test.mjs`. It must print `# fail 0`.
 28. Run `git add src/sim/town.ts src/sim/town1911.ts src/sim/terrain.ts tests/town1911.test.mjs AGENTS.md changes/C-236-streets-of-1911.md && git status --short`. Exactly these six files may be listed.
 29. Run `git commit -m "Town of 1911 behind a switch: its streets (C-236, step 3a)"`.
 30. Run `git push -u origin mistral/town-3a`. It must name the new branch. Do not open a pull request, even if the message offers a link.

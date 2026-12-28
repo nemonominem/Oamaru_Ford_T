@@ -46,9 +46,20 @@ T
 echo .vibe/ >> .git/info/exclude
 ```
 
+Last, with the Conda environment still active, a small starter. Inside Vibe another `python3` may come first; the recipes put `.vibe/env` before every command that needs the right one.
+
+```bash
+conda activate python_313x
+printf '#!/bin/sh\nPATH="%s/bin:$PATH"\nexport PATH\nexec "$@"\n' "$CONDA_PREFIX" > .vibe/env
+chmod +x .vibe/env
+.vibe/env python3 -c "import PIL, numpy; print('ok')"
+```
+
+It must print `ok`.
+
 ## Each time
 
-1. `cd ~/Work/ClaudeProjects/oamaru-mistral && conda activate python_313x && vibe`
+1. `cd ~/Work/ClaudeProjects/oamaru-mistral && vibe`
 2. Sign in if asked, trust the folder if asked (without it Vibe does not read the project's rules), and choose Mistral 5 Flash as the model.
 3. Leave the approval policy on `accept-edits`. **Never use `auto-approve`: under it Vibe does not look at the denylist.**
 4. Paste the prompt. A new conversation for each step.
