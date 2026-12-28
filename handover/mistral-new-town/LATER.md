@@ -4,7 +4,8 @@
 
 | Step | Slices, each a branch of its own | Proof in numbers |
 |---|---|---|
-| 3b ground | 1. world edge and ground mesh north; 2. level ground for the town; 3. far ground and fence joined; 4. Itchen Street west, Wansbeck Street | no step in the road over 2 cm, sampled every metre; no hole at the edge; `plan` sheet with all 13 streets |
+| 3a-2 true scale | the slices are in the plan; research and plots by Claude, streets and buildings perhaps by Mistral | `plan` sheet with all 13 streets within 1 m, no departure used |
+| 3b ground | 1. world edge and ground mesh north; 2. level ground for the town; 3. far ground and fence joined | no step in the road over 2 cm, sampled every metre; no hole at the edge |
 | 3c railway, creek | 1. the track and its crossing; 2. creek channel and road bridge; 3. water, trestle, plants | track and creek within 1 m of the plan; bridge deck level with the road within 2 cm; bed below the water everywhere |
 | 3d buildings | 1. turned buildings (`yaw`) with their crash boxes; 2. post office and Government offices; 3. banks and hotel; 4. the other measured fronts; 5. lamps, poles, trees | `plan` sheet for each building; `front` sheet for each measured front, unchanged in share |
 | 3e plain buildings | 1. east side; 2. west side; 3. cost | `plan` sheet; triangles and draw calls under `tools/visual/budget-baseline.json` |
