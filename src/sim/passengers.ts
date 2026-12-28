@@ -731,10 +731,10 @@ function rideLineAt(
   if (id === 'schoolboy') {
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
-        'WOOHOO!! Did you feel the front springs bottom out?! Hit another pothole!',
+        'WOOHOO!! Did you feel the front springs bottom out?! What a wallop!',
         'RIPPING! My Latin textbook just flew out onto the running board—good riddance!',
         'COR! That bounce nearly knocked my cap clean over the windscreen!',
-        'BLIMEY! Felt like leaping off a haycart—find another big bump, {mister}!',
+        'BLIMEY! Felt like leaping off a haycart—what a cracker of a knock, {mister}!',
         'CRACKING! My glass marbles are bouncing right across the floorboards!',
         'OH! That jolt rattled my satchel louder than a tin whistle.',
       ],
@@ -793,7 +793,7 @@ function rideLineAt(
   const pools: Record<PassengerRideEvent, string[]> = {
     bump: [
       'Belay! Heavy chop off the port bow—steer clear of them hidden reefs!',
-      'By Neptune’s beard! That pothole felt like crossing the Oamaru breakwater in a gale!',
+      'By Neptune’s beard! That knock felt like crossing the Oamaru breakwater in a gale!',
       'Whoa there! A sharp swell under the keel—mind your ballast!',
       'Steady as she goes! That knock rattled every bolt in the rigging!',
       'Avast! That jolt bounced my brass compass straight off my knee!',
