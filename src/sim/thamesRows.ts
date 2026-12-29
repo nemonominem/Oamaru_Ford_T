@@ -18,13 +18,16 @@ interface ThamesRow extends Pick<BuildingSpec, 'use' | 'roof' | 'record' | 'titl
   basis: RowFront['basis'];
   chimneys?: number;
   stackAt?: NonNullable<BuildingSpec['row']>['stackAt'];
+  chimney?: NonNullable<BuildingSpec['row']>['chimney'];
 }
 
 const ROWS: readonly ThamesRow[] = [
   {
     // The gap to the bank next door is read off the plate of the 1880s (tools/measure/national-bank.json, view burton). Its true depth is not known: here it ends where the Star and Garter begins (itchenRows.ts).
+    // The plate shows sky behind the front parapet down to its top line, so the roof hides behind it: the pitch is chosen for that, not measured (REF-078, Gilles 30 December 2026). The chimney is measured on the same plate — stack, dentil band, cap cornice, gabled top; its depths and its 2.4 m behind the wall are guesses.
     id: 'national-bank', side: 'east', from: BANK_FORECOURT.zMin - 3.45 - 15, front: 15, depth: 14, floors: 2, use: 'bank', basis: 'stands',
-    roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, title: 'National Bank', subtitle: 'Thames Street · 1871', chimneys: 1, stackAt: [0.25, 2.4, 2.1],
+    roof: { kind: 'hip', parapetRound: true, pitch: 12, basis: 'guess' }, title: 'National Bank', subtitle: 'Thames Street · 1871', chimneys: 1,
+    chimney: { x: 0.234, behindM: 2.4, stack: [0.7, 0.7, 1.66], band: [0.8, 0.8, 0.22], cap: [0.95, 0.95, 0.19], gable: [0.55, 0.7, 0.22] },
   },
   {
     id: 'bank-nsw', side: BANK_FORECOURT.side, from: BANK_FORECOURT.zMin, front: BANK_FORECOURT.zMax - BANK_FORECOURT.zMin, setBack: BANK_FORECOURT.back, depth: 17, floors: 2, use: 'bank', basis: 'stands',
@@ -58,7 +61,7 @@ const ROWS: readonly ThamesRow[] = [
   },
 ];
 
-export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, stackAt, ...look }) => ({
+export const thamesRows = (): BuildingSpec[] => ROWS.map(({ id, side, from, front, depth, basis, setBack = 0, chimneys = 0, stackAt, chimney, ...look }) => ({
   x: onThamesFront(side, depth, THAMES_FRONT_BEHIND_KERB + setBack), z: from + front / 2, w: front, d: depth, facing: side === 'east' ? 'west' : 'east', variant: 'row-store', ...look,
-  row: { id, front: { basis }, through: false, chimneys, stackAt },
+  row: { id, front: { basis }, through: false, chimneys, stackAt, chimney },
 }));
