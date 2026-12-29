@@ -731,7 +731,7 @@ function rideLineAt(
   if (id === 'schoolboy') {
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
-        'WOOHOO!! Did you feel the front springs bottom out?! What a wallop!',
+        'WOOHOO!! Did you feel the whole frame ring like a gong?! What a wallop!',
         'RIPPING! My Latin textbook just flew out onto the running board—good riddance!',
         'COR! That bounce nearly knocked my cap clean over the windscreen!',
         'BLIMEY! Felt like leaping off a haycart—what a cracker of a knock, {mister}!',
