@@ -4,7 +4,7 @@ import { COURTHOUSE } from './courthouse';
 import { EMPIRE_HOTEL } from './empireHotel';
 import { OPERA_HOUSE } from './operaHouse';
 import { POST_OFFICE } from './postOffice';
-import { along, block, each, frame, keys, letters, many, moulding, opening, openings, ornament, over, pilasters, teeth, wide, type Breaks, type FrontPart, type MeasuredFront, type Parts, type ProfileName, type Span } from './kit';
+import { along, balusters, block, each, frame, keys, letters, many, moulding, opening, openings, ornament, over, pilasters, teeth, wide, type Breaks, type FrontPart, type MeasuredFront, type Parts, type ProfileName, type Span } from './kit';
 
 /**
  * Bank of New South Wales, Thames Street (1883). 0 and 1 are the outer edges of the portico's pedestals; the wall behind it reaches a little further
@@ -34,6 +34,10 @@ const BANK_NSW: MeasuredFront = (() => {
     [`${name} cap`]: moulding('impost', [a, 0.111, b, 0.138], out + 0.16, { on: out, back: deep }),
     [`${name} head`]: block(a + 0.004, 0.138, b - 0.004, 0.1455, out - 0.03),
   });
+  /** Runs of the open balustrade between the pedestals over the columns (REF-093). */
+  const atticRuns = columns.slice(0, -1).map((c, i) => [c + 0.027, columns[i + 1] - 0.027] as Span);
+  /** Runs of the wall's own balustrade between the pedestals over the pilasters (REF-093). */
+  const parapetRuns = behind.slice(0, -1).map((c, i) => [c + 0.027, behind[i + 1] - 0.027] as Span);
   return {
     record: 'bank-nsw', read: true, levels: [0, 0.376, 0.754], wall: WALL, free: true, reveal: 0.02,
     assumed: 'the iron gate of the entrance, left open against the pedestals and not drawn',
@@ -69,10 +73,15 @@ const BANK_NSW: MeasuredFront = (() => {
         beam: { is: 'block', box: [0.0175, 0.643, 0.9825, 0.666], back: 0.72 }, 'beam 1': { is: 'block', box: [0.0175, 0.643, 0.065, 0.666], back: 2.7 }, 'beam 2': { is: 'block', box: [0.935, 0.643, 0.9825, 0.666], back: 2.7 },
         ...entablature([0.0175, 0.9825]),
         letters: letters('raised', 'BANK', [0.25, 0.679, 0.36, 0.7], { out: 0.03 }), 'letters of': letters('raised', 'OF', [0.371, 0.68, 0.395, 0.692], { out: 0.03 }), 'letters 2': letters('raised', 'NEW SOUTH WALES.', [0.41, 0.679, 0.765, 0.7], { out: 0.03 }),
-        attic: { is: 'block', box: [0.0175, 0.754, 0.9825, 0.8465], back: 2.7 }, 'attic middle': { is: 'block', box: [columns[2] - 0.027, 0.754, columns[3] + 0.027, 0.8505], out: 0.04, back: 0.6 },
-        'attic foot': along('plinth', 0.754, 0.812, 0.1, over(spread(0.027), 0.08), [0.0175, 0.9825], { back: 2.7 }),
-        ...Object.fromEntries(columns.map((c, i) => [`attic pier ${i + 1}`, { is: 'block', box: wide(c, 0.054, 0.8, 0.845), out: 0.07, back: 0.3 } as FrontPart])),
-        'attic coping': along('cap', 0.8435, 0.8535, 0.07, over(spread(0.027), 0.07), [0.0175, 0.9825], { back: 2.7 }),
+        // The top is the open balustrade of about 1908 (REF-093), not today's solid attic, which NZHistory calls
+        // "slightly reduced": foot, turned balusters about 0.25 m apart, coping, and a solid pedestal over every
+        // column with a raised cap. Shares of the portico width: foot 0.0163, balusters 0.0596, coping 0.0166,
+        // pedestals 0.054 wide, caps 0.064 wide and 0.0271 above the coping.
+        ...Object.assign({}, ...atticRuns.map(([a, b], i) => balusters(i === 0 ? 'attic' : `attic run ${i + 1}`, [a, b], Math.max(1, Math.round((b - a) / 0.0163)), 0.754, 0.8465, 0.0163, 0.0166))),
+        ...Object.assign({}, ...columns.map((c, i) => ({
+          [`attic pier ${i + 1}`]: { is: 'block', box: wide(c, 0.054, 0.754, 0.8465), out: 0.07, back: 0.3 } as FrontPart,
+          [`attic pier ${i + 1} cap`]: { is: 'block', box: wide(c, 0.064, 0.8465, 0.8736), out: 0.09, back: 0.3 } as FrontPart,
+        }))),
       },
     },
     parts: {
@@ -104,8 +113,12 @@ const BANK_NSW: MeasuredFront = (() => {
       }))),
       ...keys('upper key', bays, 0.0185, 0.586, 0.621, 0.2),
       ...entablature(WALL, 'wall '),
-      parapet: block(WALL[0], 0.754, WALL[1], 0.8465),
-      'parapet foot': along('plinth', 0.754, 0.812, 0.08, undefined, WALL), 'parapet coping': along('cap', 0.8435, 0.8535, 0.07, undefined, WALL),
+      // The wall's own top carries the same open balustrade behind the portico (REF-093), between pedestals over the pilasters.
+      ...Object.assign({}, ...parapetRuns.map(([a, b], i) => balusters(`parapet run ${i + 1}`, [a, b], Math.max(1, Math.round((b - a) / 0.0163)), 0.754, 0.8465, 0.0163, 0.0166))),
+      ...Object.assign({}, ...behind.map((c, i) => ({
+        [`parapet pier ${i + 1}`]: { is: 'block', box: wide(c, 0.054, 0.754, 0.8465), out: 0.05, back: 0.3 } as FrontPart,
+        [`parapet pier ${i + 1} cap`]: { is: 'block', box: wide(c, 0.064, 0.8465, 0.8736), out: 0.07, back: 0.3 } as FrontPart,
+      }))),
     },
   };
 })();
