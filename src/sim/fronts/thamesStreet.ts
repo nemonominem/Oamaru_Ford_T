@@ -207,9 +207,10 @@ const NATIONAL_BANK: MeasuredFront = (() => {
           letters: letters('shaded', 'NATIONAL BANK', [0.046, 0.9125, 0.491, 0.9575], { out: 0.012 }), 'letters of': letters('shaded', 'OF', [0.498, 0.9125, 0.565, 0.95], { out: 0.012 }), 'letters 2': letters('shaded', 'NEW ZEALAND.', [0.576, 0.9125, 0.973, 0.9575], { out: 0.012 }), 'letters below': letters('painted', 'LIMITED', [0.479, 0.8735, 0.541, 0.8835], { out: 0.1 }),
           pediment: { is: 'outline', points: [[-0.03, 1.043], [P.mid, P.top - 0.004], [1.026, 1.043]], foot: 1.04, back: 2.9 },
           'raking cornice': raking('crown', 0, 0.034, 0.66),
-          // The plate shows a dentil row under the raking corona and no modillions on the rakes (REF-078, Gilles 30 December 2026); the dentil group sits 0.012 of the width higher than the horizontal cornice's mirror.
-          'raking dentil bed': raking('plain', 0.048, 0.0665, 0.08), 'raking bed moulding': raking('impost', 0.0655, 0.078, 0.1),
-          'raking dentils': { is: 'teeth', box: [P.mid - 0.36, under(0.36, 0.0655), P.mid + 0.36, under(0.36, 0.049)], every: 0.015, out: 0.13, from: 0.07, rake: P.rake },
+          // The plate shows no modillion brackets on the rakes (REF-078, Gilles 30 December 2026): the bracket row is out; the wall, bed, dentil bed, moulding and dentil row under the corona stay as they were (Gilles, 30 December 2026: the details that were correct before).
+          'raking modillion wall': raking('plain', 0.033, 0.052, 0.13), 'raking modillion bed': raking('impost', 0.0505, 0.061, 0.22),
+          'raking dentil bed': raking('plain', 0.06, 0.0785, 0.08), 'raking bed moulding': raking('impost', 0.0775, 0.09, 0.1),
+          'raking dentils': { is: 'teeth', box: [P.mid - 0.36, under(0.36, 0.0775), P.mid + 0.36, under(0.36, 0.061)], every: 0.015, out: 0.13, from: 0.07, rake: P.rake },
         },
       },
     },
