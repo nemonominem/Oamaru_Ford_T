@@ -1,16 +1,14 @@
-# Handover: the measured front fixes of 29–30 December 2026
+# Handover: the measured front fixes of 29–30 December 2026 — merged into main
 
-For the session that picks up branch `mistral/sg-urns-crest`. The standards are in [`STANDARDS.md`](../../STANDARDS.md); each front's record is `tools/measure/<id>.json`; the change rows are in `changes/`. None of that is repeated here.
+**Status: merged into main on 30 December 2026 by PR #238** (merge commit `d254175`); the branch `mistral/sg-urns-crest` is deleted and CI on main is green. **For the main session**, and for any session continuing the front measurement work. The standards are in [`STANDARDS.md`](../../STANDARDS.md); each front's record is `tools/measure/<id>.json`; the change rows are in `changes/`. None of that is repeated here.
 
-## Where the branch stands
+## Where main stands now (read this first)
 
-| Item | State |
-|---|---|
-| Branch | `mistral/sg-urns-crest`, pushed to origin, cut from origin/main (`db77adf`) |
-| Commits | `e1edc61` Star and Garter (C-238); `d6833cb` National Bank rooftop (renumbered C-241, see below); the rake correction; this handover (C-242); `f171b6e` depth measured on the plate, 14 → 11 m (C-243); `aac690a` the render-diff check (C-244); C-245 Bank of New South Wales top rebuilt as the open balustrade of 1914 |
-| Pull request | **none open yet** — Gilles opens it, or asks a session to (`gh pr create --head mistral/sg-urns-crest`). The 48-hour rule in `AGENTS.md` §5 applies |
-| Verified | `npx tsc --noEmit` clean; key tests 24/24 and 34/34 on the runs made; full suite 769/770 (the one failure is environmental — see Pitfalls); `npx vite build` ✓; both check sheets PASS |
-| Change ids | C-238 Star and Garter; **C-241** National Bank rooftop — renumbered from C-240 on 30 December 2026 because the `mistral/town-extension` branch had taken C-240 first (its Vibe-methodology doc, commit `e353d5d`). The rename is recorded in `changes/C-241-national-bank-rooftop.md` and `changes/C-242-handover-front-fixes.md`. Then C-243 (depth), C-244 (render diff), C-245 (BoNSW balustrade) |
+- **What merged** (PR #238, seven commits `e1edc61` … `379f203`): C-238 Star and Garter urns and crests; C-241 National Bank rooftop (rakes dentils only, roof hidden behind the parapet, chimney, breast wall); C-242 the first version of this handover; C-243 National Bank depth measured on the plate, 14 → 11 m; C-244 `tools/measure/renderdiff.py` and the `STANDARDS.md` rules; C-245 the Bank of New South Wales's top rebuilt as the open balustrade of 1914. Files touched: `src/sim/fronts/starAndGarter.ts`, `src/sim/fronts/thamesStreet.ts`, `src/sim/harbourRows.ts`, `src/sim/render/rowStores.ts`, `src/sim/thamesRows.ts`, `tools/measure/star-garter.json`, `tools/measure/national-bank.json`, `tools/measure/bank-nsw.json`, `tools/measure/renderdiff.py` (new), `tests/renderdiff.test.mjs` (new), `STANDARDS.md`, `docs/history/buildings/bank-nsw-thames-street-c1908-wikimedia.jpg` (new, REF-093), `entries/H-174-bonsw-balustrade-1908.md` (new), `changes/C-238` … `changes/C-245`, this README. Verified at the merge: `npx tsc --noEmit` clean, full suite **775/775**, `npx vite build` ✓, renderdiff PASS on both record views, CI on main green (all six jobs).
+- **Waiting for the daily fold on main** — never edit `HISTORY.md`, `APPLICATIONS.md`, `ISSUES.md`, `HISTORY_SOURCES.json` or `HISTORY_INDEX.md` by hand: 54 rows wait in `entries/` (`python3 tools/ledger.py` reports they fit), among them `entries/H-174-bonsw-balustrade-1908.md` — finding **H-174** and reference **REF-093**, whose photograph is already stored in `docs/history/buildings/`. `python3 tools/ledger.py fold` moves them in, on main, in a commit of its own.
+- **Waiting for the next version**: the `changes/` rows — C-238 … C-245 from this work among them, C-246 for this update. `node tools/changelog.mjs fold` joins them into `FIXES_AUDIT.md` only when a version is made, on main, with no other work in the commit.
+- **Open technical items** (named, not hidden): the BoNSW corner panel with its oval opening — measured (~0.57 × 0.82 m at u ≈ 1.04 of the portico width) but not built, it wraps the corner onto the side face; the baluster profile is the kit's turned baluster, not read off the 1908 photograph; National Bank roof pitch 12° (guess), chimney depths and its 2.4 m behind the wall face (guess), breast-wall depth 2.4 m (guess); Star and Garter's +7.43 m urn rests on Gilles's sharper original of REF-070 (the repository copy is blown out there), balustrade and dormers still unmarked; the National Bank's hotel-side wall guess in `harden/national-bank.json` still needs a settled mechanism (`harden/README.md`).
+- **ID notes for the town-extension renumbering** (Gilles, 30 December 2026: town-extension renumbers its own conflicting ids; nothing was renumbered on the front-fixes side). On main: change ids **C-238, C-241, C-242, C-243, C-244, C-245** wait in `changes/` (C-239 and C-240 were never taken here; C-241 had been renumbered from C-240 because town-extension took C-240 first — recorded in `changes/C-241-national-bank-rooftop.md` and `changes/C-242-handover-front-fixes.md`), and ledger ids **H-174** and **REF-093** wait in `entries/`. `origin/mistral/town-extension` (9 commits ahead at `b228427` when this was written) holds **C-239, C-240, C-241** in its `changes/` and — per its commit subjects — **H-174, H-175, REF-094, REF-095, REF-096, REF-097, REF-098**. Highest ids on main after this update: **C-246** (`changes/`), **H-174** and **REF-093** (`entries/`, waiting for the fold).
 
 ## What each fix changed
 
@@ -38,15 +36,16 @@ Marks for the cornices, parapet, pediment and attic were added to the record so 
 
 ## How to verify (the chain that was run)
 
-From a worktree on the branch, with `node_modules` symlinked to the main clone's (do **not** build in the main clone while another session is active there):
+From a worktree on a fresh branch cut from `origin/main` (the front-fixes branch is merged and deleted), with `node_modules` symlinked to the main clone's (do **not** build in the main clone while another session is active there):
 
 ```bash
-git worktree add <path> mistral/sg-urns-crest
-ln -s ../oamaru-mistral/node_modules <path>/node_modules
-cd <path>
+git worktree add <absolute-path> -b <new-branch> origin/main
+ln -s ../oamaru-mistral/node_modules <absolute-path>/node_modules
+cd <absolute-path>
 npx tsc --noEmit                                             # prints nothing
 npx tsx --test tests/frontMeasures.test.mjs tests/fineFronts.test.mjs tests/measures.test.mjs \
   tests/changelog.test.mjs tests/standards.test.mjs tests/townRoofs.test.mjs tests/airborne.test.mjs
+npx tsx --test tests/*.test.mjs                              # full suite: 775/775 on 30 Dec 2026; exceeds a 300 s shell timeout — run it as a background process
 npx vite build                                                # ✓ built in …
 npx vite preview --port 4176 --strictPort &                   # background, leave running
 VIEWS="burton" PICTURES=. BASE_URL=http://localhost:4176 .vibe/env npx tsx tools/visual/frontviews.mjs national-bank
@@ -78,7 +77,8 @@ npx tsx tools/measure/built.mts front national-bank > sheets/nb-fix/new.json
 6. Do not switch branches or commit in the main clone while another session is active there; work in a worktree with `node_modules` symlinked — and give `git worktree add` an **absolute** path: a relative path resolves against the repo root and nests the worktree inside the main clone. `scripts/branch_hygiene.py` does not exist on `main` — it lives on the `qa` branch (`git show origin/qa:scripts/branch_hygiene.py`); it is a read-only report.
 7. `frontviews.mjs`'s `VIEWS` env is **comma-separated with no spaces** (`VIEWS="whole,near"`); `"whole near"` matches no view and the tool exits 0 having written nothing. Check the output files exist (md5 them) before trusting a before/after pair.
 8. Reading a record JSON with `json.dump` re-formats the whole file (arrays explode to one element per line); edit record files with targeted text edits to keep the diff small.
+9. **Check id collisions across branches before taking an id** (`git ls-tree origin/<branch> changes/ entries/`). While main took C-241, H-174 and REF-093, `origin/mistral/town-extension` was holding C-239, C-240, C-241 and H-174, H-175, REF-094…REF-098 — C-241 had already been renumbered once on the front-fixes side (from C-240) for exactly this reason. Gilles's rule, 30 December 2026: the branch that merges later renumbers its own conflicting ids.
 
 ## Evidence
 
-The committed evidence is the records (`tools/measure/national-bank.json`, `tools/measure/star-garter.json`), the tests and the changes rows. The picture sheets (`sheets/nb-fix/`, `sheets/sg-fix/`) are git-ignored local files — regenerate them with the chain above; `sheets/nb-fix/before.jpg` is the before render kept locally.
+The committed evidence is the records (`tools/measure/national-bank.json`, `tools/measure/star-garter.json`, `tools/measure/bank-nsw.json`), the tests (including `tests/renderdiff.test.mjs`) and the changes rows. The picture sheets (`sheets/nb-fix/`, `sheets/sg-fix/`) are git-ignored local files — regenerate them with the chain above; `sheets/nb-fix/before.jpg` is the before render kept locally.
