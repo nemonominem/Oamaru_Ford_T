@@ -51,3 +51,24 @@ test('no footpath lies on a road of the plan, and every road has its own name', 
     assert.ok(!on, `a footpath lies on ${on?.id} at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}`);
   }
 });
+
+test('Itchen Street east takes its measured fronts and the chosen ribbon; the other south streets keep today\'s widths (H-174, widths slice)', () => {
+  const nowWidth = (id) => {
+    const r = ROAD_RIBBON_SPECS.find((q) => q.id === id);
+    return Math.min(r.xMax - r.xMin, r.zMax - r.zMin);
+  };
+  const s = PLAN_STREETS.find((p) => p.id === 'itchen-east');
+  assert.equal(s.wide, 22.5); // measured on insurers' sheet 2: 22.5 +/- 1.5 m between the fronts (REF-096)
+  const east = roads.filter((r) => r.id.startsWith('itchen-east-'));
+  assert.equal(east.length, 4);
+  for (const p of east) {
+    assert.ok(Math.abs(p.xMax - p.xMin - (22.5 - 2 * 4.6)) < 1e-9, `${p.id}: ribbon ${(p.xMax - p.xMin).toFixed(2)} m, want 13.3 (22.5 - 2 x 4.6, Gilles 30 Dec 2026)`);
+  }
+  for (const [id, nowId] of [['itchen-west', 'itchen'], ['tees', 'thames'], ['tyne', 'tyne'], ['harbour', 'harbour-street-south'], ['wharfe', 'severn'], ['wansbeck', 'wansbeck']]) {
+    const pieces = roads.filter((r) => new RegExp(`^${id}-\\d+$`).test(r.id));
+    assert.ok(pieces.length > 0, `no pieces for ${id}`);
+    for (const p of pieces) {
+      assert.ok(Math.abs(p.xMax - p.xMin - nowWidth(nowId)) < 1e-9, `${p.id}: ${(p.xMax - p.xMin).toFixed(2)} m, want today's ${nowWidth(nowId).toFixed(2)} m (named guess until hi-res scans, H-174)`);
+    }
+  }
+});

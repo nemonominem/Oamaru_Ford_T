@@ -1,7 +1,8 @@
 /**
  * Roads, footpaths and the circuit of the town in its layout of 1911, made from the plan (townPlan.ts). Since step 3a-2 slice 2
  * the old town south of Itchen Street is made from PLAN_STREETS at its true places too (TOWN_PLACE.southScale 1); its street
- * widths are kept exactly as the town of now draws them until they are measured on the insurers' sheets. What the game called
+ * widths are kept exactly as the town of now draws them except Itchen Street east, measured on the insurers' sheets (H-174,
+ * REF-096) and turned into a road ribbon by the conversion Gilles chose on 30 Dec 2026. What the game called
  * Thames Street south of Itchen Street is Tees Street. Read by terrain.ts when TOWN is '1911'.
  */
 import { streetFrame, type FramedGround } from './streetFrame';
@@ -19,6 +20,8 @@ const WALK = 4.8;
 const THAMES_LONG = 560;
 /** Carriageway of a cross street whose width the plan does not give, m. A guess. */
 const CROSS_WIDE = 10;
+/** Footpath each side of a measured south street, m. A guess at the Thames Street pattern (4.6-4.9 m, thamesStreet.ts); the conversion of a measured front-to-front width to a road ribbon was Gilles's choice of 30 Dec 2026 (H-174). */
+const SOUTH_WALK = 4.6;
 
 /** One straight piece of a street between two points of the plan. */
 function piece(id: string, part: TownPart, a: readonly [number, number], b: readonly [number, number], wide: number): Road {
@@ -28,7 +31,7 @@ function piece(id: string, part: TownPart, a: readonly [number, number], b: read
   return { id, frame, xMin: from.x - wide / 2, xMax: from.x + wide / 2, zMin: from.z - long, zMax: from.z, segsX: 6, segsZ: Math.max(2, Math.ceil(long / 4)), materialKind: 'macadam', yLift: 0.028 };
 }
 
-/** The now-town road each street south of Itchen Street continues, whose width the new pieces keep in this slice (the real widths are measured on the insurers' sheets next). */
+/** The now-town road each street south of Itchen Street continues, whose width the new pieces keep until the street is measured on the insurers' sheets; Itchen Street east is measured (H-174) and takes its plan width instead. */
 const SOUTH_CONTINUES: Readonly<Record<string, string>> = {
   tees: 'thames',
   tyne: 'tyne',
@@ -53,7 +56,7 @@ export function roads1911<R extends Road>(now: readonly R[]): Road[] {
   const cross = PLAN_STREETS.filter((s) => s.part === 'thames' && s.id !== 'thames').flatMap((s) =>
     s.line.slice(1).map((to, i) => piece(`${s.id}-${i + 1}`, s.part, s.line[i], to, s.wide ? s.wide - 5 : CROSS_WIDE)));
   const south = PLAN_STREETS.filter((s) => s.part === 'old').flatMap((s) =>
-    s.line.slice(1).map((to, i) => piece(`${s.id}-${i + 1}`, s.part, s.line[i], to, widthOf(SOUTH_CONTINUES[s.id]))));
+    s.line.slice(1).map((to, i) => piece(`${s.id}-${i + 1}`, s.part, s.line[i], to, s.wide ? s.wide - 2 * SOUTH_WALK : widthOf(SOUTH_CONTINUES[s.id]))));
   return [
     ...kept,
     { id: 'thames', frame: THAMES_FRAME, xMin: CORNER.x - KERB, xMax: CORNER.x + KERB, zMin: CORNER.z - THAMES_LONG, zMax: CORNER.z, segsX: 6, segsZ: 140, materialKind: 'macadam', yLift: 0.026 },
