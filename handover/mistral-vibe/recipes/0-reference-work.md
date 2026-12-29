@@ -1,8 +1,8 @@
 # Recipe 0 — reference work: record a source, fit an anchor, sample a DEM
 
-**Status: tried by Mistral Vibe, 29–30 Dec 2026** (REF-093 the DEM source, REF-094 the plan anchor, REF-095 the derived height table; commits 6a78005, 1db95ab, 3a6b050 on `mistral/town-extension`). Three methods, A/B/C. Checker: `CHECKER.md` layer 1, reference-slice checklist.
+**Status: tried by Mistral Vibe, 29–30 Dec 2026** (REF-099 the DEM source, REF-094 the plan anchor, REF-095 the derived height table; commits 6a78005, 1db95ab, 3a6b050 on `mistral/town-extension`). Three methods, A/B/C. Checker: `CHECKER.md` layer 1, reference-slice checklist.
 
-## A. Record a source as a REF row + note (tried: REF-093)
+## A. Record a source as a REF row + note (tried: REF-099)
 
 1. Find the source and read its **rights word-for-word** before anything else; record the licence, the attribution lines owed for copies AND derivatives, and the citation.
 2. Verify coverage and access on **public endpoints** where possible (metadata APIs, boundary polygons, tile indexes); write down what is open and what needs a login, with the exact error strings.

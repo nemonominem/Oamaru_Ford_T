@@ -52,7 +52,7 @@ test('no footpath lies on a road of the plan, and every road has its own name', 
   }
 });
 
-test('Itchen Street east takes its measured fronts and the chosen ribbon; the other south streets keep today\'s widths (H-174, widths slice)', () => {
+test('Itchen Street east takes its measured fronts and the chosen ribbon; the other south streets keep today\'s widths (H-176, widths slice)', () => {
   const nowWidth = (id) => {
     const r = ROAD_RIBBON_SPECS.find((q) => q.id === id);
     return Math.min(r.xMax - r.xMin, r.zMax - r.zMin);
@@ -68,7 +68,7 @@ test('Itchen Street east takes its measured fronts and the chosen ribbon; the ot
     const pieces = roads.filter((r) => new RegExp(`^${id}-\\d+$`).test(r.id));
     assert.ok(pieces.length > 0, `no pieces for ${id}`);
     for (const p of pieces) {
-      assert.ok(Math.abs(p.xMax - p.xMin - nowWidth(nowId)) < 1e-9, `${p.id}: ${(p.xMax - p.xMin).toFixed(2)} m, want today's ${nowWidth(nowId).toFixed(2)} m (named guess until hi-res scans, H-174)`);
+      assert.ok(Math.abs(p.xMax - p.xMin - nowWidth(nowId)) < 1e-9, `${p.id}: ${(p.xMax - p.xMin).toFixed(2)} m, want today's ${nowWidth(nowId).toFixed(2)} m (named guess until hi-res scans, H-176)`);
     }
   }
 });

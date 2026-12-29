@@ -53,7 +53,7 @@ export interface PlanStreet { id: string; name: string; part: TownPart; /** Betw
  */
 export const PLAN_STREETS: readonly PlanStreet[] = [
   { id: 'thames', name: 'Thames Street', part: 'thames', wide: 40.2, line: [[0, 0], [0, 525]], basis: 'both' },
-  // Measured on insurers' sheet 2 (H-174, REF-096): 22.5 +/- 1.5 m between the fronts, 16-59 m east of the corner.
+  // Measured on insurers' sheet 2 (H-176, REF-096): 22.5 +/- 1.5 m between the fronts, 16-59 m east of the corner.
   { id: 'itchen-east', name: 'Itchen Street', part: 'old', wide: 22.5, line: [[0, 0], [16, 1.2], [68, 8.3], [88, 9.2], [111, 6.8]], basis: 'both' },
   { id: 'itchen-west', name: 'Itchen Street', part: 'old', wide: null, line: [[0, 0], [-26, -2.4], [-74, 10], [-137, 25.2], [-263, 58.2]], basis: 'both' },
   { id: 'tees', name: 'Tees Street', part: 'old', wide: null, line: [[-10.6, -2.2], [-1, -69.7], [21.6, -241]], basis: 'both' },

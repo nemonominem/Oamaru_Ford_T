@@ -1,7 +1,7 @@
 /**
  * Roads, footpaths and the circuit of the town in its layout of 1911, made from the plan (townPlan.ts). Since step 3a-2 slice 2
  * the old town south of Itchen Street is made from PLAN_STREETS at its true places too (TOWN_PLACE.southScale 1); its street
- * widths are kept exactly as the town of now draws them except Itchen Street east, measured on the insurers' sheets (H-174,
+ * widths are kept exactly as the town of now draws them except Itchen Street east, measured on the insurers' sheets (H-176,
  * REF-096) and turned into a road ribbon by the conversion Gilles chose on 30 Dec 2026. What the game called
  * Thames Street south of Itchen Street is Tees Street. Read by terrain.ts when TOWN is '1911'.
  */
@@ -20,7 +20,7 @@ const WALK = 4.8;
 const THAMES_LONG = 560;
 /** Carriageway of a cross street whose width the plan does not give, m. A guess. */
 const CROSS_WIDE = 10;
-/** Footpath each side of a measured south street, m. A guess at the Thames Street pattern (4.6-4.9 m, thamesStreet.ts); the conversion of a measured front-to-front width to a road ribbon was Gilles's choice of 30 Dec 2026 (H-174). */
+/** Footpath each side of a measured south street, m. A guess at the Thames Street pattern (4.6-4.9 m, thamesStreet.ts); the conversion of a measured front-to-front width to a road ribbon was Gilles's choice of 30 Dec 2026 (H-176). */
 const SOUTH_WALK = 4.6;
 
 /** One straight piece of a street between two points of the plan. */
@@ -31,7 +31,7 @@ function piece(id: string, part: TownPart, a: readonly [number, number], b: read
   return { id, frame, xMin: from.x - wide / 2, xMax: from.x + wide / 2, zMin: from.z - long, zMax: from.z, segsX: 6, segsZ: Math.max(2, Math.ceil(long / 4)), materialKind: 'macadam', yLift: 0.028 };
 }
 
-/** The now-town road each street south of Itchen Street continues, whose width the new pieces keep until the street is measured on the insurers' sheets; Itchen Street east is measured (H-174) and takes its plan width instead. */
+/** The now-town road each street south of Itchen Street continues, whose width the new pieces keep until the street is measured on the insurers' sheets; Itchen Street east is measured (H-176) and takes its plan width instead. */
 const SOUTH_CONTINUES: Readonly<Record<string, string>> = {
   tees: 'thames',
   tyne: 'tyne',

@@ -1,6 +1,6 @@
 # Ground heights at the plan's places, from the LiDAR DEM 2021 — derived table (made 29 Dec 2026)
 
-Derived from REF-093 (`docs/history/ground/otago-lidar-dem-2021.md`, the DEM source) through REF-094 (`docs/history/streets/thames-itchen-anchor-2026.md`, the plan's anchor on today's map). No finding rests on it yet; no game table reads it yet. Candidate input for plan steps 3b (the ground north), 3c (the creek and railway), 6 (the harbour) and 7 (the hills at true shape) in `plans/town-layout/PLAN.md`.
+Derived from REF-099 (`docs/history/ground/otago-lidar-dem-2021.md`, the DEM source) through REF-094 (`docs/history/streets/thames-itchen-anchor-2026.md`, the plan's anchor on today's map). No finding rests on it yet; no game table reads it yet. Candidate input for plan steps 3b (the ground north), 3c (the creek and railway), 6 (the harbour) and 7 (the hills at true shape) in `plans/town-layout/PLAN.md`.
 
 ## Method
 
@@ -79,7 +79,7 @@ Derived from REF-093 (`docs/history/ground/otago-lidar-dem-2021.md`, the DEM sou
 | Harbour / Friendly Bay shore (over water: no data) | — | 1440815.4 | 5003117.6 | no data | — | …1044 |
 | Oamaru Creek, today (OSM point) | — | 1439631.2 | 5004082.3 | 8.04 | -0.39 | …0941 |
 
-Tile names are abbreviated: `…0943` = `DEM_CC18_2021_1000_0943.tif`, and so on. The tiles match the point-cloud tile index checked in REF-093 (town …0943, cape …1144, harbour …1044), which is an independent confirmation that the right tiles were read.
+Tile names are abbreviated: `…0943` = `DEM_CC18_2021_1000_0943.tif`, and so on. The tiles match the point-cloud tile index checked in REF-099 (town …0943, cape …1144, harbour …1044), which is an independent confirmation that the right tiles were read.
 
 ## What it shows (first read, 29 Dec 2026)
 
@@ -98,6 +98,6 @@ Tile names are abbreviated: `…0943` = `DEM_CC18_2021_1000_0943.tif`, and so on
 
 ## Rights
 
-- Derived from the CC BY 4.0 DEM of REF-093 (LDS layer 109627; doi:10.5069/G9Q52MT4). Attribution owed for derivative works, word for word: "Copyright in the underlying dataset from which this work has been derived is owned by Otago Regional Council". If these heights ever ship in the game, that line is owed in the credits/README.
+- Derived from the CC BY 4.0 DEM of REF-099 (LDS layer 109627; doi:10.5069/G9Q52MT4). Attribution owed for derivative works, word for word: "Copyright in the underlying dataset from which this work has been derived is owned by Otago Regional Council". If these heights ever ship in the game, that line is owed in the credits/README.
 - Positions through REF-094 (OpenStreetMap centrelines, (c) OpenStreetMap contributors, ODbL; no OSM geometry republished).
 - Table made for the game, 29 Dec 2026. The raw tiles (1251 GeoTIFFs with .tfw and .xml, 870 MB) are not committed to this repository; they sit untracked in the working tree under `handover/lds-otago-coastal-catchments-lidar-1m-dem-2021-GTiff`, pending Gilles's word on the shared folder (or a .gitignore line).

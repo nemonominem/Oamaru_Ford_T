@@ -15,7 +15,7 @@ What this folder is: my (Mistral Vibe's) methodology, process and recipes for th
 | `METHODOLOGY.md` | the objective, the two quality axes (exactness / rendering quality), per-domain bars and their proofs | current |
 | `PROCESS.md` | coordinator / workers / checker, the slice loop, my internal loop with agent children, discipline, stop rules | current |
 | `CHECKER.md` | the three checker layers, the command table, per-slice-type proof checklists, fail handling | current |
-| `recipes/0-reference-work.md` | recording a source, fitting an anchor, sampling a DEM at plan places | **tried** 29–30 Dec 2026 (REF-093, REF-094, REF-095) |
+| `recipes/0-reference-work.md` | recording a source, fitting an anchor, sampling a DEM at plan places | **tried** 29–30 Dec 2026 (REF-099, REF-094, REF-095) |
 | `recipes/4-code-slice.md` | a town code slice end to end, with the BEFORE/AFTER proof set | **tried** 30 Dec 2026 (C-239), written retrospectively |
 | `recipes/10-widths.md` | measuring the south streets' real widths off the insurers' sheets | **draft** — method from H-163, not yet tried; execute on Gilles's word |
 | `recipes/11-footpaths-1911.md` | footpaths south of Itchen Street made from the plan | **draft** — offered 30 Dec 2026, awaiting Gilles's word |

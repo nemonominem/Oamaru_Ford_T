@@ -1,6 +1,6 @@
 # The south streets' widths, measured on the insurers' sheets of March 1911
 
-Made for the game, 30 Dec 2026 (Mistral Vibe, branch `mistral/town-extension`). Finding H-174, reference REF-096. This note records how each number was obtained, so it can be checked and redone. It rests on the sheets of REF-032, REF-033 and REF-058 (Culture Waitaki 148782 to 148785, Council of the Fire Underwriters' Associations of N.Z., March 1911, no known copyright restrictions), held in `docs/history/buildings/` at 1200 px wide, and on the plan street lengths of H-163, map-verified by REF-094 (RMS 0.45 m over 251 samples on 11 streets).
+Made for the game, 30 Dec 2026 (Mistral Vibe, branch `mistral/town-extension`). Finding H-176, reference REF-096. This note records how each number was obtained, so it can be checked and redone. It rests on the sheets of REF-032, REF-033 and REF-058 (Culture Waitaki 148782 to 148785, Council of the Fire Underwriters' Associations of N.Z., March 1911, no known copyright restrictions), held in `docs/history/buildings/` at 1200 px wide, and on the plan street lengths of H-163, map-verified by REF-094 (RMS 0.45 m over 251 samples on 11 streets).
 
 ## Method
 

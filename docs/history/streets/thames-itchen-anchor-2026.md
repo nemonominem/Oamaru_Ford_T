@@ -1,6 +1,6 @@
 # The 1911 town plan's anchor on today's map — fit note (recorded 29 Dec 2026)
 
-Reference for `src/sim/townPlan.ts` (`PLAN_STREETS`, `TOWN_PLACE`): where the plan's true metres sit on the earth. It closes the georeferencing gap named in REF-093 (`docs/history/ground/otago-lidar-dem-2021.md`): sampling the LiDAR DEM at the plan's places needs the real NZTM2000 position of the plan's corner plus its real scale and orientation. No finding rests on it yet; no game table reads it yet.
+Reference for `src/sim/townPlan.ts` (`PLAN_STREETS`, `TOWN_PLACE`): where the plan's true metres sit on the earth. It closes the georeferencing gap named in REF-099 (`docs/history/ground/otago-lidar-dem-2021.md`): sampling the LiDAR DEM at the plan's places needs the real NZTM2000 position of the plan's corner plus its real scale and orientation. No finding rests on it yet; no game table reads it yet.
 
 ## What was fitted
 
@@ -29,7 +29,7 @@ Reference for `src/sim/townPlan.ts` (`PLAN_STREETS`, `TOWN_PLACE`): where the pl
 ## Accuracy and use
 
 - Good to about 0.5 m on the fitted streets (RMS 0.45 m; endpoints sub-metre on 12 of 13 lines), about 3 m at points not used in the fit; scale true to 0.1 %; rotation good to about 0.5°. This sharpens H-163's "good to about 3 m".
-- Use: chain a game place → plan metres (invert `toGame()` with the part's scale) → NZTM2000 (this transform) → sample the DEM of REF-093. DEM heights are NZVD2016; store derived heights as relative values with the datum named.
+- Use: chain a game place → plan metres (invert `toGame()` with the part's scale) → NZTM2000 (this transform) → sample the DEM of REF-099. DEM heights are NZVD2016; store derived heights as relative values with the datum named.
 - Caution: today's centrelines, not 1914's. Streets that still stand may have moved since (widenings; the Thames Street tree rows planted from 27 June 1914, H-068/H-091). Where the plan and today disagree beyond these margins, find out why before building (STANDARDS.md §1).
 
 ## Rights

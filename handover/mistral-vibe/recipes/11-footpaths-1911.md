@@ -6,12 +6,12 @@
 
 **Source rules (Gilles, 30 Dec 2026 — these override the rev. 1 draft):**
 1. Footpath widths and openings do **not** come from the fire insurers' sheets ("they did not care about exact size of street or sidewalk"). Sources: the **old photographs already held** (`docs/history/streets/`, `docs/history/buildings/`) and **modern views** — Google Street View captures by Gilles per `handover/mistral-vibe/streetview-shot-list.md`. Modern widths are a named-guess basis for 1914 ("best idea"); record each capture's imagery date.
-2. Building **fronts** measured on the insurers' sheets stand where Gilles has approved them (Itchen Street east 22.5 m between fronts, C-241, H-174).
+2. Building **fronts** measured on the insurers' sheets stand where Gilles has approved them (Itchen Street east 22.5 m between fronts, C-248, H-176).
 3. The two further town maps (REF-097, REF-098) are **cite-only context**; no number is measured from them (H-175).
-4. The 1200 px scans are **final** (Gilles, 30 Dec 2026): Tees, Tyne, Wansbeck, Wharfe and Itchen west keep today's widths as named guesses (H-174).
+4. The 1200 px scans are **final** (Gilles, 30 Dec 2026): Tees, Tyne, Wansbeck, Wharfe and Itchen west keep today's widths as named guesses (H-176).
 5. Standing objective (Gilles, 30 Dec 2026): **correct everything in the wrong place, and prefer moving an existing artifact over rebuilding it.** This slice moves footpaths; anything else found misplaced is recorded for a later slice, not fixed silently here.
 
-**Files you may change:** `src/sim/town1911.ts` (`walks1911`), `tests/town1911.test.mjs` (additive), `changes/C-242-*.md`.
+**Files you may change:** `src/sim/town1911.ts` (`walks1911`), `tests/town1911.test.mjs` (additive), `changes/C-247-*.md`.
 
 ## Lines
 
@@ -21,6 +21,6 @@
 4. Openings: walks stay **continuous** along each street except where a written source exists (the level crossing, C-026, on Thames North). Do not open at cross streets without a source; if a photograph shows an opening, take it from the photograph and cite it.
 5. Keep the Thames Street `WALKS` table and the `kerbEdge` convention. The existing test "no footpath lies on a road of the plan" must still pass — read any failure as a real overlap to fix, not a test to weaken.
 6. Proofs per recipe 4, lines 5–7: tsc; named tests (the footpath test among them); build; traffic fingerprint identical; `TOWN=now` ten view lines identical; `TOWN=1911` ten lines no PAGE ERRORS; plan sheet PASS; `views --same` PASS; eye sheet — footpaths are visible, so the eye sheet matters here. Look at every sheet with `read_file`.
-7. Independent checker child (`CHECKER.md` layer 2); `changes/` file (next id **C-242**) with its `Measured:` line; report in the RULES.md form; commit with trailer; push; stop background processes.
+7. Independent checker child (`CHECKER.md` layer 2); `changes/` file (next id **C-247**) with its `Measured:` line; report in the RULES.md form; commit with trailer; push; stop background processes.
 
 **Open questions:** none blocking for the move. The width refinement pass (line 3) waits on (a) solving widths from the held old photographs and (b) Gilles's Street View captures (`streetview-shot-list.md`).
