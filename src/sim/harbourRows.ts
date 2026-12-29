@@ -40,6 +40,15 @@ export interface RowPlace {
   chimneys: number;
   /** A chimney that a picture shows, without a pot: share of the front's width from its middle, metres behind the wall, metres from the wall's top to its own. */
   stackAt?: readonly [x: number, behindM: number, highM: number];
+  /** A chimney measured on a picture, m: share of the front's width from its middle and metres behind the wall face, then stack, dentil band, cap cornice and gabled top, each [width, depth, height above the wall's top]. Replaces the plain stack; depths are guesses. */
+  chimney?: {
+    x: number;
+    behindM: number;
+    stack: readonly [w: number, d: number, high: number];
+    band: readonly [w: number, d: number, high: number];
+    cap: readonly [w: number, d: number, high: number];
+    gable: readonly [w: number, d: number, high: number];
+  };
 }
 
 type Look = Pick<BuildingSpec, 'use' | 'roof' | 'record'> & {

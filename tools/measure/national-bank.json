@@ -2,7 +2,7 @@
  "id": "national-bank",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
- "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 17 m apart, settled together on points found in both pictures. Each part was read on its own plane, in shares of the width: pedestals 0, what lies on the columns -0.02, the columns' middles -0.063, pilasters -0.317, the wall -0.335 (2.9 m). The depths come from edges read in both views (the four columns agree within 0.004). Heights over 0.85 differ by about 0.008 between the views; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs. The Burton plate of the 1880s was solved on 27 points of this measure: they lie within 0.012 of it, most within 0.006; its lens is slid down. Low things read 0.010 to 0.015 lower on the plate than in the street view and are corrected by 0.013.",
+ "note": "The width is that of the portico, from the outer side of the first pedestal to that of the last. Two standpoints about 17 m apart, settled together on points found in both pictures. Each part was read on its own plane, in shares of the width: pedestals 0, what lies on the columns -0.02, the columns' middles -0.063, pilasters -0.317, the wall -0.335 (2.9 m). The depths come from edges read in both views (the four columns agree within 0.004). Heights over 0.85 differ by about 0.008 between the views; the middle was kept. The game is laid over both photographs from their own stands by tools/visual/frontviews.mjs. The Burton plate of the 1880s was solved on 27 points of this measure: they lie within 0.012 of it, most within 0.006; its lens is slid down. Low things read 0.010 to 0.015 lower on the plate than in the street view and are corrected by 0.013. On 30 December 2026 the rooftop was read on the plate again (Gilles): the rakes carry no modillion brackets — the bracket row is out and the wall, bed and dentil row under the corona stay as they were (Gilles, 30 December 2026: the details that were correct before); the roof hides behind the front parapet (pitch chosen, not measured); the chimney was rebuilt from the plate — stack, dentil band, cap cornice, gabled top, its depths guessed. A coped breast wall runs back from the facade behind the pediment's right rake: its front end spans u 0.825-0.862 with a flat top at 1.215 of the width, and its right face recedes at u=0.862 back towards the chimney (all read on the plate); its 2.4 m depth is a guess. Marks for the cornices, parapet, pediment and attic added so the check sheet sees the rooftop lines. On 30 December 2026 the depth was measured on this plate through its solved camera (Gilles: use the original photo): the upper back corner stands 11.00 m behind the line of fronts, 8.07 m behind the wall plane, so the side wall runs 8.07 m; the ground floor reaches 12.25 m from the line of fronts (a rear projection at ground level, not modelled). The side wall towards the bank next door shows three upper windows, their reveals 1.58, 3.75 and 6.10 m from the wall plane, and three ground arches, their reveals 0.40, 3.25 and 6.46 m; that wall faced open ground when the plate was taken (the neighbour is of 1883), so in 1914 it cannot be seen into and carries no openings.",
  "box": [-0.35, -0.03, 1.4, 1.25],
  "views": [
   {
@@ -86,6 +86,13 @@
   "architrave": [0.0265, 0.868, 0.9695, 0.912],
   "dentils": [0.02, 0.981, 0.9755, 0.997],
   "modillions": [-0.02, 1.003, 1.018, 1.021],
+  "cornice": [0.0265, 1.02, 0.9695, 1.04],
+  "wall cornice": [-0.361, 1.02, 1.361, 1.049],
+  "parapet": [-0.361, 1.049, 1.361, 1.137],
+  "parapet forward": [-0.27, 1.049, 1.27, 1.143],
+  "pediment": [-0.03, 1.04, 1.026, 1.268],
+  "attic": [0.825, 1.049, 0.862, 1.215],
+  "attic coping": [0.825, 1.195, 0.862, 1.215],
   "raking cornice": [-0.049, 1.04, 1.045, 1.272],
   "arched window 1": [-0.149, 0.158, -0.023, 0.447],
   "upper window 1": [-0.145, 0.568, -0.027, 0.805],
