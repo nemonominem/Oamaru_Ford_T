@@ -7,7 +7,8 @@
  * `y` up Thames Street (north). World metres are the game's: x to the sea, z to the south.
  *
  * Two pieces make the town. North of Itchen Street everything stands at its true length. The old town south of it is drawn at
- * TOWN_PLACE.southScale, as it was built before; its buildings have their true size, so there is less room between them.
+ * TOWN_PLACE.southScale — 1 since step 3a-2 slice 2, so at its true distances too; the town of now keeps its own typed roads
+ * until the change-over (plans/town-layout/PLAN.md, step 4).
  * Tees, Tyne, Harbour and Wharfe Streets run parallel and Wansbeck Street square to them, so the old town follows the world's axes. Thames
  * Street leaves it at TOWN_PLACE.thamesLeanDeg. Direction and scale are values here: change them, and everything that reads the table moves.
  *
@@ -23,8 +24,9 @@ export const TOWN_PLACE = {
   /** How far Thames Street leans to the sea from the line of Tees Street carried on, degrees. */
   thamesLeanDeg: 7.8,
   northScale: 1,
-  /** For the beta (coordinator, 28 Dec 2026). True distances here lengthen the old town by about two fifths. */
-  southScale: 0.72,
+  /** True scale since step 3a-2 slice 2 (30 Dec 2026): the old town stands at its true distances. Street widths are unchanged in
+   * that slice and are measured on the insurers' sheets next (plans/town-layout/PLAN.md). */
+  southScale: 1,
 } as const;
 
 /**
@@ -178,10 +180,13 @@ export function plotPlace(plot: PlanPlot, place = TOWN_PLACE): PlotPlace {
   return { id: plot.id, front: at(0), middle: at(plot.deepM / 2), widthM: (plot.to - plot.from) * place.northScale, deepM: plot.deepM, yaw: (-place.thamesLeanDeg * Math.PI) / 180 };
 }
 
-/** Where the game knowingly leaves the plan, and why. `metres`: how far off at most; the test holds it. */
+/**
+ * Where the game knowingly leaves the plan, and why. `metres`: how far off at most; the test holds it. A row is lost in the step
+ * that mends it (plans/town-layout/PLAN.md): tees and wansbeck went in step 3a-2 slice 2, when the 1911 town's roads south of
+ * Itchen Street were made from PLAN_STREETS at their true places. The town of now still stands at every one of these until the
+ * change-over (step 4).
+ */
 export const TOWN_DEPARTURES: readonly { street: string; metres: number; why: string }[] = [
-  { street: 'tees', metres: 9, why: 'the road stays where it was built' },
-  { street: 'wansbeck', metres: 13, why: 'the road stays where it was built' },
   { street: 'harbour', metres: 16, why: 'the buildings between it and Tyne Street have their true depth, the distance is drawn at 0.72' },
   { street: 'wharfe', metres: 48, why: 'the villas and the edge of the world stand behind it' },
   { street: 'wharf-road', metres: 0, why: 'only a right of way in 1911 between Tees and Tyne Streets; kept as a road' },

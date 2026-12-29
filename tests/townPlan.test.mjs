@@ -64,14 +64,20 @@ test('with the old town at its angle, its streets follow the axes of the world',
 });
 
 test('the streets of the old town stand where the plan puts them, or the departure is written down', () => {
+  // The town of now still stands at the departed scale until the change-over (plans/town-layout/PLAN.md, step 4), so its roads are
+  // compared with the plan at that scale — not at TOWN_PLACE.southScale, which the 1911 town has used since step 3a-2 slice 2.
+  const nowPlace = { ...P.TOWN_PLACE, southScale: 0.72 };
+  // The departures the town of now still stands at, with the metres written down for each. TOWN_DEPARTURES loses a row in the step
+  // that mends the 1911 town (tees and wansbeck went in 3a-2 slice 2); the town of now keeps them all until step 4.
+  const nowDepartures = { tees: 9, tyne: 6, harbour: 16, wharfe: 48, wansbeck: 13 };
   const place = { tees: ['thames', 'x'], tyne: ['tyne', 'x'], harbour: ['harbour-street-south', 'x'], wharfe: ['severn', 'x'], wansbeck: ['wansbeck', 'z'] };
   for (const [id, [ribbon, axis]] of Object.entries(place)) {
     const r = road(ribbon);
     let worst = 0;
     const at = axis === 'x' ? (r.xMin + r.xMax) / 2 : (r.zMin + r.zMax) / 2;
-    const allowed = P.TOWN_DEPARTURES.find((d) => d.street === id)?.metres ?? 6;
+    const allowed = nowDepartures[id] ?? 6;
     const { line, part } = P.PLAN_STREETS.find((s) => s.id === id);
-    for (const [x, y] of line) worst = Math.max(worst, Math.abs(P.toGame(part, x, y)[axis] - at));
+    for (const [x, y] of line) worst = Math.max(worst, Math.abs(P.toGame(part, x, y, nowPlace)[axis] - at));
     assert.ok(worst <= allowed, `${id}: ${worst.toFixed(1)} m off, ${allowed} written down`);
     if (allowed > 6) assert.ok(worst > allowed - 2, `${id}: only ${worst.toFixed(1)} m off, ${allowed} written down`);
   }

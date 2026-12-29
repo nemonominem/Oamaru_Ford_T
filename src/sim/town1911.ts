@@ -1,6 +1,8 @@
 /**
- * Roads, footpaths and the circuit of the town in its layout of 1911, made from the plan (townPlan.ts). The old town south of Itchen Street
- * keeps its roads; what the game calls Thames Street there is Tees Street. Read by terrain.ts when TOWN is '1911'.
+ * Roads, footpaths and the circuit of the town in its layout of 1911, made from the plan (townPlan.ts). Since step 3a-2 slice 2
+ * the old town south of Itchen Street is made from PLAN_STREETS at its true places too (TOWN_PLACE.southScale 1); its street
+ * widths are kept exactly as the town of now draws them until they are measured on the insurers' sheets. What the game called
+ * Thames Street south of Itchen Street is Tees Street. Read by terrain.ts when TOWN is '1911'.
  */
 import { streetFrame, type FramedGround } from './streetFrame';
 import { PLAN_STREETS, TOWN_PLACE, toGame, type TownPart } from './townPlan';
@@ -26,16 +28,37 @@ function piece(id: string, part: TownPart, a: readonly [number, number], b: read
   return { id, frame, xMin: from.x - wide / 2, xMax: from.x + wide / 2, zMin: from.z - long, zMax: from.z, segsX: 6, segsZ: Math.max(2, Math.ceil(long / 4)), materialKind: 'macadam', yLift: 0.028 };
 }
 
+/** The now-town road each street south of Itchen Street continues, whose width the new pieces keep in this slice (the real widths are measured on the insurers' sheets next). */
+const SOUTH_CONTINUES: Readonly<Record<string, string>> = {
+  tees: 'thames',
+  tyne: 'tyne',
+  harbour: 'harbour-street-south',
+  wharfe: 'severn',
+  wansbeck: 'wansbeck',
+  'itchen-east': 'itchen',
+  'itchen-west': 'itchen',
+};
+
+/** Now-town roads south of Itchen Street that PLAN_STREETS replaces: they are made from the plan instead, at their true places. */
+const SOUTH_REPLACED: readonly string[] = ['thames', 'tyne', 'itchen', 'severn', 'wansbeck', 'harbour-street-north', 'harbour-street-south', 'harbour-street-corner'];
+
 export function roads1911<R extends Road>(now: readonly R[]): Road[] {
-  const old = now.filter((r) => r.id !== 'thames' && r.id !== 'north-civic').map((r) => (r.id === 'severn' ? { ...r, zMin: -74.8 } : r));
-  const thames = now.find((r) => r.id === 'thames')!;
+  const kept = now.filter((r) => r.id !== 'north-civic' && !SOUTH_REPLACED.includes(r.id));
+  /** The width a now-town road carries: its shorter side, so a street running either way gives its width. */
+  const widthOf = (nowId: string | undefined): number => {
+    const r = nowId ? now.find((q) => q.id === nowId) : undefined;
+    if (!r) throw new Error(`roads1911: no now-town road '${nowId}' to keep the width from`);
+    return Math.min(r.xMax - r.xMin, r.zMax - r.zMin);
+  };
   const cross = PLAN_STREETS.filter((s) => s.part === 'thames' && s.id !== 'thames').flatMap((s) =>
     s.line.slice(1).map((to, i) => piece(`${s.id}-${i + 1}`, s.part, s.line[i], to, s.wide ? s.wide - 5 : CROSS_WIDE)));
+  const south = PLAN_STREETS.filter((s) => s.part === 'old').flatMap((s) =>
+    s.line.slice(1).map((to, i) => piece(`${s.id}-${i + 1}`, s.part, s.line[i], to, widthOf(SOUTH_CONTINUES[s.id]))));
   return [
-    ...old,
-    { ...thames, id: 'tees', zMin: -61.2 },
+    ...kept,
     { id: 'thames', frame: THAMES_FRAME, xMin: CORNER.x - KERB, xMax: CORNER.x + KERB, zMin: CORNER.z - THAMES_LONG, zMax: CORNER.z, segsX: 6, segsZ: 140, materialKind: 'macadam', yLift: 0.026 },
     ...cross,
+    ...south,
   ];
 }
 

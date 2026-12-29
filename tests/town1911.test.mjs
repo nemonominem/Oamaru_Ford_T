@@ -33,6 +33,15 @@ test('every street of the plan north of Itchen Street is a road along its whole 
   }
 });
 
+test('every street of the plan south of Itchen Street is a road along its whole line (3a-2 slice 2)', () => {
+  for (const s of PLAN_STREETS.filter((p) => p.part === 'old')) {
+    for (let i = 1; i < s.line.length; i++) for (const t of [0.02, 0.5, 0.98]) {
+      const at = toGame(s.part, s.line[i - 1][0] + (s.line[i][0] - s.line[i - 1][0]) * t, s.line[i - 1][1] + (s.line[i][1] - s.line[i - 1][1]) * t);
+      assert.ok(roads.some((r) => groundHas(r, at.x, at.z)), `${s.id}, piece ${i}, at ${t}: no road at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}`);
+    }
+  }
+});
+
 test('no footpath lies on a road of the plan, and every road has its own name', () => {
   assert.equal(new Set(roads.map((r) => r.id)).size, roads.length);
   for (const w of walks.filter((p) => p.frame)) for (let z = w.zMin + 0.5; z < w.zMax; z += 2) {
