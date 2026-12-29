@@ -1,3 +1,14 @@
+## Re-dating 29 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: third day with no 09:16 Duet pass (credit spent until Thu 31 Dec 16:00 NZ); the 28 Dec block's Duet dates (Fri 1 to Fri 8 Jan) stand. Today's 15:16 pass kept to checks and the plan (about 15 min on standard credits).
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Fri 1 Jan, 09:16 Duet, first | flaky Browser smoke test on docs-only commits, PENDING P-54 (new) | red on 6a3393b and 9e27d3f, both docs-only, green on the code-identical commits before them |
+| Fri 1 Jan, 09:16 Duet | PR or delete for claude/harbour-breakwater, claude/harbour-mole, claude/engine-measured (past 48 h, §2i.1) | needs Gilles's answer first; asked 28 and 29 Dec |
+| Wed 30 Dec, 15:16 Work (Mac), after the qa push, if the checks leave time; else a Mac session Gilles starts | P-9 hand, first Blender fit (was "from Tue 29") | one fit per session; P-38, P-39, U-019, outfits, C-136 follow one a session |
+| tonight, 21:16 Gemini | pass 1 Tommy's last bump line (C-171 follow-up), pass 2 gilles/amanda `remarks.bump` to 6, pass 3 TOUCHES.md counts (new) | |
+
 ## Re-dating 28 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 
 Why: the free Duet credit ran out on Sun 27/Mon 28 Dec; the 09:16 Duet pass left no trace on 27 or 28 Dec, and the Duet threads are paused until the reset on Thu 31 Dec 16:00 NZ (one-shot tasks trig_… resume the 1911 town, "Measure everything" and the troop train at 16:10/16:15 NZ; their plan: "the most costly work goes first"). No Duet slot exists after Fri 8 Jan 2027 (free credit ends 9 Jan 20:59 NZ; Gilles 27 Dec: "Duet not needed after 8 Jan"). That leaves **eight 09:16 Duet passes, Fri 1 to Fri 8 Jan**, at about three build items each (an L counts as two), shared with the threads' own work. The order below is by what blocks what; everything that does not fit is listed at the end for Gilles.
