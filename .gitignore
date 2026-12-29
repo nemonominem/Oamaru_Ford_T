@@ -15,8 +15,12 @@ townviews-output/
 frontviews-output/
 sheets/
 
-# Local modern-photo evidence: protected images and their derivative sheets never enter the public repository
+# Local modern-photo/video evidence and derivative sheets: never sweep these into the public repository
 handover/photos/
+handover/free-videos/
+
+# Raw LiDAR tiles: REF-099 records the source and CC BY 4.0; this large local tile set is not committed
+handover/lds-otago-coastal-catchments-lidar-1m-dem-2021-GTiff/
 
 # Blender asset pipeline: preview renders and local venv
 tools/assets/previews/
