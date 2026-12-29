@@ -17,8 +17,9 @@ What this folder is: my (Mistral Vibe's) methodology, process and recipes for th
 | `CHECKER.md` | the three checker layers, the command table, per-slice-type proof checklists, fail handling | current |
 | `recipes/0-reference-work.md` | recording a source, fitting an anchor, sampling a DEM at plan places | **tried** 29–30 Dec 2026 (REF-099, REF-094, REF-095) |
 | `recipes/4-code-slice.md` | a town code slice end to end, with the BEFORE/AFTER proof set | **tried** 30 Dec 2026 (C-239), written retrospectively |
-| `recipes/10-widths.md` | measuring the south streets' real widths off the insurers' sheets | **draft** — method from H-163, not yet tried; execute on Gilles's word |
-| `recipes/11-footpaths-1911.md` | footpaths south of Itchen Street made from the plan | **draft** — offered 30 Dec 2026, awaiting Gilles's word |
+| `recipes/10-widths.md` | measuring the south streets' real widths off the insurers' sheets | **tried** 30 Dec 2026 (C-248, H-176, REF-096); the 1200 px scans are final, so the unmeasured streets stay named guesses |
+| `recipes/11-footpaths-1911.md` | footpaths south of Itchen Street made from the plan | **draft rev. 3** — manual-snapshot source rule accepted; not executed; next change ID C-247 |
+| `recipes/12-modern-street-evidence.md` | manual interactive modern-street snapshots, local evidence and review | **method accepted, awaiting captures** — harden/modern-street-snapshots.json; no bulk API use |
 | `recipes/90-rendering-pass.md` | template for a rendering-quality pass (graphics, light, voices, effects, animation) | **template** — fill per pass |
 
 ## How to use

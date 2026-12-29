@@ -37,6 +37,7 @@ From AGENTS.md §5 and `handover/mistral-new-town/RULES.md`:
 - Never push to `main`, never open or merge a pull request, never `--force`, `--no-verify`, `git reset`, `git stash`, `git merge`.
 - Numbers prove, not the eye: quote the printed line after each command, never "as expected" without the quote; a look never replaces a failed number; the test reporter prints `ℹ pass N` / `ℹ fail 0` where docs write `#` — the counts are what matter.
 - Never write a number for which you have no source; if the recipe gives none, STOP and ask.
+- **Rights before collection**: read the licence and platform terms before fetching; a free pricing cap is not permission; secrets stay outside the repo; metered collection keeps a running cap ledger; restricted modern images stay in project files; rights uncertainty goes to `harden/` and stops the slice until Gilles records his decision.
 - Never change a test, a limit or an expected number so that a check passes; never skip or delete a test; never show a sheet with FAIL across the top as a result.
 - An accepted look is reported, not changed, without Gilles's word.
 - Long-running commands (preview server, traffic trace, builds) run as background processes (`tools.process.start`), never `&`; each bash call is a fresh subprocess, so use absolute paths; shell commands carry timeouts.

@@ -68,7 +68,7 @@ test('Itchen Street east takes its measured fronts and the chosen ribbon; the ot
     const pieces = roads.filter((r) => new RegExp(`^${id}-\\d+$`).test(r.id));
     assert.ok(pieces.length > 0, `no pieces for ${id}`);
     for (const p of pieces) {
-      assert.ok(Math.abs(p.xMax - p.xMin - nowWidth(nowId)) < 1e-9, `${p.id}: ${(p.xMax - p.xMin).toFixed(2)} m, want today's ${nowWidth(nowId).toFixed(2)} m (named guess until hi-res scans, H-176)`);
+      assert.ok(Math.abs(p.xMax - p.xMin - nowWidth(nowId)) < 1e-9, `${p.id}: ${(p.xMax - p.xMin).toFixed(2)} m, want today's ${nowWidth(nowId).toFixed(2)} m (named guess; 1200 px scans accepted final, H-176)`);
     }
   }
 });

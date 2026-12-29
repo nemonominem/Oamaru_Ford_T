@@ -1,0 +1,26 @@
+{
+ "thing": "Manual Street View snapshots as modern footpath evidence",
+ "accepted": [
+  {
+   "day": "2026-12-30",
+   "reported": "Gilles selected 'Manual snapshots accepted': ordinary interactive Street View snapshots under his explicit acceptance of the unresolved terms; images stay local project files, derived widths are modern observations or named guesses for 1914 rather than verified historical facts, and no further bulk API downloads are approved."
+  }
+ ],
+ "made": [
+  "handover/mistral-vibe/recipes/12-modern-street-evidence.md",
+  "handover/mistral-vibe/streetview-shot-list.md",
+  "docs/history/streets/modern-snapshot-targets-2026.md"
+ ],
+ "register": [],
+ "findings": [
+  "H-177"
+ ],
+ "guesses": [
+  {
+   "guess": "Whether manual interactive Street View snapshots may be kept locally and used as modern evidence for footpath widths and openings, with every derived 1914 value labelled a modern observation or named guess, and whether the 34 already committed measurement records naming Google Street View are covered by the same terms, while the Google Maps Content storage and derived-content terms remain unresolved",
+   "settle": "Written Google permission or a custom licence, or legal advice, covering the exact manual capture, local storage, derived-measurement use and the existing committed records; then record the finding and settle or withdraw this acceptance, quarantining or removing any use not cleared",
+   "searched": "Official Street View Static API policies read 30 Dec 2026 (https://developers.google.com/maps/documentation/streetview/policies): pre-fetching, indexing, storing and caching are generally prohibited and only panorama IDs are exempt; Section 3.2.3(c) says not to create content based on Google Maps Content. Official pricing read the same day (https://developers.google.com/maps/billing-and-pricing/pricing#map-loads-pricing): Static Street View has a 10,000-event monthly free cap, which is not a rights grant. Project precedent is broader than tools/measure/README.md's Street View camera method: 34 tracked tools/measure/*.json records name Google Street View, July 2025 by link, alone or with other sources (28 whose source is exactly that string; 30 containing it as a substring), with derived marks committed; all 34 were counted against git ls-files on 30 Dec 2026. The README requires protected pictures to stay out of the public repository and be fetched locally for measuring. Not yet searched: Google Sales or custom licensing, legal advice, and the consumer interactive-Maps terms specific to manual snapshots and the existing records. An earlier bulk-API batch of 37 images (38 image loads) is excluded from measurement and commit candidates pending Gilles's separate retention or deletion instruction; .gitignore now excludes the whole local handover/photos/ directory.",
+   "state": "open"
+  }
+ ]
+}

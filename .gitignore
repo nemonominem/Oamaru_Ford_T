@@ -15,6 +15,9 @@ townviews-output/
 frontviews-output/
 sheets/
 
+# Local modern-photo evidence: protected images and their derivative sheets never enter the public repository
+handover/photos/
+
 # Blender asset pipeline: preview renders and local venv
 tools/assets/previews/
 .venv-assets/
