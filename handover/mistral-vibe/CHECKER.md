@@ -1,0 +1,40 @@
+# The checker — three layers (30 Dec 2026)
+
+Nothing is called done until all three layers have passed. The checker never edits; faults go back to the worker.
+
+## Layer 1 — automated proofs (numbers before eyes)
+
+Command table (times are from a Linux machine; mine may differ by a factor of three — RULES.md):
+
+| Command | Right when it prints |
+|---|---|
+| `npx tsc --noEmit` | nothing |
+| `npx tsx --test tests/<name>.test.mjs` | `ℹ fail 0` (the reporter prints `ℹ`, docs write `#` — the counts are what matter) |
+| `npx vite build` | a line beginning `✓ built in` (warnings after it are normal) |
+| `npx tsx tools/trafficTrace/run.mjs` | a last line ending in `fingerprint` and 16 characters — **identical before/after** for a change meant to change nothing (~100 s, run as a background process) |
+| `TOWN=now npx tsx tools/visual/townviews.mjs` | ten lines with `triangles` and `calls`, **identical to before** for a pure move; no `PAGE ERRORS` (needs `npx vite build` + `npx vite preview --port 4173 --strictPort` running) |
+| `TOWN=1911 npx tsx tools/visual/townviews.mjs` | ten lines, no `PAGE ERRORS` |
+| `OAMARU_TOWN=1911 npx tsx tools/measure/built.mts plan > new.json` | nothing printed |
+| `.vibe/env python3 tools/measure/check_sheet.py plan/views/front …` | ends `PASS` (or `For the eye: nothing is measured on this sheet` for eye sheets); exit code 1 and FAIL otherwise — **mend the fault, not the sheet** |
+| `.vibe/env python3 tools/ledger.py` | `N entries fit` |
+| `.vibe/env python3 tools/build_history_sources.py --check` | `N findings and M references, no faults` |
+| `npx tsx tools/measure/report.mts` | the measure queue — WRONG rows are named and reported, never silently mended |
+| `npx tsx --test tests/changelog.test.mjs tests/standards.test.mjs` | `ℹ fail 0` (validates the `changes/` file and that STANDARDS.md's named files exist) |
+
+Per slice type, layer 1 means:
+
+- **Town/layout code slice**: tsc; the named tests (`town1911`, `townPlan`, `streetFrame`, `streetGround`, `circuitPlaces` + the domain's own tests); build; traffic fingerprint identical; `TOWN=now` ten lines identical; `TOWN=1911` ten lines, no PAGE ERRORS; `built.mts plan` before/after; plan sheet PASS with the slice's `--expect` ids; `views --same` PASS; changelog + standards tests; **look at every sheet** with the file reader and describe what is seen.
+- **Reference slice** (a REF row + note, like REF-093/094/095): rights recorded word-for-word; coverage and access verified on public endpoints where possible; the note in `docs/history/<subject>/`; the `entries/REF-NNN.md` row (first line `HISTORY.md > Reference pictures and standards`, six cells); the REF id grepped free first; `ledger.py` and `build_history_sources.py --check` clean; the Findings cell names only findings that exist in the folded text (waiting entries count); the Where cell carries the `docs/history/` path (or starts `qa: \`` / `project files: \``); the Source cell matches the republish rule for repo-stored files (`made for the game`, `no known copyright restrictions`, `public domain`, `CC0`/`CC BY`); every file under `docs/history/` is listed in a REF row and vice versa.
+- **Rendering slice**: tsc; the domain's tests (`engineVoice`, `grass`, `tyreGrip`, …); build; `__oamaruQa.renderBreakdown()` before/after against the PLAN.md ceilings; views sheets for the eye (before/after); a software-GL run; the MOOD.md zone named; **no ceiling raised without a timing on a device**.
+
+## Layer 2 — independent review
+
+Before a slice is called done, the worker spawns a **fresh** agent child (`tools.agents`) with: the diff, the claims and their quoted proof lines, and the instruction — *try to prove this wrong; report faults only; edit nothing.* The child returns faults; the worker mends them or stops. The reviewer never edits and never sees the worker's reasoning, only the claims and the evidence. For Claude's slices the same layer applies with his tools. This layer exists because a worker grading his own homework is how errors ship; the standing rule in my own configuration is a child that tries to prove a result wrong, mine included.
+
+## Layer 3 — Gilles's eye
+
+Sheets marked `For the eye: nothing is measured on this sheet` are for the coordinator. An accepted look is **reported, not changed**, without his word. A PASS on a `front` sheet proves the table only, until the front-sheet tool measures what is drawn (LATER.md — the tool repair and the hotel mend are Claude's, not mine).
+
+## Fail handling
+
+Read the message; compare the file with the recipe character by character; mend what differs; rerun **only** the failed check. If it fails a second time: **STOP** — change nothing more, write the report with the command, the whole message and what was tried (RULES.md). Never change a test, a limit or an expected number so that a check passes; never skip or delete a test; never show a FAIL sheet as a result; never write "done", "works" or "verified" for something not run.

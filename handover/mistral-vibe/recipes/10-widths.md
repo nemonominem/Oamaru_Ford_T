@@ -1,0 +1,24 @@
+# Recipe 10 — the south streets' real widths, measured on the insurers' sheets
+
+**Status: DRAFT — not yet tried.** Method from H-163 (the sheets "laid on the buildings that still stand"); Gilles chose on 30 Dec 2026 that widths come next, measured on the insurers' sheets. Execute on his word; try each line and mark it tried before this recipe is handed to anyone else (AGENTS.md, `handover/` row). Position work is done (C-239); this slice changes **widths only**.
+
+**Goal.** Fill `PLAN_STREETS.wide` (between the fronts, metres) for the streets south of Itchen Street — tees, tyne, harbour, wharfe, wansbeck, itchen-east, itchen-west — measured on the fire insurers' sheets of March 1911, and remake the south road pieces in `src/sim/town1911.ts` with the real carriageway widths. Positions do not move (they are true since C-239).
+
+**Sources.** All 11 sheets are in `docs/history/buildings/` (`oamaru-street-plan-1..11-1911-waitaki-*.jpg/png`): sheet 1 = Tees Street; sheet 2 = Tees Street east side, Itchen Street, Tyne Street west side (REF-033); sheet 3 = Harbour Street and the east side of Tyne Street (REF-032) — the sheet `harbourStreet.ts` was measured on, whose scale is already in the repo: `PLAN_POINTS_PER_M = 4.03`, `PLAN_ORIGIN = {x: 205, y: 237}`; sheet 4 = Thames Street west side to Steward/Medway/Itchen (REF-033); sheet 5 = Thames Street east side, creek to Wear (REF-038); sheets 6–11 per REF-058. Rights: Culture Waitaki, no known copyright restrictions (REF rows).
+
+**Files you may change (draft):** `src/sim/townPlan.ts` (`PLAN_STREETS.wide`), `src/sim/town1911.ts` (piece widths), `tests/townPlan.test.mjs` / `tests/town1911.test.mjs` (additive width tests), `entries/REF-NNN-*.md` + `docs/history/streets/*.md` (the measurement record), `changes/C-NNN-*.md`. Everything else: STOP and ask.
+
+## Lines (draft)
+
+1. Capture BEFORE per recipe 4, line 2 (tsc, tests, views, fingerprint, `old.json`).
+2. Read the REF rows for the sheets (REF-030 to REF-033, REF-038, REF-058) and open each sheet image with the file reader; write down which sheet covers which street and where each street's two building lines run on the scan.
+3. **Establish each sheet's scale** before measuring anything: lay the sheet on buildings that still stand (H-163's method) — pick at least two buildings per sheet whose true frontage is known from `PLAN_PLOTS` or a `record` (e.g. Post Office 103.9–137.2 m along Thames = 33.3 m; Bank of New South Wales 77.0–95.2 = 18.2 m), measure their pixel length on the scan, and solve px/m. Sheet 3 already carries `PLAN_POINTS_PER_M = 4.03` (`harbourStreet.ts`) — **verify** it against a known building before reusing it. Record each sheet's scale and its margin (±2 px ÷ scale) in the note.
+4. Measure each street's width **between its two building lines** in pixels on its sheet, convert with that sheet's scale, and write the margin (±2 px ÷ scale). Where a street's lines are not both on one sheet, say so and STOP for that street — do not compose across sheets.
+5. Write the measurement note `docs/history/streets/<name>.md` + `entries/REF-NNN-*.md` (recipe 0A): per sheet, the scale, the buildings it was laid on, each width with its margin, and the scans' limits (the scans are ~1200 px; say what that costs).
+6. Fill `PLAN_STREETS.wide` (between the fronts) with the measured values; decide the **carriageway** conversion from the sheets' own footpath widths, not from a guess — Thames Street's pattern is the model (40.2 m front-to-front; roadway 28.8–30.5 m; footpaths 4.6–4.9 m; `THAMES_KERB_HALF = 15.5`, `thamesStreet.ts`). If the sheets do not give footpath widths for a street, that street's carriageway stays a named guess.
+7. Remake the south pieces in `src/sim/town1911.ts` with the real widths (replace the `SOUTH_CONTINUES` width-keeping with the plan's `wide`, converted per line 6); keep positions untouched.
+8. Additive tests: `PLAN_STREETS.wide` values vs the measurement note; each south piece's width vs its street's `wide` (within the margin); the existing south-streets test still passes.
+9. Proofs per recipe 4, lines 5–7: tsc, named tests, build, fingerprint identical, `TOWN=now` ten lines identical, `TOWN=1911` ten lines, plan sheet PASS (positions unchanged, so still 0.0 m off), `views --same` PASS, eye sheet; look at every sheet.
+10. Independent checker child (CHECKER.md layer 2); `changes/` file with `Measured: no reference, street widths measured on the insurers' sheets of March 1911 (REF-030 to REF-033, REF-058) by <method>`; report in the RULES.md form; commit with trailer; push; stop background processes.
+
+**Open questions for Gilles before executing:** the carriageway conversion per street (line 6); whether widths between fronts or between kerbs is the number `wide` should hold for the south streets (Thames holds front-to-front); what to do with streets whose two building lines are not on one held sheet.
