@@ -102,6 +102,12 @@ For every item: please supply the source, its date, the exact observation or mea
 - **Needed:** primary sources for Finch's name, H-062/H-070 naming, Arthur's historical lines and any other proper name currently marked unverified; period evidence for the true-scale lap and harbour draw-distance/cost questions; the phone/Device measurements needed to close the hardware bench and C-066/C-122 records.
 - **Current state:** invented or unverified names and voices remain labelled as such in `characterNames.ts`, `src/help/whosWho.ts`, `HISTORY.md` and the relevant `harden/` records. No robotic voice or unverified proper name is to be presented as fact.
 
+### Q-DATA-017 — Bank of New South Wales balustrade in 1914
+
+- **Needed:** a dated 1914 photograph or contemporary record showing the building's top, with reuse rights and enough fixed marks/camera information to measure it.
+- **Current recorded inference:** the about-1908 photograph REF-093 shows and measures an open balustrade. NZHistory's "now slightly reduced" and the solid attic in modern photographs support the inference of a later reduction, but no dated 1914 observation is held. Gilles chose **Keep as inference** on 30 December 2026; this is not a verified 1914 fact.
+- **Records:** `entries/H-174-bonsw-balustrade-1908.md`, `harden/bank-nsw.json` and `tools/measure/bank-nsw.json`. The documentation wording was aligned with the inference; no game geometry or measurement mark changed.
+
 ## D. Visual and auditory QA requested from Gilles
 
 These are requests for your eyes and ears, not process decisions.
