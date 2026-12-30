@@ -149,14 +149,16 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I felt it, and I shall say nothing.',
         'I shall write to the Borough Council. Again.',
         'A bump is a small reminder. I shall not say of what.',
-        'The road is not what it was. It was never very good.',
+        'Things ought to keep their places. I certainly keep mine.',
+        'My white ribbon is undisturbed. That is the main thing.',
       ],
       speeding: [
         'This is haste. Haste is how one meets people.',
         'I appear to be travelling at a speed. I shall put a stop to it.',
         'My hat has moved. I consider that a warning.',
         'Nothing worth arriving at was ever hurried to.',
-        'Eleven was ample.',
+        'Walking was ample.',
+        'The wind is exceeding its instructions.',
       ],
       horn: [
         'That was a notice. It was not a greeting.',
@@ -172,6 +174,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'Sideways is a Continental habit.',
         'That was very nearly dancing.',
         'I have never slid in my life, and I do not propose to begin.',
+        'The rear wheels forgot themselves. I shall pretend they did not.',
       ],
       near_piper: [
         'This is evil music, and he still plays on Sundays! Good Lord, save us.',
