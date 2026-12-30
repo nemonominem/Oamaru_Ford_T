@@ -59,9 +59,10 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
       bump: [
         'Come in!',
         'I beg your pardon, whoever you were.',
-        'The road said something. I did not quite catch it.',
+        'Something objected. I did not quite catch the wording.',
         'If that was my knee, drive on. If that was my flask, stop the motor.',
         'Nothing broken. I checked the important pocket first.',
+        'I only gave it a friendly tap. Entirely sociable.',
       ],
       speeding: [
         'Are we going fast, or is the town leaving?',
@@ -69,6 +70,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I did not press anything. I only leaned.',
         'It is all a blur. I feel quite at home.',
         'Faster than the committee, that is all I ask.',
+        'Steady, wind. I have not finished straightening my bowler.',
       ],
       horn: [
         'Who said that?',
@@ -84,6 +86,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I know this movement. One generally lies down afterwards.',
         'Straight on is such a narrow idea.',
         'Ah. That took me back to the old days.',
+        'Entirely planned. A motor ought to bow sideways now and then.',
       ],
       near_piper: [
         'Either that is the pipes or it is my conscience.',
