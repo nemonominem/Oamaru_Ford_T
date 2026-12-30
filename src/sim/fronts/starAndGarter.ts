@@ -56,25 +56,30 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
     [`${name} surround`]: { is: 'surround', box: box(x - 0.76, 5.4, x + 0.76, 8.03), ring: s(0.22), profile: 'architrave', out: 0.12 },
     ...(sill ? { [`${name} sill`]: moulding('cap', mid(x, 1.72, 5.18, 5.4), 0.28, { shadow: true, turned: undefined }), ...many(`${name} bracket`, [-0.72, 0.72], (k) => ornament('console', mid(x + k, 0.27, 4.66, 5.18), 0.26)) } : {}),
   });
-  /** The round-headed piece in the parapet over each side door. */
+  /** The round-headed piece in the parapet over each side door: a CLOSED, recessed arched niche — solid back,
+   *  console at the crown inside the recess — ringed by mouldings. No opening through: the old photograph
+   *  (REF-070) shows no sky through it (Gilles, 29 December 2026). The recess depth is not measurable on the
+   *  photograph (taken from 2.3 m high, 13.7 m off, below the cap). */
   const crest = (name: string, x: number): Parts => ({
     [`${name} wall`]: { is: 'forward wall', box: mid(x, 1.36, 9.42, 10.56), out: 0.05, back: 0.34, arches: [[u(x), v(10.28), s(0.21)]] },
     [`${name} foot`]: { is: 'block', box: mid(x, 1.36, 9.42, 9.82), out: 0.06, back: 0.34 },
     [`${name} head`]: { is: 'arch', box: mid(x, 1.36, 10.56, 11.24), ring: s(0.67), out: 0.05 }, [`${name} back`]: { is: 'outline', points: [180, 150, 120, 90, 60, 30, 0].map((d) => [u(x + 0.66 * Math.cos((d * Math.PI) / 180)), v(10.56 + 0.66 * Math.sin((d * Math.PI) / 180))] as const), foot: v(10.55), out: 0, back: 0.34 },
+    [`${name} niche back`]: { is: 'plate', out: -0.16, back: 0.34, points: [[u(x - 0.21), v(9.82)], ...[180, 150, 120, 90, 60, 30, 0].map((d) => [u(x + 0.21 * Math.cos((d * Math.PI) / 180)), v(10.28 + 0.21 * Math.sin((d * Math.PI) / 180))] as const), [u(x + 0.21), v(9.82)]] },
     [name]: { is: 'arch moulding', profile: 'archivolt', box: mid(x, 1.4, 10.56, 11.26), ring: s(0.27), out: 0.14, base: 0.05 },
     [`${name} light arch`]: { is: 'arch moulding', profile: 'cap', box: mid(x, 0.66, 10.28, 10.61), ring: s(0.12), out: 0.07, base: 0.05 },
-    ...keys(`${name} key`, [u(x)], s(0.17), v(10.42), v(10.74), 0.17, false),
+    [`${name} console`]: ornament('console', mid(x, 0.17, 10.26, 10.49), 0.06, -0.15),
     ...many(`${name} side`, [-0.92, 0.92], (k) => ({ is: 'block', box: mid(x + k, 0.5, 9.42, 10.1), out: 0, back: 0.3 })),
   });
 
   const gaps = both([]).concat([-15.15, -12.61, -7.43, -4.88, 2.32, 4.88, 10, 12.61]).map((x) => [x + 0.29, PIERS[PIERS.indexOf(x) + 1] - 0.29] as const);
-  /** Read on the old photograph: the other pedestals carry their cap alone. */
-  const URNS = [-16, -12.61, -7.43, 12.61, 16];
+  /** Read on the old photograph: the other pedestals carry their cap alone. The sixth urn, at +7.43 m mirroring
+   *  −7.43 m, is Gilles's word of 29 December 2026 (the repository copy of REF-070 is blown out at that spot). */
+  const URNS = [-16, -12.61, -7.43, 7.43, 12.61, 16];
   const dormers = [3.6, 6.16, 11.3];
   const BACK = -0.9;
   return {
     record: 'star-garter', read: true, levels: [0, v(4.58), v(8.38)], reveal: s(0.24),
-    assumed: 'how far the doors lie back in their porches; that the small door of the 1880s was still there in 1914; the walls behind and at the sides',
+    assumed: 'how far the doors lie back in their porches; that the small door of the 1880s was still there in 1914; the walls behind and at the sides; the urns stand flush with the front edge of their caps and the niche recess is 0.21 m deep with its console (Gilles, 29 December 2026 — the old photograph, taken from 2.3 m high 13.7 m off, cannot measure depths)',
     parts: {
       ...Object.assign({}, ...WINDOWS.map((x, i): Parts => (x === SMALL_DOOR ? {} : {
         [`window ${i + 1}`]: opening('arched window', 0, u(x - 0.52), v(0.78), u(x + 0.52), v(3.25), s(0.52)), ...arched(`window ${i + 1}`, x, 0.52, 2.73, 0.21),
@@ -103,7 +108,7 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
       pediment: { is: 'triangle', profile: 'crown', box: mid(0, 5.95, 9.42, 11.02), rim: s(0.26), out: 0.68 },
       'pediment dentils': { is: 'teeth', box: box(-2.3, 9.44, 2.3, 9.53), every: s(0.125), out: 0.09, from: 0.18, rake: 0.545 },
       ...many('pedestal', PIERS, (x) => ({ is: 'block', box: mid(x, 0.54, 9.42, 10.46), out: 0.07, back: 0.36 })), ...many('pedestal cap', PIERS, (x) => moulding('cap', mid(x, 0.56, 10.43, 10.58), 0.14, { on: 0.07, back: 0.36 })),
-      ...many('urn', URNS, (x) => ({ is: 'ornament', shape: 'urn', box: mid(x, 0.42, 10.58, 11.55), from: -0.36, deep: 0.42 })),
+      ...many('urn', URNS, (x) => ({ is: 'ornament', shape: 'urn', box: mid(x, 0.42, 10.58, 11.55), from: -0.28, deep: 0.42 })),
       ...Object.assign({}, ...gaps.map(([a, b], i) => balusters(`balustrade ${i + 1}`, [u(a), u(b)], Math.round((b - a) / 0.245), v(9.42), v(10.46), s(0.33), s(0.32)))),
       ...many('corner parapet', [-15.58, 15.58], (x) => ({ is: 'block', box: mid(x, 0.4, 9.42, 10.3), out: 0, back: 0.3 })),
       ...crest('crest 1', -8.7), ...crest('crest 2', 8.7),

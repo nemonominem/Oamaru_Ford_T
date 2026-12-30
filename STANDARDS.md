@@ -21,6 +21,12 @@ Gilles, 27 Dec 2026: "Everything need to be checked that way. Not just Harbour S
 
 **A look Gilles has accepted** is reported when a measure shows it is off. It is not changed without his word.
 
+**A removal or a move changes nothing else.** Delete only the part the reference shows wrong, then prove it with `tools/measure/renderdiff.py` on the before and after renders: any changed pixel outside the intended region fails the check. A detail Gilles has said was correct before stays verbatim; when a measurement would move it, put the measurement to him with a picture first (§7), never fold it in silently.
+
+**One frame per measurement.** Read a size in the frame you will build in — the drawn render, the part's box, or the record's shares — and say which one. Never compare a photograph against a part box when the drawn position differs from the box (raking parts do, by about 0.15 of the width): measure the drawn render through the photograph's own camera.
+
+**Parts are read by what they draw, not by their names.** Names follow the house convention across fronts — `raking modillion wall` is the plain band under a corona, named for the brackets other fronts hang on it. Delete or move a part by what the reference shows wrong, never by a word in its name.
+
 **Accepted for the beta, but partly a guess**: the research goes on after the beta. Gilles, 28 Dec 2026: "It all look good for beta. Just add a task to harden the researchthere later (do that for marginal beta points)". In the pull request that follows his word, the thing gets a file in `harden/` (`harden/README.md`): what is a guess, what would settle it, which sources were already searched. That folder is the only list, and the work on it is Claude's, not a question to him. A guess leaves the list when a finding settles it.
 
 **Every change file** in `changes/` has a `Measured:` line: register ids, or `no reference, <what was looked for>`, or `nothing visible` (`changes/README.md`).
@@ -115,6 +121,7 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 | Measured sizes stay right; a mended one loses its mark | `tests/measures.test.mjs` |
 | Each part of a front matches its record within 2 % of the width | `tests/frontMeasures.test.mjs` |
 | Every change says what it was measured against | `tests/changelog.test.mjs`, from 28 Dec 2026 |
+| A removal or a move changes nothing outside its intended region | `tools/measure/renderdiff.py`, `tests/renderdiff.test.mjs`, from 30 Dec 2026 |
 | What is accepted while part of it is a guess is on the list, once, with its sources | `tests/harden.test.mjs` |
 | Figures: skin, joints, arms, declared replacements, trunk and head in the source's place | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
 | Seated animals: breast over the fore legs, shoulders not pulled | `tests/quadrupedSit.test.mjs` (PR 194) |
@@ -133,5 +140,6 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 - [ ] Overlay made from the photograph's camera; every difference mended or explained.
 - [ ] Looked at close up from all sides, in the game.
 - [ ] Test, register row and `Measured:` line in place; limits kept.
+- [ ] Before and after renders diffed with `tools/measure/renderdiff.py`; nothing outside the intended region moved.
 - [ ] Accepted for the beta with a guess in it: its file is in `harden/`.
 - [ ] Sheet added to the Progress index; remaining differences and guesses named to Gilles.

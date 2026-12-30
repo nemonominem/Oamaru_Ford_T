@@ -281,6 +281,42 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, cellOf: (l: L
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];
   for (let i = 0; i < row.chimneys; i++) {
+    const spec = i === 0 ? row.chimney : undefined;
+    if (spec) {
+      // Measured on the picture (harbourRows.ts RowPlace.chimney): stack, dentil band, cap cornice in two lifts, gabled top.
+      const [x, z] = [w * spec.x, d / 2 - spec.behindM];
+      const [sw, sd, sh] = spec.stack;
+      const [bw, bd, bh] = spec.band;
+      const [cw, cd, ch] = spec.cap;
+      const [gw, gd, gh] = spec.gable;
+      const yb = top + sh;
+      wall.box(x, top, yb, z, sw, sd);
+      trim.box(x, yb, yb + bh, z, bw, bd);
+      const teeth = (n: number, at: (k: number) => readonly [number, number, number, number]) => {
+        for (let k = 0; k < n; k++) {
+          const [tx, tz, sx, sz] = at(k);
+          trim.box(tx, yb + bh * 0.15, yb + bh * 0.85, tz, sx, sz);
+        }
+      };
+      const nf = Math.max(2, Math.round(bw / 0.19));
+      teeth(nf, (k) => [x - bw / 2 + ((k + 0.5) * bw) / nf, z + bd / 2 + 0.03, (bw / nf) * 0.55, 0.06]);
+      const ns = Math.max(2, Math.round(bd / 0.19));
+      teeth(ns, (k) => [x + bw / 2 + 0.03, z - bd / 2 + ((k + 0.5) * bd) / ns, 0.06, (bd / ns) * 0.55]);
+      teeth(ns, (k) => [x - bw / 2 - 0.03, z - bd / 2 + ((k + 0.5) * bd) / ns, 0.06, (bd / ns) * 0.55]);
+      const yc = yb + bh;
+      trim.box(x, yc, yc + ch * 0.45, z, cw * 0.9, cd * 0.9);
+      trim.box(x, yc + ch * 0.45, yc + ch, z, cw, cd);
+      const yg = yc + ch;
+      trim.box(x, yg, yg + gh * 0.15, z, gw, gd);
+      const gable = new THREE.Shape();
+      gable.moveTo(-gw / 2, 0);
+      gable.lineTo(gw / 2, 0);
+      gable.lineTo(0, gh * 0.85);
+      gable.closePath();
+      trim.add(new THREE.ExtrudeGeometry(gable, { depth: gd, bevelEnabled: false }).translate(x, yg + gh * 0.15, z - gd / 2));
+      flues.push(new THREE.Vector3(x, yg + gh, z));
+      continue;
+    }
     const [x, z] = row.stackAt ? [w * row.stackAt[0], d / 2 - row.stackAt[1]] : [w * (i % 2 ? 0.3 : -0.3), -d * 0.2];
     const y1 = top + (row.stackAt ? row.stackAt[2] - 0.18 : roofHeightAt(b.roof, w, d, x, z) + ROOF.stackClear);
     wall.box(x, top, y1, z, 0.9, 0.9);

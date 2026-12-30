@@ -1,0 +1,3 @@
+2026-12-30 The front-fix session is written down for the next session, and the National Bank change renumbered
+`handover/mistral-front-fixes/README.md`: what branch `mistral/sg-urns-crest` carries (C-238 Star and Garter; C-241 National Bank rooftop), the measured numbers, the verify chain, the named guesses and the pitfalls found. It also records the renumber of `changes/C-240-national-bank-rooftop.md` to `changes/C-241-national-bank-rooftop.md` — the town-extension branch had taken C-240 first (its Vibe-methodology doc) — and the rake correction of the same day: the modillion bracket row is out and the wall, bed and dentil row under the raking corona stay as they were (Gilles, 30 December 2026). Nothing in the game changed by this file alone.
+Measured: nothing visible

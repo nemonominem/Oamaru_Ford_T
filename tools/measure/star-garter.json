@@ -2,7 +2,7 @@
  "id": "star-garter",
  "source": "Google Street View, July 2025 (by link only); Culture Waitaki 103467, no known copyright restrictions (REF-070)",
  "of": "front width",
- "note": "All in shares of the wall's length, 32.8 m: the distance between the stands of two street views, 29.8 m, gave it, and the insurers' plan of 1911 has 34.5 m from boundary to boundary. The street views and the old photograph were solved together over nine levels and sixteen pilasters: no point is off by more than 4 points, but the sills of the upper floor (9). Heights from the footpath of the old picture, 0.37 m under today's. Window 5 and the upper windows 1 to 6 are read on one half and mirrored. Balustrade, urns, round crests and dormers: from the old photograph alone.",
+ "note": "All in shares of the wall's length, 32.8 m: the distance between the stands of two street views, 29.8 m, gave it, and the insurers' plan of 1911 has 34.5 m from boundary to boundary. The street views and the old photograph were solved together over nine levels and sixteen pilasters: no point is off by more than 4 points, but the sills of the upper floor (9). Heights from the footpath of the old picture, 0.37 m under today's. Window 5 and the upper windows 1 to 6 are read on one half and mirrored. Balustrade and dormers still follow from the old photograph alone, unmarked. Urns and round crests are marked (29 December 2026, after Gilles's review): boxes verified on REF-070 by projecting them through the solved camera (overlay in sheets/review-sg/). The urn depth — flush with the cap's front edge — is Gilles's word: the photograph, taken from 2.3 m high 13.7 m off, cannot measure depths.",
  "box": [
   -0.03,
   -0.02,
@@ -251,6 +251,66 @@
    0.2729,
    0.5564,
    0.2804
+  ],
+  "urn 1": [
+   0.00579,
+   0.33384,
+   0.0186,
+   0.36341
+  ],
+  "urn 2": [
+   0.10915,
+   0.33384,
+   0.12195,
+   0.36341
+  ],
+  "urn 3": [
+   0.26707,
+   0.33384,
+   0.27988,
+   0.36341
+  ],
+  "urn 4": [
+   0.72012,
+   0.33384,
+   0.73293,
+   0.36341
+  ],
+  "urn 5": [
+   0.87805,
+   0.33384,
+   0.89085,
+   0.36341
+  ],
+  "urn 6": [
+   0.9814,
+   0.33384,
+   0.99421,
+   0.36341
+  ],
+  "crest 1 wall": [
+   0.21402,
+   0.29848,
+   0.25549,
+   0.33323
+  ],
+  "crest 1": [
+   0.21341,
+   0.33323,
+   0.2561,
+   0.35457
+  ],
+  "crest 2 wall": [
+   0.74451,
+   0.29848,
+   0.78598,
+   0.33323
+  ],
+  "crest 2": [
+   0.7439,
+   0.33323,
+   0.78659,
+   0.35457
   ]
  }
 }
