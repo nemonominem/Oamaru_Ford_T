@@ -14,13 +14,15 @@ What this folder is: my (Mistral Vibe's) methodology, process and recipes for th
 |---|---|---|
 | `METHODOLOGY.md` | the objective, the two quality axes (exactness / rendering quality), per-domain bars and their proofs | current |
 | `PROCESS.md` | coordinator / workers / checker, the slice loop, my internal loop with agent children, discipline, stop rules | current |
-| `CHECKER.md` | the three checker layers, the command table, per-slice-type proof checklists, fail handling | current |
+| `CHECKER.md` | the three checker layers, command table, proof checklists, fail handling and Gilles's 30 Dec testing policy | current |
 | `recipes/0-reference-work.md` | recording a source, fitting an anchor, sampling a DEM at plan places | **tried** 29–30 Dec 2026 (REF-099, REF-094, REF-095) |
 | `recipes/4-code-slice.md` | a town code slice end to end, with the BEFORE/AFTER proof set | **tried** 30 Dec 2026 (C-239), written retrospectively |
 | `recipes/10-widths.md` | measuring the south streets' real widths off the insurers' sheets | **tried** 30 Dec 2026 (C-248, H-176, REF-096); the 1200 px scans are final, so the unmeasured streets stay named guesses |
 | `recipes/11-footpaths-1911.md` | footpaths south of Itchen Street made from the plan | **draft rev. 3** — manual-snapshot source rule accepted; not executed; next change ID C-247 |
 | `recipes/12-modern-street-evidence.md` | manual interactive modern-street snapshots, local evidence and review | **method accepted, awaiting captures** — harden/modern-street-snapshots.json; no bulk API use |
 | `recipes/13-modern-video-references.md` | local walking-tour videos as qualitative rendering references, with the first rendering audit | **reference review tried** 30 Dec 2026 (REF-101…REF-103); no game code changed |
+| `recipes/14-visual-ab.md` | synchronous visual A/B with an independent magenta/no-target coverage pair, so actors and tautological masks cannot contaminate the proof | **tried** 30 Dec 2026 (C-121 part 1); reusable watershots/waterdiff tools and synthetic mask self-test |
+| `proofs/C-121/` | compressed game-generated before/after sheet, numeric JSON and slice report for the harbour-water work | **tracked with Gilles's approval** 30 Dec 2026; no external photographs or video frames |
 | `recipes/90-rendering-pass.md` | template for a rendering-quality pass (graphics, light, voices, effects, animation) | **template** — fill per pass |
 
 ## How to use

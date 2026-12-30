@@ -4,7 +4,7 @@ Nothing is called done until all three layers have passed. The checker never edi
 
 ## Layer 1 — automated proofs (numbers before eyes)
 
-Command table (times are from a Linux machine; mine may differ by a factor of three — RULES.md):
+Command table (times are from a Linux machine; mine may differ by a factor of three — handover/mistral-new-town/RULES.md):
 
 | Command | Right when it prints |
 |---|---|
@@ -38,4 +38,18 @@ Sheets marked `For the eye: nothing is measured on this sheet` are for the coord
 
 ## Fail handling
 
-Read the message; compare the file with the recipe character by character; mend what differs; rerun **only** the failed check. If it fails a second time: **STOP** — change nothing more, write the report with the command, the whole message and what was tried (RULES.md). Never change a test, a limit or an expected number so that a check passes; never skip or delete a test; never show a FAIL sheet as a result; never write "done", "works" or "verified" for something not run.
+Read the message; compare the file with the recipe character by character; mend what differs; rerun **only** the failed check. If it fails a second time: **STOP** — change nothing more, write the report with the command, the whole message and what was tried (handover/mistral-new-town/RULES.md). Never change a test, a limit or an expected number so that a check passes; never skip or delete a test; never show a FAIL sheet as a result; never write "done", "works" or "verified" for something not run.
+
+## Testing policy for future work (Gilles, 30 Dec 2026)
+
+- Do not restart or interrupt a running full suite; wait for its final summary.
+- Batch source edits before testing. During iteration, run only the relevant focused/named tests; run the full suite once, immediately before commit.
+- Documentation-only changes do not justify rerunning captures, builds or the full suite.
+- Profile slow tests first. The main targets are the three C-026 tests (~90–97 seconds each) and the ~14-second traffic-visibility test.
+- Reduce simulated durations or increase deterministic timesteps only where every existing assertion and scenario boundary remains covered. Validate any optimisation against the original test and expected deterministic fingerprints.
+- Run independent test files in parallel with controlled concurrency. Keep browser/server tests serial or isolated when they share ports, previews, screenshots or other global state.
+- Reuse one final build for the final captures and checks; avoid rebuilding after every documentation edit.
+- Report slow tests and progress while the suite runs, but never infer success without the final pass/fail summary.
+- Do not skip, weaken or delete tests merely to make the run faster. Record any optimisation and its coverage-equivalence evidence.
+
+Interpreter lesson from C-121's final run: a test that spawns `python3` needs the same PATH as its parent. Plain `npm test` failed only `tests/seatedMan.test.mjs` with `ModuleNotFoundError: No module named 'PIL'`; the focused file passed 2/2 under `.vibe/env`, and Gilles chose the corrected `.vibe/env npm test`, which passed 775/775. This was an environment correction, not a test edit or an optimisation. The count rises from 774 to 775 because plain python3 stops the file during module evaluation and Node records one failed file, whereas the correct interpreter lets the same file register its two tests, both of which pass.

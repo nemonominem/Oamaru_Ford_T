@@ -13,6 +13,7 @@
 // REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits`, its `shares` for each kind of thing (budgetCheck.mjs), or +5% where neither is given.
 // REFSHOTS_VEHICLE=searle-bus and REFSHOTS_RIDERS=amanda,bibi,teddy put another vehicle and company in it, to compare what they cost.
 // The street's clock is held (`clock=held`, C-162): it moves only by the SETTLE_TICKS of each view, so two runs give the same numbers.
+// Scenario reload clears captureState's fog-density override; budget.json records the read-back density of each view.
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -77,7 +78,8 @@ async function loadView(v) {
       ignitionOn: true, engineRunning: true, rpm: 520,
     });
     Object.assign(st.date, { dayOfYear: view.day });
-    Object.assign(st.light, { timePreset: 'day', timeHour: view.hour });
+    // Do not carry captureState's live fog density back as an override: the requested weather must drive it.
+    Object.assign(st.light, { timePreset: 'day', timeHour: view.hour, fogDensity: null });
     Object.assign(st.weather, { weather: view.weather, autoWeather: false });
     Object.assign(st.view, { cameraMode: 'chase', showHUD: false });
     st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
@@ -97,11 +99,12 @@ async function loadView(v) {
     await window.__oamaruQa.contactEngine();
     window.__oamaruQa.stepSim(ticks, 1 / 60);
   }, SETTLE_TICKS);
-  return loaded;
+  const fogDensity = await page.evaluate(() => window.__oamaruQa.captureState().light.fogDensity);
+  return { loaded, fogDensity };
 }
 
 for (const v of views) {
-  const loaded = await loadView(v);
+  const { loaded, fogDensity } = await loadView(v);
   const path = `${OUT}/${v.name}.png`;
   await page.screenshot({ path, timeout: 120_000 });
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
@@ -111,7 +114,7 @@ for (const v of views) {
     const { kinds, actorsPerTier } = breakdown[v.name];
     console.log(`${v.name}: triangles/calls by kind, shadows in: ${kinds.map((k) => `${k.key} ${k.triangles + k.shadowTriangles}/${k.calls + k.shadowCalls}`).join(', ')}; actors per tier ${actorsPerTier.join('/')}`);
   } else errors.push(`${v.name}: renderBreakdown missing`);
-  budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
+  budget.views[v.name] = { label: v.label, loaded, fogDensity, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
 }
@@ -137,6 +140,9 @@ for (const v of views.filter((view) => view.compare)) {
   for (let d = 3; d <= (v.runInM ?? 0); d += 3) steps.push({ d, ...(await compare({ forwardM: d, pictures: false, tiles: false })) });
   const worst = steps.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
   const most = steps.reduce((a, b) => (b.changed > a.changed ? b : a));
+  // Persist the numbers as well as printing them: a scoped proof must be auditable after the run.
+  const drawBudget = { initial: still, steps, most, worst };
+  budget.views[v.name].drawBudget = drawBudget;
   for (const s of new Set([most, worst])) {
     if (s.share < MAX_CHANGED_SHARE * EXPLAIN_FROM && s.worstBlock < MAX_CHANGED_IN_BLOCK * EXPLAIN_FROM) continue;
     const left = [];
@@ -151,6 +157,7 @@ for (const v of views.filter((view) => view.compare)) {
   if (v.runInM) {
     let switches = 0;
     steps.forEach((s, i) => (switches += i ? s.actorsPerTier.reduce((n, c, t) => n + Math.abs(c - steps[i - 1].actorsPerTier[t]), 0) / 2 : 0));
+    drawBudget.switches = switches;
     console.log(`${v.name}: driving in ${v.runInM} m, ${steps.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
     console.log(`${v.name}: metres:changed/worst block ${steps.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
     if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);

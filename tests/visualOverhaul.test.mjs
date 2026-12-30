@@ -11,6 +11,7 @@ import {
   isInOverhaulPocBlock,
   surfaceAlbedo,
 } from '../src/sim/render/palette.ts';
+import { FRAG as WATER_FRAG } from '../src/sim/waterSurface.ts';
 
 // Rule 1: world builders never construct materials inline. The count in oamaruWorld.ts may only go down,
 // and reaches zero at the end of C-118. Lower this number when a PR removes inline materials.
@@ -87,7 +88,8 @@ test('C-116 part 2: every surface token names a source, a matte finish and the c
 });
 
 // C-116 part 2b: celestial sun and lighting table (src/sim/render/lightingTable.ts).
-import { LIGHTING_ROWS, sampleLighting, solarPosition, sunWorldDirection } from '../src/sim/render/lightingTable.ts';
+import { glslFloat, HEIGHT_FOG_WEATHER, LIGHTING_ROWS, WATER_LOOK, sampleLighting, solarPosition, sunWorldDirection } from '../src/sim/render/lightingTable.ts';
+import { FRAG_FOG } from '../src/sim/heightFog.ts';
 
 const noonMax = (day) => {
   let best = { elevationDeg: -90, azimuthDeg: 0, hour: 0 };
@@ -140,4 +142,37 @@ test('C-116 part 2b: lighting rows rise with elevation and golden hour is warm',
   assert.ok(gold.r > gold.b + 0.2, 'golden hour warmer than day');
   const mid = sampleLighting(7);
   assert.ok(mid.sunScale > sampleLighting(4).sunScale && mid.sunScale < sampleLighting(10).sunScale, 'interpolated');
+});
+
+test('C-121 part 1: water caps reflection and shares output-space weather fog', () => {
+  assert.equal(WATER_LOOK.deep.value, 0x264859, 'the existing PLAN.md facing colour stays in one table');
+  assert.equal(WATER_LOOK.skyMixMax.source, 'guess', 'the new reflection cap is named as a guess');
+  assert.match(WATER_LOOK.skyMixMax.note, /no 1914 colour source/);
+  assert.ok(WATER_LOOK.skyMixMax.value > 0 && WATER_LOOK.skyMixMax.value < 1);
+  assert.equal(WATER_LOOK.fogScale.value, 1, 'street-level density, not the old below-quay multiplier');
+  const fogFactor = (scale, distanceM) => 1 - Math.exp(-((0.0042 * scale) ** 2) * distanceM ** 2);
+  assert.ok(fogFactor(1, 200) < 0.51, `street-level fog at 200 m ${fogFactor(1, 200)}`);
+  assert.ok(fogFactor(1.75, 200) > 0.87, `the old multiplier really was the wash-out ${fogFactor(1.75, 200)}`);
+  const smoothstep = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const lift = (density) => 1 + (HEIGHT_FOG_WEATHER.liftMax - 1) * smoothstep(HEIGHT_FOG_WEATHER.clearMaxDensity, HEIGHT_FOG_WEATHER.thickMaxDensity, density);
+  assert.equal(lift(0.0042), 1, 'clear day is unchanged');
+  assert.ok(Math.abs(lift(0.011) - 1.475) < 1e-9, `rain lift ${lift(0.011)}`);
+  assert.equal(lift(0.015), 1.95, 'snow lift');
+  assert.equal(glslFloat(2), '2.0', 'an integer-valued constant still emits a GLSL float');
+  assert.equal(glslFloat(0.007), '0.007', 'current non-integer GLSL spelling is unchanged');
+  assert.equal(glslFloat(0.0001), '0.0001', 'the lower supported magnitude stays fixed notation');
+  assert.throws(() => glslFloat(0.0000001), /magnitude outside/, 'no exponential small-number spelling');
+  assert.throws(() => glslFloat(1000000), /magnitude outside/, 'no exponential large-number spelling');
+  const src = WATER_FRAG;
+  assert.match(src, /mix\(uDeep, uSky, fres \* uSkyMixMax\)/);
+  assert.match(src, /smoothstep\(0\.007, 0\.015, fogDensity\)/);
+  assert.match(src, /fogDensity \* uFogScale \* mix\(1\.0, 1\.95, hfThick\)/);
+  assert.ok(src.indexOf('#include <tonemapping_fragment>') < src.indexOf('float hfDensity'), 'fog follows tone mapping');
+  assert.ok(src.indexOf('#include <colorspace_fragment>') < src.indexOf('float hfDensity'), 'fog follows output colour space');
+  assert.doesNotMatch(src, /hfScale/, 'the old below-quay scale variable is gone from water');
+  assert.match(FRAG_FOG, /smoothstep\(0\.007, 0\.015, fogDensity\)/, 'land and water read the same weather constants');
+  assert.match(FRAG_FOG, /mix\(1\.0, 1\.95, hfThick\)/);
 });
