@@ -22,6 +22,7 @@ What this folder is: my (Mistral Vibe's) methodology, process and recipes for th
 | `recipes/12-modern-street-evidence.md` | manual interactive modern-street snapshots, local evidence and review | **method accepted, awaiting captures** — harden/modern-street-snapshots.json; no bulk API use |
 | `recipes/13-modern-video-references.md` | local walking-tour videos as qualitative rendering references, with the first rendering audit | **reference review tried** 30 Dec 2026 (REF-101…REF-103); no game code changed |
 | `recipes/14-visual-ab.md` | synchronous visual A/B with an independent magenta/no-target coverage pair, so actors and tautological masks cannot contaminate the proof | **tried** 30 Dec 2026 (C-121 part 1); reusable watershots/waterdiff tools and synthetic mask self-test |
+| `recipes/15-existing-deviation-audit.md` | read-only audit that classifies existing differences before layout or visual work, with native-resolution measurement and an independent reviewer | **draft rev. 1, being tried** 30 Dec 2026; no game source edits |
 | `proofs/C-121/` | compressed game-generated before/after sheet, numeric JSON and slice report for the harbour-water work | **tracked with Gilles's approval** 30 Dec 2026; no external photographs or video frames |
 | `recipes/90-rendering-pass.md` | template for a rendering-quality pass (graphics, light, voices, effects, animation) | **template** — fill per pass |
 

@@ -2,7 +2,7 @@
 
 Owner: Claude (plan and review). Builder: the 09:16 Duet coding pass, one PR per item, on the free Duet credit. Gemini does not edit any file of this series.
 Requested by Gilles, 16 Dec 2026: "We test and validate the approach. The stone tones, light, dust, sea are all important."
-Supersedes `plans/visuals/PLAN.md` passes 1-6 where they conflict (most of those passes shipped in v1.4.0). Folds in C-103 (golden hour, haze, baked contact light) and the visual half of C-063 (dust). Issue rows: C-116 to C-121 in `ISSUES.md`.
+Later visual-series plan for `plans/visuals/PLAN.md` passes 1-6 (most of those passes shipped in v1.4.0), **not the cross-plan master** (Gilles, 30 Dec 2026); later dated decisions govern. Folds in C-103 (golden hour, haze, baked contact light) and the visual half of C-063 (dust). Issue rows: C-116 to C-121 in `ISSUES.md`. The confirmed cross-plan order, scope-specific budgets and governing review rule are recorded in §8.
 
 ## 1. What the spike showed (16 Dec, branch-local, not merged)
 
@@ -91,6 +91,8 @@ Replaced the 48-point `dustPoints` pool in the viewport (24 Dec, ahead of C-119:
 
 ### 2.5 Budgets (Thames Street chase view, the C-116 reference views)
 
+**Original 16 Dec targets; scope decision by Gilles, 30 Dec 2026:** the table below is retained as the series' history, not as the current cross-plan ceiling where it conflicts with later decisions. C-210 in `ISSUES.md` governs the current town (Harbour Street 1,000,000 triangles/1,750 calls; Thames Street 500,000/750; detail before frame rate down to 20 fps), provisional until the phone `?bench=1` run. `plans/town-layout/PLAN.md` Speed governs the expanded 1911 view (500,000 triangles total, 250,000 buildings, 750 calls). No ceiling is raised without a timing on a device.
+
 | Measure | Today | Ceiling after C-117 | Rule |
 |---|---|---|---|
 | Draw calls (incl. shadow pass) | 3,410 | 900 desktop, 700 mobile | each later PR may not raise it by more than 5% |
@@ -124,7 +126,7 @@ Sea colour has no 1914 source; it is tagged "design" (period photographs are mon
 
 ## 5. Gate and order
 
-1. C-116 first, alone. **Gate (Gilles):** the PR is held for Gilles, not auto-merged. He looks at the before/after sheets and at the live preview on his phone with `?fps=1`, and answers go, adjust, or stop. Nothing else of the series starts before that answer.
+1. C-116 first, alone. **Gate (Gilles):** he looks at the before/after sheets and at the live preview on his phone with `?fps=1`, and answers go, adjust, or stop. **Gilles, 30 Dec 2026: §7's later rule governs over this section's former merge-hold wording**—his answers steer later items; the worker still never opens or merges a PR without his explicit word.
 2. Then C-117 (it pays for everything after it), then C-118, C-119, C-120, C-121, one per Duet pass.
 3. Cost: about US$25-30 of Duet credit per L item and US$15-20 per M item, so about US$130-160 for the series, roughly one week of the coding share. It competes with the Model T Blender rollout and the town-rhythm block; interleave one series PR per day with at most one other PR.
 4. File split with Gemini (SKILL §2f): while a series PR is open, its files go on PLAN_TONIGHT.md's "Files Gemini must not edit". From C-116 on, `src/sim/textures.ts` and everything under `src/sim/render/` stay off Gemini's list until C-121 merges. Tonight's (16 Dec) Gemini passes C-066 1a (fascia signs) and 1b (roadway look) land before C-116; C-116 re-expresses the 1b road as library tokens and must keep the signboards.
@@ -150,3 +152,11 @@ A flag does not revert anything on its own: the next Duet pass reads it, finishe
 - **Light:** Gilles likes the 16 Dec `spike` rig (Neutral tone mapping, warmer and stronger sun, cooler and weaker fill); exact values in `research/visual-spike-2026-12-16/README.md` on `qa`. They are the starting values for C-119's day rows. He also finds the dusk and night street good on the C-116 sheet.
 - **Signs in stone:** the parapet, pediment and frieze lettering in MOOD.md §2.0 is the model for C-066 and C-122, always naming the 1914 occupant from HISTORY.md (H-070: the 1881 Connell and Clowes store was NMA's in 1914).
 - **Generated mood references (Gilles, 17 Dec):** MOOD.md §2.0b (stills and videos in project files `visual-overhaul/mood-generated/`) are the target for colour, detail and atmosphere in every item of this series: road and dust (C-116 part 2, C-120), stone and verandas (C-118), light (C-119: bright soft summer light, no deep blacks), sea colour (C-121), countryside and trees (C-112, C-066 part 2). Each reference-shot sheet is compared against them. They never override HISTORY.md.
+
+## 8. Cross-plan reconciliation (Gilles, 30 Dec 2026)
+
+This document is one visual-series plan, **not the master plan**. The four governing documents were reconciled with `ISSUES.md` and every current change/entry note before another slice started. The confirmed order is **existing-deviation audit → `plans/town-layout/PLAN.md` correction → layout-dependent visual work**. Recipe 15 in `handover/mistral-vibe/recipes/` owns the audit method: sourced positions, altitudes, look and aspect first; each difference classified as confirmed error, accepted departure or registered open guess; no invented replacement.
+
+C-121 part 1's tracked proof **looks right to Gilles**. Its remaining distance colour, foam, full glitter and one-draw-call slices may run as a narrow independent exception before layout-dependent visual work; C-121 stays partial until they and their proofs are done. The 0.15 horizon-reflection cap and blue-leaning hue remain open guesses in `harden/harbour-of-1914.json`.
+
+The scope-specific budget decision is in §2.5 and `plans/town-layout/PLAN.md` Speed. The governing review rule is §7, confirmed over §5.1's former merge-hold wording; the worker's separate prohibition on opening or merging a PR without Gilles's explicit word still holds. The town-layout credit-renewal hold applies to Claude credits only, not Mistral Vibe.

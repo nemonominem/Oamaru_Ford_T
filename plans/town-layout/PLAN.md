@@ -26,7 +26,8 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 - **The Race's lap grows to about 2.0 km** (reckoned with the old town at 0.72; at true scale it has to be worked out again, and if it comes out much longer, Gilles is asked), up Thames Street to the memorial and back: "Absolutely requied indeed."
 - **Arthur's lesson goes down Thames Street too**: "he can takes us down Thams street toio and give a bit of an contemprary comment on how the 'new' car traffic is being handed", "and how the city is getting very modern". It drives the Race's circuit, so there is one circuit in the game: 2,050 m, some five and a half minutes at his pace, three now.
 - **The creek**: "We also need a good rendering of the crrek".
-- **Building waits** until the credits renew on 31 Dec 2026, 4 pm. Until then only plan and research.
+- **Claude-credit building waits** until the credits renew on 31 Dec 2026, 4 pm. Until then Claude does only plan and research. Gilles, 30 Dec 2026: this hold applies to Claude credits (Duet, Claude Work or Claude CLI), **not to Mistral Vibe**.
+- **Cross-plan order (Gilles, 30 Dec 2026):** existing-deviation audit → this layout plan → layout-dependent visual work. C-121 part 1 is accepted; remaining C-121 may run as a narrow independent exception before layout-dependent visual work. `plans/visuals/OVERHAUL.md` is **not** the master plan.
 
 ## What hangs on the old layout
 
@@ -94,7 +95,7 @@ The game on `main` can be played after each. A step that is meant to change noth
 
 **A plain building until its front is measured**: a box of the plot's width and depth, its roof by `roofShape()`, wall by the plan's material, doors and windows from its trade (`USES`), a veranda where the plan draws one, no name, no ornament. Grey is not a colour of the game: it wears the pale stone or painted wood of its row, and `basis: 'guess'`. Nothing is invented on it.
 
-**Speed.** Thames Street's view grows from about 100 m to 500 m and gains some sixty buildings. Its ceilings are 500,000 triangles, of them 250,000 for buildings, and 750 draw calls; on 28 Dec 438,073, 239,732 and 543 are used. So:
+**Speed.** Thames Street's view grows from about 100 m to 500 m and gains some sixty buildings. Its ceilings are 500,000 triangles, of them 250,000 for buildings, and 750 draw calls; on 28 Dec 438,073, 239,732 and 543 are used. Gilles, 30 Dec 2026: these ceilings govern the expanded 1911 view. For the current town, the later C-210 row in `ISSUES.md` governs (Harbour Street 1,000,000 triangles/1,750 calls, Thames Street 500,000/750, detail before frame rate down to 20 fps), provisional until the phone `?bench=1` run; the older conflicting OVERHAUL numbers do not override these later scope-specific decisions. So:
 - Beyond 60 m a front is drawn plain (`DRAW_RULES.frontFineToM`); beyond 150 m a whole side of the street between two cross streets is one mesh of boxes with their openings, about 60 triangles a building. Sixty buildings cost under 10,000 triangles and about 12 draw calls that way.
 - The five measured fronts no longer stand within one view: Post Office and Opera House are 200 m apart. That frees more than the plain buildings take. To be counted after 3d, before 3e.
 - If a view still needs more than its ceiling, the frame-time thread gets the count first. No ceiling is raised without a timing on a device.
