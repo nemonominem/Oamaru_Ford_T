@@ -1,0 +1,8 @@
+[
+  {"key": "null-margin", "delta": 0, "margin": null, "expected": null},
+  {"key": "null-delta", "delta": null, "margin": 0.2, "expected": null},
+  {"key": "within", "delta": 0.1, "margin": 0.2, "expected": "within"},
+  {"key": "beyond", "delta": 0.3, "margin": 0.2, "expected": "beyond"},
+  {"key": "zero-margin", "delta": 0, "margin": 0, "expected": "within"},
+  {"key": "negative-delta", "delta": -0.3, "margin": 0.2, "expected": "beyond"}
+]

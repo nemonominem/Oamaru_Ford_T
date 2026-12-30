@@ -1,14 +1,15 @@
 # Recipe 15 — existing-deviation audit before layout or visual work
 
-Status: **draft rev. 1, being tried 30 Dec 2026**. Goal: find and classify what is already different from the sourced 1914 town before any layout or visual slice moves, removes or redraws it. This is a read-only game-code audit: no implementation, no new downloads and no bulk Street View collection.
+Status: **draft rev. 2, lines 1–13 complete for the read-only audit 30 Dec 2026; post-mend checks and independent reviews are clean within their stated scope; Gilles’s C-253 ruling selects targeted research only, with no physical layout-fix slice authorised**. Goal: find and classify what is already different from the sourced 1914 town before any layout or visual slice moves, removes or redraws it. This is a read-only game-code audit: no implementation, no new downloads and no bulk Street View collection.
 
-Gilles confirmed the cross-plan order on 30 Dec 2026: **existing-deviation audit → town-layout correction → layout-dependent visual work**. Remaining C-121 may run only as a narrow independent exception after his acceptance of part 1. `plans/visuals/OVERHAUL.md` is not the master plan.
+Gilles confirmed the cross-plan order on 30 Dec 2026: **existing-deviation audit → LiDAR elevation baseline and 2021→1914 correction register → town-layout correction → layout-dependent visual work**. Recipe 16 owns the elevation gate; no first layout-fix slice starts before that baseline and Gilles's decision. Remaining C-121 may run only as a narrow independent exception after his acceptance of part 1. `plans/visuals/OVERHAUL.md` is not the master plan.
 
 ## Files you may change
 
 - `sheets/cross-plan-audit/` — local, ignored measurements, captures, register and report; no external photograph or video frame enters the repository.
 - `handover/mistral-vibe/recipes/15-existing-deviation-audit.md` — this recipe's tried status and lessons.
-- `entries/C-121-harbour-water-part-1.md` — the planning record's audit status.
+- `entries/C-121-harbour-water-part-1.md` — the planning record's audit status; `entries/C-253-ref-104-research-gate-rulings.md` — Gilles's six gate rulings.
+- `plans/town-layout/PLAN.md` and `changes/C-253-ref-104-research-gate-rulings.md` — only to record those rulings and the research-only next slice; no implementation.
 - New `entries/*.md` rows only for a sourced finding, checked with `tools/ledger.py`; never edit generated indexes.
 - An existing `harden/*.json` file only to register a newly found guess with a unique thing/guess name, what would settle it and what was searched; run `node tools/harden.mjs`.
 - No file under `src/`, no test, no `tools/measure/*.json`, no `tools/visual/budget-baseline.json`, no generated ledger or changelog file.
@@ -34,7 +35,7 @@ Gilles confirmed the cross-plan order on 30 Dec 2026: **existing-deviation audit
 10. If any entry, harden record or change note changed, run only its documentation checks: `.vibe/env python3 tools/ledger.py`, `.vibe/env python3 tools/build_history_sources.py --check`, `node tools/harden.mjs`, and `node tools/changelog.mjs` when a change note exists. **Must print:** `N entries fit`, `N findings and M references, no faults`, the harden counts, and no changelog error. Documentation-only changes do not trigger builds, captures or the full suite.
 11. Write `sheets/cross-plan-audit/report.md` in the report form below and inspect every evidence sheet with the file reader, describing what is actually visible. **Must print:** the report path and every sheet path; a look never overrides a failed or missing measurement.
 12. Spawn a fresh read-only reviewer child with the register, report, claims and quoted command output; instruct it to try to prove them wrong and edit nothing. **Must print:** its faults or explicit clean review. Mend supported faults or stop; never delegate the final claim.
-13. Show Gilles the confirmed-error candidates, accepted departures, registered guesses and evidence holds, and ask him to confirm the first layout-fix slice. **Must print:** his recorded decision before any `src/` edit.
+13. Show Gilles the confirmed-error candidates, accepted departures, registered guesses and evidence holds, then complete recipe 16's elevation baseline and correction register. Ask him to accept that baseline and confirm the first layout-fix slice. **Must print:** his recorded baseline acceptance and slice decision before any `src/` edit.
 
 ## Report form
 

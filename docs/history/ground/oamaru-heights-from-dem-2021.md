@@ -1,6 +1,6 @@
 # Ground heights at the plan's places, from the LiDAR DEM 2021 — derived table (made 29 Dec 2026)
 
-Derived from REF-099 (`docs/history/ground/otago-lidar-dem-2021.md`, the DEM source) through REF-094 (`docs/history/streets/thames-itchen-anchor-2026.md`, the plan's anchor on today's map). No finding rests on it yet; no game table reads it yet. Candidate input for plan steps 3b (the ground north), 3c (the creek and railway), 6 (the harbour) and 7 (the hills at true shape) in `plans/town-layout/PLAN.md`.
+Derived from REF-099 (`docs/history/ground/otago-lidar-dem-2021.md`, the DEM source) through REF-094 (`docs/history/streets/thames-itchen-anchor-2026.md`, the plan's anchor on today's map). No 1914 finding or game table treats these raw 2021 heights as verified 1914 facts. Candidate input for plan steps 3b (the ground north), 3c (the creek and railway), 6 (the harbour) and 7 (the hills at true shape) in `plans/town-layout/PLAN.md`. **Correction 30 Dec 2026:** the former “fitted OSM node” label at (0,489.6) was wrong; that row is a constructed centred comparison. REF-094's actual modern OSM node is (3.0,489.6), added below as the 65th place from REF-104. H-038's 2008 relocation means the modern-node height is not automatically the 1914 memorial-site height.
 
 ## Method
 
@@ -10,13 +10,14 @@ Derived from REF-099 (`docs/history/ground/otago-lidar-dem-2021.md`, the DEM sou
 - Datum NZVD2016. Each tile's XML metadata states word for word: "Vertical Accuracy Specification is +/- 0.2m (95%)", "Accuracy Specification is +/- 1.0m (95%)" (horizontal), "Vertical datum is NZVD2016." The REF-094 anchor adds its own horizontal error (about 0.5 m on the fitted streets, about 3 m at unchecked points), which on a slope of grade g adds about g x that error to the height.
 - "Rel. to corner" = height - 8.43 m (the corner's DEM height), because the game's datum is its own; relatives are stored with the datum named.
 
-## Table (64 places, sampled 29 Dec 2026)
+## Table (65 places: 64 sampled 29 Dec 2026; actual modern OSM node added 30 Dec 2026)
 
 | Place | Plan x, y (m) | NZTM2000 x | NZTM2000 y | Height (m, NZVD2016) | Rel. to corner (m) | DEM tile |
 |---|---|---|---|---|---|---|
 | Corner, Thames St x Itchen St | 0, 0 | 1440192.6 | 5003699.7 | 8.43 | +0.00 | …0943 |
 | Troopers Memorial (PLAN_MEMORIAL) | 0, 508 | 1440346.9 | 5004184.3 | 10.73 | +2.30 | …0943 |
-| Troopers Memorial (fitted OSM node) | 0, 489.6 | 1440341.4 | 5004166.7 | 10.94 | +2.51 | …0943 |
+| Troopers Memorial (constructed centred comparison, not an OSM node) | 0, 489.6 | 1440341.4 | 5004166.7 | 10.94 | +2.51 | …0943 |
+| Troopers Memorial (REF-094 actual modern OSM node, added 30 Dec) | 3.0, 489.6 | 1440344.2 | 5004165.8 | 11.11 | +2.68 | …0943 |
 | Thames Street pt 1/2 | 0, 0 | 1440192.6 | 5003699.7 | 8.43 | +0.00 | …0943 |
 | Thames Street pt 2/2 | 0, 525 | 1440352.1 | 5004200.5 | 10.80 | +2.37 | …0943 |
 | Itchen Street east pt 2/5 | 16, 1.2 | 1440208.2 | 5003696.0 | 8.04 | -0.39 | …0943 |
@@ -85,7 +86,7 @@ Tile names are abbreviated: `…0943` = `DEM_CC18_2021_1000_0943.tif`, and so on
 
 - The town slopes down to the east and the sea: corner 8.43 m, Itchen Street east end 6.67 m, Tyne and Harbour Streets' south ends 5.16-5.35 m.
 - It rises west and south: Itchen Street west end 15.24 m, Tees Street south end 13.96 m, Wharfe Street south end 28.24 m, and 39.31 m at 400 m due west of the corner (the ground at y=300 west is low, 9.95-10.24 m: the creek valley runs west-north-west).
-- Thames Street climbs gently north: 8.43 m at the corner to 10.80 m at Coquet Street; the memorial stands at 10.73-10.94 m.
+- Thames Street climbs gently north: 8.43 m at the corner to 10.80 m at Coquet Street; the PLAN, constructed-centred and actual-modern-node memorial comparisons are 10.73 m, 10.94 m and 11.11 m respectively. The modern node is not automatically the 1914 site because H-038 records a 2008 move.
 - The creek runs in a channel: `PLAN_CREEK` west dips to 2.90 m, east to 3.34 m; the railway's point east of Thames Street (54, 42) lies in the same low ground at 3.62 m.
 - The ground north of the memorial stays near level: 10.55 m at y 600, 9.53 m at y 840 (step 3b).
 - Cape Wanbrow stands 79.57-109.97 m (step 7).
@@ -100,4 +101,4 @@ Tile names are abbreviated: `…0943` = `DEM_CC18_2021_1000_0943.tif`, and so on
 
 - Derived from the CC BY 4.0 DEM of REF-099 (LDS layer 109627; doi:10.5069/G9Q52MT4). Attribution owed for derivative works, word for word: "Copyright in the underlying dataset from which this work has been derived is owned by Otago Regional Council". If these heights ever ship in the game, that line is owed in the credits/README.
 - Positions through REF-094 (OpenStreetMap centrelines, (c) OpenStreetMap contributors, ODbL; no OSM geometry republished).
-- Table made for the game, 29 Dec 2026. The raw tiles (1251 GeoTIFFs with .tfw and .xml, 870 MB) are not committed to this repository; they sit untracked in the working tree under `handover/lds-otago-coastal-catchments-lidar-1m-dem-2021-GTiff`, pending Gilles's word on the shared folder (or a .gitignore line).
+- Table made for the game, 29 Dec 2026; actual-node row added and centred-row label corrected 30 Dec 2026 through REF-104. The raw tiles (1,251 GeoTIFFs / 3,754 files / 899,885,525 bytes) are not committed to this repository; they sit locally under `handover/lds-otago-coastal-catchments-lidar-1m-dem-2021-GTiff`, ignored under Gilles's 30 Dec 2026 C-253 ruling: keep all 1,251 local and ignored through baseline use and targeted corrections, never commit raw tiles, and reconcile the 72-versus-1,251 scope before any reduction or sharing.

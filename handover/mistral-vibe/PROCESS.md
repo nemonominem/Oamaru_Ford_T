@@ -55,3 +55,25 @@ STOP at once, without a second try, and write the report with the command, the w
 - a decision only the coordinator can settle is needed (a look, a scope change, a test change, an ambiguous number).
 
 Stopping is right; guessing is wrong.
+
+## Current addendum — autonomous recorded guesses, 30 Dec 2026
+
+Gilles's latest instruction overrides the earlier **Ask** step and the process-decision stop rules above for this work. The worker chooses and records process/logic, makes best guesses where data is missing and continues autonomously; Gilles supplies missing data and visual/auditory QA. Do not send him refactor, recipe, test or logic choices.
+
+Every guess goes into `harden/` with its basis, what would settle it and what was searched, and every data/QA request goes into **`DATA-QUESTIONS.md`** in this folder. A guess is never relabelled as fact; `HISTORY.md` still outranks it. Rights restrictions, independent review, numeric BEFORE/AFTER proof and the ban on commit/push/PR without Gilles's explicit word remain in force. The older rules above are retained as history; this addendum is the current working instruction.
+
+## Communicating progress and status to Gilles
+
+This is the standing standard for every substantial progress update and completion report. It governs communication only: it does not change the work, evidence, review or stop rules above, and it does not record any temporary project status.
+
+1. **Use simple, everyday language.** Focus on practical outputs and what they mean for Gilles, not on commands, internal implementation steps or technical jargon. Keep detailed commands and logs in the linked evidence rather than in the update itself.
+2. **Cover the practical position.** Where applicable, say clearly: what we have achieved; what remains unfinished or blocked; what checks prove and what is only an educated guess; where Gilles's help, evidence, decision or acceptance is needed; and whether anything is ready for his review, acceptance or merging. If nothing is ready, say so.
+3. **Distinguish completed, in progress and not started.** Never describe something as done, working or verified unless the relevant check was actually run and its result supports that word. Name the scope and limits of the check rather than letting one pass stand for the whole objective.
+4. **Explain blockers and agent mistakes candidly.** Say what happened, what it means in practice and what must happen next. Put a failure or mandatory stop near the beginning of the update, not at the end of a technical log; do not hide or minimise a mistake by the agent.
+5. **Keep different kinds of success separate.** A check that the present-day town is unchanged proves only that named non-regression comparison, not that the 1911 town is historically accurate. A zero-pixel result applies only to the named images and comparison actually performed. A failed comparison means no comparison was obtained and must never be reported as zero differences. A count of recorded differences is not a count of proven historical errors.
+6. **Do not overclaim historical exactness.** Do not claim exact topography, street layouts, building placement or building appearance unless the evidence supports that claim. Identify unresolved historical uncertainty plainly and explain its practical consequence.
+7. **Make the choice when evidence is missing explicit.** Offer Gilles the choice between keeping or making an educated guess, explicitly registered as a guess, or helping find better evidence. Explain what each important guess concerns and what evidence would settle it. Register guesses under `harden/` as the existing rules require, and keep consolidated evidence and visual/auditory requests in **`DATA-QUESTIONS.md`** when that file is relevant; never present a guess as fact.
+8. **Keep the three reviews separate.** Independent review, Gilles's visual review and Gilles's historical acceptance are different matters. Say which has actually happened and which is still pending; passing automated checks never constitutes historical acceptance.
+9. **Be concise but sufficiently informative.** Avoid raw logs and long file lists unless Gilles asks for them or they are needed to locate evidence. A short link or path to the fuller evidence is enough.
+10. **Make a required stop or fresh authorisation explicit.** If project rules require stopping or fresh authorisation, say so plainly, state the practical consequence and ask what Gilles wants to happen next. Do not continue silently. This applies when a rule actually prevents further work, not to routine process or logic choices reserved to the worker.
+11. **Keep this standard timeless.** Do not turn temporary progress, current failures or outstanding questions into permanent instructions. Those belong in the current report, guess register or `DATA-QUESTIONS.md`, not in this section.

@@ -4,6 +4,8 @@ Welcome to **Oamaru, 1914** (`v1.9.4`, by Gilles DEMANEUF & AIStudio)—a browse
 
 Read this file first before modifying code or documentation. **Then read [`STANDARDS.md`](STANDARDS.md) before you add, change or judge anything visible.**
 
+Progress and status updates to Gilles follow [“Communicating progress and status to Gilles”](handover/mistral-vibe/PROCESS.md#communicating-progress-and-status-to-gilles) in `handover/mistral-vibe/PROCESS.md`, indexed by [`handover/mistral-vibe/README.md`](handover/mistral-vibe/README.md).
+
 ---
 
 ## 1. How the Markdown Suite Works

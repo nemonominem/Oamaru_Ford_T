@@ -1,0 +1,33 @@
+{
+ "thing": "Thames Street gutter, kerbside and span derivation in the 1911 plan layout",
+ "accepted": [
+  {
+   "day": "2026-12-30",
+   "reported": "Gilles instructed the worker to stop asking process or logic questions, make recorded best guesses where data is missing, continue autonomously, and consolidate only missing-data and visual/auditory QA requests into one Markdown file for his review."
+  }
+ ],
+ "made": [
+  "src/sim/thamesStreet.ts",
+  "src/sim/terrain.ts",
+  "src/sim/oamaruWorld.ts",
+  "tools/lidar/drawing-export.mts"
+ ],
+ "register": [],
+ "findings": [
+  "H-162"
+ ],
+ "guesses": [
+  {
+   "guess": "Best guess for the current beta: the east gutter continues in 1914 with the now cross-section (gutterM 0.36 m, gutterDeepM 0.07 m, edgeM 0.11 m, kerbM 0.15 m); the west has no gutter (gutterM null, gutterDeepM 0, edgeM 0.15 m, kerbM 0.2 m). Footpath materials and kerb kinds are carried into the active 1911 rows with basis guess. These are not verified 1914 dimensions.",
+   "settle": "A dated c.1905-1918 photograph, council cross-section, tender or works record showing both sides, gutter existence, width, depth, edge, kerb dimensions and footpath materials, with fixed marks and a date.",
+   "searched": "H-162 and its 1894 council request (a request, not proof of construction); REF-059 about the 1920s; REF-065 war-years west footpath; the now THAMES_KERBSIDE table (east photograph, west guess). No dated 1914 cross-section is held. Not yet searched: Waitaki Council works archives, Papers Past tender specifications, Hocken Collections and private postcard collections. Data request Q-DATA-001 and Q-DATA-005 in handover/mistral-vibe/DATA-QUESTIONS.md.",
+   "state": "open"
+  },
+  {
+   "guess": "Span geometry derives from active footpath rows with the existing 2 m free-end rule. In 1911 only rows sharing the active Thames frame count as continuations, so retained now-world rectangles cannot create accidental cross-frame junctions. Derived local spans are west [-566,-324], [-306,-120], [-102,-80] and east [-586,-485], [-462,-138], [-102,-80]. Cross-frame junction continuity remains a best guess.",
+   "settle": "Dated plans or photographs at every Thames footpath end, side street, railway and creek showing whether the channel continues and its exact endpoints, plus confirmation of the active footpath rows.",
+   "searched": "The derivation reproduces all four now GUTTER_SPANS exactly: [-138,-107.7], [-100.3,-77.6], [-57.8,-12.8], [12.8,103]. Active 1911 WALKS and THAMES_FRAME were read from town1911.ts. An old unframed Itchen row overlapped the east framed endpoint at local z=-78; same-frame continuity excludes that now-world contamination. No period junction sections have yet been searched. Data request Q-DATA-002 in handover/mistral-vibe/DATA-QUESTIONS.md.",
+   "state": "open"
+  }
+ ]
+}

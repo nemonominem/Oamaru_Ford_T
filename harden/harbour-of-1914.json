@@ -12,6 +12,10 @@
   {
    "day": "2026-12-30",
    "reported": "Gilles selected 'Fix water now', explicitly allowing C-121 ahead of the unfinished C-118/C-119 slices, and asked for autonomous work toward rendering quality and 1914 authenticity."
+  },
+  {
+   "day": "2026-12-30",
+   "reported": "Gilles selected 'Looks right' for handover/mistral-vibe/proofs/C-121/water-proof-sheet.jpg, accepting the part-1 look for beta while C-121 remains partial and later colour, foam and glitter values remain unmeasured."
   }
  ],
  "made": [
@@ -54,9 +58,9 @@
    "state": "open"
   },
   {
-   "guess": "The 0.15 maximum horizon-reflection mix in WATER_LOOK.skyMixMax is a design guess for keeping the sea from washing out to white; whether the resulting blue-leaning grey-green matches Gilles's target remains open, and later distance colours, glitter strength and foam places are also design values, not measured 1914 facts",
-   "settle": "A rights-cleared colour reference for the Otago coast with its date and camera, or Gilles's recorded verdict on handover/mistral-vibe/proofs/C-121/water-proof-sheet.jpg; foam and distance values need their own named sources or acceptance",
-   "searched": "plans/visuals/OVERHAUL.md section 4 C-121 says sea colour has no 1914 source because period photographs are monochrome and tags it design; plans/visuals/PLAN.md pass 2 supplies the existing 0x264859 facing colour; MOOD.md section 2.0b records Gilles's accepted blue-green/no-grey-wash target. The generated target image named there was not present in the local project folders searched on 30 Dec 2026. REF-101 to REF-103 modern videos were reviewed qualitatively only and supplied no numeric values.",
+   "guess": "The 0.15 maximum horizon-reflection mix in WATER_LOOK.skyMixMax is a design guess for keeping the sea from washing out to white; Gilles accepted the part-1 proof's look for beta on 30 Dec 2026, but that verdict is not a measured 1914 colour, and later distance colours, glitter strength and foam places remain design values, not measured 1914 facts",
+   "settle": "A rights-cleared, dated colour reference for the Otago coast with its camera for historical colour; foam and distance values need their own named sources or Gilles's explicit acceptance",
+   "searched": "plans/visuals/OVERHAUL.md section 4 C-121 says sea colour has no 1914 source because period photographs are monochrome and tags it design; plans/visuals/PLAN.md pass 2 supplies the existing 0x264859 facing colour; MOOD.md section 2.0b records Gilles's accepted blue-green/no-grey-wash target. The generated target image named there was not present in the local project folders searched on 30 Dec 2026. REF-101 to REF-103 modern videos were reviewed qualitatively only and supplied no numeric values. Gilles selected 'Looks right' for handover/mistral-vibe/proofs/C-121/water-proof-sheet.jpg on 30 Dec 2026; this settles only the part-1 beta look, not the historical colour or later values.",
    "state": "open"
   }
  ]

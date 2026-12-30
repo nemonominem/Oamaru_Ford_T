@@ -1,6 +1,6 @@
 # Otago Coastal Catchments LiDAR 1m DEM 2021 — source note (recorded 29 Dec 2026)
 
-Reference for `plans/town-layout/PLAN.md` step 7 ("The hills at true shape": "No source of heights is chosen yet. To look for: a survey plan of the time; today's official height data, with later cuttings and quarries taken out. Rights and accuracy are recorded before use."), and candidate source for step 3b (the ground north), the creek cross-section (`PLAN_CREEK`) and `computeBaseDatumHeight` in `src/sim/terrain.ts`. No finding rests on it yet; no game table reads it yet.
+Source note for `plans/town-layout/PLAN.md` step 7 ("The hills at true shape") and candidate evidence for step 3b (the ground north), the creek cross-section (`PLAN_CREEK`) and `computeBaseDatumHeight` in `src/sim/terrain.ts`. REF-104 (`docs/history/ground/lidar-elevation-baseline-2026.md`) now uses this DEM through REF-094 for the **read-only audit baseline**; it is not yet a 1914 height source and no layout implementation is authorised. No 1914 finding or game table treats its raw 2021 heights as verified 1914 facts.
 
 ## What it is
 
@@ -17,7 +17,7 @@ From the OpenTopography dataset page (doi:10.5069/G9Q52MT4): "Released under Cre
 
 LDS licence record: "Creative Commons Attribution 4.0 International", cc-by 4.0, https://data.linz.govt.nz/license/attribution-4-0-international/ (full text: https://data.linz.govt.nz/services/api/v1/licenses/171/fulltext/).
 
-Consequences: the data may be stored and derived from with attribution (docs/history/README.md rule 1 allows Creative Commons). If derived heights ever ship in the game, the attribution line is owed in the credits/README. Raw tiles are kept in the project's shared folder, not in this public repository (path to be recorded when downloaded).
+Consequences: the data may be stored and derived from with attribution (docs/history/README.md rule 1 allows Creative Commons). If derived heights ever ship in the game, the attribution line is owed in the credits/README. Raw tiles are kept locally under `handover/lds-otago-coastal-catchments-lidar-1m-dem-2021-GTiff/`, ignored and not committed to this public repository; Gilles ruled on 30 Dec 2026 (C-253): keep all 1,251 tiles local and ignored through baseline use and targeted corrections, never commit raw tiles, and reconcile the 72-versus-1,251 scope before any reduction or sharing.
 
 ## Coverage, verified 29 Dec 2026 on public endpoints
 
@@ -36,7 +36,7 @@ Consequences: the data may be stored and derived from with attribution (docs/his
 ## Access, as tried 29 Dec 2026
 
 - Open without a key: the LDS metadata API (https://data.linz.govt.nz/services/api/v1/layers/109627/), the OpenTopography dataset page, the boundary GeoJSON, the tile index zip, and the point-cloud LAZ tiles on OpenTopography S3 (https://opentopography.s3.sdsc.edu/pc-bulk/NZ21_OtagoCC/<tile>.laz, HTTP 200).
-- Needs a key or account: the DEM rasters themselves. LDS export POST → 401 "Authentication credentials were not provided"; LDS query API → 403 "invalid-api-key"; LDS WMTS → 401. OpenTopography's public bulk is the point cloud only; its on-demand DEM download needs an account. Route chosen by Gilles 29 Dec 2026: he downloads the Oamaru DEM tiles in his browser (GeoTIFF, cropped to lon 170.950–170.995, lat -45.130–-45.075; NZTM2000 x 1438640–1442333, y 5000564–5006762; 72 tiles intersect that box) and drops them in the shared folder.
+- Needs a key or account: the DEM rasters themselves. LDS export POST → 401 "Authentication credentials were not provided"; LDS query API → 403 "invalid-api-key"; LDS WMTS → 401. OpenTopography's public bulk is the point cloud only; its on-demand DEM download needs an account. Route chosen by Gilles 29 Dec 2026: he downloads the Oamaru DEM tiles in his browser (GeoTIFF, cropped to lon 170.950–170.995, lat -45.130–-45.075; NZTM2000 x 1438640–1442333, y 5000564–5006762; 72 tiles intersect that box) and drops them in the shared folder. The local working folder now contains **1,251 GeoTIFFs / 3,754 files / 899,885,525 bytes**; that wider download is not silently treated as the 72-tile study box. Gilles's 30 Dec 2026 C-253 ruling keeps the tiles local and ignored; the two scopes must be reconciled before any reduction or sharing.
 - Local tooling verified 29 Dec 2026: `.vibe/env` python3 has rasterio, pyproj and numpy (reads GeoTIFF/ASCII Grid and projects to/from NZTM2000 exactly). No LAZ reader installed (no pdal, no laspy), so the public point clouds are not directly usable here; the DEM rasters are the product to use. Caution: point-cloud min/max z in the tile index include noise outliers (values like -2715 m) and are not terrain heights.
 
 ## What it is good for, and what it is not (STANDARDS.md §1 step 2)

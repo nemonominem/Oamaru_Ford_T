@@ -155,7 +155,7 @@ A flag does not revert anything on its own: the next Duet pass reads it, finishe
 
 ## 8. Cross-plan reconciliation (Gilles, 30 Dec 2026)
 
-This document is one visual-series plan, **not the master plan**. The four governing documents were reconciled with `ISSUES.md` and every current change/entry note before another slice started. The confirmed order is **existing-deviation audit → `plans/town-layout/PLAN.md` correction → layout-dependent visual work**. Recipe 15 in `handover/mistral-vibe/recipes/` owns the audit method: sourced positions, altitudes, look and aspect first; each difference classified as confirmed error, accepted departure or registered open guess; no invented replacement.
+This document is one visual-series plan, **not the master plan**. The four governing documents were reconciled with `ISSUES.md` and every current change/entry note before another slice started. The confirmed order is **existing-deviation audit → LiDAR elevation baseline and 2021→1914 correction register → `plans/town-layout/PLAN.md` correction → layout-dependent visual work**. Recipes 15 and 16 in `handover/mistral-vibe/recipes/` own the audit and elevation methods: sourced positions, altitudes, look and aspect first; raw 2021 heights are not 1914 facts; each difference classified as confirmed error, accepted departure or registered open guess; no invented replacement.
 
 C-121 part 1's tracked proof **looks right to Gilles**. Its remaining distance colour, foam, full glitter and one-draw-call slices may run as a narrow independent exception before layout-dependent visual work; C-121 stays partial until they and their proofs are done. The 0.15 horizon-reflection cap and blue-leaning hue remain open guesses in `harden/harbour-of-1914.json`.
 
