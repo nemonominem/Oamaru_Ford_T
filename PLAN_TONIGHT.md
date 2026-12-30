@@ -11,7 +11,7 @@
 **Open PRs at 15:16: none.** Branches besides main and qa (checked 15:20 NZ, `git rev-list origin/main..branch`):
 - DELETE (fully on main, §2i.7, next Duet pass Fri 1 Jan): claude/farm-dog, claude/goose, claude/pale-roofs.
 - Real work, no PR, past 48 h (§2i.1), need Gilles: claude/harbour-breakwater (+7), claude/harbour-mole (+14, stacked), claude/engine-measured (+1).
-- **New: mistral/town-extension** (+12, no PR, first commit 29 Dec 23:49 NZ, last 30 Dec 12:03 NZ; 48 h runs out Thu 31 ~23:49 NZ). Active Mistral work: fenced below. Its ids were renumbered after #238 (C-249): no collision with main seen (main C-238, C-241..C-246, H-174; branch C-239, C-240, C-248..C-251, H-175..H-177, REF-094..REF-101).
+- **New: mistral/town-extension** (+12, no PR, first commit 29 Dec 23:49 NZ, last 30 Dec 12:03 NZ). Heavy Mistral work in progress: tracked only, not held to the 48 h rule (Gilles, 30 Dec ~15:23 NZ: "Just keep track of it. There is heavy work there."). Fenced below. Its ids were renumbered after #238 (C-249): no collision with main seen (main C-238, C-241..C-246, H-174; branch C-239, C-240, C-248..C-251, H-175..H-177, REF-094..REF-101).
 
 ## Files Gemini must not edit tonight
 

@@ -6,7 +6,7 @@ Why: fourth day with no 09:16 Duet pass (credit spent until Thu 31 Dec 16:00 NZ)
 |---|---|---|
 | Sat 2 Jan, 15:16 Work (Mac), after the qa push; or earlier in a Mac session Gilles starts | P-9 hand, first Blender fit (was Wed 30 15:16) | one fit per session; P-38, P-39, U-019, outfits, C-136 follow one a session |
 | Fri 1 Jan, 09:16 Duet | PR or delete for claude/harbour-breakwater, claude/harbour-mole, claude/engine-measured (stands) | still needs Gilles's answer (asked 28, 29, 30 Dec) |
-| Thu 31 Dec, watch | mistral/town-extension: no PR yet, 48 h runs out Thu 31 ~23:49 NZ (§2i.1) | Mistral's own branch; the 15:16 pass of Thu 31 checks it |
+| every 15:16 pass, track only | mistral/town-extension: no PR, heavy work in progress; NOT held to the 48 h rule (Gilles, 30 Dec 2026 ~15:23 NZ: "Just keep track of it. There is heavy work there.") | each pass logs its commits ahead of main, last commit time, files (fenced from Gemini) and any id clash with main; no PR-or-delete question |
 | Fri 1 Jan, 09:16 Duet, first | P-54 flaky smoke (stands) | did not recur on db77adf, d254175, c219f9f (all 6/6 green) |
 | tonight, 21:16 Gemini | pass 1 Archie bump/speeding/skid to 6 + one knock line, pass 2 Upperlip same + 'Eleven was ample.' reworded, pass 3 TOUCHES.md counts (new) | driverLines.ts free of open branches |
 
