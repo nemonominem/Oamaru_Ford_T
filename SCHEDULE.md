@@ -1,3 +1,15 @@
+## Re-dating 30 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: fourth day with no 09:16 Duet pass (credit spent until Thu 31 Dec 16:00 NZ). main moved by Mistral sessions (#238, #239), CI green. This pass kept to checks and the plan (standard credits); the P-9 Blender fit did not fit in it.
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Sat 2 Jan, 15:16 Work (Mac), after the qa push; or earlier in a Mac session Gilles starts | P-9 hand, first Blender fit (was Wed 30 15:16) | one fit per session; P-38, P-39, U-019, outfits, C-136 follow one a session |
+| Fri 1 Jan, 09:16 Duet | PR or delete for claude/harbour-breakwater, claude/harbour-mole, claude/engine-measured (stands) | still needs Gilles's answer (asked 28, 29, 30 Dec) |
+| Thu 31 Dec, watch | mistral/town-extension: no PR yet, 48 h runs out Thu 31 ~23:49 NZ (§2i.1) | Mistral's own branch; the 15:16 pass of Thu 31 checks it |
+| Fri 1 Jan, 09:16 Duet, first | P-54 flaky smoke (stands) | did not recur on db77adf, d254175, c219f9f (all 6/6 green) |
+| tonight, 21:16 Gemini | pass 1 Archie bump/speeding/skid to 6 + one knock line, pass 2 Upperlip same + 'Eleven was ample.' reworded, pass 3 TOUCHES.md counts (new) | driverLines.ts free of open branches |
+
 ## Re-dating 29 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 
 Why: third day with no 09:16 Duet pass (credit spent until Thu 31 Dec 16:00 NZ); the 28 Dec block's Duet dates (Fri 1 to Fri 8 Jan) stand. Today's 15:16 pass kept to checks and the plan (about 15 min on standard credits).
