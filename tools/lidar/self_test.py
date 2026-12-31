@@ -1,4 +1,4 @@
-"""DEM-free regression tests for the versioned LiDAR helpers; run with .vibe/env python3."""
+"""DEM-free regression tests for the versioned LiDAR helpers; run with python3, NumPy and Pillow."""
 import hashlib
 import json
 import os

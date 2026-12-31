@@ -35,9 +35,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      # tests/seatedMan.test.mjs builds the seated man again, colours included, from a picture that Pillow unpacks.
-      - name: Python's picture library
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil
+      # tests/seatedMan.test.mjs rebuilds the seated man with Pillow; the LiDAR helper loads check_sheet.py with NumPy.
+      - name: Python's picture and number libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil python3-numpy
 
       - name: New ledger rows fit, history and its references hold together
         run: python3 tools/ledger.py && python3 tools/build_history_sources.py --check

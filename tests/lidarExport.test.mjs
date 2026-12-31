@@ -30,14 +30,15 @@ test('JavaScript and the shared fixture agree row for row', () => {
 });
 
 test('DEM-free Python helper and correction-rule suite passes', () => {
-  const result = spawnSync(join(REPO, '.vibe/env'), ['python3', join(REPO, 'tools/lidar/self_test.py')], {
+  const result = spawnSync('python3', [join(REPO, 'tools/lidar/self_test.py')], {
     cwd: REPO,
     encoding: 'utf8',
     env: { ...process.env },
   });
-  process.stdout.write(result.stdout);
-  process.stderr.write(result.stderr);
-  assert.equal(result.status, 0, `Python self-test failed: ${result.stdout}${result.stderr}`);
+  process.stdout.write(result.stdout ?? '');
+  process.stderr.write(result.stderr ?? '');
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, `Python self-test failed: ${result.stdout ?? ''}${result.stderr ?? ''}`);
 });
 
 test('versioned script sources are repo-relative and contain no null-to-zero margin shortcut', () => {
