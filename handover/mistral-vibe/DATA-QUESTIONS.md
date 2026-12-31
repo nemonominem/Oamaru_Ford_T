@@ -1,3 +1,17 @@
+# PRIORITIES FOR GILLES
+ 1. Q-DATA-006 — ground-height reference and early street levels.
+This is the most important. All 229 height-correction groups remain unresolved. Alongside it, Q-DATA-014 can help clarify the LiDAR study area and what evidence would justify corrections.
+ 2. Q-DATA-009 — the above-bridge roads, buildings and frontages.
+We already have measured overlaps and large position discrepancies. I should not move those features until the evidence is reconciled.
+ 3. Q-DATA-007 and Q-DATA-008 — memorial and railway/creek evidence.
+These become priority when those particular corrections are next. The memorial records-request drafts are ready but still unsent.
+ 4. Q-DATA-015 — permission to use modern imagery and videos; Q-DATA-011 for restricted harbour plans.
+These are important before further Street View, video or restricted harbour-plan collection. They do not stop unrelated work.
+ 5. The remaining questions can wait for their relevant slice.
+Q-DATA-017 is still open in the separate integration copy, but it is less urgent than the ground heights and above-bridge layout.
+
+Best use of your time now: review the ready visual sheets—especially sheets/c121-water-part2/drawcall/whole-sea-report.md—and help with Q-DATA-006 and Q-DATA-009 when you can. You do not need to answer the whole list before work can continue.
+
 # Data and QA requests for Gilles
 
 **One review file, current 30 Dec 2026.** These are requests for missing historical/technical data and for Gilles's visual or auditory QA. They are **not** questions about refactoring, tests, recipes or other process logic. Mistral Vibe owns those choices and continues with recorded best guesses under Gilles's latest instruction. An answer here closes a guess or supplies evidence; no answer is needed to keep the current recorded-guess work moving.
@@ -108,7 +122,7 @@ These are requests for your eyes and ears, not process decisions.
 
 1. **Terrain sheets — produced and awaiting your visual QA:** please inspect `sheets/terrain-t0/after/now-views.jpg` (ten now BEFORE/AFTER pairs, each labelled 0.00% changed), `sheets/terrain-t0/after/1911-views-changed.jpg` (eight changed 1911 views, eye only), `sheets/terrain-t0/after/1911-views-unchanged.jpg` (the other two identical 1911 views), and `sheets/terrain-t0/after/plan-1911.jpg` (all 13 streets). Concentrate on Thames/Tyne gutters, footpath kerbs, road cutters and the above-bridge ground. Report any floating strip, z-fighting, wrong surface, impossible join or anachronistic detail you can see. The numeric evidence comes first; a look never overrides a failed measurement or accepts a guess.
 2. **Star & Garter:** inspect the existing annotated lay-over linked in Q-DATA-010 and report the visible lettering mismatch.
-3. **Sound:** no voice or sound-table change is made in recipe 17 lines 1–15. The 1911 drawn-traffic fingerprint changes with ground-driven Y/tilt, but these captures make no auditory proof. If you play the current branch, please listen for unnatural voices, wrong hooves/surfaces, bagpipe cut-off failures, robotic synthesis and missing spatialisation, and name the time/place.
+3. **Sound:** no voice or sound-table change is made in recipe 17 lines 1–18. The 1911 drawn-traffic fingerprint changes with ground-driven Y/tilt, but these captures make no auditory proof. If you play the current branch, please listen for unnatural voices, wrong hooves/surfaces, bagpipe cut-off failures, robotic synthesis and missing spatialisation, and name the time/place.
 4. **Current numeric proof, no eye review substituted:** `sheets/terrain-t0/after/comparison.md` records zero now shared-field differences and **10,001** owned original-BEFORE→AFTER 1911 numeric differences (211 targets / 9,790 grid), with zero unowned rows. Line 11 separately registers the drawing changes and **53 review-required attributions**; line 14 registers the traffic-diagnostic limits. None of these 1911 changes is historically accepted merely because the code runs or a sheet passes.
 
 ## How answers are applied
