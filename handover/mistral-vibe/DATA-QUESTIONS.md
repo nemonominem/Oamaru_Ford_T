@@ -26,6 +26,7 @@ Partial answers are useful. If nothing turns up, I will keep the current guess c
 10. **Newspaper articles and official reports.** The Severn Street articles **NZT19140820.2.47**, **NOT19140819.2.19** and **ODT 17 December 1948**, plus the 1912 “bridge” report **NOT19120226.2.17**. Any council, Harbour Board or railway report mentioning the crossing, creek works, reclamation or Sumpter Wharf would also help.
 11. **Permission for modern reference material.** Written licence or permission terms for the Street View snapshots and the three videos and frames under `handover/free-videos/`. Free API usage does not itself grant reuse rights.
 12. **Any other records you already have.** Anything that confirms an unverified name such as Finch, what Arthur actually said, or the source and permissions for material already listed below. Please send only what is readily accessible; no new measurement or testing exercise is needed.
+13. **Supplied Thames Street and wharf material.** Please see [Supplied links and images](#supplied-links-and-images) below. For each Culture Waitaki item whose image is not already supplied (**100295, 100697, 100017 and 102067**), upload the image or paste the catalogue card's date, creator, description and exact rights wording. For **101961**, the image is held; the original/full-resolution copy or catalogue card is still needed, including whether it is the same scan as 103046. For object **102067**, please identify which wharf is visible. These are requests for accessible material, not measurement assignments.
 
 ### When you review pictures or sound
 
@@ -171,6 +172,26 @@ These are requests for your eyes and ears, not process decisions.
 2. **Star & Garter:** inspect the existing annotated lay-over linked in Q-DATA-010 and report the visible lettering mismatch.
 3. **Sound:** no voice or sound-table change is made in recipe 17 lines 1–18. The 1911 drawn-traffic fingerprint changes with ground-driven Y/tilt, but these captures make no auditory proof. If you play the current branch, please listen for unnatural voices, wrong hooves/surfaces, bagpipe cut-off failures, robotic synthesis and missing spatialisation, and name the time/place.
 4. **Current numeric proof, no eye review substituted:** `sheets/terrain-t0/after/comparison.md` records zero now shared-field differences and **10,001** owned original-BEFORE→AFTER 1911 numeric differences (211 targets / 9,790 grid), with zero unowned rows. Line 11 separately registers the drawing changes and **53 review-required attributions**; line 14 registers the traffic-diagnostic limits. None of these 1911 changes is historically accepted merely because the code runs or a sheet passes.
+
+## Supplied links and images
+
+**Register added 31 Dec 2026.** This records every web link and image attachment supplied in the Thames Street/wharf evidence messages. These are **requests and leads, not new verified 1914 findings**. Culture Waitaki returned an automated-access block for objects **101961, 100295, 100697, 100017 and 102067**; no catalogue text was read for those pages. The two supplied images are stored locally in ignored `claude_workspace/supplied-evidence/`; rights are not recorded, so the copies are for local study only and not for republication. Image links below are relative to this file.
+
+### Thames Street bridge and creek
+
+- **Heritage NZ List 2305 — Thames Street Bridge:** [source page](https://www.heritage.org.nz/list-details/2305/Thames+Street+Bridge). **Status/request:** page read and already cited in H-048/H-164. If the supplied modern image is to be used beyond context, please provide its original/source and reuse terms. The page does not supply dated 1914 levels or settle the 1914 railing/parapet.
+  - **Image supplied:** [modern colour image, local copy](../../claude_workspace/supplied-evidence/2305a_lg.jpg) — `2305a_lg.jpg`, 540×405; modern/context only, rights not recorded.
+- **Culture Waitaki 101961 — First Oamaru Post Office, Thames Street Bridge:** [source page](https://collection.culturewaitaki.org.nz/objects/101961/first-oamaru-post-office-thames-street-bridge). **Status/request:** page blocked; the supplied historic image appears to be the same or a closely related view as REF-080/103046, so it is not independent confirmation yet. Please supply the original/full-resolution image or paste the catalogue card's date, creator, description and exact rights wording, and clarify whether it is the same scan as 103046.
+  - **Image supplied:** [historic image, local copy](../../claude_workspace/supplied-evidence/culture_waitaki_101961_0.jpg) — `culture_waitaki_101961_0.jpg`, 1200×856; rights not recorded, local study only, not verified as 1914 evidence.
+
+### Wharves — keep each place separate
+
+The current register uses **Normanby Wharf**. Gilles's note says **“Normandy”**; that spelling remains a variant to confirm, not an assumed synonym. **Sumpter and Holmes are separate places**, and the existing register also keeps **Cross and Macandrew** separate.
+
+- **Culture Waitaki 100295 — S.S. Waiwera, Oamaru Harbour:** [source page](https://collection.culturewaitaki.org.nz/objects/100295/s-s-waiwera-oamaru-harbour). **Request:** please supply the image or catalogue card (date, creator, description and exact rights), and identify the wharf and viewing direction. The title alone does not establish a wharf, date or 1914 condition. **Image:** not supplied or retrieved.
+- **Culture Waitaki 100697 — Oamaru Harbour, Normanby Wharf:** [source page](https://collection.culturewaitaki.org.nz/objects/100697/oamaru-harbour-normanby-wharf). **Request:** please supply the image or catalogue card (date, creator, description and exact rights), and confirm whether “Normandy” means “Normanby,” a spelling variant, or a different name. Do not merge the names without a source. **Image:** not supplied or retrieved.
+- **Culture Waitaki 100017 — Dunedin at Sumpter's Wharf, Oamaru Harbour:** [source page](https://collection.culturewaitaki.org.nz/objects/100017/dunedin-at-sumpters-wharf-oamaru-harbour). **Request:** please supply the image or catalogue card (date, creator, description and exact rights), with the viewing direction and whether this is a view distinct from REF-003/102695. **Image:** not supplied or retrieved.
+- **Culture Waitaki 102067 — Oamaru Harbour:** [source page](https://collection.culturewaitaki.org.nz/objects/102067/oamaru-harbour). **Request:** please supply the image or catalogue card (date, creator, description and exact rights), with a caption identifying which of **Normanby/Normandy, Sumpter, Holmes and any other wharves** is visible. The general title is not enough to assign features to a particular wharf or date. **Image:** not supplied or retrieved.
 
 ## How answers are applied
 
