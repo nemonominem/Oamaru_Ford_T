@@ -1,0 +1,23 @@
+{
+ "thing": "Modern walking-tour videos as qualitative rendering references",
+ "accepted": [
+  {
+   "day": "2026-12-30",
+   "reported": "Gilles supplied three local videos under handover/free-videos, pointed to the first two as quality references and said of the second 'This one is ok too'; he also highlighted the short steep-street clip."
+  }
+ ],
+ "made": [
+  "handover/mistral-vibe/recipes/13-modern-video-references.md",
+  "handover/mistral-vibe/modern-video-review-2026.md"
+ ],
+ "register": [],
+ "findings": [],
+ "guesses": [
+  {
+   "guess": "The three modern videos may be kept as local qualitative rendering references and inspected as temporary frames while no reuse licence is recorded, but neither videos nor derived frames may be republished or used as 1914 measurement evidence",
+   "settle": "Record the authors' reuse licence or written permission for local study and derived frames, or legal advice covering that use; until then keep media out of the repository and do not publish comparison sheets containing them",
+   "searched": "The local folder contains only three MP4 files and no licence note. Fetched YouTube oEmbed and watch metadata for all three on 30 Dec 2026; titles, authors and descriptions are recorded in REF-101 to REF-103, but no reuse licence statement was found. Not yet searched: channel licence statements, comments, written permission or legal advice.",
+   "state": "open"
+  }
+ ]
+}

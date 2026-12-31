@@ -1,12 +1,12 @@
 import { TOWN } from './town';
 import { CIRCUIT_1911, roads1911, walks1911 } from './town1911';
-import { BANK_FORECOURT, HITCHING_RAIL, HITCHING_RAILS, THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb, fromFront, gutterDip } from './thamesStreet';
+import { BANK_FORECOURT, GUTTER_FREE_END_M, HITCHING_RAIL, HITCHING_RAILS, NOW_GUTTER_RULE, THAMES_KERB, THAMES_KERBSIDE_1911_GUESS, THAMES_KERB_HALF, behindKerb, fromFront, sampleGutterRule, type GutterRule, type GutterSideRule, type GutterSpanRule, type ThamesSide } from './thamesStreet';
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
 import { HARBOUR_BLOCK, HARBOUR_STREET_ROAD, HARBOUR_STREET_WALK, STREET_NAMES, TYNE_EAST_ROW, harbourBlockSolids, streetZ } from './harbourStreet';
 import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
-import { groundDistSq, groundHas, localX, localZ, rectDistSq, rectHas, worldX, worldZ, type FramedGround, type FramedRect } from './streetFrame';
+import { groundDistSq, groundHas, localX, localZ, rectDistSq, rectHas, worldX, worldZ, type FramedGround, type FramedRect, type StreetFrame } from './streetFrame';
 import { STANDING_CARTS, awayInRace, standingCartPlace } from './standingCarts';
 import { raceCourseSolids } from './raceCourse';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
@@ -859,22 +859,12 @@ export function getTerrainHeightAndSurface(
     };
   }
 
-  const EPS = 1e-4;
-  const onHarbourSt = Math.abs(z) <= 7.2 + EPS && x >= behindKerb('west', 0.5) - EPS && x <= 104 + EPS;
-  const onTyneSt = Math.abs(x - -24) <= 6.8 + EPS && z >= -95 - EPS && z <= 122 + EPS;
-  const onItchenSt = Math.abs(z - -68) <= 6.8 + EPS && x >= -159 - EPS && x <= 102 + EPS;
-  const onQuayRoad = Math.abs(x - 95) <= 6.8 + EPS && z >= -95 - EPS && z <= 204 + EPS;
-  const onThamesSt = Math.abs(x - THAMES_CENTRE_X) <= THAMES_KERB_HALF + EPS && z >= -156 - EPS && z <= 125 + EPS;
-  const onSevernSt = Math.abs(x - -152) <= 7.2 + EPS && z >= -156 - EPS && z <= 204 + EPS;
-  const onWansbeckRidge = Math.abs(z - 118) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
-  const onWanbrowSummit = Math.abs(z - 196) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
-  const onNorthCivicLoop = Math.abs(z - -148) <= 7.2 + EPS && x >= -160 - EPS && x <= THAMES_KERB.east + EPS;
-  const onHarbourStreet = HARBOUR_STREET_GROUND.some((r) => groundHas(r, x, z, EPS));
-  const onSlantingStreet = SLANTING_ROADS.some((r) => groundHas(r, x, z, EPS));
+  const classification = classifyGroundAt(x, z, skipDecksAndFootpaths);
+  const owner = classification.owner;
 
   // Bluestone Cobblestones on East Harbour Street & Quay corner (flush datum at macadam junctions)
-  if ((onHarbourSt && x >= 12) || (onQuayRoad && z >= -22 && z <= 22)) {
-    const onHarbourCobbles = onHarbourSt && x >= 12;
+  if (owner.rule === 'cobbles') {
+    const onHarbourCobbles = classification.roads.some((road) => road.id === 'harbour-cobbles');
     const distFromCenter = onHarbourCobbles ? Math.abs(z) / 7.2 : Math.abs(x - 95) / 6.8;
     const seamBlend = onHarbourCobbles
       ? smoothstep(12, 15, x)
@@ -898,7 +888,7 @@ export function getTerrainHeightAndSurface(
   }
 
   // Loose Otago Coastal Gravel along Cape Wanbrow headland climb, Summit Ridge & Wansbeck terrace
-  if (z > 78 && (onQuayRoad || onWansbeckRidge || onWanbrowSummit)) {
+  if (owner.rule === 'gravel-road') {
     const shingleMicro = skipPotholes ? 0 : Math.sin(x * 3.1 + z * 2.4) * 0.012;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
     return {
@@ -910,19 +900,7 @@ export function getTerrainHeightAndSurface(
   }
 
   // Compacted Oamaru Limestone Macadam across the circuit
-  if (
-    onHarbourSt ||
-    onTyneSt ||
-    onItchenSt ||
-    onQuayRoad ||
-    onThamesSt ||
-    onSevernSt ||
-    onWansbeckRidge ||
-    onWanbrowSummit ||
-    onNorthCivicLoop ||
-    onHarbourStreet ||
-    onSlantingStreet
-  ) {
+  if (owner.rule === 'macadam-road') {
     const gravelMicro = skipPotholes ? 0 : Math.sin(x * 2.1 + z * 1.7) * 0.008;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
     return {
@@ -934,7 +912,7 @@ export function getTerrainHeightAndSurface(
   }
 
   // Raised Stone Flagstone Footpaths (+0.144m above smooth verge datum)
-  if (!skipDecksAndFootpaths && isOnFootpath(x, z)) {
+  if (owner.rule === 'footpath') {
     return {
       height: baseHeight + 0.055 + 0.144,
       surface: 'macadam',
@@ -944,7 +922,7 @@ export function getTerrainHeightAndSurface(
   }
 
   // Keep urban building lots & footpath edges smoothly level with streets, blending gently into open grass undulation
-  if (isInUrbanBuildingLot(x, z) || (skipDecksAndFootpaths && isOnFootpath(x, z))) {
+  if (owner.rule === 'urban-lot') {
     return {
       height: baseHeight + 0.055,
       surface: 'grass',
@@ -985,7 +963,7 @@ export function getRenderedGroundHeight(x: number, z: number): number {
     }
   }
   if (roadLift > 0) {
-    return baseSample.height + roadLift - gutterDip(x, z);
+    return baseSample.height + roadLift - gutterDipAt(x, z);
   }
 
   if (isOnFootpath(x, z)) {
@@ -993,6 +971,510 @@ export function getRenderedGroundHeight(x: number, z: number): number {
   }
 
   return getTerrainHeightAndSurface(x, z).height;
+}
+
+interface GroundRuleOwner {
+  rule: string;
+  ruleId: string;
+  ruleIds: string[];
+}
+
+const groundRule = (rule: string, ruleIds: string[]): GroundRuleOwner => ({
+  rule,
+  ruleId: ruleIds[0] ?? rule,
+  ruleIds,
+});
+
+interface FootpathOwner {
+  index: number;
+  id: string | null;
+  rect: FootpathRect | null;
+}
+
+function footpathOwnerAt(x: number, z: number): FootpathOwner {
+  const index = FOOTPATH_RECTS.findIndex((rect) => groundHas(rect, x, z));
+  return index < 0
+    ? { index, id: null, rect: null }
+    : { index, id: `footpath:${index}`, rect: FOOTPATH_RECTS[index] };
+}
+
+function urbanLotOwnerAt(x: number, z: number): string {
+  for (let i = 0; i < LEVEL_LOTS.length; i++) {
+    if (rectHas(LEVEL_LOTS[i], x, z, 1)) return `urban-lot:${i}`;
+  }
+  return 'urban-lot:none';
+}
+
+interface GroundClassification {
+  owner: GroundRuleOwner;
+  roads: RoadRibbonSpec[];
+}
+
+type RoadGroundRule = 'cobbles' | 'gravel-road' | 'macadam-road';
+
+const ACTIVE_ROAD_EPS = 1e-4;
+const GRAVEL_ROAD_ID_PREFIXES = ['quay-main', 'wansbeck', 'wanbrow-summit'] as const;
+
+/** Now-layout diagnostic labels are retained as aliases; membership itself comes from active rows. */
+const NOW_MACADAM_OWNER_IDS: Readonly<Record<string, string>> = {
+  'harbour-west': 'hardcoded:onHarbourSt',
+  'harbour-cobbles': 'hardcoded:onHarbourSt',
+  tyne: 'hardcoded:onTyneSt',
+  itchen: 'hardcoded:onItchenSt',
+  'quay-main': 'hardcoded:onQuayRoad',
+  'quay-cobbles': 'hardcoded:onQuayRoad',
+  thames: 'hardcoded:onThamesSt',
+  severn: 'hardcoded:onSevernSt',
+  wansbeck: 'hardcoded:onWansbeckRidge',
+  'wanbrow-summit': 'hardcoded:onWanbrowSummit',
+  'north-civic': 'hardcoded:onNorthCivicLoop',
+};
+
+const NOW_ROAD_RULE_ORDER: Readonly<Record<RoadGroundRule, readonly string[]>> = {
+  cobbles: ['harbour-cobbles', 'quay-cobbles'],
+  'gravel-road': ['quay-main', 'wansbeck', 'wanbrow-summit'],
+  'macadam-road': [
+    'harbour-west', 'harbour-cobbles', 'tyne', 'itchen', 'quay-main', 'quay-cobbles',
+    'thames', 'severn', 'wansbeck', 'wanbrow-summit', 'north-civic',
+  ],
+};
+
+const roadIdHasPrefix = (id: string, prefix: string): boolean => id === prefix || id.startsWith(`${prefix}-`);
+const activeRoadOwnerId = (road: RoadRibbonSpec): string => `active-table:ROAD_RIBBON_SPECS:${road.id}`;
+
+interface ActiveRoadClassification {
+  rule: RoadGroundRule | null;
+  roads: RoadRibbonSpec[];
+}
+
+/** Classify only through the active framed road rows; special surfaces remain named rules. */
+function activeRoadClassificationAt(x: number, z: number): ActiveRoadClassification {
+  const roads = ROAD_RIBBON_SPECS.filter((road) => groundHas(road, x, z, ACTIVE_ROAD_EPS));
+  const cobbles = roads.filter((road) => road.materialKind === 'cobbles');
+  if (cobbles.length > 0) return { rule: 'cobbles', roads: cobbles };
+  const gravel = roads.filter((road) =>
+    z > 78 && GRAVEL_ROAD_ID_PREFIXES.some((prefix) => roadIdHasPrefix(road.id, prefix)));
+  if (gravel.length > 0) return { rule: 'gravel-road', roads: gravel };
+  return roads.length > 0 ? { rule: 'macadam-road', roads } : { rule: null, roads: [] };
+}
+
+/** Preserve the now diagnostic's old labels without using its old rectangles for membership. */
+function nowRoadOwnerId(road: RoadRibbonSpec, rule: RoadGroundRule): string {
+  if (rule === 'cobbles') {
+    if (road.id === 'harbour-cobbles') return 'hardcoded:onHarbourSt:cobbles';
+    if (road.id === 'quay-cobbles') return 'hardcoded:onQuayRoad:cobbles';
+    return activeRoadOwnerId(road);
+  }
+  if (rule === 'gravel-road') {
+    if (road.id === 'quay-main') return 'hardcoded:onQuayRoad:gravel';
+    if (road.id === 'wansbeck') return 'hardcoded:onWansbeckRidge:gravel';
+    if (road.id === 'wanbrow-summit') return 'hardcoded:onWanbrowSummit:gravel';
+    return activeRoadOwnerId(road);
+  }
+  if (road.id.startsWith('harbour-street-')) return `now-table:HARBOUR_STREET_GROUND:${road.id}`;
+  if (road.frame) return activeRoadOwnerId(road);
+  return NOW_MACADAM_OWNER_IDS[road.id] ?? activeRoadOwnerId(road);
+}
+
+/** Keep the now rule-id order stable while using active row membership. */
+function orderedRoadRows(rule: RoadGroundRule, rows: RoadRibbonSpec[]): RoadRibbonSpec[] {
+  if (TOWN === '1911') return rows;
+  const order = NOW_ROAD_RULE_ORDER[rule];
+  return rows
+    .map((road, index) => {
+      let rank = order.indexOf(road.id);
+      if (rank < 0) {
+        const harbourIndex = HARBOUR_STREET_GROUND.findIndex((candidate) => candidate.id === road.id);
+        if (harbourIndex >= 0) rank = order.length + harbourIndex;
+      }
+      if (rank < 0) {
+        const slantingIndex = SLANTING_ROADS.findIndex((candidate) => candidate.id === road.id);
+        if (slantingIndex >= 0) rank = order.length + HARBOUR_STREET_GROUND.length + slantingIndex;
+      }
+      return { road, index, rank: rank < 0 ? Number.MAX_SAFE_INTEGER : rank };
+    })
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ road }) => road);
+}
+
+function roadRuleOwnerIds(rule: RoadGroundRule, rows: RoadRibbonSpec[]): string[] {
+  const ids: string[] = [];
+  for (const road of orderedRoadRows(rule, rows)) {
+    const id = TOWN === '1911' ? activeRoadOwnerId(road) : nowRoadOwnerId(road, rule);
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+/** The one classification used by both the public height function and its diagnostic breakdown. */
+function classifyGroundAt(x: number, z: number, skipDecksAndFootpaths: boolean): GroundClassification {
+  if (!skipDecksAndFootpaths && isInsideWalkableBox(x, z, WHARF_DECK_SPEC)) {
+    return { owner: groundRule('wharf-deck', [WHARF_DECK_SPEC.id]), roads: [] };
+  }
+  if (x > 107) return { owner: groundRule('water', ['water:x>107']), roads: [] };
+  if (isOnHarbourShore(x, z)) return { owner: groundRule('harbour-shore', ['HARBOUR_SHORE']), roads: [] };
+
+  const active = activeRoadClassificationAt(x, z);
+  if (active.rule) {
+    return {
+      owner: groundRule(active.rule, roadRuleOwnerIds(active.rule, active.roads)),
+      roads: active.roads,
+    };
+  }
+  if (!skipDecksAndFootpaths && isOnFootpath(x, z)) {
+    return { owner: groundRule('footpath', [footpathOwnerAt(x, z).id!]), roads: [] };
+  }
+  if (isInUrbanBuildingLot(x, z) || (skipDecksAndFootpaths && isOnFootpath(x, z))) {
+    return { owner: groundRule('urban-lot', [urbanLotOwnerAt(x, z)]), roads: [] };
+  }
+  return { owner: groundRule('verge', ['urbanVergeBlend']), roads: [] };
+}
+
+function roadOwnerAt(x: number, z: number): { lift: number; id: string | null } {
+  let lift = 0;
+  let id: string | null = null;
+  const EDGE_EPS = 1e-6;
+  for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
+    const road = ROAD_RIBBON_SPECS[i];
+    if (road.yLift > lift && groundHas(road, x, z, EDGE_EPS)) {
+      lift = road.yLift;
+      id = road.id;
+    }
+  }
+  return { lift, id };
+}
+
+const sameStreetFrame = (a: StreetFrame | undefined, b: StreetFrame | undefined): boolean => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.x === b.x && a.z === b.z && a.cos === b.cos && a.sin === b.sin && a.yaw === b.yaw;
+};
+
+function thamesRoadSpec(): RoadRibbonSpec {
+  const road = ROAD_RIBBON_SPECS.find((candidate) => candidate.id === 'thames');
+  if (!road) throw new Error('active gutter rule: no active Thames road row');
+  return road;
+}
+
+/** Active kerbEdge/frame lookup, shared by gutter derivation and footpath drawing. */
+export function thamesFootpathSide(fp: FootpathRect, road: RoadRibbonSpec = thamesRoadSpec()): ThamesSide | null {
+  if (!sameStreetFrame(fp.frame, road.frame)) return null;
+  const side = fp.kerbEdge === 'east' ? 'west' : fp.kerbEdge === 'west' ? 'east' : null;
+  if (!side) return null;
+  const kerbX = side === 'west' ? fp.xMax : fp.xMin;
+  const expected = side === 'west' ? road.xMin : road.xMax;
+  const eps = road.frame ? 1e-6 : 0;
+  return Math.abs(kerbX - expected) <= eps ? side : null;
+}
+
+/**
+ * Derive spans from active rows. A free end retreats by GUTTER_FREE_END_M; an endpoint touching
+ * another footpath in the same street frame continues. Touching/overlapping intervals merge.
+ * Cross-frame continuity in 1911 is an open guess in harden/thames-gutter-1911.json.
+ */
+export function derivedThamesGutterSpans(road: RoadRibbonSpec = thamesRoadSpec()): GutterSpanRule[] {
+  const spans: GutterSpanRule[] = [];
+  for (const side of ['west', 'east'] as const) {
+    const rows = FOOTPATH_RECTS
+      .map((fp, index) => ({ fp, index }))
+      .filter(({ fp }) => thamesFootpathSide(fp, road) === side);
+    const intervals: { zMin: number; zMax: number; footpathIds: number[] }[] = [];
+    for (const { fp, index } of rows) {
+      const kerbX = side === 'west' ? fp.xMax : fp.xMin;
+      const continues = (z: number): boolean => {
+        const wx = worldX(fp.frame, kerbX, z);
+        const wz = worldZ(fp.frame, kerbX, z);
+        return FOOTPATH_RECTS.some((other, otherIndex) =>
+          otherIndex !== index && sameStreetFrame(other.frame, road.frame) && groundHas(other, wx, wz, 1e-6));
+      };
+      const zMin = fp.zMin + (continues(fp.zMin) ? 0 : GUTTER_FREE_END_M);
+      const zMax = fp.zMax - (continues(fp.zMax) ? 0 : GUTTER_FREE_END_M);
+      if (zMax > zMin) intervals.push({ zMin, zMax, footpathIds: [index] });
+    }
+    intervals.sort((a, b) => a.zMin - b.zMin || a.zMax - b.zMax);
+    const merged: { zMin: number; zMax: number; footpathIds: number[] }[] = [];
+    for (const interval of intervals) {
+      const last = merged[merged.length - 1];
+      if (last && interval.zMin <= last.zMax + 1e-6) {
+        last.zMax = Math.max(last.zMax, interval.zMax);
+        last.footpathIds.push(...interval.footpathIds);
+      } else {
+        merged.push({ ...interval, footpathIds: [...interval.footpathIds] });
+      }
+    }
+    merged.forEach((interval, index) => spans.push({
+      side,
+      zMin: interval.zMin,
+      zMax: interval.zMax,
+      index,
+      ownerId: `thames-gutter:${side}:${index}`,
+      footpathIds: [...new Set(interval.footpathIds)],
+      derivation: 'active-frame-rows',
+    }));
+  }
+  return spans;
+}
+
+function activeGutterSideRules(road: RoadRibbonSpec): Readonly<Record<ThamesSide, GutterSideRule>> {
+  if (TOWN === 'now') return NOW_GUTTER_RULE.sides;
+  return {
+    west: { ...THAMES_KERBSIDE_1911_GUESS.west, kerbX: road.xMin, guessRecord: 'harden/thames-gutter-1911.json' },
+    east: { ...THAMES_KERBSIDE_1911_GUESS.east, kerbX: road.xMax, guessRecord: 'harden/thames-gutter-1911.json' },
+  };
+}
+
+/** The one active rule used by rendered height, detailed mesh, diagnostics and drawing. */
+export const ACTIVE_GUTTER_RULE: GutterRule = (() => {
+  const road = thamesRoadSpec();
+  if (TOWN === 'now') return NOW_GUTTER_RULE;
+  return {
+    layout: '1911',
+    id: 'active-table:ROAD_RIBBON_SPECS:thames',
+    frame: road.frame,
+    sides: activeGutterSideRules(road),
+    spans: derivedThamesGutterSpans(road),
+  };
+})();
+
+export interface TyneChannelStripRule {
+  xMin: number;
+  xMax: number;
+  mirrorU: boolean;
+}
+
+export interface TyneChannelRoadRule {
+  id: string;
+  ownerId: string;
+  frame: StreetFrame | undefined;
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  spans: readonly (readonly [number, number])[];
+  strips: readonly TyneChannelStripRule[];
+  derivation: 'held-now-baseline' | 'active-road-piece-guess';
+}
+
+export interface TyneChannelRule {
+  layout: 'now' | '1911';
+  channelWidthM: number;
+  yLift: number;
+  junctionTrimM: number;
+  guessRecord: string | null;
+  roads: readonly TyneChannelRoadRule[];
+}
+
+/** Held now spans; literal now strip coordinates below avoid any floating-point drawing change. */
+export const TYNE_GUTTER_SPANS_NOW: readonly (readonly [number, number])[] = [
+  [-95, -75.2],
+  [-60.8, -11.8],
+  [11.8, 109.5],
+];
+
+/** Active Tyne channels. The 1911 cross-section and 0.4 m trim are open guesses in harden/thames-tyne-drawing-1911.json. */
+export const ACTIVE_TYNE_CHANNEL_RULE: TyneChannelRule = (() => {
+  const channelWidthM = 0.54;
+  const yLift = 0.034;
+  const junctionTrimM = 0.4;
+  if (TOWN === 'now') {
+    const road = ROAD_RIBBON_SPECS.find((candidate) => candidate.id === 'tyne');
+    if (!road) throw new Error('active Tyne channel rule: no now Tyne road row');
+    return {
+      layout: 'now', channelWidthM, yLift, junctionTrimM, guessRecord: null,
+      roads: [{
+        id: road.id,
+        ownerId: 'active-table:ROAD_RIBBON_SPECS:tyne',
+        frame: road.frame,
+        xMin: road.xMin,
+        xMax: road.xMax,
+        zMin: road.zMin,
+        zMax: road.zMax,
+        spans: TYNE_GUTTER_SPANS_NOW,
+        strips: [
+          { xMin: -30.8, xMax: -30.26, mirrorU: false },
+          { xMin: -17.74, xMax: -17.2, mirrorU: true },
+        ],
+        derivation: 'held-now-baseline',
+      }],
+    };
+  }
+  const roads = ROAD_RIBBON_SPECS
+    .filter((road) => /^tyne-\d+$/.test(road.id))
+    .map((road): TyneChannelRoadRule => ({
+      id: road.id,
+      ownerId: `active-table:ROAD_RIBBON_SPECS:${road.id}`,
+      frame: road.frame,
+      xMin: road.xMin,
+      xMax: road.xMax,
+      zMin: road.zMin,
+      zMax: road.zMax,
+      spans: road.zMax - road.zMin > 2 * junctionTrimM
+        ? [[road.zMin + junctionTrimM, road.zMax - junctionTrimM]]
+        : [],
+      strips: [
+        { xMin: road.xMin, xMax: road.xMin + channelWidthM, mirrorU: false },
+        { xMin: road.xMax - channelWidthM, xMax: road.xMax, mirrorU: true },
+      ],
+      derivation: 'active-road-piece-guess',
+    }));
+  if (roads.length === 0) throw new Error('active Tyne channel rule: no 1911 Tyne road pieces');
+  return {
+    layout: '1911', channelWidthM, yLift, junctionTrimM,
+    guessRecord: 'harden/thames-tyne-drawing-1911.json',
+    roads,
+  };
+})();
+
+export function gutterDipAt(x: number, z: number, reach = 0): number {
+  return sampleGutterRule(ACTIVE_GUTTER_RULE, x, z, reach).dip;
+}
+
+function potholeOwnerAt(x: number, z: number): { index: number; id: string | null } {
+  for (let i = 0; i < ROAD_POTHOLES.length; i++) {
+    const pothole = ROAD_POTHOLES[i];
+    const dx = x - pothole.x;
+    const dz = z - pothole.z;
+    if (Math.abs(dx) >= pothole.radius || Math.abs(dz) >= pothole.radius) continue;
+    if (dx * dx + dz * dz < pothole.radius * pothole.radius) {
+      return { index: i, id: pothole.id };
+    }
+  }
+  return { index: -1, id: null };
+}
+
+export interface SampleGroundModelOptions {
+  /** The detailed mesh's existing gutter reach; pass GROUND_MESH_STEP_M from countryside.ts. */
+  meshReachM: number;
+  /** The detailed mesh bounds; pass GROUND_MESH from countryside.ts, avoiding an import cycle. */
+  groundMesh: { minX: number; maxX: number; minZ: number; maxZ: number };
+}
+
+/**
+ * Diagnostic breakdown of the shared ground model. Full/base/rendered values come from the public functions,
+ * whose classification is the same classifyGroundAt() used for these owner fields; meshHeight repeats
+ * oamaruWorld.ts's existing formula. DEM evidence stays in tools/lidar, never in this game-relative sample.
+ */
+export function sampleGroundModel(x: number, z: number, options: SampleGroundModelOptions) {
+  if (!Number.isFinite(options.meshReachM) || options.meshReachM < 0) {
+    throw new RangeError(`meshReachM must be a finite non-negative number: ${options.meshReachM}`);
+  }
+  const mesh = options.groundMesh;
+  if (![mesh.minX, mesh.maxX, mesh.minZ, mesh.maxZ].every(Number.isFinite)) {
+    throw new TypeError('groundMesh bounds must be finite');
+  }
+
+  const full = getTerrainHeightAndSurface(x, z);
+  const baseSample = getTerrainHeightAndSurface(x, z, true, true);
+  const fullOwner = classifyGroundAt(x, z, false).owner;
+  const baseOwner = classifyGroundAt(x, z, true).owner;
+  const renderedHeight = getRenderedGroundHeight(x, z);
+  const shore = isOnHarbourShore(x, z);
+  const deck = isInsideWalkableBox(x, z, WHARF_DECK_SPEC);
+  const roadAt = roadOwnerAt(x, z);
+  const roadLift = shore || deck ? 0 : roadAt.lift;
+  const roadId = shore || deck ? null : roadAt.id;
+  const footpath = footpathOwnerAt(x, z);
+  const footpathLift = !shore && !deck && roadLift === 0 && footpath.index >= 0 ? 0.144 : 0;
+
+  const reach0Gutter = sampleGutterRule(ACTIVE_GUTTER_RULE, x, z, 0);
+  const reach0GutterDip = reach0Gutter.dip;
+  const renderedGutterDip = roadLift > 0 ? reach0GutterDip : 0;
+  const meshGutter = sampleGutterRule(ACTIVE_GUTTER_RULE, x, z, options.meshReachM);
+  const meshGutterDip = meshGutter.dip;
+  const meshHeight = x > 107
+    ? -1.8
+    : meshGutterDip > 0
+      ? baseSample.height - meshGutterDip - 0.1
+      : baseSample.height;
+
+  const renderedOwner = shore
+    ? groundRule('harbour-shore', ['HARBOUR_SHORE'])
+    : deck
+      ? groundRule('wharf-deck', [WHARF_DECK_SPEC.id])
+      : roadLift > 0
+        ? groundRule('road-lift', [`road:${roadId}`])
+        : footpath.index >= 0
+          ? groundRule('footpath-lift', [footpath.id!])
+          : groundRule('full-sample', [`${fullOwner.rule}:${fullOwner.ruleId}`]);
+
+  const pothole = samplePotholeAt(x, z);
+  const potholeOwner = potholeOwnerAt(x, z);
+  const potholeApplies = ['cobbles', 'gravel-road', 'macadam-road'].includes(fullOwner.rule);
+  const harbourRailBump = harbourRailBumpAt(x, z);
+  const railwayBump = railwayBumpAt(x, z);
+  const usesHarbourRail = ['wharf-deck', 'cobbles', 'macadam-road'].includes(fullOwner.rule);
+  const usesRailway = fullOwner.rule === 'macadam-road';
+  const railBump = (usesHarbourRail ? harbourRailBump : 0) + (usesRailway ? railwayBump : 0);
+  const railRuleIds: string[] = [];
+  if (usesHarbourRail && harbourRailBump !== 0) railRuleIds.push('harbourRailBumpAt');
+  if (usesRailway && railwayBump !== 0) railRuleIds.push('railwayBumpAt');
+
+  const insideWorldEdge = x >= WORLD_EDGE.minX && x <= WORLD_EDGE.maxX && z >= WORLD_EDGE.minZ && z <= WORLD_EDGE.maxZ;
+  const insideGroundMesh = x >= mesh.minX && x <= mesh.maxX && z >= mesh.minZ && z <= mesh.maxZ;
+  const coverage = insideWorldEdge ? 'drivable' : insideGroundMesh ? 'detailed' : 'far-ground';
+  const meshRuleId = x > 107
+    ? 'mesh-water:x>107'
+    : meshGutterDip > 0
+      ? `${baseOwner.ruleId}+mesh-gutter:${meshGutter.ruleId ?? 'none'}`
+      : `${baseOwner.ruleId}+mesh-base`;
+
+  return {
+    x,
+    z,
+    baseHeight: computeBaseDatumHeight(x, z),
+    baseSampleHeight: baseSample.height,
+    baseSampleSurface: baseSample.surface,
+    baseSampleBumpAmplitude: baseSample.bumpAmplitude,
+    baseSampleRutPull: baseSample.rutPull,
+    fullHeight: full.height,
+    surface: full.surface,
+    bumpAmplitude: full.bumpAmplitude,
+    rutPull: full.rutPull,
+    renderedHeight,
+    meshHeight,
+    roadLift,
+    roadId,
+    roadAtLift: roadAt.lift,
+    roadAtId: roadAt.id,
+    gutterDip: renderedGutterDip,
+    gutterDipAtReach0: reach0GutterDip,
+    meshGutterDip,
+    gutterSide: reach0Gutter.side,
+    gutterSpanIndex: reach0Gutter.spanIndex,
+    gutterRuleId: reach0GutterDip > 0 ? reach0Gutter.ruleId : null,
+    gutterTableOwnerId: reach0GutterDip > 0 ? reach0Gutter.tableOwnerId : null,
+    meshGutterRuleId: meshGutterDip > 0 ? meshGutter.ruleId : null,
+    meshGutterTableOwnerId: meshGutterDip > 0 ? meshGutter.tableOwnerId : null,
+    footpathLift,
+    footpathId: footpath.id,
+    footpathIndex: footpath.index >= 0 ? footpath.index : null,
+    footpathKerbEdge: footpath.rect?.kerbEdge ?? null,
+    footpathFramed: footpath.rect?.frame !== undefined,
+    potholeDip: potholeApplies ? pothole.dip : 0,
+    potholeBumpBoost: potholeApplies ? pothole.bumpBoost : 0,
+    potholeRutBias: potholeApplies ? pothole.rutBias : 0,
+    potholeId: potholeApplies && pothole.dip > 0 ? potholeOwner.id : null,
+    harbourRailBump,
+    railwayBump,
+    railBump,
+    railRuleIds,
+    rule: fullOwner.rule,
+    ruleId: fullOwner.ruleId,
+    ruleIds: fullOwner.ruleIds,
+    baseSampleRule: baseOwner.rule,
+    baseSampleRuleId: baseOwner.ruleId,
+    baseSampleRuleIds: baseOwner.ruleIds,
+    renderedRule: renderedOwner.rule,
+    renderedRuleId: renderedOwner.ruleId,
+    renderedRuleIds: renderedOwner.ruleIds,
+    meshRuleId,
+    insideWorldEdge,
+    insideGroundMesh,
+    drivable: insideWorldEdge,
+    detailed: !insideWorldEdge && insideGroundMesh,
+    farGround: !insideGroundMesh,
+    coverage,
+  };
 }
 
 export interface TussockPlacementCheck {

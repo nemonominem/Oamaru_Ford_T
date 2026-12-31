@@ -89,6 +89,26 @@ export const LIGHTING_ROWS: readonly LightingRow[] = [
   { elevationDeg: 60, sunColor: 0xfff1d6, sunScale: 1, source: 'design', note: 'Summer midday' },
 ];
 
+/** C-121 part 1: the water's own look tokens. The reflection cap is a named guess, not a measured 1914 colour. */
+export const WATER_LOOK = {
+  deep: { value: 0x264859, source: 'design', note: 'Existing plans/visuals/PLAN.md pass 2 facing colour, kept for C-121 part 1' },
+  skyMixMax: { value: 0.15, source: 'guess', note: 'C-121 part 1 named guess: cap the horizon reflection so the sea does not wash out to white; the resulting hue remains open, with no 1914 colour source' },
+  fogScale: { value: 1, source: 'design', note: 'C-121 part 1: street-level density and the shared weather lift, with no extra below-quay multiplier on water' },
+} as const;
+
+/** The weather response shared by heightFog.ts and waterSurface.ts; the generated GLSL stays identical on land. */
+export const HEIGHT_FOG_WEATHER = { clearMaxDensity: 0.007, thickMaxDensity: 0.015, liftMax: 1.95 } as const;
+
+/** GLSL floats keep their current non-integer spelling; integers get a float type and extreme magnitudes are rejected. */
+export function glslFloat(value: number): string {
+  if (!Number.isFinite(value)) throw new Error(`not a GLSL float: ${value}`);
+  const magnitude = Math.abs(value);
+  if (magnitude !== 0 && (magnitude < 0.0001 || magnitude >= 1000000)) {
+    throw new Error(`GLSL float magnitude outside 0.0001..999999: ${value}`);
+  }
+  return Number.isInteger(value) ? value.toFixed(1) : String(value);
+}
+
 export interface LightingSample {
   sunColor: { r: number; g: number; b: number };
   sunScale: number;

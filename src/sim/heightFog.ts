@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { glslFloat, HEIGHT_FOG_WEATHER } from './render/lightingTable';
 
 /**
  * Street-level density stays on scene.fog (FogExp2). Fragments below the
@@ -33,9 +34,9 @@ export const FRAG_FOG = /* glsl */ `#ifdef USE_FOG
   // Keep clear/windy/cloudy days (fogDensity <= 0.007) strictly unchanged; in snow/fog
   // (e.g. fogDensity 0.015 for 85 m visibility), stop thinning elevated air and lift
   // effective density so distant objects like the wharf steamer vanish into haze.
-  float hfThick = smoothstep(0.007, 0.015, fogDensity);
+  float hfThick = smoothstep(${glslFloat(HEIGHT_FOG_WEATHER.clearMaxDensity)}, ${glslFloat(HEIGHT_FOG_WEATHER.thickMaxDensity)}, fogDensity);
   hfScale = mix(hfScale, max(hfScale, 1.0), hfThick);
-  float hfDensity = fogDensity * hfScale * mix(1.0, 1.95, hfThick);
+  float hfDensity = fogDensity * hfScale * mix(1.0, ${glslFloat(HEIGHT_FOG_WEATHER.liftMax)}, hfThick);
   float fogFactor = 1.0 - exp(-hfDensity * hfDensity * vFogDepth * vFogDepth);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif`;

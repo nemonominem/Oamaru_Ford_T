@@ -1,0 +1,3 @@
+2026-12-30 Plain-language progress and status updates to Gilles standardised
+`AGENTS.md` now points to “Communicating progress and status to Gilles” in `handover/mistral-vibe/PROCESS.md`, the canonical standing standard, and the handover `README.md` index names it. The standard requires practical achieved/unfinished/proven/guessed/help-needed/ready status, candid agent mistakes and mandatory stops, separate non-regression/historical-accuracy/review claims, explicit registered-guess choices and concise evidence links. Documentation only: no game, terrain, town simulation, historical reconstruction, image sheets or temporary current project status was changed.
+Measured: nothing visible

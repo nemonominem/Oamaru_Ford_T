@@ -1,0 +1,894 @@
+{
+  "issue": "C-121 part 1",
+  "issueStatus": "partial; part 1 fixed-unverified; independent review clean for commit (turn 5); corrected full suite 775/775; Gilles eye pending",
+  "baseCommit": "d6c52b8",
+  "proofSheet": "water-proof-sheet.jpg",
+  "externalPhotographsOrVideoFramesIncluded": false,
+  "sameSceneAB": {
+    "meaningOfOld": "Previous uniform values on the current shader structure; not byte-equivalence to d6c52b8.",
+    "framesPerWeather": [
+      "old",
+      "new",
+      "mask",
+      "no-water"
+    ],
+    "framesRenderedSynchronouslyInOneBrowserEvaluation": true,
+    "fogDensityOverrideClearedAndReadBackAsserted": true,
+    "budget": {
+      "baseUrl": "http://localhost:4173",
+      "spec": {
+        "x": 96,
+        "z": 4.5,
+        "height": 3,
+        "yaw": 1.48,
+        "pitch": -0.03,
+        "fov": 60,
+        "full": true
+      },
+      "oldValuesOnNewStructure": {
+        "skyMixMax": 1,
+        "fogScale": 1.75
+      },
+      "currentValues": {
+        "skyMixMax": 0.15,
+        "fogScale": 1
+      },
+      "heightFogWeather": {
+        "clearMaxDensity": 0.007,
+        "thickMaxDensity": 0.015,
+        "liftMax": 1.95
+      },
+      "weatherDensities": {
+        "sunny": {
+          "expected": 0.0042,
+          "actual": 0.0042,
+          "lift": 1
+        },
+        "rainy": {
+          "expected": 0.011,
+          "actual": 0.011,
+          "lift": 1.4749999999999996
+        },
+        "snowy": {
+          "expected": 0.015,
+          "actual": 0.015,
+          "lift": 1.95
+        }
+      },
+      "views": {
+        "old": {
+          "triangles": 122595,
+          "calls": 236,
+          "meshes": 32,
+          "materials": 1,
+          "skyMixMax": 1,
+          "fogScale": 1.75
+        },
+        "new": {
+          "triangles": 122595,
+          "calls": 236,
+          "meshes": 32,
+          "materials": 1,
+          "skyMixMax": 0.15,
+          "fogScale": 1
+        },
+        "mask": {
+          "triangles": 122595,
+          "calls": 236
+        },
+        "no-water": {
+          "triangles": 118395,
+          "calls": 215
+        },
+        "rainy-old": {
+          "triangles": 122526,
+          "calls": 238,
+          "meshes": 32,
+          "materials": 1,
+          "skyMixMax": 1,
+          "fogScale": 1.75
+        },
+        "rainy-new": {
+          "triangles": 122526,
+          "calls": 238,
+          "meshes": 32,
+          "materials": 1,
+          "skyMixMax": 0.15,
+          "fogScale": 1
+        },
+        "rainy-mask": {
+          "triangles": 122526,
+          "calls": 238
+        },
+        "rainy-no-water": {
+          "triangles": 118326,
+          "calls": 217
+        },
+        "snowy-old": {
+          "triangles": 122556,
+          "calls": 238,
+          "meshes": 32,
+          "materials": 1,
+          "skyMixMax": 1,
+          "fogScale": 1.75
+        },
+        "snowy-new": {
+          "triangles": 122556,
+          "calls": 238,
+          "meshes": 32,
+          "materials": 1,
+          "skyMixMax": 0.15,
+          "fogScale": 1
+        },
+        "snowy-mask": {
+          "triangles": 122556,
+          "calls": 238
+        },
+        "snowy-no-water": {
+          "triangles": 118356,
+          "calls": 217
+        }
+      },
+      "pageErrors": []
+    },
+    "diffs": {
+      "sunny": {
+        "changedPixels": 67997,
+        "waterCoveragePixels": 67997,
+        "waterCoverageShare": 0.11805,
+        "changedOutsideWaterCoverage": 0,
+        "magentaKeyPixels": 66593,
+        "magentaKeyPixelsInNoWater": 0,
+        "oldMeanRgb": [
+          194.89,
+          204.318,
+          209.667
+        ],
+        "newMeanRgb": [
+          89.224,
+          118.165,
+          134.765
+        ],
+        "oldLumaMean": 202.7,
+        "newLumaMean": 113.211,
+        "lumaReductionPercent": 44.149,
+        "coverageSource": "independent magenta-water versus no-water renders"
+      },
+      "rainy": {
+        "changedPixels": 67922,
+        "waterCoveragePixels": 67997,
+        "waterCoverageShare": 0.11805,
+        "changedOutsideWaterCoverage": 0,
+        "magentaKeyPixels": 66355,
+        "magentaKeyPixelsInNoWater": 0,
+        "oldMeanRgb": [
+          171.006,
+          184.516,
+          193.002
+        ],
+        "newMeanRgb": [
+          103.48,
+          130.21,
+          145.676
+        ],
+        "oldLumaMean": 182.256,
+        "newLumaMean": 125.644,
+        "lumaReductionPercent": 31.062,
+        "coverageSource": "independent magenta-water versus no-water renders"
+      },
+      "snowy": {
+        "changedPixels": 61275,
+        "waterCoveragePixels": 67997,
+        "waterCoverageShare": 0.11805,
+        "changedOutsideWaterCoverage": 0,
+        "magentaKeyPixels": 66580,
+        "magentaKeyPixelsInNoWater": 0,
+        "oldMeanRgb": [
+          209.068,
+          221.531,
+          229.279
+        ],
+        "newMeanRgb": [
+          161.705,
+          181.224,
+          192.934
+        ],
+        "oldLumaMean": 219.441,
+        "newLumaMean": 177.92,
+        "lumaReductionPercent": 18.921,
+        "coverageSource": "independent magenta-water versus no-water renders"
+      }
+    }
+  },
+  "trueBuildScopedRefshot": {
+    "view": "harbour-1700",
+    "size": [
+      960,
+      600
+    ],
+    "before": {
+      "generatedAt": "2026-12-30T02:07:31.839Z",
+      "baseUrl": "http://localhost:4174",
+      "views": {
+        "harbour-1700": {
+          "label": "Harbour St and sea 17:00",
+          "loaded": true,
+          "fogDensity": 0.0042,
+          "drawCalls": 309,
+          "triangles": 149634,
+          "geometries": 717,
+          "textures": 71,
+          "programs": 55,
+          "softwareGl": false,
+          "forceFullRender": true,
+          "overhaulPoc": {
+            "block": {
+              "xMin": -132,
+              "xMax": -74,
+              "zMin": -70,
+              "zMax": -10
+            },
+            "buildings": [],
+            "swappedMeshMaterials": 0,
+            "libraryMaterials": 11
+          },
+          "airborne": {
+            "dust": 37,
+            "smoke": 204,
+            "flues": {
+              "smoking": 17,
+              "lit": 17
+            },
+            "poolSize": 256
+          },
+          "vegetation": {
+            "plants": 142,
+            "patches": 284,
+            "patchesDrawn": 170,
+            "darkness": 0.42
+          },
+          "openings": {
+            "openings": 1159,
+            "painted": true
+          },
+          "drawBudget": {
+            "initial": {
+              "width": 960,
+              "height": 600,
+              "changed": 57,
+              "share": 9.895833333333333e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                40,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            },
+            "steps": [
+              {
+                "d": 0,
+                "width": 960,
+                "height": 600,
+                "changed": 57,
+                "share": 9.895833333333333e-05,
+                "largest": 102,
+                "worstBlock": 9,
+                "worstAt": [
+                  40,
+                  272
+                ],
+                "triangles": [
+                  149634,
+                  1000791
+                ],
+                "calls": [
+                  309,
+                  1751
+                ],
+                "actorsPerTier": [
+                  55,
+                  74,
+                  90,
+                  161
+                ]
+              }
+            ],
+            "most": {
+              "d": 0,
+              "width": 960,
+              "height": 600,
+              "changed": 57,
+              "share": 9.895833333333333e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                40,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            },
+            "worst": {
+              "d": 0,
+              "width": 960,
+              "height": 600,
+              "changed": 57,
+              "share": 9.895833333333333e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                40,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            }
+          }
+        }
+      },
+      "pageErrors": []
+    },
+    "after": {
+      "generatedAt": "2026-12-30T02:08:46.540Z",
+      "baseUrl": "http://localhost:4173",
+      "views": {
+        "harbour-1700": {
+          "label": "Harbour St and sea 17:00",
+          "loaded": true,
+          "fogDensity": 0.0042,
+          "drawCalls": 309,
+          "triangles": 149634,
+          "geometries": 717,
+          "textures": 71,
+          "programs": 55,
+          "softwareGl": false,
+          "forceFullRender": true,
+          "overhaulPoc": {
+            "block": {
+              "xMin": -132,
+              "xMax": -74,
+              "zMin": -70,
+              "zMax": -10
+            },
+            "buildings": [],
+            "swappedMeshMaterials": 0,
+            "libraryMaterials": 11
+          },
+          "airborne": {
+            "dust": 37,
+            "smoke": 204,
+            "flues": {
+              "smoking": 17,
+              "lit": 17
+            },
+            "poolSize": 256
+          },
+          "vegetation": {
+            "plants": 142,
+            "patches": 284,
+            "patchesDrawn": 170,
+            "darkness": 0.42
+          },
+          "openings": {
+            "openings": 1159,
+            "painted": true
+          },
+          "drawBudget": {
+            "initial": {
+              "width": 960,
+              "height": 600,
+              "changed": 54,
+              "share": 9.375e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                8,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            },
+            "steps": [
+              {
+                "d": 0,
+                "width": 960,
+                "height": 600,
+                "changed": 54,
+                "share": 9.375e-05,
+                "largest": 102,
+                "worstBlock": 9,
+                "worstAt": [
+                  8,
+                  272
+                ],
+                "triangles": [
+                  149634,
+                  1000791
+                ],
+                "calls": [
+                  309,
+                  1751
+                ],
+                "actorsPerTier": [
+                  55,
+                  74,
+                  90,
+                  161
+                ]
+              }
+            ],
+            "most": {
+              "d": 0,
+              "width": 960,
+              "height": 600,
+              "changed": 54,
+              "share": 9.375e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                8,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            },
+            "worst": {
+              "d": 0,
+              "width": 960,
+              "height": 600,
+              "changed": 54,
+              "share": 9.375e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                8,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            }
+          }
+        }
+      },
+      "pageErrors": []
+    },
+    "finalBundlePair": "BEFORE final5 and AFTER final5, captured after the final 913 ms build"
+  },
+  "loadingVariance": {
+    "note": "An additional current-build repeat is retained, not hidden. It uploaded one more geometry/texture set; calls, triangles and programs stayed unchanged. The final paired AFTER is the later run final5. No full-town warm-up is used because that changes the normal-view budget metric.",
+    "additionalRepeat": {
+      "generatedAt": "2026-12-30T01:14:42.074Z",
+      "baseUrl": "http://localhost:4173",
+      "views": {
+        "harbour-1700": {
+          "label": "Harbour St and sea 17:00",
+          "loaded": true,
+          "fogDensity": 0.0042,
+          "drawCalls": 309,
+          "triangles": 149634,
+          "geometries": 721,
+          "textures": 72,
+          "programs": 55,
+          "softwareGl": false,
+          "forceFullRender": true,
+          "overhaulPoc": {
+            "block": {
+              "xMin": -132,
+              "xMax": -74,
+              "zMin": -70,
+              "zMax": -10
+            },
+            "buildings": [],
+            "swappedMeshMaterials": 0,
+            "libraryMaterials": 11
+          },
+          "airborne": {
+            "dust": 37,
+            "smoke": 204,
+            "flues": {
+              "smoking": 17,
+              "lit": 17
+            },
+            "poolSize": 256
+          },
+          "vegetation": {
+            "plants": 142,
+            "patches": 284,
+            "patchesDrawn": 170,
+            "darkness": 0.42
+          },
+          "openings": {
+            "openings": 1159,
+            "painted": true
+          },
+          "drawBudget": {
+            "initial": {
+              "width": 960,
+              "height": 600,
+              "changed": 51,
+              "share": 8.854166666666667e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                8,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            },
+            "steps": [
+              {
+                "d": 0,
+                "width": 960,
+                "height": 600,
+                "changed": 51,
+                "share": 8.854166666666667e-05,
+                "largest": 102,
+                "worstBlock": 9,
+                "worstAt": [
+                  8,
+                  272
+                ],
+                "triangles": [
+                  149634,
+                  1000791
+                ],
+                "calls": [
+                  309,
+                  1751
+                ],
+                "actorsPerTier": [
+                  55,
+                  74,
+                  90,
+                  161
+                ]
+              }
+            ],
+            "most": {
+              "d": 0,
+              "width": 960,
+              "height": 600,
+              "changed": 51,
+              "share": 8.854166666666667e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                8,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            },
+            "worst": {
+              "d": 0,
+              "width": 960,
+              "height": 600,
+              "changed": 51,
+              "share": 8.854166666666667e-05,
+              "largest": 102,
+              "worstBlock": 9,
+              "worstAt": [
+                8,
+                272
+              ],
+              "triangles": [
+                149634,
+                1000791
+              ],
+              "calls": [
+                309,
+                1751
+              ],
+              "actorsPerTier": [
+                55,
+                74,
+                90,
+                161
+              ]
+            }
+          }
+        }
+      },
+      "pageErrors": []
+    },
+    "rejectedWarmUpExperiment": "Reverted and excluded: a full-town warm-up changed the normal-view BEFORE metric to 57 programs and 90 textures, so it no longer measured the established reference budget.",
+    "finalPairNote": "The tracked pair is the final5 BEFORE/AFTER run against the exact final bundle; earlier repeats remain recorded below."
+  },
+  "regressions": {
+    "trafficTrace": "2610 moments, 4 casks at once, 12 struck, dray standing in 0; fingerprint 2ff7cfb332e765f5",
+    "townNow": {
+      "beforeAfterIdentical": true,
+      "views": {
+        "corner-north": {
+          "triangles": 285257,
+          "calls": 372,
+          "fogDensity": 0.0042
+        },
+        "crossing-north": {
+          "triangles": 253178,
+          "calls": 301,
+          "fogDensity": 0.0042
+        },
+        "bridge-north": {
+          "triangles": 130394,
+          "calls": 195,
+          "fogDensity": 0.0042
+        },
+        "post-office-south": {
+          "triangles": 747459,
+          "calls": 1540,
+          "fogDensity": 0.0042
+        },
+        "steward-north": {
+          "triangles": 85260,
+          "calls": 108,
+          "fogDensity": 0.0042
+        },
+        "wear-south": {
+          "triangles": 641720,
+          "calls": 1416,
+          "fogDensity": 0.0042
+        },
+        "memorial-south": {
+          "triangles": 390667,
+          "calls": 757,
+          "fogDensity": 0.0042
+        },
+        "above-corner": {
+          "triangles": 600589,
+          "calls": 1179,
+          "fogDensity": 0.0042
+        },
+        "above-bridge": {
+          "triangles": 314900,
+          "calls": 387,
+          "fogDensity": 0.0042
+        },
+        "above-memorial": {
+          "triangles": 83378,
+          "calls": 105,
+          "fogDensity": 0.0042
+        }
+      }
+    },
+    "town1911": {
+      "beforeAfterIdentical": true,
+      "pageErrors": [],
+      "views": {
+        "corner-north": {
+          "triangles": 286729,
+          "calls": 390,
+          "fogDensity": 0.0042
+        },
+        "crossing-north": {
+          "triangles": 254636,
+          "calls": 319,
+          "fogDensity": 0.0042
+        },
+        "bridge-north": {
+          "triangles": 132029,
+          "calls": 215,
+          "fogDensity": 0.0042
+        },
+        "post-office-south": {
+          "triangles": 745707,
+          "calls": 1536,
+          "fogDensity": 0.0042
+        },
+        "steward-north": {
+          "triangles": 87368,
+          "calls": 131,
+          "fogDensity": 0.0042
+        },
+        "wear-south": {
+          "triangles": 642194,
+          "calls": 1427,
+          "fogDensity": 0.0042
+        },
+        "memorial-south": {
+          "triangles": 391833,
+          "calls": 774,
+          "fogDensity": 0.0042
+        },
+        "above-corner": {
+          "triangles": 599467,
+          "calls": 1182,
+          "fogDensity": 0.0042
+        },
+        "above-bridge": {
+          "triangles": 316561,
+          "calls": 405,
+          "fogDensity": 0.0042
+        },
+        "above-memorial": {
+          "triangles": 84828,
+          "calls": 123,
+          "fogDensity": 0.0042
+        }
+      }
+    }
+  },
+  "softwareGlFallback": {
+    "fogDensity": 0.0042,
+    "info": {
+      "drawCalls": 212,
+      "triangles": 91014,
+      "geometries": 609,
+      "textures": 68,
+      "programs": 41,
+      "softwareGl": true,
+      "forceFullRender": false,
+      "overhaulPoc": {
+        "block": {
+          "xMin": -132,
+          "xMax": -74,
+          "zMin": -70,
+          "zMax": -10
+        },
+        "buildings": [],
+        "swappedMeshMaterials": 0,
+        "libraryMaterials": 11
+      },
+      "airborne": {
+        "dust": 23,
+        "smoke": 60,
+        "flues": {
+          "smoking": 5,
+          "lit": 17
+        },
+        "poolSize": 64
+      },
+      "vegetation": {
+        "plants": 142,
+        "patches": 284,
+        "patchesDrawn": 170,
+        "darkness": 0.42
+      },
+      "openings": {
+        "openings": 1159,
+        "painted": true
+      }
+    },
+    "triangles": 64019,
+    "calls": 140,
+    "pageErrors": []
+  },
+  "checks": {
+    "tsc": "npx tsc --noEmit: no output, exit 0",
+    "namedTests": "\u2139 tests 49 / \u2139 pass 49 / \u2139 fail 0",
+    "build": "\u2713 built in 913ms",
+    "waterdiffSelfTest": "WATER-DIFF SELF-TEST PASS: synthetic outside change detected: 3 (old/new union would say 0); full coverage and no-water key rejected",
+    "landGlsl": "LAND GLSL BYTE-IDENTICAL TO d6c52b8: true; current 784 bytes, base 784 bytes",
+    "focusedTests": "\u2139 tests 23 / \u2139 pass 23 / \u2139 fail 0",
+    "ledger": "65 entries fit; 167 findings and 97 references, no faults",
+    "detailsRecord": "entries/C-121-harbour-water-part-1.md (ISSUES.md > Details; no duplicate ledger row)",
+    "glslFloatRange": "integer-safe; rejects non-finite values and magnitudes outside 0.0001..999999; current land GLSL remains 784 bytes byte-identical",
+    "independentReview": "water-review-c121 turn 5: clean for commit",
+    "fullSuite": {
+      "initial": "npm test exit 1: \u2139 tests 774 / \u2139 pass 773 / \u2139 fail 1; tests/seatedMan.test.mjs spawned plain python3 without PIL",
+      "focusedRerun": ".vibe/env npx tsx --test tests/seatedMan.test.mjs: \u2139 tests 2 / \u2139 pass 2 / \u2139 fail 0",
+      "decision": "Gilles chose a corrected full suite rather than inferring green from the focused rerun",
+      "corrected": ".vibe/env npm test exit 0: \u2139 tests 775 / \u2139 pass 775 / \u2139 fail 0; \u2139 duration_ms 679185.152125"
+    },
+    "testingPolicy": "Recorded in handover/mistral-vibe/CHECKER.md; later edits are documentation-only and do not trigger captures, builds or another full suite",
+    "documentationReview": "water-review-c121 turn 7: clean for commit (plan set, image availability, foreign-title restorations, testing policy and records)"
+  },
+  "pending": [
+    "Gilles eye on the tracked sheet",
+    "Cross-plan priority confirmation and existing-deviation audit before any post-C-121 slice"
+  ],
+  "planningHold": {
+    "status": "pending; no post-C-121 slice started",
+    "requiredBeforeNewWork": "Read the four current governing documents confirmed by Gilles: plans/town-layout/PLAN.md, plans/visuals/PLAN.md, plans/visuals/OVERHAUL.md and plans/arthur-tour-headlook/PLAN.md; reconcile ISSUES.md and current changes; Gilles confirms priority. The three dated plans/qa round plans are historical context if relevant. plans/visuals/OVERHAUL.md is not the master plan.",
+    "evidenceRule": "Sourced positions, altitudes, look and aspect first; deviations basically visually negligible; invention only without data and registered with settle/search notes for targeted documentary follow-up.",
+    "existingDeviationAudit": "Audit current tables and derived world for existing Mistral/Claude errors, including possible wrong city layout; classify confirmed error, accepted departure or registered guess before any move.",
+    "namedEvidence": [
+      "Manholes: Gilles chat screenshot of a round dark ground cover; says wrong and absent from old photos; no local path recorded",
+      "sheets/3a-2-widths/after-1911/above-bridge.jpg: available and confirmed by Gilles after inspection to match his right panel; chat label 31-s-widths/after-1911/above-bridge.jpg is only an unverified alias. Buildings and roads/paths/etc. must move; measure responsible tables before editing"
+    ],
+    "documentDecisions": {
+      "planSet": "Four current documents confirmed by Gilles; dated plans/qa documents are context, not governing by default",
+      "aboveBridgeAvailability": "Existing sheets/3a-2-widths file confirmed; literal 31-s-widths path not present",
+      "foreignTitleRestorations": "plans/town-layout/PLAN.md and plans/visuals/OVERHAUL.md first lines restored to HEAD only with Gilles explicit approval"
+    }
+  }
+}

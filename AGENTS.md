@@ -4,6 +4,8 @@ Welcome to **Oamaru, 1914** (`v1.9.4`, by Gilles DEMANEUF & AIStudio)—a browse
 
 Read this file first before modifying code or documentation. **Then read [`STANDARDS.md`](STANDARDS.md) before you add, change or judge anything visible.**
 
+Progress and status updates to Gilles follow [“Communicating progress and status to Gilles”](handover/mistral-vibe/PROCESS.md#communicating-progress-and-status-to-gilles) in `handover/mistral-vibe/PROCESS.md`, indexed by [`handover/mistral-vibe/README.md`](handover/mistral-vibe/README.md).
+
 ---
 
 ## 1. How the Markdown Suite Works
@@ -29,6 +31,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 | `plans/visuals/PLAN.md` | Ordered Three.js shader/rendering pass architecture and strict visual boundaries (e.g., no town-wide bloom). |
 | `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.9.5`) and regression fix audit. Never add to it by hand. |
 | `handover/` | **Step-by-step recipes for another model** that builds a part of a plan (`handover/mistral-new-town/`: the town of 1911). They point to the plan and the standards and repeat neither. A recipe is tried line by line before it is handed over. |
+| `handover/mistral-vibe/` | **Mistral Vibe's own methodology, process and recipes** for the high-quality objective — minimal deviations from the 1914 town, as exact as reasonably possible, and great rendering (graphics, light, voices, effects, character animation). Coordinator/workers/checker structure, the working loop, and tried/draft/template recipes; `README.md` starts here. Points to the plan and the standards and repeats neither. |
 | `changes/` | **Each change since then, one small file each** (`changes/README.md`), so that pull requests do not collide. Add yours with every fix; `node tools/changelog.mjs fold` joins them into `FIXES_AUDIT.md` when a version is made. |
 | `IDEAS.md` | Feature backlog with verified statuses: **`done`**, **`partial`**, or **`not done`**. Update status and link to `GAME_DESIGN.md` / `PLATFORM.md` when shipped. |
 | `PLATFORM.md` | Desktop & mobile touch capabilities, keyboard shortcuts, and hardware vs. software-GL matrix. |

@@ -15,9 +15,19 @@ townviews-output/
 frontviews-output/
 sheets/
 
+# Local modern-photo/video evidence and derivative sheets: never sweep these into the public repository
+handover/photos/
+handover/free-videos/
+
+# Raw LiDAR tiles: REF-099 records the source and CC BY 4.0; this large local tile set is not committed
+handover/lds-otago-coastal-catchments-lidar-1m-dem-2021-GTiff/
+
 # Blender asset pipeline: preview renders and local venv
 tools/assets/previews/
 .venv-assets/
 # Raw generator downloads (Meshy): the committed input is tools/assets/sources/<id>/source.glb
 meshy/
 __pycache__/
+
+# Local email drafts and correspondence: personal information, never committed
+claude_workspace/

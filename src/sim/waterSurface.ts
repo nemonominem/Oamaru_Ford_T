@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { tileGround } from './render/drawBudget';
 import { HARBOUR_WATER_SURFACE_Y } from './terrain';
+import { glslFloat, HEIGHT_FOG_WEATHER, WATER_LOOK } from './render/lightingTable';
 
 export interface HarbourWater {
   mesh: THREE.Object3D;
@@ -33,7 +34,7 @@ void main() {
 }
 `;
 
-const FRAG = /* glsl */ `
+export const FRAG = /* glsl */ `
 #include <fog_pars_fragment>
 uniform sampler2D uNormal;
 uniform float uTime;
@@ -41,6 +42,8 @@ uniform vec3 uDeep;
 uniform vec3 uSky;
 uniform vec3 uSun;
 uniform vec3 uSunDir;
+uniform float uSkyMixMax;
+uniform float uFogScale;
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec2 vUv;
@@ -50,22 +53,21 @@ void main() {
   vec3 n = normalize(vNormalW + vec3((n1.x + n2.x) * 0.28, 0.0, (n1.y + n2.y) * 0.28));
   vec3 viewDir = normalize(cameraPosition - vWorld);
   float fres = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 3.1);
-  vec3 col = mix(uDeep, uSky, fres);
+  vec3 col = mix(uDeep, uSky, fres * uSkyMixMax);
   vec3 halfDir = normalize(normalize(uSunDir) + viewDir);
   float spec = pow(max(dot(n, halfDir), 0.0), 72.0);
   col += uSun * spec * 0.22;
   gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
   #ifdef USE_FOG
-    float hfAbove = vWorld.y - 1.0;
-    float hfScale = hfAbove < 0.0
-      ? mix(1.0, 1.75, clamp(-hfAbove / 2.2, 0.0, 1.0))
-      : mix(1.0, 0.30, clamp(hfAbove / 10.0, 0.0, 1.0));
-    float hfDensity = fogDensity * hfScale;
+    // C-121 part 1: output-space fog, as on land, with the shared weather lift but no
+    // extra below-quay multiplier. The old placement and multiplier made a white plane.
+    float hfThick = smoothstep(${glslFloat(HEIGHT_FOG_WEATHER.clearMaxDensity)}, ${glslFloat(HEIGHT_FOG_WEATHER.thickMaxDensity)}, fogDensity);
+    float hfDensity = fogDensity * uFogScale * mix(1.0, ${glslFloat(HEIGHT_FOG_WEATHER.liftMax)}, hfThick);
     float fogFactor = 1.0 - exp(-hfDensity * hfDensity * vFogDepth * vFogDepth);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
   #endif
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
 }
 `;
 
@@ -141,7 +143,7 @@ function rippleNormalTexture(): THREE.CanvasTexture {
 
 export function createHarbourWater(): HarbourWater {
   const normal = rippleNormalTexture();
-  const deep = new THREE.Color(0x264859);
+  const deep = new THREE.Color(WATER_LOOK.deep.value);
   const sky = new THREE.Color(0xd5e4ee);
   const sun = new THREE.Color(0xfff2d4);
   const sunDir = new THREE.Vector3(0.4, 0.8, -0.2);
@@ -152,6 +154,8 @@ export function createHarbourWater(): HarbourWater {
     uSky: { value: sky },
     uSun: { value: sun },
     uSunDir: { value: sunDir },
+    uSkyMixMax: { value: WATER_LOOK.skyMixMax.value },
+    uFogScale: { value: WATER_LOOK.fogScale.value },
     fogColor: { value: new THREE.Color(0xd5e4ee) },
     fogDensity: { value: 0.0042 },
     fogNear: { value: 1 },

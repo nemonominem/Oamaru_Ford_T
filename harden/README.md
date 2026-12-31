@@ -22,3 +22,9 @@ What Gilles has accepted for the beta while part of it is still a guess. The res
 **When a guess is settled:** record the finding (`entries/README.md`), correct the table if the guess was wrong, and set `"state": "settled"` with `"by": "H-161"`. When every guess of a file is settled, delete the file: the finding is the record. If a correction changes a look he accepted, show him before and after first.
 
 **When he accepts something new** that holds a guess, add its file, or a guess to the file that is there, in the pull request that follows.
+
+## Standing best-guess instruction, 30 Dec 2026
+
+Gilles's later instruction supersedes the earlier process-question gates for this work: the worker owns process and logic, makes **recorded best guesses** where data is missing and continues autonomously; Gilles supplies missing historical/technical data and visual/auditory QA. New guess files use `accepted[].reported` to record that instruction. They remain open guesses, never verified facts, and name what would settle them and what was already searched.
+
+All requests for Gilles are consolidated in **`handover/mistral-vibe/DATA-QUESTIONS.md`**, linked from the relevant guess records. That file contains missing-data and QA requests only, not process or logic decisions. Rights restrictions, `HISTORY.md` on fact, and the prohibition on presenting a guess as verified remain binding.

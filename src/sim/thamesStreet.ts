@@ -7,6 +7,8 @@
  * The record gives two chains, 40.2 m, from front to front. The footpaths and the two rows of trees are read off a photograph of about
  * 1920 (REF-059, H-154), with that width as the scale: footpaths 4.6 to 4.9 m, roadway 28.8 to 30.5 m, rows 6.3 to 6.6 m apart.
  */
+import { localX, localZ, type StreetFrame } from './streetFrame';
+
 export type ThamesSide = 'west' | 'east';
 
 export const THAMES_CENTRE_X = -104;
@@ -42,20 +44,106 @@ export const THAMES_KERBSIDE: Readonly<Record<ThamesSide, ThamesKerbside>> = {
   west: { surface: 'gravel', kerb: 'stone', kerbM: 0.2, gutterM: null, gutterDeepM: 0, edgeM: 0.15, basis: 'guess' },
 };
 
+/** Recorded best guess for the active 1911 frames, not a verified 1914 cross-section: harden/thames-gutter-1911.json. */
+export const THAMES_KERBSIDE_1911_GUESS: Readonly<Record<ThamesSide, ThamesKerbside>> = {
+  east: { ...THAMES_KERBSIDE.east, basis: 'guess' },
+  west: { ...THAMES_KERBSIDE.west, basis: 'guess' },
+};
+
+/** Existing mesh-coverage rule, not a newly measured historical dimension. */
+export const GUTTER_FREE_END_M = 2;
 /**
- * Where the gutter runs, z from and to: beside every footpath, not across the side streets or the railway. It stops 2 m short of a footpath's
- * free end, because the ground mesh is let down a square further than the gutter and must stay covered (tests/thamesGround.test.mjs).
+ * Held now-layout baseline. The active 1911 rule derives its spans from active framed footpaths in terrain.ts.
+ * Beside every footpath, not across side streets or the railway; free ends use GUTTER_FREE_END_M so the mesh stays covered.
  */
 export const GUTTER_SPANS: readonly (readonly [number, number])[] = [[-138, -107.7], [-100.3, -77.6], [-57.8, -12.8], [12.8, 103]];
-/** How far the ground lies below the road at a place of the street: the gutter's depth in it, nothing elsewhere. `reach` widens it. */
-export function gutterDip(x: number, z: number, reach = 0): number {
+
+export interface GutterSideRule extends ThamesKerbside {
+  /** Kerb position in the rule frame's street metres. */
+  kerbX: number;
+  /** Open guess record when this side's 1914 values are not evidenced; null for the held now table. */
+  guessRecord: string | null;
+}
+
+export interface GutterSpanRule {
+  side: ThamesSide;
+  /** Endpoints in the rule frame's street metres. */
+  zMin: number;
+  zMax: number;
+  index: number;
+  ownerId: string;
+  footpathIds: readonly number[];
+  derivation: 'held-now-baseline' | 'active-frame-rows';
+}
+
+export interface GutterRule {
+  layout: 'now' | '1911';
+  id: string;
+  frame: StreetFrame | undefined;
+  sides: Readonly<Record<ThamesSide, GutterSideRule>>;
+  spans: readonly GutterSpanRule[];
+}
+
+export interface GutterSample {
+  dip: number;
+  side: ThamesSide | null;
+  spanIndex: number | null;
+  ruleId: string | null;
+  tableOwnerId: string | null;
+  gutterM: number | null;
+  gutterDeepM: number;
+}
+
+/** One pure sampler for every rendered/mesh/drawing caller; reach keeps its existing meaning. */
+export function sampleGutterRule(rule: GutterRule, x: number, z: number, reach = 0): GutterSample {
+  const lx = localX(rule.frame, x, z);
+  const lz = localZ(rule.frame, x, z);
   for (const side of ['west', 'east'] as const) {
-    const { gutterM, gutterDeepM } = THAMES_KERBSIDE[side];
+    const sideRule = rule.sides[side];
+    const { gutterM, gutterDeepM } = sideRule;
     if (gutterM === null) continue;
-    const out = side === 'east' ? THAMES_KERB.east - x : x - THAMES_KERB.west;
-    if (out >= -reach && out <= gutterM + reach && GUTTER_SPANS.some(([a, b]) => z >= a - reach && z <= b + reach)) return gutterDeepM;
+    const out = side === 'east' ? sideRule.kerbX - lx : lx - sideRule.kerbX;
+    if (out < -reach || out > gutterM + reach) continue;
+    const span = rule.spans.find((candidate) =>
+      candidate.side === side && lz >= candidate.zMin - reach && lz <= candidate.zMax + reach);
+    if (span) {
+      return {
+        dip: gutterDeepM,
+        side,
+        spanIndex: span.index,
+        ruleId: span.ownerId,
+        tableOwnerId: rule.id,
+        gutterM,
+        gutterDeepM,
+      };
+    }
   }
-  return 0;
+  return { dip: 0, side: null, spanIndex: null, ruleId: null, tableOwnerId: null, gutterM: null, gutterDeepM: 0 };
+}
+
+/** Held now rule and compatibility wrapper for older readers and tests. */
+export const NOW_GUTTER_RULE: GutterRule = {
+  layout: 'now',
+  id: 'active-table:ROAD_RIBBON_SPECS:thames',
+  frame: undefined,
+  sides: {
+    west: { ...THAMES_KERBSIDE.west, kerbX: THAMES_KERB.west, guessRecord: null },
+    east: { ...THAMES_KERBSIDE.east, kerbX: THAMES_KERB.east, guessRecord: null },
+  },
+  spans: GUTTER_SPANS.map(([zMin, zMax], index) => ({
+    side: 'east' as const,
+    zMin,
+    zMax,
+    index,
+    ownerId: `thames-gutter:east:${index}`,
+    footpathIds: [],
+    derivation: 'held-now-baseline' as const,
+  })),
+};
+
+/** How far the ground lies below the road at a place of the street: the gutter's depth in it, nothing elsewhere. */
+export function gutterDip(x: number, z: number, reach = 0): number {
+  return sampleGutterRule(NOW_GUTTER_RULE, x, z, reach).dip;
 }
 
 /**
@@ -64,7 +152,7 @@ export function gutterDip(x: number, z: number, reach = 0): number {
  */
 export const THAMES_CROSSING = { z: -46.5, gapM: 18 } as const;
 /** Slabs laid over the gutter for people who cross (REF-059): two, side by side. */
-export const GUTTER_SLABS = { side: 'east', z: THAMES_CROSSING.z, each: 1.15, joint: 0.06, count: 2 } as const;
+export const GUTTER_SLABS = { ownerId: 'thames-crossing:gutter-slabs', side: 'east', z: THAMES_CROSSING.z, each: 1.15, joint: 0.06, count: 2 } as const;
 
 /**
  * Rails to tie a horse to: two posts and a bar, on the footpath at the kerb. One stands on the west side in REF-059, by the first shops north
