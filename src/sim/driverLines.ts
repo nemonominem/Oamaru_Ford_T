@@ -59,9 +59,10 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
       bump: [
         'Come in!',
         'I beg your pardon, whoever you were.',
-        'The road said something. I did not quite catch it.',
+        'Something objected. I did not quite catch the wording.',
         'If that was my knee, drive on. If that was my flask, stop the motor.',
         'Nothing broken. I checked the important pocket first.',
+        'I only gave it a friendly tap. Entirely sociable.',
       ],
       speeding: [
         'Are we going fast, or is the town leaving?',
@@ -69,6 +70,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I did not press anything. I only leaned.',
         'It is all a blur. I feel quite at home.',
         'Faster than the committee, that is all I ask.',
+        'Steady, wind. I have not finished straightening my bowler.',
       ],
       horn: [
         'Who said that?',
@@ -84,6 +86,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I know this movement. One generally lies down afterwards.',
         'Straight on is such a narrow idea.',
         'Ah. That took me back to the old days.',
+        'Entirely planned. A motor ought to bow sideways now and then.',
       ],
       near_piper: [
         'Either that is the pipes or it is my conscience.',
@@ -146,14 +149,16 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'I felt it, and I shall say nothing.',
         'I shall write to the Borough Council. Again.',
         'A bump is a small reminder. I shall not say of what.',
-        'The road is not what it was. It was never very good.',
+        'Things ought to keep their places. I certainly keep mine.',
+        'My white ribbon is undisturbed. That is the main thing.',
       ],
       speeding: [
         'This is haste. Haste is how one meets people.',
         'I appear to be travelling at a speed. I shall put a stop to it.',
         'My hat has moved. I consider that a warning.',
         'Nothing worth arriving at was ever hurried to.',
-        'Eleven was ample.',
+        'Walking was ample.',
+        'The wind is exceeding its instructions.',
       ],
       horn: [
         'That was a notice. It was not a greeting.',
@@ -169,6 +174,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'Sideways is a Continental habit.',
         'That was very nearly dancing.',
         'I have never slid in my life, and I do not propose to begin.',
+        'The rear wheels forgot themselves. I shall pretend they did not.',
       ],
       near_piper: [
         'This is evil music, and he still plays on Sundays! Good Lord, save us.',

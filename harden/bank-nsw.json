@@ -1,0 +1,25 @@
+{
+ "thing": "Bank of New South Wales, Thames Street",
+ "accepted": [
+  {
+   "day": "2026-12-30",
+   "words": "Keep as inference"
+  }
+ ],
+ "made": [
+  "src/sim/fronts/thamesStreet.ts",
+  "tools/measure/bank-nsw.json"
+ ],
+ "register": [],
+ "findings": [
+  "H-174"
+ ],
+ "guesses": [
+  {
+   "guess": "The open balustrade measured on the about-1908 photograph (REF-093) remained on the Bank of New South Wales in 1914; the solid attic seen today is a later reduction. This is an inference, not a dated 1914 observation.",
+   "settle": "A dated 1914 photograph or contemporary record showing the top, with reuse rights and fixed marks/camera information for measurement",
+   "searched": "REF-093 about 1908 (open balustrade measured); NZHistory, Oamaru bank buildings (calls the balustrade 'now slightly reduced'); modern street views (solid attic). No dated 1914 photograph or contemporary record is held. See Q-DATA-017 in handover/mistral-vibe/DATA-QUESTIONS.md.",
+   "state": "open"
+  }
+ ]
+}
