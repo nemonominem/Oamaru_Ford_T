@@ -29,6 +29,14 @@ I coordinate my own work with agent children (`tools.agents`), which keeps the w
 - **Checker child** — before I call a slice done, I spawn a **fresh** child with the diff, my claims and their quoted proof lines, and the instruction: *try to prove this wrong; report faults only; edit nothing.* It returns faults; I mend them or stop. This is checker layer 2 (CHECKER.md) and it has already the standing instruction in my own configuration: a child that tries to prove a result wrong, mine included.
 - **Me** — I hold the plan, the recipe, the commits and the report; I never delegate the final claim.
 
+## Swarming — Oamaru application
+
+Load **`gilles-collaboration`** for the generic swarming standard.
+
+**Oamaru owners:** use read-only `explore` children for independent research or measurement and the fresh independent reviewer required by `CHECKER.md`. `CHECKER.md` controls concurrency: independent test files may run with controlled concurrency, but browser/server tests stay serial or isolated when they share ports, previews, screenshots or other global state.
+
+**Contributor fallback core, restated from `gilles-collaboration` §4:** use children only for independent parts with coherent written scopes, evidence paths and return forms. The parent integrates evidence, runs final checks and owns the claim; a child's review is not Gilles's visual review or historical acceptance. Never swarm dependent edits, multiple writers to one file, or shared ports, previews, screenshots or other global state. Record each child's scope and result in the slice evidence and stop unneeded children and background processes.
+
 ## Discipline (binding on every worker)
 
 From AGENTS.md §5 and `handover/mistral-new-town/RULES.md`:
@@ -58,13 +66,13 @@ Stopping is right; guessing is wrong.
 
 ## Current addendum — autonomous recorded guesses, 30 Dec 2026
 
-Gilles's latest instruction overrides the earlier **Ask** step and the process-decision stop rules above for this work. The worker chooses and records process/logic, makes best guesses where data is missing and continues autonomously; Gilles supplies missing data and visual/auditory QA. Do not send him refactor, recipe, test or logic choices.
+Gilles's latest instruction overrides the earlier **Ask** step and the process-decision stop rules above for this work. The worker chooses and records process/logic, makes best guesses where data is missing and continues autonomously; Gilles supplies accessible missing evidence and visual/auditory QA; the worker extracts technical measurements. Do not send him refactor, recipe, test or logic choices.
 
 Every guess goes into `harden/` with its basis, what would settle it and what was searched, and every data/QA request goes into **`DATA-QUESTIONS.md`** in this folder. A guess is never relabelled as fact; `HISTORY.md` still outranks it. Rights restrictions, independent review, numeric BEFORE/AFTER proof and the ban on commit/push/PR without Gilles's explicit word remain in force. The older rules above are retained as history; this addendum is the current working instruction.
 
 ## Communicating progress and status to Gilles
 
-This is the standing standard for every substantial progress update and completion report. It governs communication only: it does not change the work, evidence, review or stop rules above, and it does not record any temporary project status.
+This is the standing standard for every substantial progress update and completion report. The generic collaboration standard is in **`gilles-collaboration`**. **For contributors without that home skill, points 1–4 and 9 are the restated fallback core from its §2; points 5–8 and 10–11 keep Oamaru's proof and acceptance distinctions.** It governs communication only: it does not change the work, evidence, review or stop rules above, and it does not record any temporary project status.
 
 1. **Use simple, everyday language.** Focus on practical outputs and what they mean for Gilles, not on commands, internal implementation steps or technical jargon. Keep detailed commands and logs in the linked evidence rather than in the update itself.
 2. **Cover the practical position.** Where applicable, say clearly: what we have achieved; what remains unfinished or blocked; what checks prove and what is only an educated guess; where Gilles's help, evidence, decision or acceptance is needed; and whether anything is ready for his review, acceptance or merging. If nothing is ready, say so.
@@ -77,3 +85,23 @@ This is the standing standard for every substantial progress update and completi
 9. **Be concise but sufficiently informative.** Avoid raw logs and long file lists unless Gilles asks for them or they are needed to locate evidence. A short link or path to the fuller evidence is enough.
 10. **Make a required stop or fresh authorisation explicit.** If project rules require stopping or fresh authorisation, say so plainly, state the practical consequence and ask what Gilles wants to happen next. Do not continue silently. This applies when a rule actually prevents further work, not to routine process or logic choices reserved to the worker.
 11. **Keep this standard timeless.** Do not turn temporary progress, current failures or outstanding questions into permanent instructions. Those belong in the current report, guess register or `DATA-QUESTIONS.md`, not in this section.
+
+## Asking Gilles for evidence — Oamaru application
+
+Load **`gilles-collaboration`** for the generic accessible-material standard and examples. For contributors without that home skill, the binding core is: ask only for accessible photographs/postcards, plans/maps, records, existing documents/permissions or visual/auditory QA; never assign technical measurements or point-by-point answers; partial answers are useful; and an unanswered guess remains labelled as a guess.
+
+In Oamaru, the opening of `DATA-QUESTIONS.md` is the public-facing request list and the detailed sections are agent-facing assessment notes. Apply `HISTORY.md`, `STANDARDS.md` and `docs/history/README.md`, preserve confirmed / inference / registered-guess labels, and keep restricted material in local project files. The worker extracts measurements and records source, date, margin and fixed marks. Free API usage is not a reuse-rights grant.
+
+## Objective before old technical debt — Oamaru application
+
+Load **`gilles-collaboration`** for the generic objective-first standard. Oamaru's objective and proof rules are in `METHODOLOGY.md`; the current autonomous-work addendum in this file governs process choices and recorded guesses.
+
+**Oamaru owners:** `METHODOLOGY.md` holds the objective, budget and device-timing rules; `CHECKER.md` holds test integrity; rights records, accepted looks and `HISTORY.md` remain binding. Record technical debt in `docs/TECHNICAL.md` or the slice report.
+
+**Contributor fallback core, restated from `gilles-collaboration` §1:** review an old limit's origin, purpose, current evidence and practical effect rather than treating age or another agent's authorship as proof either way. Speed alone is not a reason to degrade historical or rendering quality; a correct slower intermediate may be optimised later where authorised. Never silently change a test, limit or expected number, skip or weaken a test, hide a failure, or present a guess as fact. State any required authorisation plainly, and report authorised tolerances or remaining budget failures openly and separately from visual and performance results.
+
+## Immersive HTML reports — Oamaru application
+
+Load **`gilles-collaboration`** and **`html-report`**. The `html-report` references own the detailed layout, content and update rules and the **source → build → health/validate → screenshot and inspect every changed tab → publish** pipeline; the built `index.html` is never edited by hand. This route is not for Medium articles, standalone diagrams or dashboards with their own skill.
+
+Oamaru reports also follow `HISTORY.md`, `STANDARDS.md`, `MOOD.md` and the rights records, and preserve confirmed / inference / registered-guess labels. Keep public findings separate from private planning, and make asks follow the accessible-material rule in `DATA-QUESTIONS.md`. Publish only with the required authorisation. Report polish is not independent review, Gilles's visual review or historical acceptance.

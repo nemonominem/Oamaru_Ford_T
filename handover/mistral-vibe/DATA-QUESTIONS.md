@@ -1,4 +1,45 @@
 # PRIORITIES FOR GILLES
+
+## Plain-language asks — start here
+
+You do **not** need to measure anything or answer the technical list below point by point. Those details are for me to use when assessing evidence. I am asking only for material you can realistically find or supply: old photographs or postcards, plans or maps, newspaper articles, council/harbour/railway records, or permission to use modern images and videos.
+
+Partial answers are useful. If nothing turns up, I will keep the current guess clearly labelled as a guess. Original or highest-resolution copies are best, but please send what you can access. A date, place and source are enough to start; for a photograph, an approximate viewing direction helps. Restricted items can remain in local project files and do not have to be published.
+
+### Old photographs or postcards
+
+1. **Thames Street, the bridge and the creek.** Any clear views showing the road surface, gutters, footpaths, bridge, railway crossing, creek banks or creek mouth. Views from about 1900–1914 are especially useful, but earlier photographs also help show what changed.
+2. **Harbour Street and the waterfront.** Photographs of Sumpter Wharf, Holmes Wharf and the mole, the breakwater, Cape Wanbrow, the beach and the reclaimed shoreline. Clear wharf-head and shoreline views around 1914 are particularly welcome.
+3. **Severn Street.** Any photograph from about 1912–1914 showing the Severn Street crossing site, or the “bridge” mentioned in a 1912 council report. Please do not assume those are the same structure.
+4. **Particular buildings and street details.** Please look for a close view of the Star & Garter's painted lettering and footpath; the top of the Bank of New South Wales around 1914; the Troopers' Memorial at its original site; the small disc-shaped mark on the road on north Thames Street; and any potholes on Thames Street.
+5. **Hills and outlying streets.** Dated views of Cape Wanbrow, Wharfe Street, Wansbeck Street and the western rise, especially where roads were cut into or raised above the land.
+
+### Plans, maps and surveys
+
+6. **The March 1911 town plans.** Clearer copies of sheets **148785 and 148786**, especially the creek, Thames Street bridge and street names.
+7. **Harbour plans.** Culture Waitaki **120208** (28 July 1914), **120210** (the plan with C. J. R. Williams's report), **120001 / 1M** (dated 1886 on its face) and **120222 / 222M** (January 1902 soundings). Also any 1874 Harbour Board endowment/Crown-grant plan and later reclamation or harbour-works plans.
+8. **Thames Street and the memorial.** Old plans showing the roads and buildings north of the bridge, the Empire Hotel, railway crossing and bank corner, plus the memorial's original site and its 2008 relocation plan.
+9. **Railway, creek and street-drainage plans.** Any accessible 1911–1914 railway or creek plans, later alteration drawings, or council street/drainage plans. These may help with the crossings, creek alignment, gutters and footpaths without you having to extract measurements yourself.
+
+### Other accessible records
+
+10. **Newspaper articles and official reports.** The Severn Street articles **NZT19140820.2.47**, **NOT19140819.2.19** and **ODT 17 December 1948**, plus the 1912 “bridge” report **NOT19120226.2.17**. Any council, Harbour Board or railway report mentioning the crossing, creek works, reclamation or Sumpter Wharf would also help.
+11. **Permission for modern reference material.** Written licence or permission terms for the Street View snapshots and the three videos and frames under `handover/free-videos/`. Free API usage does not itself grant reuse rights.
+12. **Any other records you already have.** Anything that confirms an unverified name such as Finch, what Arthur actually said, or the source and permissions for material already listed below. Please send only what is readily accessible; no new measurement or testing exercise is needed.
+
+### When you review pictures or sound
+
+- **Harbour water:** please inspect `sheets/c121-water-part2/drawcall/whole-sea-report.md` and tell me what looks right, wrong or unnatural.
+- **Terrain and street details:** please inspect the sheets listed in section D below, especially Thames/Tyne gutters, kerbs, channel ends and the ground north of the bridge. Name the place and anything that looks floating, doubled, wrong or out of place.
+- **Star & Garter:** please inspect the annotated overlay linked in Q-DATA-010 and report any visible lettering mismatch.
+- **Sound:** when playing the current version, please note any unnatural voice, wrong hoof or road sound, bagpipe cut-off failure, robotic synthesis or missing sense of direction, with the time and place.
+
+Your visual and listening comments will guide the review; they will not by themselves prove a historical fact.
+
+## Detailed priority order
+
+Detailed waterfront/creek checklist (31 Dec 2026): `WATER-EVIDENCE-CHECKLIST.md` — location-by-location confirmed facts, inferences, registered guesses and exact missing sources. It refines Q-DATA-001…006, Q-DATA-008 and Q-DATA-011; no model height or shoreline was changed.
+
  1. Q-DATA-006 — ground-height reference and early street levels.
 This is the most important. All 229 height-correction groups remain unresolved. Alongside it, Q-DATA-014 can help clarify the LiDAR study area and what evidence would justify corrections.
  2. Q-DATA-009 — the above-bridge roads, buildings and frontages.
@@ -10,13 +51,13 @@ These are important before further Street View, video or restricted harbour-plan
  5. The remaining questions can wait for their relevant slice.
 Q-DATA-017 below is still open, but it is less urgent than the ground heights and above-bridge layout.
 
-Best use of your time now: review the ready visual sheets—especially sheets/c121-water-part2/drawcall/whole-sea-report.md—and help with Q-DATA-006 and Q-DATA-009 when you can. You do not need to answer the whole list before work can continue.
+Best use of your time now: review the ready visual sheets—especially sheets/c121-water-part2/drawcall/whole-sea-report.md—and look for any of the listed photographs or plans that show ground heights or the area north of the bridge. You do not need to answer the whole list before work can continue.
 
 # Data and QA requests for Gilles
 
-**One review file, current 30 Dec 2026.** These are requests for missing historical/technical data and for Gilles's visual or auditory QA. They are **not** questions about refactoring, tests, recipes or other process logic. Mistral Vibe owns those choices and continues with recorded best guesses under Gilles's latest instruction. An answer here closes a guess or supplies evidence; no answer is needed to keep the current recorded-guess work moving.
+**One review index, current 31 Dec 2026.** The generic asking standard is **`gilles-collaboration`**; this file applies it to Oamaru. The detailed waterfront/creek checklist linked above is part of this review set. The opening contains the accessible evidence and visual/auditory QA requests for Gilles; the detailed sections below are agent-facing assessment notes, **not measurement assignments for him**. They contain no questions about refactoring, tests, recipes or other process logic. Mistral Vibe owns those choices and continues with recorded best guesses under Gilles's latest instruction. An answer here closes a guess or supplies evidence; no answer is needed to keep the current recorded-guess work moving.
 
-For every item: please supply the source, its date, the exact observation or measurement with margin, and enough fixed marks/camera/plan information to place it. New reference images must have reuse rights and be listed through `entries/` and `docs/history/` in the same change. Modern images alone do not prove a 1914 fact.
+For each item, I will record the source, date, exact observation or measurement with margin, and the fixed marks/camera/plan information needed to place it. **You do not need to extract those measurements yourself.** New reference images must have reuse rights and be listed through `entries/` and `docs/history/` in the same change. Modern images alone do not prove a 1914 fact.
 
 ## A. Current terrain/gutter/drawing guesses
 
@@ -69,8 +110,8 @@ For every item: please supply the source, its date, the exact observation or mea
 
 ### Q-DATA-008 — Railway and creek works (7 overlapping assignments)
 
-- **Needed:** dated 1914 track/creek sections, crossing records and later alteration plans, including whether a Severn Street crossing existed in 1914 and its level.
-- **Current state:** H-017 is documented in **1948**, not verified for 1914. PR-only answers do not settle it. Live-minus-plan railway delta remains **-3.5729026991125465 m** pending evidence.
+- **Needed:** dated 1914 track/creek sections, crossing records and later alteration plans; clearer rights-cleared full-resolution March 1911 sheets **148785/148786**; a continuous creek alignment and outfall history with bed/bank/adjoining-ground levels, flood marks and any covering, culverting, diversion, dredging or training dates. For Severn Street, supply **NZT19140820.2.47**, **NOT19140819.2.19**, **ODT 17 December 1948** and a dated 1914 NZR crossing/keeper record giving existence and level. H-022's unidentified “bridge” also needs **NOT19120226.2.17** and a contemporary map, council record or photograph identifying that structure; it must not be assumed to be the railway crossing.
+- **Current state:** H-043 records an **August 1914 mention** of the Severn Street crossing; H-017 separately documents it in **1948** and leaves its formed 1914 status unverified. The mention does not prove a formed/maintained crossing or its level. Reconciliation must also correct the stale local `SEVERN_1914_UNVERIFIED` search note in `sheets/lidar-elevation-baseline/correction-evidence.md`, which says no 1914 record was found. Live-minus-plan railway delta remains **-3.5729026991125465 m** pending evidence. See `WATER-EVIDENCE-CHECKLIST.md` C1–C7 for the location-by-location requests.
 
 ### Q-DATA-009 — Above-bridge roads, buildings and frontages (133 overlapping assignments)
 
@@ -86,8 +127,8 @@ For every item: please supply the source, its date, the exact observation or mea
 
 ### Q-DATA-011 — Harbour reclamation and shore levels (25 overlapping assignments)
 
-- **Needed:** dated harbour/engineering plans with reclamation extents, fill levels, wall sections and railway levels, plus rights-cleared copies of REF-008/009/010 and clarification of the committed REF-001 derivative.
-- **Current state:** modern shoreline geometry and 2021 levels do not prove the 1914 shore. No harbour move is made by the current terrain recipe.
+- **Needed:** rights-cleared, full-resolution Culture Waitaki **120208** (engineer's plan, 28 July 1914), **120210** (the plan printed with C. J. R. Williams's report), **120001 / 1M** (dated 1886 on its face) and **120222 / 222M** (January 1902 soundings, with their datum and report metadata); the **1874 Harbour Board endowment/Crown-grant survey**; dated reclamation extents, fill levels, wall sections and railway levels; later works as-builts; and full-resolution fixed-point photographs with date, camera position, direction and rights. A dimensioned Sumpter Wharf plan is needed to reconcile the length records. See `WATER-EVIDENCE-CHECKLIST.md` W1–W9 for the exact location-by-location requests and later-work dates, and clarify the committed REF-001 derivative's status.
+- **Current state:** modern shoreline geometry and 2021 levels do not prove the 1914 shore. No harbour move is made by the current terrain recipe. H-114 gives about **175 m** for Sumpter Wharf by the 1914 plan's scale and H-073 records **670 ft** in the c.1904 Cyclopedia; the `harbour1914.ts` header's **“170 to 200 m, H-114”** is not present in the current H-114 row and is treated as a model-comment citation to check, not an independent length record.
 
 ### Q-DATA-012 — Hills, cuttings and western rise (48 overlapping assignments)
 
