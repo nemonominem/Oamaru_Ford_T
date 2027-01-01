@@ -1,0 +1,3 @@
+2027-01-01 The civic buildings of Thames Street in the order of the 1911 plan, in the history note
+`entries/H-149` now gives Post Office, Athenaeum, Courthouse, Opera House going north, as the insurers' sheets 4 and 7 of March 1911 and `src/sim/townPlan.ts` do. Gilles accepted that order on 1 January 2027 (decision card, "Yes, the 1911 order"). `entries/C-262` and `handover/mistral-vibe/DATA-QUESTIONS.md` item 3 say so; the Dalgety/Abacus House questions stay open. No building moved: the town of now (`src/sim/thamesRows.ts`) keeps its places until step 3d of `plans/town-layout/PLAN.md`. Held by `tools/ledger.py` and `tools/build_history_sources.py --check`.
+Measured: nothing visible
