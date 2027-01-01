@@ -45,7 +45,14 @@ H_REF = re.compile(r"\bH-\d{3}\b")
 REF_ROW = re.compile(r"^\|\s*REF-")
 STORED = re.compile(r"docs/history/[^\s`|;,)]+")
 # What the rights cell of a stored file must say: this repository is public.
+# Gilles's item-specific clearance must be explicit and ISO-dated; missing rights
+# metadata, All Rights Reserved alone, or a vague approval does not pass.
 MAY_REPUBLISH = re.compile(r"made for the game|no known copyright (?:or other )?restrictions|public domain|\bCC(?:0| BY)", re.I)
+GILLES_CLEARANCE = re.compile(r"Gilles's explicit rights clearance \d{4}-\d{2}-\d{2}\b")
+
+
+def may_republish(source: str) -> bool:
+    return bool(MAY_REPUBLISH.search(source) or GILLES_CLEARANCE.search(source))
 
 SECTION = re.compile(r"^###\s+(\d+)\.\s+(.*)$")
 
@@ -125,7 +132,7 @@ def reference_faults(records: list, refs: list) -> list:
         faults += [f'{r["id"]} names {h}, which is not a finding' for h in r["findings"] if h not in known]
         if not r["files"] and not r["where"].startswith(("qa: `", "project files: `")):
             faults.append(f'{r["id"]} does not say where it is kept')
-        if r["files"] and not MAY_REPUBLISH.search(r["source"]):
+        if r["files"] and not may_republish(r["source"]):
             faults.append(f'{r["id"]} is stored in this public repository without a rights line that allows it')
     # Any mention in HISTORY.md counts, so a finding cannot point to a missing file either.
     # Names are compared with the listing, not opened: a Mac would accept the wrong capitals and CI would not.
