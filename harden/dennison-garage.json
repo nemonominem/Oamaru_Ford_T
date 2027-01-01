@@ -1,0 +1,33 @@
+{
+ "thing": "F. R. Dennison's Ford garage and stock",
+ "accepted": [
+  {
+   "day": "2026-12-30",
+   "reported": "Gilles instructed the worker to make recorded best guesses where data is missing and continue autonomously; Gilles supplies missing historical data and visual/auditory QA. This records the process only, not acceptance of the Model T, import, agency or 1914 claims as facts."
+  }
+ ],
+ "made": [
+  "entries/H-181-dennison-garage-ford-stock.md",
+  "docs/history/motor-cars/dennison-ford-stock-c1912-waitaki-100173.jpg",
+  "handover/mistral-vibe/DATA-QUESTIONS.md"
+ ],
+ "register": [],
+ "findings": [
+  "H-181",
+  "H-095"
+ ],
+ "guesses": [
+  {
+   "guess": "Some of the Ford cars in 100173 are Model Ts and were imported by Dennison",
+   "settle": "A 1912–1914 advertisement, directory, import record or clear badge/plate photograph identifying the models and importer",
+   "searched": "The catalogue card says only Ford cars; the supplied 1200×857 image and embedded 800×571 copy were viewed, with no legible badges or plates. H-095, H-133 and the March 1911 sheet were checked; no import wording or model identification was found",
+   "state": "open"
+  },
+  {
+   "guess": "Dennison held the Otago Ford agency before the Model T and continued at 8 Tyne Street in 1914",
+   "settle": "A contemporary agency announcement and a 1914 Oamaru Mail or North Otago Times advertisement or Wise's directory entry giving the agency date, address and trading name",
+   "searched": "The 100173 card is dated 1912; H-062/H-064 name Dewar's Garage in 1914 sources; H-095 leaves Dennison's 1914 activity unverified; the March 1911 sheet does not name Dennison; Gilles's pasted note was inspected. No contemporary agency record has yet been read",
+   "state": "open"
+  }
+ ]
+}

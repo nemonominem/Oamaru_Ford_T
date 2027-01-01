@@ -1,0 +1,44 @@
+{
+ "thing": "Searle-attributed closed bus as an additional tour variant",
+ "accepted": [
+  {
+   "day": "2026-12-31",
+   "reported": "Gilles's latest scope, recorded verbatim: “We can tour in the buse(s). Race in the Ford so far.” This accepts investigation of an additional tour variant only; it does not settle a c.1915 later-vehicle exception for the 1914 town."
+  },
+  {
+   "day": "2026-12-30",
+   "reported": "Gilles instructed the worker to make recorded best guesses where data is missing and continue autonomously; Gilles supplies missing historical data and visual/auditory QA."
+  }
+ ],
+ "made": [
+  "entries/H-180-closed-searle-bus.md",
+  "docs/history/motor-bus/searles-closed-bus-c1915-waitaki-100646.jpg",
+  "IDEAS.md"
+ ],
+ "register": [],
+ "findings": [
+  "H-180",
+  "H-092",
+  "H-094"
+ ],
+ "guesses": [
+  {
+   "guess": "The closed body in 100646 may be used as an additional tour variant in the 1914 town as a declared later-vehicle exception",
+   "settle": "Gilles's explicit acceptance of the c.1915 exception, or primary evidence that this closed body or service existed in Oamaru in 1914",
+   "searched": "The 100646 card says Circa 1915; H-092 concerns the open bus and has conflicting about-1914/post-1915 date wording; H-094 concerns a closed bus in late 1916. No 1914 closed-service record has been found; DATA-QUESTIONS item 7 asks Gilles",
+   "state": "open"
+  },
+  {
+   "guess": "The bus in 100646 is the same physical vehicle as H-094's late-1916 closed bus, or is a Commer",
+   "settle": "Clear maker or lettering evidence, a chassis record, or a dated business photograph linking the body, vehicle and make",
+   "searched": "The 100646 make and lettering are unreadable; exposed rear chain drive is only a low-confidence consistency clue with Searle's Commer association in H-093. REF-016, REF-018 and the supplied rear/sign crops were compared; identity is unproven",
+   "state": "open"
+  },
+  {
+   "guess": "Dimensions, seat layout, colours, physics and a collision box may be scaled from 100646 for a future playable variant",
+   "settle": "A solved camera with fixed marks and a tools/measure/register.json row, a period specification where available, and close views from all sides",
+   "searched": "One supplied 1200×859 view and local rear/sign crops are held; no solved camera, fixed scale or measured-register row exists. No vehicle code has started",
+   "state": "open"
+  }
+ ]
+}

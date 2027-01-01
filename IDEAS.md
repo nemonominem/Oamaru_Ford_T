@@ -73,8 +73,8 @@ Every feature idea below carries an explicit implementation status verified agai
 - **Not done**: Winding rural countryside beyond town boundaries and seasonal festival decorations (e.g., Christmas lights or harvest stalls).
 
 ### 8. Vehicle Variants (Historical) — `Status: not done`
-- **Current state**: Player drives the 1914 Model T Touring alongside AI rival tourers and horse-drawn drays.
-- **Not done**: Selectable Model T Runabout, Delivery Van, or sidecar variants.
+- **Current state**: Player drives the 1914 Model T Touring alongside AI rival tourers and horse-drawn drays; the Race and lesson remain in the Ford. The open Searle bus remains the existing tour-bus path (H-092/A-039).
+- **Not done**: Selectable Model T Runabout, Delivery Van or sidecar variants, and an additional closed Searle-attributed tour bus from REF-114/H-180 (catalogued c.1915). Gilles's scope is **“We can tour in the buse(s). Race in the Ford so far.”** The closed bus is a candidate only: its make, identity with H-094, dimensions and 1914 operation are unverified, and any later-vehicle exception needs Gilles's explicit acceptance (A-094). No closed-bus code has started.
 
 ### 9. NPC Character Development & Local Voices — `Status: done`
 - **Done**: Role-matched street voices (`src/sim/streetVoices.ts`, `src/sim/audio.ts`) covering casual Oamaru gossip, scolding warnings, constable whistles, 5 expressive passengers (Mechanic Arthur, Merino Sheep, Lady, Schoolboy, Captain), and dead-pan commentary—prioritizing neural/natural `en-NZ`, `en-AU`, `en-GB`, and `en-SC` voices over robotic synths; documented in `GAME_DESIGN.md` §3 & §4.
