@@ -25,6 +25,9 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
   const UPPER = both([3.6, 6.16, 8.7, 11.3, 13.88]);
   /** The three bays with a door stand forward with all their mouldings; so does each pilaster. */
   const STEP = 0.14;
+  /** The name, read letter by letter off REF-070 on the plane it is painted on: evenly spaced, no wider gap at the &, its middle 9 cm left of the panel's
+   *  (each place within 3 cm; `lettering` in tools/measure/star-garter.json). */
+  const NAME = { wide: 3.93, set: [0.028, 0.113, 0.211, 0.304, 0.404, 0.506, 0.604, 0.699, 0.794, 0.885, 0.972] };
   const forward: Breaks = [[-10.32, -7.1], [-2.62, 2.62], [7.1, 10.32]].map(([a, b]) => [u(a), u(b), STEP] as const);
   const overPiers = (half: number): Breaks => PIERS.map((x) => [u(Math.max(x - half, -LONG / 2)), u(Math.min(x + half, LONG / 2)), STEP] as const);
   const span = (x: number, half: number): Span => [u(Math.max(x - half, -LONG / 2)), u(Math.min(x + half, LONG / 2))];
@@ -101,7 +104,7 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
       ...Object.assign({}, ...UPPER.map((x, i) => upper(`upper window ${i + 1}`, x, Math.abs(x) !== 8.7))), ...upper('upper middle window', 0, false), ...keys('upper middle key', [0.5], s(0.3), v(7.95), v(8.38), 0.22),
       ...balcony('middle balcony', 0, [-1.38, 1.38]), ...balcony('balcony 1', -8.7, [-10, -7.43]), ...balcony('balcony 2', 8.7, [7.43, 10]),
       architrave: along('architrave', v(8.38), v(8.64), 0.19, forward), frieze: { is: 'block', box: box(-LONG / 2, 8.38, LONG / 2, 9.42), out: 0.1, back: 0.4 }, ...many('frieze forward', forward, ([a, b]) => block(a, v(8.4), b, v(9.2), 0.1 + STEP)),
-      letters: { is: 'letters', style: 'painted', text: 'STAR & GARTER', box: mid(0, 4.1, 8.66, 8.93), out: 0.1 + STEP },
+      letters: { is: 'letters', style: 'painted', text: 'STAR&GARTER', box: mid(-0.09, NAME.wide, 8.675, 8.925), set: NAME.set, out: 0.1 + STEP },
       dentils: teeth(v(8.95), v(9.05), s(0.125), 0.09, 0.1, forward), brackets: { is: 'row', shape: 'modillion', box: box(-16.35, 9.05, 16.35, 9.21), every: s(0.445), wide: s(0.18), from: 0.1, deep: 0.36, breaks: forward },
       cornice: along('crown', v(9.2), v(9.42), 0.56, forward, [0, 1], { shadow: true }),
       'pediment field': { is: 'outline', points: [[u(-2.75), v(9.4)], [0.5, v(10.86)], [u(2.75), v(9.4)]], foot: v(9.38), out: 0.18, back: 0.5 },

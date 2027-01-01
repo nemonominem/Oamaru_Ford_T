@@ -27,6 +27,8 @@ export interface Lettering {
   motif?: Motif;
   /** How much higher the middle stands than the ends, as a share of the height. */
   bow: number;
+  /** The middle of each letter as a share of `w`; the letters then fill `w` and `h` from edge to edge. */
+  set?: readonly number[];
   /** Size on the wall, m. */
   w: number;
   h: number;
@@ -36,7 +38,9 @@ export interface LetterCell { u0: number; u1: number; v0: number; v1: number }
 const WIDE = 1024;
 const GAP = 6;
 const PX_PER_M = 100;
-const keyOf = (l: Lettering) => l.motif ?? `${l.style}|${l.text}|${l.bow}|${(l.w / l.h).toFixed(2)}`;
+/** Worn dark paint on stone. */
+const PAINT = 'rgba(40,31,24,0.84)';
+const keyOf = (l: Lettering) => l.motif ?? `${l.style}|${l.text}|${l.bow}|${(l.w / l.h).toFixed(2)}${l.set ? `|${l.set.join()}` : ''}`;
 
 type Pen = CanvasRenderingContext2D;
 /** Leaf with its foot at 0, 0 and its tip `long` away, `turn` from upright; its midrib is left open. */
@@ -188,6 +192,29 @@ function writeSlab(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   });
 }
 
+/** How far letters of a given face are drawn out sideways so that the first and the last, standing where they were read, end at the edges of the line. */
+export const setStretch = (ink: readonly number[], w: number, set: readonly number[]): number => (w * (set[0] + 1 - set[set.length - 1]) * 2) / (ink[0] + ink[ink.length - 1]);
+
+/** A line whose letters were read off a photograph one by one: each stands in its place, whatever face the player's machine has. */
+function writeSet(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, l: Lettering, set: readonly number[]): void {
+  ctx.font = `bold ${h / 0.72}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const letters = [...l.text];
+  const ink = letters.map((c) => ctx.measureText(c)).map((m) => ({ left: -m.actualBoundingBoxLeft, wide: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, up: m.actualBoundingBoxAscent }));
+  const stretch = setStretch(ink.map((i) => i.wide), w, set);
+  // Flat letters give the height; round ones stand a little over it in any face.
+  const high = h / Math.min(...ink.map((i) => i.up));
+  ctx.fillStyle = PAINT;
+  letters.forEach((c, i) => {
+    ctx.save();
+    ctx.translate(x + w * set[i], y + h);
+    ctx.scale(stretch, high);
+    ctx.fillText(c, -ink[i].left - ink[i].wide / 2, 0);
+    ctx.restore();
+  });
+}
+
 /** One line of letters across a cell, on a line that rises to the middle by `bow`. */
 function write(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, l: Lettering): void {
   const rise = l.bow * h;
@@ -233,7 +260,7 @@ function write(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
     } else if (l.style === 'shaded') {
       for (let d = 0.08; d > 0; d -= 0.02) put(d, d, 'rgb(34,28,24)');
       put(0, 0, '#a8854a');
-    } else put(0, 0, 'rgba(40,31,24,0.84)');
+    } else put(0, 0, PAINT);
     ctx.restore();
   });
 }
@@ -270,6 +297,7 @@ export function letterAtlas(list: readonly Lettering[]): { map: THREE.CanvasText
       continue;
     }
     if (c.l.motif) carve(ctx, c.x, c.y, c.w, c.h, c.l.motif);
+    else if (c.l.set) writeSet(ctx, c.x, c.y, c.w, c.h, c.l, c.l.set);
     else write(ctx, c.x, c.y, c.w, c.h, c.l);
     // Rain has taken some of the paint, and a little of the stone.
     ctx.globalCompositeOperation = 'destination-out';
