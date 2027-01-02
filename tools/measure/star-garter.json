@@ -312,5 +312,14 @@
    0.78659,
    0.35457
   ]
+ },
+ "lettering": {
+  "text": "STAR&GARTER",
+  "note": "Read on the old photograph on the plane the name is painted on, 0.24 m before the wall; metres from the middle of the panel it stands on. The mark 'letters' above is read on the wall's own plane, so it looks a little wider and further left. A point of the photograph is 2.9 cm here.",
+  "panel": "the piece of the frieze that stands forward over the middle door",
+  "centres": [-1.945, -1.61, -1.225, -0.86, -0.465, -0.065, 0.32, 0.695, 1.065, 1.415, 1.765],
+  "width": 3.93,
+  "height": 0.25,
+  "margin": 0.03
  }
 }

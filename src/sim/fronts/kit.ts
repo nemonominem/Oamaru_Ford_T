@@ -125,7 +125,7 @@ export type StonePart =
   /** Falls away from the middle of the front. */
   | { is: 'scroll'; box: Box; side: 1 | -1 }
   /** Raised in the stone, or painted on it (`shaded`: gilt with a black shade). `bow`: how much higher the middle stands than the ends, as a share of the box. */
-  | { is: 'letters'; box: Box; text: string; style: LetterStyle; bow?: number; out?: number; /** Of a front of several bays, in this one alone. */ only?: number };
+  | { is: 'letters'; box: Box; text: string; style: LetterStyle; bow?: number; out?: number; /** Read letter by letter off a photograph: the middle of each (no spaces in `text`), as shares of the box, which is then the outline of the paint itself. */ set?: readonly number[]; /** Of a front of several bays, in this one alone. */ only?: number };
 export type FrontPart = OpeningPart | StonePart;
 
 export interface MeasuredFront {

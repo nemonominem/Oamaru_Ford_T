@@ -11,6 +11,8 @@ const { frontLayout } = await import('../src/sim/frontLayout.ts');
 const { TOWN_BUILDINGS } = await import('../src/sim/townBuildings.ts');
 const { planOpenings } = await import('../src/sim/openings.ts');
 const { Parts, drawPart } = await import('../src/sim/render/frontParts.ts');
+const { storeLetters } = await import('../src/sim/render/rowStores.ts');
+const { setStretch } = await import('../src/sim/render/storeLetters.ts');
 const { ridgeHeight } = await import('../src/sim/townRoofs.ts');
 
 const record = (id) => JSON.parse(readFileSync(new URL(`../tools/measure/${id}.json`, import.meta.url)));
@@ -162,5 +164,24 @@ test('C-196: no lettering runs over a pier, an opening or the edge of its front'
         assert.ok(!over, `${b.row.id}: '${l.part.text}' runs over ${p.name}`);
       }
     }
+  }
+});
+
+test('C-265: a name read letter by letter stands where the photograph has it, and fills its box as drawn', () => {
+  const { lettering } = record('star-garter');
+  const { b } = rows.find((r) => r.b.row.id === 'star-garter');
+  const [l] = storeLetters(b).filter((s) => s.lettering.set);
+  const { text, set, w, h } = l.lettering;
+  const close = (a, want, what) => assert.ok(Math.abs(a - want) <= lettering.margin, `${what}: ${a.toFixed(3)} m built, ${want} m measured`);
+  assert.equal(text, lettering.text);
+  close(w, lettering.width, 'width');
+  close(h, lettering.height, 'height');
+  assert.equal(set.length, [...text].length);
+  lettering.centres.forEach((c, i) => close(l.x + (set[i] - 0.5) * w, c, `letter ${i + 1}, ${text[i]}`));
+  // Whatever face the machine has: the first letter begins and the last one ends at the edge of the box.
+  for (const ink of [[0.6, 0.65], [0.9, 0.9], [1.1, 1.2]]) {
+    const s = setStretch(ink, w, set);
+    close(set[0] * w - (ink[0] * s) / 2, 0, 'left edge');
+    close(set.at(-1) * w + (ink[1] * s) / 2, w, 'right edge');
   }
 });

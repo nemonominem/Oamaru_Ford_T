@@ -64,12 +64,12 @@ function metreUv(g: THREE.BufferGeometry, metres: number, up = 0): void {
 /** All lettering of a store: its front's, and the name painted large on the wall along the wharf road. */
 export function storeLetters(b: BuildingSpec): { place: 'front' | 'side' | 'hung'; face?: FrontFace; lettering: Lettering; x: number; y: number; out: number; turn?: number; outline?: Point[]; coarse?: number }[] {
   const list: ReturnType<typeof storeLetters> = frontLayout(b).parts.flatMap(({ part, fore, box: [x0, y0, x1, y1] }) => part.is === 'letters'
-    ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: (part.out ?? 0.03) + fore }]
+    ? [{ place: 'front' as const, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, set: part.set, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: (part.out ?? 0.03) + fore }]
     : []);
   for (const { motif, w, h, ...at } of frontCarvings(frontLayout(b).parts)) list.push({ place: 'front', lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
   for (const face of frontLayout(b).faces) for (const { motif, w, h, ...at } of frontCarvings(face.parts)) list.push({ place: 'front', face, lettering: { text: '', style: 'raised', motif, bow: 0, w, h }, ...at });
   if (frontLayout(b).plan) for (const face of frontLayout(b).faces) for (const { part, box: [x0, y0, x1, y1] } of face.parts) if (part.is === 'letters') {
-    list.push({ place: 'front', face, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 });
+    list.push({ place: 'front', face, lettering: { text: part.text, style: part.style, bow: part.bow ?? 0, set: part.set, w: x1 - x0, h: y1 - y0 }, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out: part.out ?? 0.03 });
   }
   // Two lines on both faces of a hanging board, the first one larger; x is how far they stand before the wall.
   for (const { part, box: [x0, , x1, y1] } of frontLayout(b).parts) if (part.is === 'hung sign') {
