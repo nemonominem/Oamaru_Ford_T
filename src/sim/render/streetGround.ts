@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { worldX, worldZ, type FramedGround, type StreetFrame } from '../streetFrame';
-import type { FootpathSurface, KerbKind, ThamesKerbside } from '../thamesStreet';
+import { gutterDepthAt, type FootpathSurface, type GutterSideRule, type KerbKind, type ThamesKerbside, type ThamesSide } from '../thamesStreet';
 import { KERB_SHEET } from './palette';
 
 /** Height of the bare ground at a place. */
@@ -224,7 +224,8 @@ export function footpathBlock(
   const under = kGeo.groups[3]; // it lies in the ground
   kGeo.setIndex(Array.from(kGeo.index!.array).filter((_, i) => i < under.start || i >= under.start + under.count));
   kGeo.clearGroups();
-  layOnSheet(kGeo, KERB_SHEET.kerb, isEW, isEW ? kx : kz, KERB_SHEET.longM * KERB_PIECES[kerb], kerb === 'beam' ? KERB_SHEET.slab : KERB_SHEET.kerb); // a beam's top is worn grey
+  const [face, top] = kerb === 'beam' ? [KERB_SHEET.beam.side, KERB_SHEET.beam.top] : [KERB_SHEET.kerb, KERB_SHEET.kerb];
+  layOnSheet(kGeo, face, isEW, isEW ? kx : kz, KERB_SHEET.longM * KERB_PIECES[kerb], top);
   const kp = kGeo.attributes.position;
   for (let i = 0; i < kp.count; i++) {
     const kh = isEW ? height(kx + kp.getX(i), kz) : height(kx, kz + kp.getZ(i));
@@ -236,4 +237,89 @@ export function footpathBlock(
   kMesh.receiveShadow = true;
   edges.push(kMesh);
   return { top: layIn(rect.frame, topMesh), edges: edges.map((m) => layIn(rect.frame, m)) };
+}
+
+/** Where a rounded gutter has its lines of corners, as shares of its width from the kerb: close where it bends. */
+const GUTTER_LINES = [0, 0.15, 0.3, 0.5, 0.7, 0.86, 1];
+/** The beam's top above the road beside it, and how far its dark foot is drawn before its face. */
+const BEAM_FOOT = { topM: 0.135, beforeM: 0.022 } as const;
+/** The skirt that hides the seam with the road: nearly upright, because the kerb sheet is drawn before the road wherever the two lie close. */
+const GUTTER_SKIRT = { wideM: 0.01, underM: 0.05 } as const;
+/** How much of the gutter's slope the light sees. Its picture holds the shade of REF-059 already; the full slope shaded it a second time, and blue, by the sky alone. */
+const GUTTER_LEAN = 0.6;
+/**
+ * A rounded gutter (C-270), one skin from the foot of the kerb to the road, built in street metres and centred on its span. Its form is
+ * `gutterDepthAt()`, which the wheels ask too; the earth cell of the kerb sheet lies across it once, from the kerb to the road.
+ */
+export function roundGutter(rule: GutterSideRule, side: ThamesSide, { zMin, zMax }: { zMin: number; zMax: number }, road: HeightAt): THREE.BufferGeometry {
+  const out = side === 'east' ? -1 : 1;
+  const wide = rule.gutterM!;
+  const [uKerb, uRoad] = KERB_SHEET.earth;
+  const rows = rowsAlong(Math.max(2, Math.round((zMax - zMin) / 4)), (t) => road(rule.kerbX, zMin + t * (zMax - zMin)), 0.008);
+  const at: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const across = GUTTER_LINES.length;
+  rows.forEach((t, r) => {
+    const z = zMin + t * (zMax - zMin);
+    GUTTER_LINES.forEach((share, k) => {
+      const x = rule.kerbX + out * share * wide;
+      at.push(x, road(x, z) - gutterDepthAt(rule, share * wide), z);
+      uv.push(uKerb + share * (uRoad - uKerb), z / KERB_SHEET.longM);
+      if (r === 0 || k === 0) return;
+      const [a, b, c, d] = [(r - 1) * across + k - 1, (r - 1) * across + k, r * across + k, r * across + k - 1];
+      index.push(...(out === -1 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+    });
+  });
+  const skirt = at.length / 3;
+  rows.forEach((t, r) => {
+    const z = zMin + t * (zMax - zMin);
+    const x = rule.kerbX + out * wide;
+    const level = road(x, z);
+    at.push(x, level, z, x + out * GUTTER_SKIRT.wideM, level - GUTTER_SKIRT.underM, z);
+    uv.push(uRoad, z / KERB_SHEET.longM, uRoad, z / KERB_SHEET.longM);
+    if (r === 0) return;
+    const [a, b, c, d] = [skirt + 2 * r - 2, skirt + 2 * r - 1, skirt + 2 * r + 1, skirt + 2 * r];
+    index.push(...(out === -1 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+  });
+  // The dark foot of the beam, a finger before it, up to its pale edge (REF-059: the pale strip is no higher than edgeM).
+  const face = at.length / 3;
+  rows.forEach((t, r) => {
+    const z = zMin + t * (zMax - zMin);
+    const x = rule.kerbX + out * BEAM_FOOT.beforeM;
+    const level = road(rule.kerbX, z);
+    at.push(x, level - gutterDepthAt(rule, BEAM_FOOT.beforeM) - 0.01, z, x, level + BEAM_FOOT.topM - rule.edgeM, z);
+    uv.push(uKerb + 0.04 * (uRoad - uKerb), z / KERB_SHEET.longM, uKerb, z / KERB_SHEET.longM);
+    if (r === 0) return;
+    const [a, b, c, d] = [face + 2 * r - 2, face + 2 * r - 1, face + 2 * r + 1, face + 2 * r];
+    index.push(...(out === -1 ? [a, d, c, a, c, b] : [a, c, d, a, b, c]));
+  });
+  // Its ends: the earth between the floor and the level of the road.
+  for (const [z, first, facing] of [[zMin, 0, 1], [zMax, (rows.length - 1) * across, -1]] as const) {
+    const top = at.length / 3;
+    GUTTER_LINES.forEach((share) => {
+      const x = rule.kerbX + out * share * wide;
+      at.push(x, road(x, z), z);
+      uv.push(uKerb + 0.7 * (uRoad - uKerb), 0);
+    });
+    for (let k = 1; k < across; k++) {
+      const [a, b, c, d] = [first + k - 1, first + k, top + k, top + k - 1];
+      index.push(...(facing * out === 1 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const normal = geo.attributes.normal;
+  const up = new THREE.Vector3(0, 1, 0);
+  const n = new THREE.Vector3();
+  // The skirt is lit as the road it runs under.
+  for (let i = 0; i < face; i++) {
+    const lean = i < skirt && i % across < across - 1 ? GUTTER_LEAN : 0;
+    n.fromBufferAttribute(normal, i).lerp(up, 1 - lean).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  return geo;
 }

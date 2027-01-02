@@ -1,4 +1,5 @@
 import { storePlace } from './harbourStreet';
+import { worldX, worldZ } from './streetFrame';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { FLOUR_MILL } from './terrain';
 import { THAMES_CENTRE_X, behindKerb } from './thamesStreet';
@@ -409,9 +410,9 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
       'Unveiled by the Governor, Lord Plunket. W. G. Grave, a master at Waitaki Boys’ High School, raised most of its cost by cycling round North Otago for donations. It stood in the roadway at the top of Thames Street until 2008, when it was moved 40 metres south.',
     x: TROOPERS_MEMORIAL.x,
     z: TROOPERS_MEMORIAL.z,
-    approachX: -104,
-    approachZ: -120,
-    approachYaw: Math.PI,
+    approachX: worldX(TROOPERS_MEMORIAL.frame, TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z + 14),
+    approachZ: worldZ(TROOPERS_MEMORIAL.frame, TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z + 14),
+    approachYaw: Math.PI + (TROOPERS_MEMORIAL.frame?.yaw ?? 0),
   },
 ];
 

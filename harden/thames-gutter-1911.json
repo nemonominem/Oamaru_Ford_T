@@ -4,13 +4,20 @@
   {
    "day": "2026-12-30",
    "reported": "Gilles instructed the worker to stop asking process or logic questions, make recorded best guesses where data is missing, continue autonomously, and consolidate only missing-data and visual/auditory QA requests into one Markdown file for his review."
+  },
+  {
+   "day": "2027-01-02",
+   "words": "All good, andmerge please.",
+   "of": "the rounded east gutter and its pale beam (C-270), in the hidden 1911 town"
   }
  ],
  "made": [
   "src/sim/thamesStreet.ts",
   "src/sim/terrain.ts",
   "src/sim/oamaruWorld.ts",
-  "tools/lidar/drawing-export.mts"
+  "tools/lidar/drawing-export.mts",
+  "src/sim/render/streetGround.ts",
+  "src/sim/textures.ts"
  ],
  "register": [],
  "findings": [
@@ -18,9 +25,9 @@
  ],
  "guesses": [
   {
-   "guess": "Best guess for the current beta: the east gutter continues in 1914 with the now cross-section (gutterM 0.36 m, gutterDeepM 0.07 m, edgeM 0.11 m, kerbM 0.15 m); the west has no gutter (gutterM null, gutterDeepM 0, edgeM 0.15 m, kerbM 0.2 m). Footpath materials and kerb kinds are carried into the active 1911 rows with basis guess. These are not verified 1914 dimensions.",
+   "guess": "Best guess for the current beta: the east gutter continues in 1914 as a rounded channel (C-270: gutterM 0.36 m, deepest at 0.22 of its width, gutterDeepM 0.07 m, edgeM 0.095 m, kerbM 0.15 m); the west has no gutter (gutterM null, gutterDeepM 0, edgeM 0.15 m, kerbM 0.2 m). Footpath materials and kerb kinds are carried into the active 1911 rows with basis guess. These are not verified 1914 dimensions.",
    "settle": "A dated c.1905-1918 photograph, council cross-section, tender or works record showing both sides, gutter existence, width, depth, edge, kerb dimensions and footpath materials, with fixed marks and a date.",
-   "searched": "H-162 and its 1894 council request (a request, not proof of construction); REF-059 about the 1920s; REF-065 war-years west footpath; the now THAMES_KERBSIDE table (east photograph, west guess). No dated 1914 cross-section is held. Not yet searched: Waitaki Council works archives, Papers Past tender specifications, Hocken Collections and private postcard collections. Data request Q-DATA-001 and Q-DATA-005 in handover/mistral-vibe/DATA-QUESTIONS.md.",
+   "searched": "H-162 and its 1894 council request (a request, not proof of construction); REF-059 about the 1920s; REF-065 war-years west footpath; the now THAMES_KERBSIDE table (east photograph, west guess). No dated 1914 cross-section is held. Not yet searched: Waitaki Council works archives, Papers Past tender specifications, Hocken Collections and private postcard collections. Data request Q-DATA-001 and Q-DATA-005 in handover/mistral-vibe/DATA-QUESTIONS.md. Read again on 2 Jan 2027 (C-270), REF-059 through its own camera in seven stretches: dark for 0.21 m from the beam, 0.42 to 0.54 as bright as the road, no deeper than about 13 cm.",
    "state": "open"
   },
   {

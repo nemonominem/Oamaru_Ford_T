@@ -114,7 +114,8 @@ console.log(JSON.stringify({
   sourced: {
     streets: sourcedStreets, plots: sourcedPlots,
     memorial: [
-      memorialPoints('plan-508', PLAN_MEMORIAL, 'sourced PLAN_MEMORIAL', 'PLAN_MEMORIAL'),
+      memorialPoints('plan-508', [0, 508], 'PLAN_MEMORIAL until C-270', 'kept for the baseline of 30 Dec 2026'),
+      memorialPoints('plan-1914', PLAN_MEMORIAL, 'sourced PLAN_MEMORIAL', 'PLAN_MEMORIAL'),
       memorialPoints('centreline-489.6', [0, 489.6], 'constructed centred comparison; not a sourced position', 'constructed comparison only; not PLAN_MEMORIAL or the REF-094 OSM node'),
       memorialPoints('osm-node-489.6', [3.0, 489.6], 'sourced REF-094 actual modern OSM node', 'REF-094 actual modern OSM node'),
     ],

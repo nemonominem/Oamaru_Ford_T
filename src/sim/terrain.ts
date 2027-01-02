@@ -449,6 +449,7 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
     maxX: TROOPERS_MEMORIAL.x + TROOPERS_MEMORIAL.half,
     minZ: TROOPERS_MEMORIAL.z - TROOPERS_MEMORIAL.half,
     maxZ: TROOPERS_MEMORIAL.z + TROOPERS_MEMORIAL.half,
+    ...(TROOPERS_MEMORIAL.frame ? { frame: TROOPERS_MEMORIAL.frame } : {}),
     label: "Troopers' Memorial",
   },
   // Planted ground is solid at its fence (vegetation.ts); PLANTED_PLOT_LABEL keeps the camera from taking it for a building.

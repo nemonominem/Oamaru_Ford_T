@@ -236,7 +236,8 @@ test('active gutter derivation preserves the now baseline and marks the 1911 gue
       assert.equal(ACTIVE_GUTTER_RULE.sides[side].basis, 'guess');
       assert.equal(ACTIVE_GUTTER_RULE.sides[side].guessRecord, 'harden/thames-gutter-1911.json');
     }
-    assert.equal(gutterDipAt(gutterControl.x, gutterControl.z, 0), 0.07);
+    const dip = gutterDipAt(gutterControl.x, gutterControl.z, 0); // rounded, C-270: between the floor and the road, 0.2 m from the kerb
+    assert.ok(dip > 0.03 && dip < 0.07, `${dip}`);
     assert.equal(gutterDipAt(gutterControl.x, gutterControl.z, GROUND_MESH_STEP_M), 0.07);
     console.log(`1911 active gutter spans ${JSON.stringify(expected)}; frame and guess records present`);
   }

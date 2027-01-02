@@ -45,7 +45,7 @@ test('side streets, right of way and lanes stay free of buildings', () => {
 
 test('Thames Street keeps its true length and its angle to the old town', () => {
   const [a, b] = [P.toGame('thames', 0, 0), P.toGame('thames', ...P.PLAN_MEMORIAL)];
-  assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 508) < 0.01);
+  assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - 527) < 0.01);
   assert.ok(b.x > a.x + 60, 'it leans to the sea');
   const turned = P.plotPlace(plot('national-bank'), { ...P.TOWN_PLACE, thamesLeanDeg: 0 });
   assert.ok(Math.abs(turned.front.x - (P.TOWN_PLACE.corner.x + P.PLAN_FRONT_HALF)) < 1e-9, 'direction is a value');

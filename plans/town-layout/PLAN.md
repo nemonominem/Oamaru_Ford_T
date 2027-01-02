@@ -16,7 +16,7 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 
 | Now | Then |
 |---|---|
-| "Thames Street" runs past Itchen Street to Wansbeck Street | Its southern half is Tees Street; Thames Street begins at Itchen Street and runs north, 508 m to the memorial, 7.8 degrees towards the sea |
+| "Thames Street" runs past Itchen Street to Wansbeck Street | Its southern half is Tees Street; Thames Street begins at Itchen Street and runs north, 527 m to the memorial (H-184), 7.8 degrees towards the sea |
 | Post office, banks, Empire Hotel, Opera House, court and Athenaeum stand south of Itchen Street | Each at its measured place north of railway and creek |
 | "Severn Street" is the west side of the circuit | That road is Wharfe Street; Severn Street leaves Thames Street at the memorial |
 | The railway crosses north of the memorial's square and turns to the harbour | It crosses Thames Street 41 m north of Itchen Street |
@@ -54,7 +54,7 @@ The layout is one table, `src/sim/townPlan.ts` (finding H-163, test `tests/townP
 **Gilles's gate rulings, 30 Dec 2026 (C-253):**
 
 - **Baseline and next slice:** REF-104 is accepted **only as read-only evidence** for targeted 2021→1914 correction research. No physical layout slice is authorised; a town-aware terrain/datum plan must return for his approval. This does not accept raw 2021 heights as 1914 facts or any of the 229 unresolved correction groups.
-- **Memorial:** hold PLAN (0,508) versus the modern-node 490.1 m comparison for the 2008 relocation plan/consent with exact old/new coordinates and levels, plus an original-site survey or photograph solved on fixed marks. The constructed (0,489.6) comparison is not a sourced target; no move is authorised.
+- **Memorial, settled 2 Jan 2027 (C-270):** Gilles: "Put the memorial is your best estimate of the position and orientation in 1914". PLAN (0,527), within 2 m, looking down Thames Street (H-184); the two record requests stay unsent until his own analysis. The ruling it replaces: hold PLAN (0,508) versus the modern-node 490.1 m comparison for the 2008 relocation plan/consent with exact old/new coordinates and levels, plus an original-site survey or photograph solved on fixed marks. The constructed (0,489.6) comparison is not a sourced target; no move is authorised.
 - **Ground disc and potholes:** all 18 unregistered `ROAD_POTHOLES` rows are ruled for **later removal as a process correction**, in a separately authorised visual-plus-terrain-physics slice with before/after proof. This is not proof that no pothole existed; no row is removed now.
 - **Bank corner:** plan the measured approximately **83°** correction for the first authorised bank slice; the current 90° geometry stays untouched until then.
 - **Star & Garter:** a drawing-level glyph-run measurement and lay-over is required before front handover; the table-box comparison does not measure the rendered glyphs, and no lettering changes now.
