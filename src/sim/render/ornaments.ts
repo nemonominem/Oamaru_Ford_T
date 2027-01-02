@@ -424,7 +424,8 @@ export const ORNAMENTS = {
       const line: [z: number, y: number][] = [[0, 0.36], [0.2, 0.22], [0.38, 0.06], [0.55, 0], [0.72, 0.07], [0.85, 0.22], [0.94, 0.42], [0.95, 0.8]];
       const last = line.length - 1;
       const at = (k: number) => line[Math.max(0, Math.min(last, k))];
-      const halfs = [0.3, 0.34, 0.35, 0.35, 0.37, 0.4, 0.42, 0.43];
+      // Body 0.15 m under a slab of 0.17 m, as read, and straight back to the wall: a body that narrows bares the underside of the slab, whose lit edge then looks like a loose line.
+      const halfs = line.map(() => 0.44);
       /** Half width of the leaf at each step of the line, from its tip by the wall to its root at the front. */
       const lobes = [0.1, 0.3, 0.19, 0.34, 0.22, 0.37];
       const over = (k: number, high: number): [number, number] => {
