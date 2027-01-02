@@ -5,6 +5,8 @@
 //
 // Pure data, no three.js and no DOM, so Node tests can import it.
 
+import { TOWN } from '../town';
+
 export type MaterialToken =
   | 'whitestone.ashlar'
   | 'whitestone.weathered'
@@ -238,7 +240,17 @@ export const SURFACE_PALETTE: Record<SurfaceToken, SurfaceEntry> = {
 };
 
 /** The cells of the sheet that `road.channel` lies over: from and to across it, and the metres it covers along the street. */
-export const KERB_SHEET = { channel: [0.007, 0.28], kerb: [0.3, 0.533], slab: [0.56, 0.66], earth: [0.68, 0.945], longM: 5.6 } as const;
+type Cell = readonly [from: number, to: number];
+const KERB_CELLS: Readonly<Record<'channel' | 'kerb' | 'slab' | 'earth', Cell>> = { channel: [0.007, 0.28], kerb: [0.3, 0.533], slab: [0.56, 0.66], earth: [0.68, 0.945] };
+/** The sheet's width, px. The layout of 1911 has one cell more: the pale beam of REF-059 (C-270). It joins the town of now once Gilles accepts it there. */
+export const KERB_SHEET_PX = TOWN === '1911' ? 256 : 192;
+const cell = ([from, to]: Cell): Cell => (KERB_SHEET_PX === 192 ? [from, to] : [(from * 192) / KERB_SHEET_PX, (to * 192) / KERB_SHEET_PX]);
+export const KERB_SHEET = {
+  channel: cell(KERB_CELLS.channel), kerb: cell(KERB_CELLS.kerb), slab: cell(KERB_CELLS.slab), earth: cell(KERB_CELLS.earth),
+  /** A beam's face, lit and pale, and its top, worn grey: in REF-059 only a strip as high as the face is bright. */
+  beam: { side: TOWN === '1911' ? ([0.77, 0.98] as Cell) : KERB_CELLS.kerb, top: cell(KERB_CELLS.slab) },
+  longM: 5.6,
+} as const;
 
 export const SURFACE_TOKENS = Object.keys(SURFACE_PALETTE) as SurfaceToken[];
 

@@ -38,7 +38,9 @@ export const fromFront = (side: ThamesSide, m: number): number => behindKerb(sid
  */
 export type FootpathSurface = 'gravel' | 'tar';
 export type KerbKind = 'beam' | 'stone';
-export interface ThamesKerbside { surface: FootpathSurface; kerb: KerbKind; kerbM: number; /** Null: the kerb falls straight to the road. */ gutterM: number | null; /** How far its floor lies below the road. */ gutterDeepM: number; /** How much of the kerb shows pale above the dark foot. */ edgeM: number; basis: 'photograph' | 'guess' }
+export interface ThamesKerbside { surface: FootpathSurface; kerb: KerbKind; kerbM: number; /** Null: the kerb falls straight to the road. */ gutterM: number | null; /** How far its floor lies below the road. */ gutterDeepM: number; /** How much of the kerb shows pale above the dark foot. */ edgeM: number; /** Left out: a flat floor with an upright side. */ round?: GutterRound; basis: 'photograph' | 'guess' }
+/** A rounded channel: the share of its width, from the kerb, where it is deepest, and the share of that depth it has at the kerb. */
+export interface GutterRound { deepestAt: number; atKerb: number }
 export const THAMES_KERBSIDE: Readonly<Record<ThamesSide, ThamesKerbside>> = {
   east: { surface: 'gravel', kerb: 'beam', kerbM: 0.15, gutterM: 0.36, gutterDeepM: 0.07, edgeM: 0.11, basis: 'photograph' },
   west: { surface: 'gravel', kerb: 'stone', kerbM: 0.2, gutterM: null, gutterDeepM: 0, edgeM: 0.15, basis: 'guess' },
@@ -46,9 +48,21 @@ export const THAMES_KERBSIDE: Readonly<Record<ThamesSide, ThamesKerbside>> = {
 
 /** Recorded best guess for the active 1911 frames, not a verified 1914 cross-section: harden/thames-gutter-1911.json. */
 export const THAMES_KERBSIDE_1911_GUESS: Readonly<Record<ThamesSide, ThamesKerbside>> = {
-  east: { ...THAMES_KERBSIDE.east, basis: 'guess' },
+  // C-270, seven stretches of REF-059 on its own camera: dark for 0.21 m from the beam, 0.42 to 0.54 as bright as the road, and light again by
+  // about 0.4 m. So deep under the beam and running out gently to the 14 inches of 1894. The beam's pale strip, 0.15 m in the picture's measure, is a face 9 to 10 cm high. Whatever its shape, it was no deeper than about 13 cm.
+  east: { ...THAMES_KERBSIDE.east, edgeM: 0.095, round: { deepestAt: 0.22, atKerb: 0.85 }, basis: 'guess' },
   west: { ...THAMES_KERBSIDE.west, basis: 'guess' },
 };
+
+/** How far the gutter's floor lies below the road, `out` metres from the kerb. */
+export function gutterDepthAt({ gutterM, gutterDeepM, round }: Pick<ThamesKerbside, 'gutterM' | 'gutterDeepM' | 'round'>, out: number): number {
+  if (gutterM === null || out < 0 || out > gutterM) return 0;
+  if (!round) return gutterDeepM;
+  const s = out / gutterM;
+  const { deepestAt, atKerb } = round;
+  if (s < deepestAt) return gutterDeepM * (1 - (1 - atKerb) * (1 - s / deepestAt) ** 2);
+  return (gutterDeepM * (1 + Math.cos((Math.PI * (s - deepestAt)) / (1 - deepestAt)))) / 2;
+}
 
 /** Existing mesh-coverage rule, not a newly measured historical dimension. */
 export const GUTTER_FREE_END_M = 2;
@@ -108,7 +122,8 @@ export function sampleGutterRule(rule: GutterRule, x: number, z: number, reach =
       candidate.side === side && lz >= candidate.zMin - reach && lz <= candidate.zMax + reach);
     if (span) {
       return {
-        dip: gutterDeepM,
+        // With a reach the question is how low the ground's own mesh must lie to stay under it: the full depth.
+        dip: reach > 0 ? gutterDeepM : gutterDepthAt(sideRule, out),
         side,
         spanIndex: span.index,
         ruleId: span.ownerId,

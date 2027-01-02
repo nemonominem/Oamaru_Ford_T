@@ -78,7 +78,7 @@ import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
-import { footpathBlock, heightIn, layIn, layOnSheet, roadRibbon, type FootpathMaterials, type PictureLie } from './render/streetGround';
+import { footpathBlock, heightIn, layIn, layOnSheet, roadRibbon, roundGutter, type FootpathMaterials, type PictureLie } from './render/streetGround';
 import { groundDistSq, worldX, worldZ } from './streetFrame';
 import type { Chimney } from './render/chimneySmoke';
 import { buildHarbourWorks } from './harbourModel';
@@ -539,6 +539,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const [uKerb, uLip] = KERB_SHEET.earth;
     const uAt = (share: number) => uKerb + share * (uLip - uKerb);
     for (const span of ACTIVE_GUTTER_RULE.spans.filter((candidate) => candidate.side === side)) {
+      if (ACTIVE_GUTTER_RULE.sides[side].round) {
+        const geo = track(roundGutter(ACTIVE_GUTTER_RULE.sides[side], side, span, (x, z) => thamesHeight(x, z) + roadLift));
+        const mesh = new THREE.Mesh(geo, gutterChannelMat);
+        mesh.receiveShadow = true;
+        group.add(withOwner(layIn(thamesFrame, mesh), span.ownerId));
+        continue;
+      }
       const { zMin: zA, zMax: zB } = span;
       const road = (x: number, z: number) => thamesHeight(x, z) + roadLift;
       const at: number[] = [];
@@ -1368,13 +1375,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   memorial.userData.kind = 'street furniture';
   const memorialParts = buildTroopersMemorial(track);
   memorial.add(memorialParts.stone);
-  const memorialPl = sampleFootprintGround(TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z, TROOPERS_MEMORIAL.half * 2, TROOPERS_MEMORIAL.half * 2, 0, 0.2);
+  const memorialYaw = TROOPERS_MEMORIAL.frame?.yaw ?? 0;
+  const memorialPl = sampleFootprintGround(TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z, TROOPERS_MEMORIAL.half * 2, TROOPERS_MEMORIAL.half * 2, memorialYaw, 0.2);
   memorial.position.set(TROOPERS_MEMORIAL.x, memorialPl.floorY, TROOPERS_MEMORIAL.z);
+  memorial.rotation.y = memorialYaw;
   group.add(memorial);
   // The marble carving changes its shape like the carved fronts (fineFronts, statueFineToM), not with the figures of the street, so it hangs beside the group.
   const memorialCarving = new THREE.Group();
   memorialCarving.name = `${TROOPERS_MEMORIAL.id}-carving`;
   memorialCarving.position.copy(memorial.position);
+  memorialCarving.rotation.y = memorialYaw;
   memorialCarving.add(memorialParts.carving.mesh);
   group.add(memorialCarving);
   worldFootprintEntries.push({
@@ -1385,7 +1395,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     z: TROOPERS_MEMORIAL.z,
     width: TROOPERS_MEMORIAL.half * 2,
     depth: TROOPERS_MEMORIAL.half * 2,
-    yaw: 0,
+    yaw: memorialYaw,
     group: memorial,
   });
 
@@ -3726,9 +3736,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   for (const [sx, sz] of MEMORIAL_LAMPS.lit) {
     const halo = new THREE.Sprite(haloMat);
     halo.position.set(
-      TROOPERS_MEMORIAL.x + sx * MEMORIAL_LAMPS.at,
+      worldX(TROOPERS_MEMORIAL.frame, TROOPERS_MEMORIAL.x + sx * MEMORIAL_LAMPS.at, TROOPERS_MEMORIAL.z + sz * MEMORIAL_LAMPS.at),
       memorialPl.floorY + MEMORIAL_LAMPS.flameM,
-      TROOPERS_MEMORIAL.z + sz * MEMORIAL_LAMPS.at
+      worldZ(TROOPERS_MEMORIAL.frame, TROOPERS_MEMORIAL.x + sx * MEMORIAL_LAMPS.at, TROOPERS_MEMORIAL.z + sz * MEMORIAL_LAMPS.at)
     );
     halo.scale.set(2.4, 2.4, 1);
     halo.visible = false;

@@ -15,8 +15,13 @@
  * Licence: the game has no Coquet Street and its Severn Street runs beside Thames Street, so the memorial stands at the
  * north end of Thames Street, just short of the corner where the road round to Severn Street begins.
  *
+ * In the layout of 1911 (town.ts) it has no licence: it stands where it stood in 1914 and looks down Thames Street (PLAN_MEMORIAL, C-270).
+ *
  * World axes: east is +x, north is -z. Pure data: no three.js, no DOM.
  */
+import { streetFrame, type StreetFrame } from './streetFrame';
+import { TOWN } from './town';
+import { PLAN_MEMORIAL, PLAN_MEMORIAL_TURN_DEG, TOWN_PLACE, toGame } from './townPlan';
 
 /** Half widths and heights above the road, metres. `W` in a note: written in 1905; the rest is read off the photographs. */
 export const MEMORIAL = {
@@ -54,14 +59,18 @@ export const MEMORIAL = {
   stanchion: { high: 0.74, rail: 0.1, chain: 0.6, sag: 0.18 },
 } as const;
 
-export const TROOPERS_MEMORIAL = {
+/** Where it stands in the town of now. */
+export const MEMORIAL_PLACE_NOW = { x: -104, z: -134 } as const;
+const PLACE_1911 = toGame('thames', ...PLAN_MEMORIAL);
+
+export interface MemorialSpec { id: string; x: number; z: number; /** Its turn with the street, about its own middle; none in the town of now. */ frame?: StreetFrame; half: number; heightM: number }
+export const TROOPERS_MEMORIAL: MemorialSpec = {
   id: 'troopers-memorial',
-  x: -104,
-  z: -134,
+  ...(TOWN === '1911' ? { ...PLACE_1911, frame: streetFrame(PLACE_1911, TOWN_PLACE.thamesLeanDeg + PLAN_MEMORIAL_TURN_DEG) } : MEMORIAL_PLACE_NOW),
   /** Half the width of the foundation: the solid part. */
   half: MEMORIAL.foot.half,
   heightM: MEMORIAL.top,
-} as const;
+};
 
 /**
  * What is cut into the slab on the front, "in easily-read lettering, sunk and gilded" (Otago Witness, 8 February 1905, which prints it in

@@ -7,7 +7,7 @@
  */
 import { TOTAL_CIRCUIT_LEN, projectToCircuitLoop, sampleCircuitLoop } from './circuitPath';
 import { THAMES_CENTRE_X, THAMES_TREE_ROW } from './thamesStreet';
-import { TROOPERS_MEMORIAL } from './troopersMemorial';
+import { MEMORIAL_PLACE_NOW, TROOPERS_MEMORIAL } from './troopersMemorial';
 import { STREET_TREES, TREE_GUARD } from './vegetation';
 
 export interface RoadIsland {
@@ -23,7 +23,8 @@ export interface RoadIsland {
 
 /** The last tree of the stretch before the corner with the wharf road, where the circuit leaves Thames Street. */
 const AVENUE_SOUTH = Math.max(...STREET_TREES.filter((t) => t.site === 'thames-post-office').map((t) => t.z)) + TREE_GUARD.baseHalf;
-const AVENUE_NORTH = TROOPERS_MEMORIAL.z + TROOPERS_MEMORIAL.half;
+/** The trees of 1911 still end where the town of now has its memorial, until they are planted along the true street (plans/town-layout/PLAN.md, 3f). */
+const AVENUE_NORTH = MEMORIAL_PLACE_NOW.z + TROOPERS_MEMORIAL.half;
 /**
  * The ground of the two rows of trees down the middle of Thames Street, from the memorial to the wharf road. It is closed to the traffic all
  * year, with trees or before they were planted, and across its gaps too: who drives here keeps left of the middle.
@@ -43,6 +44,9 @@ const ON_CIRCUIT = ROAD_ISLANDS.map((island) => {
   const p = projectToCircuitLoop(island.x, island.z);
   return { island, dist: p.dist, lane: p.laneOffset, along: island.halfAlong ?? island.half };
 });
+
+/** Those the circuit really passes. In the layout of 1911 it does not reach the memorial before step 3f (CIRCUIT_1911). */
+const IN_THE_WAY = ON_CIRCUIT.filter(({ island, lane }) => Math.abs(lane) < 20 + island.half);
 
 /** Drivers start to move over this far before the island. */
 export const ISLAND_SIGHT_M = 30;
@@ -82,7 +86,7 @@ const wrap = (d: number): number =>
  */
 export function laneKeepOut(progress: number, radius: number, sightM = ISLAND_SIGHT_M): LaneKeepOut | null {
   let out = null as LaneKeepOut | null;
-  for (const { island, dist, lane, along } of ON_CIRCUIT) {
+  for (const { island, dist, lane, along } of IN_THE_WAY) {
     const ahead = wrap(dist - progress);
     if (ahead - along > sightM - island.half || ahead < -(along + tailOf(radius))) continue;
     const clear = island.half + halfWidthOf(radius) + ISLAND_SIDE_GAP_M;
@@ -140,7 +144,7 @@ export function islandAhead(progress: number, id: string): number {
 
 /** True when a vehicle at this place on the circuit would stand in an island's foot. */
 export function insideIsland(progress: number, lane: number, halfWidth = 1, reach = 2.2): boolean {
-  return ON_CIRCUIT.some(
+  return IN_THE_WAY.some(
     ({ island, dist, lane: at, along }) =>
       Math.abs(wrap(dist - progress)) < along + reach && Math.abs(lane - at) < island.half + halfWidth
   );
@@ -149,7 +153,7 @@ export function insideIsland(progress: number, lane: number, halfWidth = 1, reac
 /** For someone pushed sideways or put on a mark: the nearest lane beside the island, or the same lane where there is none. */
 export function laneBesideIsland(progress: number, lane: number, radius: number): number {
   const halfWidth = halfWidthOf(radius);
-  for (const { island, dist, lane: at, along } of ON_CIRCUIT) {
+  for (const { island, dist, lane: at, along } of IN_THE_WAY) {
     if (Math.abs(wrap(dist - progress)) >= along + LONGEST_REACH_M) continue;
     const least = island.half + halfWidth + 0.25; // a shaken car stands askew: room for its corners
     if (Math.abs(lane - at) < least) return at + (lane < at ? -least : least);

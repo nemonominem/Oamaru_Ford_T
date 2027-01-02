@@ -1,0 +1,283 @@
+{
+ "what": "Where the Troopers' Memorial stood and which way it faced before 2008, read through the camera of a photograph of about 1905, solved on the memorial's own stones (sizes of MEMORIAL). Metres from its middle: x to the sea side, y up, z to the south, the way it faces. C-270, H-184.",
+ "picture": "docs/history/streets/troopers-memorial-looking-north-c1905-waitaki-103180.jpg",
+ "link": "https://collection.culturewaitaki.org.nz/objects/103180",
+ "size": [
+  1200,
+  690
+ ],
+ "markPx": 1.5,
+ "camera": {
+  "x": -10.3737,
+  "y": 1.2399,
+  "z": 49.2296,
+  "focalPx": 2153.8233,
+  "turn": 0.1999,
+  "tilt": -0.0637,
+  "roll": -0.0073,
+  "middleY": 339.4718
+ },
+ "marks": [
+  {
+   "name": "lantern FL",
+   "at": [
+    -3.023,
+    3.843,
+    3.023
+   ],
+   "px": [
+    509.4,
+    357.0
+   ]
+  },
+  {
+   "name": "lantern BL",
+   "at": [
+    -3.023,
+    3.843,
+    -3.023
+   ],
+   "px": [
+    468.0,
+    369.0
+   ]
+  },
+  {
+   "name": "lantern FR",
+   "at": [
+    3.023,
+    3.843,
+    3.023
+   ],
+   "px": [
+    778.4,
+    360.4
+   ]
+  },
+  {
+   "name": "lantern BR",
+   "at": [
+    3.023,
+    3.843,
+    -3.023
+   ],
+   "px": [
+    711.4,
+    375.0
+   ]
+  },
+  {
+   "name": "pier FL",
+   "at": [
+    -3.023,
+    1.552,
+    3.023
+   ],
+   "px": [
+    509.0,
+    460.0
+   ]
+  },
+  {
+   "name": "pier BL",
+   "at": [
+    -3.023,
+    1.552,
+    -3.023
+   ],
+   "px": [
+    468.0,
+    462.4
+   ]
+  },
+  {
+   "name": "pier FR",
+   "at": [
+    3.023,
+    1.552,
+    3.023
+   ],
+   "px": [
+    778.0,
+    463.5
+   ]
+  },
+  {
+   "name": "foot top FL",
+   "at": [
+    -3.325,
+    0.305,
+    3.325
+   ],
+   "px": [
+    495.4,
+    519.0
+   ]
+  },
+  {
+   "name": "foot bottom FL",
+   "at": [
+    -3.325,
+    0.0,
+    3.325
+   ],
+   "px": [
+    495.4,
+    535.0
+   ]
+  },
+  {
+   "name": "foot top BL",
+   "at": [
+    -3.325,
+    0.305,
+    -3.325
+   ],
+   "px": [
+    455.0,
+    513.0
+   ]
+  },
+  {
+   "name": "foot bottom BL",
+   "at": [
+    -3.325,
+    0.0,
+    -3.325
+   ],
+   "px": [
+    455.0,
+    526.0
+   ]
+  },
+  {
+   "name": "block top FL",
+   "at": [
+    -1.846,
+    2.84,
+    1.846
+   ],
+   "px": [
+    552.6,
+    406.6
+   ]
+  },
+  {
+   "name": "block top FR",
+   "at": [
+    1.846,
+    2.84,
+    1.846
+   ],
+   "px": [
+    712.4,
+    408.0
+   ]
+  },
+  {
+   "name": "block foot FL",
+   "at": [
+    -1.846,
+    1.394,
+    1.846
+   ],
+   "px": [
+    551.0,
+    470.6
+   ]
+  },
+  {
+   "name": "lip top FL",
+   "at": [
+    -2.456,
+    0.925,
+    2.456
+   ],
+   "px": [
+    529.0,
+    491.0
+   ]
+  },
+  {
+   "name": "lip foot FL",
+   "at": [
+    -2.456,
+    0.61,
+    2.456
+   ],
+   "px": [
+    529.0,
+    503.6
+   ]
+  },
+  {
+   "name": "lip top FR",
+   "at": [
+    2.456,
+    0.925,
+    2.456
+   ],
+   "px": [
+    744.6,
+    491.6
+   ]
+  },
+  {
+   "name": "hat",
+   "at": [
+    0.0,
+    12.34,
+    0.0
+   ],
+   "px": [
+    619.0,
+    7.0
+   ]
+  }
+ ],
+ "globeHotel": {
+  "what": "The hotel on the sea side, corner of Coquet Street (https://collection.culturewaitaki.org.nz/objects/101951); its front runs in the line of Thames Street. Two level lines of it, and the north end of its front, foot and cornice.",
+  "stringCourse": [
+   [
+    980,
+    381
+   ],
+   [
+    1200,
+    351
+   ]
+  ],
+  "cornice": [
+   [
+    956,
+    256
+   ],
+   [
+    1200,
+    191
+   ]
+  ],
+  "northEndFoot": [
+   973,
+   515
+  ],
+  "northEndOnPlan": 556.5,
+  "northEndMargin": 1.5,
+  "source": "the same building on the aerial photograph of 1982, plan metres"
+ },
+ "aerial": {
+  "what": "Metres north of today's stone along Thames Street, on orthophotographs of LINZ (CC BY 4.0, https://nz-imagery.s3.ap-southeast-2.amazonaws.com/, sheet CC18; link only)",
+  "1982": 38.0,
+  "2000": 37.2,
+  "2005": 36.7,
+  "todayOnPlan": 489.6,
+  "margin": 2
+ },
+ "gives": {
+  "north": 527,
+  "northMargin": 2,
+  "turnDeg": 0.2,
+  "turnMargin": 2,
+  "frontsAcross": 20.1
+ }
+}

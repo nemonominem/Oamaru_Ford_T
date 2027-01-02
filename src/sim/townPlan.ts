@@ -68,8 +68,14 @@ export const PLAN_STREETS: readonly PlanStreet[] = [
   { id: 'severn', name: 'Severn Street', part: 'thames', wide: null, line: [[-17, 515], [-102.5, 435], [-237.8, 304], [-305, 238]], basis: 'both' },
 ];
 
-/** The Troopers' Memorial, in the middle of the road where Severn Street comes in; its place on the plan is read off today's crossing. */
-export const PLAN_MEMORIAL: Pair = [0, 508];
+/**
+ * The Troopers' Memorial where it stood from 1905 to 2008 (C-270, H-184), within about 2 m: 37 m north of today's stone on the aerial
+ * photographs of 1982, 2000 and 2005, and 29 m south of the north end of the Globe Hotel's front, which still stands, in the picture of
+ * about 1905 (REF-076 family, Waitaki 103180). In the same picture the line of the fronts lies 20 m to its side: the middle of the road.
+ */
+export const PLAN_MEMORIAL: Pair = [0, 527];
+/** Which way the lion and the trooper looked: down Thames Street to the south. Turned from the street's line by this, degrees: 0 within 2 (same picture). */
+export const PLAN_MEMORIAL_TURN_DEG = 0;
 
 /** Today's main line. No plan of the track of 1911 is held; it crossed Thames Street near the Itchen Street corner then, too (H-014). */
 export const PLAN_RAILWAY: readonly Pair[] = [

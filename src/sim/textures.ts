@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import foliageAtlasUrl from '../assets/foliage/foliage-atlas.webp';
 import { fetchFile } from './fileFetcher';
+import { KERB_SHEET_PX } from './render/palette';
 import { GRASS_GRAIN, drawGrassGrain } from './render/grass';
 
 export type SignStyle = 'goldleaf' | 'ghost' | 'painted' | 'roofsign';
@@ -122,6 +123,54 @@ function configureTexture(
   }
   tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * The layout of 1911 (C-270): the rounded gutter's earth, from the foot of the beam to the road, and the beam itself, by the brightness measured
+ * on REF-059. The dark runs out at a wandering line, with washed gravel and damp places, so that no straight edge is drawn.
+ */
+const GUTTER_1911 = { kerb: [86, 76, 63], floor: [104, 94, 78], rise: [124, 112, 92], road: [148, 136, 112], beam: [214, 204, 182] } as const;
+function drawGutter1911(ctx: CanvasRenderingContext2D, rand: () => number): void {
+  const H = 512;
+  const wave = (y: number, seed: number) => [1, 2, 3, 5, 9].reduce((sum, n) => sum + Math.sin((2 * Math.PI * n * y) / H + seed * n * 1.7) / n ** 0.6, 0) / 3;
+  const mix = (a: readonly number[], b: readonly number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
+  const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const picture = ctx.getImageData(128, 0, 64, H);
+  for (let y = 0; y < H; y++) {
+    const edge = 0.06 * wave(y, 2);
+    const damp = 1 - 0.16 * Math.max(0, wave(y, 5));
+    for (let x = 0; x < 64; x++) {
+      // The cell proper lies from px 2.6 to 53.4 of these 64 (KERB_SHEET.earth).
+      const s = Math.min(1, Math.max(0, (x - 2.6) / 50.8));
+      let c = mix(GUTTER_1911.kerb, GUTTER_1911.floor, smooth(0, 0.3, s));
+      c = mix(c, GUTTER_1911.rise, smooth(0.16 + edge, 0.36 + edge, s));
+      c = mix(c, GUTTER_1911.road, smooth(0.3 + edge, 0.66, s));
+      const grain = 1 + (rand() - 0.5) * (0.16 - 0.08 * s);
+      const wet = 1 - (1 - damp) * (1 - smooth(0.4, 0.8, s));
+      for (let i = 0; i < 3; i++) picture.data[(y * 64 + x) * 4 + i] = c[i] * grain * wet;
+      picture.data[(y * 64 + x) * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(picture, 128, 0);
+  // Gravel washed down into it, in drifts.
+  for (let g = 0; g < 420; g++) {
+    const y = rand() * H;
+    if (wave(y, 9) < -0.1) continue;
+    const r = 0.5 + rand() * 0.9;
+    ctx.fillStyle = rand() > 0.35 ? 'rgba(178,167,146,0.5)' : 'rgba(40,34,27,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(130 + 52 * rand() ** 0.7, y, r, r * (0.8 + rand()), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // The beam: pale worn timber or stone with fine lines along it, and one joint.
+  ctx.fillStyle = `rgb(${GUTTER_1911.beam.join(',')})`;
+  ctx.fillRect(192, 0, 64, H);
+  for (let g = 0; g < 260; g++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(120,108,88,0.14)' : 'rgba(244,238,222,0.2)';
+    ctx.fillRect(192 + rand() * 63, rand() * H, 0.8 + rand(), 8 + rand() * 46);
+  }
+  ctx.fillStyle = 'rgba(70,60,46,0.7)';
+  ctx.fillRect(192, 0, 64, 1);
 }
 
 export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
@@ -622,7 +671,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
 
   // 8c. One sheet for the edge of the road (KERB_SHEET): setts of a channel, long pale kerb stones, crossing slabs, the earth of a sunken gutter. 5.6 m along.
   const chCanvas = document.createElement('canvas');
-  chCanvas.width = 192;
+  chCanvas.width = KERB_SHEET_PX;
   chCanvas.height = 512;
   const chCtx = chCanvas.getContext('2d')!;
   const randCh = seededNoise(191402);
@@ -694,6 +743,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     chCtx.ellipse(x, y, r, r * (0.7 + randCh()), 0, 0, Math.PI * 2);
     chCtx.fill();
   }
+
+  if (KERB_SHEET_PX > 192) drawGutter1911(chCtx, randCh);
 
   const gutterChannel = configureTexture(chCanvas, 1, 1, maxAnisotropy, true);
   gutterChannel.wrapS = THREE.ClampToEdgeWrapping;

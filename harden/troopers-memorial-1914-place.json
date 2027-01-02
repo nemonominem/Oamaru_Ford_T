@@ -1,0 +1,29 @@
+{
+ "thing": "The Troopers' Memorial at its place of 1914, in the 1911 plan layout",
+ "accepted": [
+  {
+   "day": "2027-01-02",
+   "words": "All good, andmerge please.",
+   "of": "its place and direction (C-270), in the hidden 1911 town"
+  }
+ ],
+ "made": [
+  "src/sim/townPlan.ts",
+  "src/sim/troopersMemorial.ts",
+  "tools/measure/solid/troopers-memorial-place.json"
+ ],
+ "register": [
+  "memorial"
+ ],
+ "findings": [
+  "H-184"
+ ],
+ "guesses": [
+  {
+   "guess": "The level of the ground under the memorial in 1914: it stands on the ground of the plan, whose heights are of today",
+   "settle": "A level book, a street works drawing or the 1905 contract drawings with a level for the foot; the relocation papers of 2008 if they give the old foundation",
+   "searched": "The photograph 103180 of about 1905 and the LINZ aerial photographs of 1982, 2000 and 2005 give place and direction, no level. The memorial is no level mark itself: it was rebuilt on its present spot in 2008. Requests to the council and NZTA are drafted and not sent.",
+   "state": "open"
+  }
+ ]
+}
