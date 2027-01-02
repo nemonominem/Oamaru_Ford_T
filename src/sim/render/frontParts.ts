@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FrontLayout, Placed } from '../frontLayout';
-import type { Breaks, Motif } from '../frontMeasures';
+import type { Breaks, Motif, Runs } from '../frontMeasures';
 import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
-import { Skin, archMoulding, dressedStone, insetOutline, levelMoulding, squareMoulding } from './mouldings';
+import { Skin, archMoulding, dressedStone, endCap, insetOutline, levelMoulding, squareMoulding } from './mouldings';
 import { gate, railing } from './ironwork';
-import { ORNAMENTS, type OrnamentShape } from './ornaments';
+import { CAPITAL_FACE, ORNAMENTS, type OrnamentShape } from './ornaments';
 import type { GasLight } from '../streetLamp';
 
 /** All in metres. */
@@ -21,6 +21,8 @@ const M = {
   iron: 0.2,
   /** Glass that is seen from far below, and slates that have gone green. */
   pane: [0.05, 0.06, 0.07],
+  /** Glass high under the sky, seen from the street: it mirrors it. */
+  skyPane: [0.2, 0.22, 0.23],
   slates: [0.13, 0.2, 0.16],
   pilaster: { cap: 0.3, foot: 0.4 },
   /** Joints every `everyM` over a plinth, heavy blocks at both ends; the skin of dressed stone stands `out` before the wall. */
@@ -450,6 +452,16 @@ function rope(at: (t: number) => { c: readonly number[]; n: readonly number[] },
 export const BOARD = { thick: 0.032, rim: 0.022 } as const;
 export const hungBoard = (p: Extract<Placed['part'], { is: 'hung sign' }>, top: number, zf: number): [y: number, z: number] => [top - 0.12 - p.size[1] / 2, zf + p.reach - p.size[0] / 2 - 0.05];
 
+/** A flat shape that looks the other way, its outline where it was. */
+function turnedBack(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const index = Array.from(g.index!.array);
+  for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
+  g.setIndex(index);
+  const n = g.attributes.normal;
+  for (let i = 0; i < n.count; i++) n.setZ(i, -n.getZ(i));
+  return g;
+}
+
 /** Draws one part of a front whose wall stands at zf and ends at `top`. What begins there or higher stands on the wall, a parapet thick. */
 export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Placed, zf: number, top: number, to: FrontStone): void {
   const { wall, trim, relief, joint, faces = relief } = to;
@@ -480,10 +492,33 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
   /** How much further out a thing at x stands, and under a pediment how much higher, with the slope there. */
   const breakAt = (breaks: Breaks | undefined, x: number) => breaks?.find(([a, b]) => x > at(a, 0)[0] && x < at(b, 0)[0])?.[2] ?? 0;
   const climb = (rake: number | undefined, x: number): [up: number, lean: number] => (rake ? [rake * (w / 2 - Math.abs(x - mid)), Math.abs(x - mid) < 0.01 ? 0 : x < mid ? rake : -rake] : [0, 0]);
+  /** Where the things of a row stand, and how much further out: as measured, or evenly along the box. All of one run stand on one piece of the wall, also those a little past its corners. */
+  const middles = (step: number, breaks?: Breaks, runs?: Runs): [x: number, more: number][] => {
+    if (!runs) { const n = Math.max(1, Math.round(w / step)); return Array.from({ length: n }, (_, i) => x0 + ((i + 0.5) * w) / n).map((c) => [c, breakAt(breaks, c)]); }
+    return runs.flatMap(([a, b, n]) => Array.from({ length: n }, (_, i): [number, number] => [at(a + ((b - a) * i) / Math.max(1, n - 1), 0)[0], breakAt(breaks, at((a + b) / 2, 0)[0])]));
+  };
+  /** The same round both ends of the wall, in the end wall's own frame (x along it, z out of it): one over the corner as on the front, the rest at the step of the front's last run. */
+  const roundEnds = (runs?: Runs, returns?: number): { by: THREE.Matrix4; along: number[] }[] => {
+    if (!runs || !returns) return [];
+    return ([-1, 1] as const).map((side) => {
+      const [a, b, n] = runs[side < 0 ? 0 : runs.length - 1];
+      const [step, past] = [((b - a) * unit) / (n - 1), side < 0 ? x0 - at(a, 0)[0] : at(b, 0)[0] - x1];
+      const count = Math.floor((returns + past - step / 4) / step) + 1;
+      return { by: new THREE.Matrix4().makeRotationY((side * Math.PI) / 2).setPosition(side < 0 ? x0 : x1, 0, zf), along: Array.from({ length: count }, (_, i) => -side * (past - i * step)) };
+    });
+  };
   switch (p.is) {
-    case 'moulding':
-      (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (p.back ?? to.root ?? (stands ? back : reveal)), mitre));
+    case 'moulding': {
+      const into = p.shadow ? trim : relief;
+      into.add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (p.returns ?? p.back ?? to.root ?? (stands ? back : reveal)), mitre));
+      // Its two ends round the corner look to the back.
+      if (p.returns) for (const side of [-1, 1]) {
+        const cap = endCap(p.profile, y0, y1, p.out, far);
+        if (side > 0) into.add(turnedBack(cap).translate(x1, 0, zf - p.returns));
+        else into.add(cap.rotateY(Math.PI).translate(x0, 0, zf - p.returns));
+      }
       break;
+    }
     case 'arch moulding': {
       const ring = p.ring * unit;
       const { r, drop } = archCircle((x1 - x0) / 2, h);
@@ -542,7 +577,9 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
     }
     case 'plate': {
       const back = p.back ?? 0;
-      const g = new THREE.ExtrudeGeometry(shapeOf(p.points.map(([u, v]) => at(u, v))), { depth: p.out + back, bevelEnabled: false }).translate(0, 0, zf - back);
+      const shape = shapeOf(p.points.map(([u, v]) => at(u, v)));
+      for (const hole of p.holes ?? []) shape.holes.push(new THREE.Path(hole.map(([u, v]) => new THREE.Vector2(...at(u, v)))));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: p.out + back, bevelEnabled: false }).translate(0, 0, zf - back);
       metresUv(g);
       faces.add(g);
       break;
@@ -576,13 +613,14 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
     }
     case 'row': {
       if (far) break;
-      const n = Math.max(1, Math.round(w / (p.every * unit)));
-      for (let i = 0; i < n; i++) {
-        const c = x0 + ((i + 0.5) * w) / n;
+      for (const [c, more] of middles(p.every * unit, p.breaks, p.runs)) {
         const [up, lean] = climb(p.rake, c);
         // Under a slope its sides stay upright and its top follows the slope.
         const slant = new THREE.Matrix4().set(1, 0, 0, 0, lean, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
-        to.ornaments?.push({ shape: p.shape, at: new THREE.Matrix4().makeTranslation(c, y0 + up, zf + p.from + breakAt(p.breaks, c)).multiply(slant).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
+        to.ornaments?.push({ shape: p.shape, at: new THREE.Matrix4().makeTranslation(c, y0 + up, zf + p.from + more).multiply(slant).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
+      }
+      for (const { by, along } of roundEnds(p.runs, p.returns)) for (const c of along) {
+        to.ornaments?.push({ shape: p.shape, at: by.clone().multiply(new THREE.Matrix4().makeTranslation(c, y0, p.from)).multiply(new THREE.Matrix4().makeScale(p.wide * unit, h, p.deep)) });
       }
       break;
     }
@@ -590,8 +628,8 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
       const rise = (p.rise ?? 0) * unit;
       const z = zf + p.out;
       const outline: Point[] = [[x0, y0], [x1, y0], ...(rise ? archPoints(x0, x1, y1 - rise, y1, 0, 12).reverse() : [[x1, y1], [x0, y1]] as Point[])];
-      dyed(new THREE.ShapeGeometry(shapeOf(outline)).translate(0, 0, z), M.pane);
-      if (!far) for (const [cx, cy, bw, bh] of [[mid, (y0 + y1) / 2, 0.05, h], [mid, (y0 + y1) / 2, w, 0.06], [mid, y0 + 0.04, w, 0.08]]) dyed(new THREE.PlaneGeometry(bw, bh).translate(cx, cy, z + 0.02), M.frameGreen);
+      dyed(new THREE.ShapeGeometry(shapeOf(outline)).translate(0, 0, z), p.bare ? M.skyPane : M.pane);
+      if (!far && !p.bare) for (const [cx, cy, bw, bh] of [[mid, (y0 + y1) / 2, 0.05, h], [mid, (y0 + y1) / 2, w, 0.06], [mid, y0 + 0.04, w, 0.08]]) dyed(new THREE.PlaneGeometry(bw, bh).translate(cx, cy, z + 0.02), M.frameGreen);
       break;
     }
     case 'shade':
@@ -796,20 +834,24 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
         relief.add(g.geometry());
         break;
       }
-      const n = Math.max(1, Math.round(w / step));
-      const g = new Skin();
-      for (let i = 0; i < n; i++) {
-        const c = x0 + ((i + 0.5) * w) / n;
-        const more = breakAt(p.breaks, c);
-        const [up, lean] = climb(p.rake, c);
-        const [a, b, z0, z1] = [c - step * 0.29, c + step * 0.29, zf + (p.from ?? 0) + more, zf + (p.from ?? 0) + more + p.out];
+      const half = (step * (p.share ?? 0.58)) / 2;
+      const tooth = (g: Skin, c: number, z0: number, up = 0, lean = 0) => {
+        const [a, b, z1] = [c - half, c + half, z0 + p.out];
         const [a0, a1, b0, b1] = [y0 + up + lean * (a - c), y1 + up + lean * (a - c), y0 + up + lean * (b - c), y1 + up + lean * (b - c)];
         g.flat([[a, a0, z1], [b, b0, z1], [b, b1, z1], [a, a1, z1]], [0.95, 0.95, 0.8, 0.8]);
         g.flat([[b, b0, z1], [b, b0, z0], [b, b1, z0], [b, b1, z1]], [0.7, 0.45, 0.4, 0.6]);
         g.flat([[a, a0, z0], [a, a0, z1], [a, a1, z1], [a, a1, z0]], [0.45, 0.7, 0.6, 0.4]);
         g.flat([[a, a0, z0], [b, b0, z0], [b, b0, z1], [a, a0, z1]], [0.5, 0.5, 0.6, 0.6]);
-      }
+      };
+      const g = new Skin();
+      for (const [c, more] of middles(step, p.breaks, p.runs)) tooth(g, c, zf + (p.from ?? 0) + more, ...climb(p.rake, c));
       relief.add(g.geometry());
+      for (const { by, along } of roundEnds(p.runs, p.returns)) {
+        const side = new Skin();
+        // The one over the corner is the front's own, and shows its side here.
+        for (const c of along.slice(1)) tooth(side, c, p.from ?? 0);
+        relief.add(side.geometry().applyMatrix4(by));
+      }
       break;
     }
     case 'joints': {
@@ -834,9 +876,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
       const on = p.on ?? 0;
       const [foot, base, cap] = [(p.foot ?? 0) * unit, (p.base ?? 0) * unit, (p.cap ?? 0) * unit];
       const over = Math.min(0.06, Math.max(0.03, w * 0.08));
+      const spread = p.spread ?? over;
       const head = (p.head ?? 0) * unit;
       const [a, b] = [y0 + foot + base, y1 - cap - head];
-      if (foot) stone(rectangle(x0 - over, y0, x1 + over, y0 + foot), p.out + over, 0);
+      if (foot) stone(rectangle(x0 - spread, y0, x1 + spread, y0 + foot), p.out + over, 0);
       if (base) relief.add(levelMoulding('base', x0, x1, y0 + foot, a, zf + p.out, over, [], true, far, p.out - on));
       if (p.courses && !far) {
         // The channels between its stones lie in the shade.
@@ -854,11 +897,17 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
         }
       } else if (p.flutes && !far) {
         relief.add(flutedFace(x0, x1, a, b, zf + on, zf + p.out, p.flutes));
-      } else stone(rectangle(x0, a, x1, b), p.out, 0, on > 0);
+      } else stone(p.taper ? [[x0, a], [x1, a], [mid + (w / 2) * p.taper, b], [mid - (w / 2) * p.taper, b]] : rectangle(x0, a, x1, b), p.out, 0, on > 0);
       if (head) stone(rectangle(x0, b + cap, x1, y1), p.out, 0);
       if (p.capital) {
         const wide = (p.wide ?? 0) * unit || w * 1.5;
-        to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, zf + on).multiply(new THREE.Matrix4().makeScale(wide, cap, (p.out - on) * 1.9)) });
+        if (p.stand) {
+          // Its back may end before the wall or in it: a plain core behind it closes the gap.
+          const deep = p.stand / (1 - CAPITAL_FACE);
+          const back = zf + p.out - CAPITAL_FACE * deep;
+          if (back > zf) stone(rectangle(mid - wide * 0.36, b, mid + wide * 0.36, y1 - head), back - zf + 0.03, 0);
+          to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, back).multiply(new THREE.Matrix4().makeScale(wide, cap, deep)) });
+        } else to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, zf + on).multiply(new THREE.Matrix4().makeScale(wide, cap, (p.out - on) * 1.9)) });
       } else if (cap) relief.add(levelMoulding(p.capProfile ?? 'impost', x0, x1, b, b + cap, zf + p.out, Math.max(0.07, cap * 0.45), [], true, far, p.out - on));
       break;
     }

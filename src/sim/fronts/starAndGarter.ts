@@ -1,5 +1,5 @@
 // The Star and Garter Hotel, Itchen Street (R. A. Lawson, 1867-68). What is said of every place and size: kit.ts.
-import { along, balusters, block, keys, many, moulding, opening, ornament, pilasters, teeth, type Box, type Breaks, type FrontPart, type MeasuredFront, type Parts, type Span } from './kit';
+import { along, block, keys, many, moulding, opening, ornament, pilasters, teeth, type Box, type Breaks, type FrontPart, type MeasuredFront, type Parts, type Runs, type Span } from './kit';
 
 /**
  * The front still stands (Oamaru Repertory Theatre), but the fire of February 1915 took its roof, and its balustrade and urns came down later. What is left was
@@ -28,7 +28,17 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
   /** The name, read letter by letter off REF-070 on the plane it is painted on: evenly spaced, no wider gap at the &, its middle 9 cm left of the panel's
    *  (each place within 3 cm; `lettering` in tools/measure/star-garter.json). */
   const NAME = { wide: 3.93, set: [0.028, 0.113, 0.211, 0.304, 0.404, 0.506, 0.604, 0.699, 0.794, 0.885, 0.972] };
-  const forward: Breaks = [[-10.32, -7.1], [-2.62, 2.62], [7.1, 10.32]].map(([a, b]) => [u(a), u(b), STEP] as const);
+  const forward: Breaks = [[-10.2, -7.25], [-2.5, 2.5], [7.25, 10.2]].map(([a, b]) => [u(a), u(b), STEP] as const);
+  /** The upper cornice (REF-070 and three stands of 2025; `cornice` in tools/measure/star-garter.json). Each piece that stands forward has a bracket over both its corners,
+   *  7 cm past them, and so has the end of the wall, where the cornice turns; between them they stand in stretches of even steps, set by hand and not all alike. First, last, how many: */
+  const runs = (middle: readonly (readonly [number, number, number])[], right: readonly (readonly [number, number, number])[]): Runs => [...[...right].reverse().map(([a, b, n]) => [-b, -a, n] as const), ...middle, ...right].map(([a, b, n]) => [u(a), u(b), n] as const);
+  const BRACKETS = runs([[-2.61, -0.74, 6], [-0.32, 2.57, 8]], [[2.9, 6.8, 11], [7.18, 10.27, 9], [10.6, 12.81, 6], [13.21, 16.5, 9]]);
+  const DENTILS = runs([[-2.56, 2.56, 38]], [[2.74, 7.01, 32], [7.19, 10.26, 23], [10.44, 16.535, 45]]);
+  /** How far it goes round both ends of the building, m. Seen in 2025 as far as the neighbours let one look, 1.5 m; that it stops there is a guess. */
+  const ROUND = 1.5;
+  /** The pediment's slope: the underside of its raking moulding, over the middle and how much it falls for each metre. */
+  const [APEX, FALL] = [10.77, 0.538];
+  const raked = (half: number, under: number, high: number): Box => box(-half, APEX - under - high - FALL * half, half, APEX - under - FALL * half);
   const overPiers = (half: number): Breaks => PIERS.map((x) => [u(Math.max(x - half, -LONG / 2)), u(Math.min(x + half, LONG / 2)), STEP] as const);
   const span = (x: number, half: number): Span => [u(Math.max(x - half, -LONG / 2)), u(Math.min(x + half, LONG / 2))];
 
@@ -59,30 +69,72 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
     [`${name} surround`]: { is: 'surround', box: box(x - 0.76, 5.4, x + 0.76, 8.03), ring: s(0.22), profile: 'architrave', out: 0.12 },
     ...(sill ? { [`${name} sill`]: moulding('cap', mid(x, 1.72, 5.18, 5.4), 0.28, { shadow: true, turned: undefined }), ...many(`${name} bracket`, [-0.72, 0.72], (k) => ornament('console', mid(x + k, 0.27, 4.66, 5.18), 0.26)) } : {}),
   });
-  /** The round-headed piece in the parapet over each side door: a CLOSED, recessed arched niche — solid back,
-   *  console at the crown inside the recess — ringed by mouldings. No opening through: the old photograph
-   *  (REF-070) shows no sky through it (Gilles, 29 December 2026). The recess depth is not measurable on the
-   *  photograph (taken from 2.3 m high, 13.7 m off, below the cap). */
+  /** The round-headed piece in the parapet over each side door, open right through (REF-070, and the archive's pictures 100165 and 101837 of about the same years: sky
+   *  between its jambs). From the street inwards: a moulded hood, a moulded inner arch on two small brackets with a key, and the opening. */
+  const round = (x: number, half: number, spring: number, foot: number, n = 12): (readonly [number, number])[] => [[u(x - half), v(foot)], ...Array.from({ length: n + 1 }, (_, i) => [u(x - half * Math.cos((Math.PI * i) / n)), v(spring + half * Math.sin((Math.PI * i) / n))] as const), [u(x + half), v(foot)]];
+  /** The carved opening of a side piece: four round lobes. */
+  const fourLobes = (x: number, y: number, r: number): (readonly [number, number])[] => Array.from({ length: 24 }, (_, i) => { const t = (i * Math.PI) / 12; const q = r * (0.62 + 0.38 * Math.abs(Math.cos(2 * t))); return [u(x + q * Math.cos(t)), v(y + q * Math.sin(t))] as const; });
+  const HEAD = { half: 0.68, spring: 10.6, sunk: [0.3, 10.5], open: [0.215, 10.45], sill: 9.6, thick: 0.27, step: 0.1 } as const;
   const crest = (name: string, x: number): Parts => ({
-    [`${name} wall`]: { is: 'forward wall', box: mid(x, 1.36, 9.42, 10.56), out: 0.05, back: 0.34, arches: [[u(x), v(10.28), s(0.21)]] },
-    [`${name} foot`]: { is: 'block', box: mid(x, 1.36, 9.42, 9.82), out: 0.06, back: 0.34 },
-    [`${name} head`]: { is: 'arch', box: mid(x, 1.36, 10.56, 11.24), ring: s(0.67), out: 0.05 }, [`${name} back`]: { is: 'outline', points: [180, 150, 120, 90, 60, 30, 0].map((d) => [u(x + 0.66 * Math.cos((d * Math.PI) / 180)), v(10.56 + 0.66 * Math.sin((d * Math.PI) / 180))] as const), foot: v(10.55), out: 0, back: 0.34 },
-    [`${name} niche back`]: { is: 'plate', out: -0.16, back: 0.34, points: [[u(x - 0.21), v(9.82)], ...[180, 150, 120, 90, 60, 30, 0].map((d) => [u(x + 0.21 * Math.cos((d * Math.PI) / 180)), v(10.28 + 0.21 * Math.sin((d * Math.PI) / 180))] as const), [u(x + 0.21), v(9.82)]] },
-    [name]: { is: 'arch moulding', profile: 'archivolt', box: mid(x, 1.4, 10.56, 11.26), ring: s(0.27), out: 0.14, base: 0.05 },
-    [`${name} light arch`]: { is: 'arch moulding', profile: 'cap', box: mid(x, 0.66, 10.28, 10.61), ring: s(0.12), out: 0.07, base: 0.05 },
-    [`${name} console`]: ornament('console', mid(x, 0.17, 10.26, 10.49), 0.06, -0.15),
-    ...many(`${name} side`, [-0.92, 0.92], (k) => ({ is: 'block', box: mid(x + k, 0.5, 9.42, 10.1), out: 0, back: 0.3 })),
+    [`${name} wall`]: { is: 'plate', out: 0.05, back: HEAD.step - 0.05, points: round(x, HEAD.half, HEAD.spring, 9.42, 20), holes: [round(x, HEAD.sunk[0], HEAD.sunk[1], HEAD.sill - 0.05)] },
+    [`${name} sunk face`]: { is: 'plate', out: 0.05 - HEAD.step, back: HEAD.thick - 0.05, points: round(x, HEAD.half, HEAD.spring, 9.42, 20), holes: [round(x, HEAD.open[0], HEAD.open[1], HEAD.sill)] },
+    [`${name} foot`]: { is: 'block', box: mid(x, 1.36, 9.42, 9.55), out: 0.1, back: 0 },
+    [name]: { is: 'arch moulding', profile: 'archivolt', box: mid(x, 1.4, HEAD.spring, 11.3), ring: s(0.26), out: 0.16, base: 0.05 },
+    [`${name} inner arch`]: { is: 'arch moulding', profile: 'archivolt', box: mid(x, 0.86, 10.47, 10.9), ring: s(0.15), out: 0.1, base: 0.05 },
+    ...keys(`${name} key`, [u(x)], s(0.21), v(10.61), v(10.9), 0.14, false),
+    ...many(`${name} bracket`, [-0.43, 0.43], (k) => ornament('console', mid(x + k, 0.16, 10.17, 10.47), 0.14, 0.04)),
+    ...many(`${name} side`, [-0.92, 0.92], (k) => ({ is: 'plate', out: 0, back: 0.25, points: [[u(x + k - 0.26), v(9.42)], [u(x + k - 0.26), v(COPING.into)], [u(x + k + 0.26), v(COPING.into)], [u(x + k + 0.26), v(9.42)]], holes: [fourLobes(x + k - Math.sign(k) * -0.06, 10.14, 0.145)] })),
+    ...many(`${name} side cap`, [-0.92, 0.92], (k) => coping(x + k - 0.26, x + k + 0.26, 0, 0.25, true)),
   });
 
-  const gaps = both([]).concat([-15.15, -12.61, -7.43, -4.88, 2.32, 4.88, 10, 12.61]).map((x) => [x + 0.29, PIERS[PIERS.indexOf(x) + 1] - 0.29] as const);
+  /** A dormer of the roof behind the parapet: a flat face with a pair of sashes under a low curved hood that stands out over it and runs back into the slates
+   *  (three pictures from both sides: `dormers` in tools/measure/star-garter.json). `FACE`: where the front edge of its hood lies, m. */
+  const DORMER = { front: -0.7, half: 0.66, apex: 11.53, rise: 0.36, over: 0.24, back: 3.2 };
+  const bow = (x: number, half: number, rise: number, top: number, down: number): (readonly [number, number])[] => {
+    const line = (drop: number, turn: 1 | -1) => Array.from({ length: 13 }, (_, i) => { const t = turn * (i / 6 - 1); return [u(x + half * t), v(top - drop - rise * t * t)] as const; });
+    return [...line(0, 1), ...line(down, -1)];
+  };
+  const dormer = (name: string, x: number): Parts => {
+    const { front, half, apex, rise, over, back } = DORMER;
+    const face = front - over;
+    return {
+      [`${name} hood`]: { is: 'plate', out: front, back, points: bow(x, half, rise, apex, 0.07) },
+      [`${name} hood roll`]: { is: 'plate', out: front - 0.05, back, points: bow(x, half - 0.03, rise, apex - 0.07, 0.08) },
+      [name]: { is: 'plate', out: face, back, points: [[u(x - 0.55), v(9.5)], ...bow(x, 0.55, rise * 0.7, apex - 0.13, 0.1).slice(0, 13), [u(x + 0.55), v(9.5)]] },
+      [`${name} sashes`]: { is: 'block', box: mid(x, 0.78, 9.6, 11.07), out: face + 0.03, back: -face + 0.1 },
+      ...many(`${name} light`, [-0.19, 0.19], (k) => ({ is: 'pane', box: mid(x + k, 0.28, 10.2, 11), out: face + 0.035, bare: true })),
+      [`${name} bar`]: { is: 'block', box: mid(x, 0.78, 10.66, 10.7), out: face + 0.05, back: -face + 0.1 },
+    };
+  };
+
+  const gaps = both([]).concat([-15.15, -12.61, -7.43, -4.88, 2.32, 4.88, 10, 12.61]).map((x) => [x + 0.205, PIERS[PIERS.indexOf(x) + 1] - 0.205] as const);
   /** Read on the old photograph: the other pedestals carry their cap alone. The sixth urn, at +7.43 m mirroring
-   *  −7.43 m, is Gilles's word of 29 December 2026 (the repository copy of REF-070 is blown out at that spot). */
+   *  −7.43 m, is a restoration by Gilles's word (29 December 2026; 2 January 2027: "One is missing in the photo, but let's restore it in the digital version, This is an
+   *  exception to the rule."): no photograph shows it, and no measure may take it away. */
   const URNS = [-16, -12.61, -7.43, 7.43, 12.61, 16];
-  const dormers = [3.6, 6.16, 11.3];
-  const BACK = -0.9;
+  /** Where the pedestals stand: those of the bays that stand forward stand forward too; square, and the urn over the middle of each. The balustrade lies back between them. */
+  const standsForward = (x: number) => [1.38, 2.32, 7.43, 10].includes(Math.abs(x));
+  const PEDESTAL = { wide: 0.43, front: (x: number) => (standsForward(x) ? 0.24 : 0.1) };
+  /** One coping runs along the whole parapet at one height, over the railing and, 0.18 m further out, round each pedestal (`railing` in tools/measure/star-garter.json). It is a skin,
+   *  open below and behind: what stands under it has to reach up into it. */
+  const COPING = { foot: 10.38, top: 10.58, over: 0.14, into: 10.57 };
+  const coping = (x0: number, x1: number, face: number, deep: number, open?: true): FrontPart => moulding('impost', box(x0, COPING.foot, x1, COPING.top), face + COPING.over, { on: face, back: deep - face, ...(open && { turned: undefined }) });
+  /** The pilasters of the upper floor: 0.40 m wide at the foot and 0.34 under the capital, 0.30 m deep where the bay stands forward and 0.19 elsewhere (`pilasters` and `capital` in
+   *  tools/measure/star-garter.json). */
+  const SHAFT = { foot: s(0.2), base: s(0.16), cap: s(0.46), capital: 'corinthian', wide: s(0.5), taper: 0.85, spread: 0.1, stand: 0.15 } as const;
+  /** The railing between the pedestals, from the cornice up: a plain foot, turned balusters, a beam that they carry, the coping over it. Foot and beam are as deep as the balusters. */
+  const RAIL = { face: -0.08, deep: 0.2, foot: 9.9, beam: 10.28, step: 0.25 };
+  const rail = (name: string, a: number, b: number): Parts => {
+    const n = Math.floor((b - a) / RAIL.step + 0.5);
+    const beam = (y0: number, y1: number): FrontPart => ({ is: 'block', box: box(a, y0, b, y1), out: RAIL.face, back: RAIL.deep - RAIL.face });
+    return {
+      [name]: beam(RAIL.beam, COPING.into), [`${name} foot`]: beam(9.42, RAIL.foot), [`${name} coping`]: coping(a, b, RAIL.face, RAIL.deep, true),
+      ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`${name} turned ${i + 1}`, ornament('baluster', mid((a + b) / 2 + (i - (n - 1) / 2) * RAIL.step, 0.16, RAIL.foot, RAIL.beam), RAIL.deep, RAIL.face - RAIL.deep)])),
+    };
+  };
   return {
     record: 'star-garter', read: true, levels: [0, v(4.58), v(8.38)], reveal: s(0.24),
-    assumed: 'how far the doors lie back in their porches; that the small door of the 1880s was still there in 1914; the walls behind and at the sides; the urns stand flush with the front edge of their caps and the niche recess is 0.21 m deep with its console (Gilles, 29 December 2026 — the old photograph, taken from 2.3 m high 13.7 m off, cannot measure depths)',
+    assumed: 'how far the doors lie back in their porches; that the small door of the 1880s was still there in 1914; the walls behind and at the sides; that the pedestals are square; the dormers below the balustrade, their windows and the one behind the right crest',
     parts: {
       ...Object.assign({}, ...WINDOWS.map((x, i): Parts => (x === SMALL_DOOR ? {} : {
         [`window ${i + 1}`]: opening('arched window', 0, u(x - 0.52), v(0.78), u(x + 0.52), v(3.25), s(0.52)), ...arched(`window ${i + 1}`, x, 0.52, 2.73, 0.21),
@@ -100,25 +152,27 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
       ...pilasters('corner pilaster', PIERS.filter((x) => Math.abs(Math.abs(x) - 1.85) <= 0.5 || Math.abs(x) > 15).map((x) => span(x, 0.36)), v(-RAISED), v(4.05), { out: 0.17, foot: s(0.6), base: s(0.06), cap: s(0.12), capProfile: 'impost', courses: 10, alternate: true }),
       ...many('plinth', [[-LONG / 2, -9.46], [-7.94, -0.76], [0.76, SMALL_DOOR - 0.52], [SMALL_DOOR + 0.52, 7.94], [9.46, LONG / 2]], ([a, b]) => along('plinth', v(-RAISED), v(0.3), 0.09, undefined, [u(a), u(b)])),
       'string dentils': teeth(v(4.13), v(4.27), s(0.19), 0.1, 0.03, overPiers(0.36)), 'string bed': along('plain', v(4.05), v(4.13), 0.05, overPiers(0.36)), 'string course': along('crown', v(4.29), v(4.57), 0.3, overPiers(0.4), [0, 1], { shadow: true }),
-      ...pilasters('upper pilaster', PIERS.map((x) => span(x, 0.25)), v(4.57), v(8.38), { out: 0.17, foot: s(0.3), base: s(0.16), cap: s(0.47), capital: 'capital', wide: s(0.6) }),
+      ...Object.assign({}, ...PIERS.map((x, i) => ({ [`upper pilaster ${i + 1}`]: { is: 'pilaster', box: [u(x - 0.2), v(4.57), u(x + 0.2), v(8.38)], out: standsForward(x) ? 0.3 : 0.19, ...SHAFT } satisfies FrontPart }))),
       ...Object.assign({}, ...UPPER.map((x, i) => upper(`upper window ${i + 1}`, x, Math.abs(x) !== 8.7))), ...upper('upper middle window', 0, false), ...keys('upper middle key', [0.5], s(0.3), v(7.95), v(8.38), 0.22),
       ...balcony('middle balcony', 0, [-1.38, 1.38]), ...balcony('balcony 1', -8.7, [-10, -7.43]), ...balcony('balcony 2', 8.7, [7.43, 10]),
-      architrave: along('architrave', v(8.38), v(8.64), 0.19, forward), frieze: { is: 'block', box: box(-LONG / 2, 8.38, LONG / 2, 9.42), out: 0.1, back: 0.4 }, ...many('frieze forward', forward, ([a, b]) => block(a, v(8.4), b, v(9.2), 0.1 + STEP)),
+      architrave: along('architrave', v(8.38), v(8.64), 0.19, forward, [0, 1], { returns: ROUND }), frieze: { is: 'block', box: box(-LONG / 2, 8.383, LONG / 2, 9.42), out: 0.1, back: 0.4 },
+      ...many('frieze end', [-1, 1], (k) => ({ is: 'block', box: mid(k * (LONG / 2 + 0.05), 0.1, 8.5, 9.42), out: 0.1, back: ROUND })), ...many('frieze forward', forward, ([a, b]) => block(a, v(8.4), b, v(9.2), 0.1 + STEP)),
       letters: { is: 'letters', style: 'painted', text: 'STAR&GARTER', box: mid(-0.09, NAME.wide, 8.675, 8.925), set: NAME.set, out: 0.1 + STEP },
-      dentils: teeth(v(8.95), v(9.05), s(0.125), 0.09, 0.1, forward), brackets: { is: 'row', shape: 'modillion', box: box(-16.35, 9.05, 16.35, 9.21), every: s(0.445), wide: s(0.18), from: 0.1, deep: 0.36, breaks: forward },
-      cornice: along('crown', v(9.2), v(9.42), 0.56, forward, [0, 1], { shadow: true }),
+      dentils: { is: 'teeth', box: box(-LONG / 2, 8.935, LONG / 2, 9.05), every: s(0.139), share: 0.65, out: 0.08, from: 0.1, breaks: forward, runs: DENTILS, returns: ROUND },
+      bed: along('bed', v(9.05), v(9.2), 0.22, forward, [0, 1], { returns: ROUND }),
+      brackets: { is: 'row', shape: 'leafModillion', box: box(-LONG / 2, 9.06, LONG / 2, 9.2), every: s(0.413), wide: s(0.17), from: 0.15, deep: 0.3, breaks: forward, runs: BRACKETS, returns: ROUND },
+      cornice: along('corona', v(9.2), v(9.42), 0.57, forward, [0, 1], { shadow: true, returns: ROUND }),
       'pediment field': { is: 'outline', points: [[u(-2.75), v(9.4)], [0.5, v(10.86)], [u(2.75), v(9.4)]], foot: v(9.38), out: 0.18, back: 0.5 },
-      pediment: { is: 'triangle', profile: 'crown', box: mid(0, 5.95, 9.42, 11.02), rim: s(0.26), out: 0.68 },
-      'pediment dentils': { is: 'teeth', box: box(-2.3, 9.44, 2.3, 9.53), every: s(0.125), out: 0.09, from: 0.18, rake: 0.545 },
-      ...many('pedestal', PIERS, (x) => ({ is: 'block', box: mid(x, 0.54, 9.42, 10.46), out: 0.07, back: 0.36 })), ...many('pedestal cap', PIERS, (x) => moulding('cap', mid(x, 0.56, 10.43, 10.58), 0.14, { on: 0.07, back: 0.36 })),
-      ...many('urn', URNS, (x) => ({ is: 'ornament', shape: 'urn', box: mid(x, 0.42, 10.58, 11.55), from: -0.28, deep: 0.42 })),
-      ...Object.assign({}, ...gaps.map(([a, b], i) => balusters(`balustrade ${i + 1}`, [u(a), u(b)], Math.round((b - a) / 0.245), v(9.42), v(10.46), s(0.33), s(0.32)))),
-      ...many('corner parapet', [-15.58, 15.58], (x) => ({ is: 'block', box: mid(x, 0.4, 9.42, 10.3), out: 0, back: 0.3 })),
+      pediment: { is: 'triangle', profile: 'corona', box: mid(0, 5.95, 9.42, 11.02), rim: s(0.22), out: 0.14 + 0.57 },
+      'pediment bed': { is: 'triangle', profile: 'bed', box: mid(0, (2 * (APEX - 9.42)) / FALL, 9.42, APEX), rim: s(0.15), out: 0.3 },
+      'pediment brackets': { is: 'row', shape: 'leafModillion', box: raked(2.35, 0, 0.14), every: s(0.413), wide: s(0.17), from: 0.28, deep: 0.3, rake: FALL, runs: [[u(-2.35), u(-0.34), 7], [u(0.34), u(2.35), 7]] },
+      'pediment dentils': { is: 'teeth', box: raked(2.05, 0.15 * Math.hypot(1, FALL), 0.1), every: s(0.139 / Math.hypot(1, FALL)), share: 0.65, out: 0.09, from: 0.18, rake: FALL },
+      ...many('pedestal', PIERS, (x) => ({ is: 'block', box: mid(x, PEDESTAL.wide, 9.42, COPING.into), out: PEDESTAL.front(x), back: PEDESTAL.wide - PEDESTAL.front(x) })), ...many('pedestal cap', PIERS, (x) => coping(x - PEDESTAL.wide / 2, x + PEDESTAL.wide / 2, PEDESTAL.front(x), PEDESTAL.wide)),
+      ...many('urn', URNS, (x) => ({ is: 'ornament', shape: 'spikedUrn', box: mid(x, 0.42, 10.58, 11.55), from: PEDESTAL.front(x) - PEDESTAL.wide / 2 - 0.21, deep: 0.42 })),
+      ...Object.assign({}, ...gaps.map(([a, b], i) => rail(`balustrade ${i + 1}`, a, b))),
+      ...many('corner parapet', [-15.58, 15.58], (x) => ({ is: 'block', box: mid(x, 0.42, 9.42, COPING.into), out: RAIL.face, back: RAIL.deep - RAIL.face })), ...many('corner parapet coping', [-15.58, 15.58], (x) => coping(x - 0.21, x + 0.21, RAIL.face, RAIL.deep, true)),
       ...crest('crest 1', -8.7), ...crest('crest 2', 8.7),
-      ...Object.assign({}, ...dormers.map((x, i): Parts => ({
-        [`dormer ${i + 1}`]: { is: 'block', box: mid(x, 1.3, 9.5, 11.42), out: BACK, back: 3.2 }, [`dormer ${i + 1} light`]: { is: 'pane', box: mid(x, 0.9, 10.5, 11.56), rise: s(0.2), out: BACK + 0.03 },
-        [`dormer ${i + 1} head`]: { is: 'outline', points: [[-0.75, 11.4], [-0.55, 11.6], [-0.28, 11.74], [0, 11.78], [0.28, 11.74], [0.55, 11.6], [0.75, 11.4]].map(([a, b]) => [u(x + a), v(b)] as const), foot: v(11.38), out: BACK + 0.06, back: 3.2 },
-      }))),
+      ...Object.assign({}, ...[4.06, 6.4, 9, 11.45].map((x, i) => dormer(`dormer ${i + 1}`, x))),
     },
   };
 })();
