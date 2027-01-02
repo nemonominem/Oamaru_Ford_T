@@ -1,5 +1,5 @@
 // The Star and Garter Hotel, Itchen Street (R. A. Lawson, 1867-68). What is said of every place and size: kit.ts.
-import { along, balusters, block, keys, many, moulding, opening, ornament, pilasters, teeth, type Box, type Breaks, type FrontPart, type MeasuredFront, type Parts, type Span } from './kit';
+import { along, balusters, block, keys, many, moulding, opening, ornament, pilasters, teeth, type Box, type Breaks, type FrontPart, type MeasuredFront, type Parts, type Runs, type Span } from './kit';
 
 /**
  * The front still stands (Oamaru Repertory Theatre), but the fire of February 1915 took its roof, and its balustrade and urns came down later. What is left was
@@ -28,7 +28,17 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
   /** The name, read letter by letter off REF-070 on the plane it is painted on: evenly spaced, no wider gap at the &, its middle 9 cm left of the panel's
    *  (each place within 3 cm; `lettering` in tools/measure/star-garter.json). */
   const NAME = { wide: 3.93, set: [0.028, 0.113, 0.211, 0.304, 0.404, 0.506, 0.604, 0.699, 0.794, 0.885, 0.972] };
-  const forward: Breaks = [[-10.32, -7.1], [-2.62, 2.62], [7.1, 10.32]].map(([a, b]) => [u(a), u(b), STEP] as const);
+  const forward: Breaks = [[-10.2, -7.25], [-2.5, 2.5], [7.25, 10.2]].map(([a, b]) => [u(a), u(b), STEP] as const);
+  /** The upper cornice (REF-070 and three stands of 2025; `cornice` in tools/measure/star-garter.json). Each piece that stands forward has a bracket over both its corners,
+   *  7 cm past them, and so has the end of the wall, where the cornice turns; between them they stand in stretches of even steps, set by hand and not all alike. First, last, how many: */
+  const runs = (middle: readonly (readonly [number, number, number])[], right: readonly (readonly [number, number, number])[]): Runs => [...[...right].reverse().map(([a, b, n]) => [-b, -a, n] as const), ...middle, ...right].map(([a, b, n]) => [u(a), u(b), n] as const);
+  const BRACKETS = runs([[-2.61, -0.74, 6], [-0.32, 2.57, 8]], [[2.9, 6.8, 11], [7.18, 10.27, 9], [10.6, 12.81, 6], [13.21, 16.5, 9]]);
+  const DENTILS = runs([[-2.56, 2.56, 38]], [[2.74, 7.01, 32], [7.19, 10.26, 23], [10.44, 16.535, 45]]);
+  /** How far it goes round both ends of the building, m. Seen in 2025 as far as the neighbours let one look, 1.5 m; that it stops there is a guess. */
+  const ROUND = 1.5;
+  /** The pediment's slope: the underside of its raking moulding, over the middle and how much it falls for each metre. */
+  const [APEX, FALL] = [10.77, 0.538];
+  const raked = (half: number, under: number, high: number): Box => box(-half, APEX - under - high - FALL * half, half, APEX - under - FALL * half);
   const overPiers = (half: number): Breaks => PIERS.map((x) => [u(Math.max(x - half, -LONG / 2)), u(Math.min(x + half, LONG / 2)), STEP] as const);
   const span = (x: number, half: number): Span => [u(Math.max(x - half, -LONG / 2)), u(Math.min(x + half, LONG / 2))];
 
@@ -103,13 +113,18 @@ export const STAR_AND_GARTER: MeasuredFront = (() => {
       ...pilasters('upper pilaster', PIERS.map((x) => span(x, 0.25)), v(4.57), v(8.38), { out: 0.17, foot: s(0.3), base: s(0.16), cap: s(0.47), capital: 'capital', wide: s(0.6) }),
       ...Object.assign({}, ...UPPER.map((x, i) => upper(`upper window ${i + 1}`, x, Math.abs(x) !== 8.7))), ...upper('upper middle window', 0, false), ...keys('upper middle key', [0.5], s(0.3), v(7.95), v(8.38), 0.22),
       ...balcony('middle balcony', 0, [-1.38, 1.38]), ...balcony('balcony 1', -8.7, [-10, -7.43]), ...balcony('balcony 2', 8.7, [7.43, 10]),
-      architrave: along('architrave', v(8.38), v(8.64), 0.19, forward), frieze: { is: 'block', box: box(-LONG / 2, 8.38, LONG / 2, 9.42), out: 0.1, back: 0.4 }, ...many('frieze forward', forward, ([a, b]) => block(a, v(8.4), b, v(9.2), 0.1 + STEP)),
+      architrave: along('architrave', v(8.38), v(8.64), 0.19, forward, [0, 1], { returns: ROUND }), frieze: { is: 'block', box: box(-LONG / 2, 8.38, LONG / 2, 9.42), out: 0.1, back: 0.4 },
+      ...many('frieze end', [-1, 1], (k) => ({ is: 'block', box: mid(k * (LONG / 2 + 0.05), 0.1, 8.5, 9.42), out: 0.1, back: ROUND })), ...many('frieze forward', forward, ([a, b]) => block(a, v(8.4), b, v(9.2), 0.1 + STEP)),
       letters: { is: 'letters', style: 'painted', text: 'STAR&GARTER', box: mid(-0.09, NAME.wide, 8.675, 8.925), set: NAME.set, out: 0.1 + STEP },
-      dentils: teeth(v(8.95), v(9.05), s(0.125), 0.09, 0.1, forward), brackets: { is: 'row', shape: 'modillion', box: box(-16.35, 9.05, 16.35, 9.21), every: s(0.445), wide: s(0.18), from: 0.1, deep: 0.36, breaks: forward },
-      cornice: along('crown', v(9.2), v(9.42), 0.56, forward, [0, 1], { shadow: true }),
+      dentils: { is: 'teeth', box: box(-LONG / 2, 8.935, LONG / 2, 9.05), every: s(0.139), share: 0.65, out: 0.08, from: 0.1, breaks: forward, runs: DENTILS, returns: ROUND },
+      bed: along('bed', v(9.05), v(9.2), 0.22, forward, [0, 1], { returns: ROUND }),
+      brackets: { is: 'row', shape: 'leafModillion', box: box(-LONG / 2, 9.06, LONG / 2, 9.2), every: s(0.413), wide: s(0.17), from: 0.15, deep: 0.3, breaks: forward, runs: BRACKETS, returns: ROUND },
+      cornice: along('corona', v(9.2), v(9.42), 0.57, forward, [0, 1], { shadow: true, returns: ROUND }),
       'pediment field': { is: 'outline', points: [[u(-2.75), v(9.4)], [0.5, v(10.86)], [u(2.75), v(9.4)]], foot: v(9.38), out: 0.18, back: 0.5 },
-      pediment: { is: 'triangle', profile: 'crown', box: mid(0, 5.95, 9.42, 11.02), rim: s(0.26), out: 0.68 },
-      'pediment dentils': { is: 'teeth', box: box(-2.3, 9.44, 2.3, 9.53), every: s(0.125), out: 0.09, from: 0.18, rake: 0.545 },
+      pediment: { is: 'triangle', profile: 'corona', box: mid(0, 5.95, 9.42, 11.02), rim: s(0.22), out: 0.14 + 0.57 },
+      'pediment bed': { is: 'triangle', profile: 'bed', box: mid(0, (2 * (APEX - 9.42)) / FALL, 9.42, APEX), rim: s(0.15), out: 0.3 },
+      'pediment brackets': { is: 'row', shape: 'leafModillion', box: raked(2.35, 0, 0.14), every: s(0.413), wide: s(0.17), from: 0.28, deep: 0.3, rake: FALL, runs: [[u(-2.35), u(-0.34), 7], [u(0.34), u(2.35), 7]] },
+      'pediment dentils': { is: 'teeth', box: raked(2.05, 0.15 * Math.hypot(1, FALL), 0.1), every: s(0.139 / Math.hypot(1, FALL)), share: 0.65, out: 0.09, from: 0.18, rake: FALL },
       ...many('pedestal', PIERS, (x) => ({ is: 'block', box: mid(x, 0.54, 9.42, 10.46), out: 0.07, back: 0.36 })), ...many('pedestal cap', PIERS, (x) => moulding('cap', mid(x, 0.56, 10.43, 10.58), 0.14, { on: 0.07, back: 0.36 })),
       ...many('urn', URNS, (x) => ({ is: 'ornament', shape: 'urn', box: mid(x, 0.42, 10.58, 11.55), from: -0.28, deep: 0.42 })),
       ...Object.assign({}, ...gaps.map(([a, b], i) => balusters(`balustrade ${i + 1}`, [u(a), u(b)], Math.round((b - a) / 0.245), v(9.42), v(10.46), s(0.33), s(0.32)))),

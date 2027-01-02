@@ -8,7 +8,7 @@ import { THAMES_STREET } from './fronts/thamesStreet';
 import { TYNE_STREET } from './fronts/tyneStreet';
 import { opening,  type MeasuredFront } from './fronts/kit';
 
-export type { Box, Breaks, FrontPart, MeasuredFront, Motif, OpeningPart, OrnamentShape, ProfileName, StonePart } from './fronts/kit';
+export type { Box, Breaks, FrontPart, MeasuredFront, Motif, OpeningPart, OrnamentShape, ProfileName, Runs, StonePart } from './fronts/kit';
 
 export const MEASURED: Readonly<Record<string, MeasuredFront>> = { ...HARBOUR_STREET, ...TYNE_STREET, ...THAMES_STREET, elevator: ELEVATOR, 'star-garter': STAR_AND_GARTER, 'bank-nz': BANK_OF_NEW_ZEALAND, 'bank-nz-wing': BANK_STRONG_ROOM, 'bank-nz-row': BANK_ROW };
 

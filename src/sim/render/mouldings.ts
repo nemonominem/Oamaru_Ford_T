@@ -13,6 +13,10 @@ export const PROFILES = {
   cornice: [[0, 0], [0.1, 0], [0.1, 0.13], [0.17, 0.19], [0.24, 0.32], [0.24, 0.4], [0.3, 0.46], [0.36, 0.52], [0.76, 0.52], [0.76, 0.75], [0.81, 0.77], [0.84, 0.84], [0.93, 0.91], [1, 0.93], [1, 0.98], [0, 1]],
   /** The same without its bed: brackets stand there. */
   crown: [[0, 0], [0.12, 0], [0.2, 0.14], [0.68, 0.18], [0.68, 0.52], [0.74, 0.55], [0.78, 0.68], [0.9, 0.82], [1, 0.86], [1, 0.94], [0, 1]],
+  /** What lies on carved brackets: a high upright face far out over them, a small moulding on it (Star and Garter). */
+  corona: [[0, 0], [0.85, 0], [0.85, 0.55], [0.88, 0.6], [0.91, 0.74], [0.97, 0.84], [1, 0.86], [1, 1], [0, 1]],
+  /** Between teeth and brackets: two small steps, and the plain stone the brackets grow out of. */
+  bed: [[0, 0], [0.72, 0], [0.72, 0.2], [0.86, 0.26], [1, 0.34], [1, 0.48], [0.7, 0.54], [0.7, 1], [0, 1]],
   /** The band an arch springs from. */
   impost: [[0, 0], [0.3, 0], [0.3, 0.2], [0.45, 0.32], [0.8, 0.38], [0.8, 0.68], [0.9, 0.74], [1, 0.84], [1, 0.95], [0, 1]],
   /** Cap of a plain strip. */
@@ -38,6 +42,10 @@ function farOutline(o: Outline): Outline {
   const first = o.find((p) => p[0] >= widest * 0.6)!;
   const foot = o[0][0] > 0 ? o[0] : ([Math.min(0.4, first[0]), 0] as const);
   return [foot, [foot[0], first[1]], [widest, Math.max(first[1], 0.01)], [widest, 1], [0, 1]];
+}
+/** Closes the end of a moulding that stops in the open: its outline at `x`, its back at `back`, looking along x (`side`), with `z` its wall. */
+export function endCap(name: ProfileName, y0: number, y1: number, out: number, far: boolean): THREE.BufferGeometry {
+  return new THREE.ShapeGeometry(new THREE.Shape(outlineOf(name, far).map(([d, up]) => new THREE.Vector2(d * out, y0 + up * (y1 - y0)))));
 }
 export const outlineOf = (name: ProfileName, far: boolean): Outline => (far ? farOutline(PROFILES[name]) : PROFILES[name]);
 

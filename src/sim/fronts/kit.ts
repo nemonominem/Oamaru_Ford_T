@@ -32,12 +32,15 @@ export type ProfileName = keyof typeof import('../render/mouldings').PROFILES;
 /** How a name stands on a wall (render/storeLetters.ts). */
 export type LetterStyle = 'raised' | 'painted' | 'shaded';
 export type OrnamentShape = keyof typeof import('../render/ornaments').ORNAMENTS;
+/** Stretches of a row whose places were measured: middle of the first, middle of the last, how many stand there at even steps. */
+export type Runs = readonly (readonly [first: number, last: number, n: number])[];
 /** Where a moulding breaks forward: from, to, by how much, m. */
 export type Breaks = readonly (readonly [u0: number, u1: number, more: number])[];
 export type StonePart =
   /** A moulding with a real outline (render/mouldings.ts), level from u0 to u1. `breaks`: from, to, how much further out it stands there, m. `turned`:
    *  at its ends it goes round the corner to the wall, its overhang past the box, else it is cut off at the neighbour. */
-  | { is: 'moulding'; box: Box; profile: ProfileName; out: number; breaks?: Breaks; turned?: true; /** How far behind its plane its ends run back, m; left out: to the wall. */ back?: number; /** How far the pier it goes round stands out, m: `out` counts from the wall all the same. */ on?: number; shadow?: true }
+  | { is: 'moulding'; box: Box; profile: ProfileName; out: number; breaks?: Breaks; turned?: true; /** How far behind its plane its ends run back, m; left out: to the wall. */ back?: number; /** How far the pier it goes round stands out, m: `out` counts from the wall all the same. */ on?: number; shadow?: true;
+      /** With `turned`: it runs on round both ends of the wall, so far back, m, and is closed there. */ returns?: number }
   /** The same round an arch: `box` is its outer edge from the spring up, `ring` its width. */
   | { is: 'arch moulding'; box: Box; profile: ProfileName; ring: number; out: number; base?: number }
   /** Separate wedge stones round an arch whose middle lies at the foot of the box: at each joint its angle over the level, inner and outer radius. Left and right alike.
@@ -57,7 +60,8 @@ export type StonePart =
   /** Teeth under a cornice (dentils), one `every` so much. `from`: where their back lies, m; `breaks` as in a moulding.
    *  With a `ring` they follow an arch, that high: `box` is its outer edge from the spring up. `rake`: they climb from both ends to the middle
    *  under the slope of a pediment, that much for each share along the front; `box` is then the place of the first one, at the ends. */
-  | { is: 'teeth'; box: Box; every: number; out: number; ring?: number; from?: number; breaks?: Breaks; rake?: number }
+  | { is: 'teeth'; box: Box; every: number; out: number; ring?: number; from?: number; breaks?: Breaks; rake?: number;
+      /** In place of `every`: where they stand. */ runs?: Runs; /** Width of a tooth as a share of the step; left out: 0.58. */ share?: number; /** As of a moulding: the first round the corner stands as far before the front as the last one of the front stands past its end. */ returns?: number }
   /** Level joints cut in a flat wall, one `every` so much from the foot of the box up. They stop at the arches: outer edge of each from its spring up, and
    *  below that at the jambs, `ring` further in. */
   | { is: 'joints'; box: Box; every: number; arches: readonly Box[]; ring: number; /** On a wall that stands forward: how far, m. */ out?: number }
@@ -91,7 +95,7 @@ export type StonePart =
   /** A plain block or slab: below the wall's top it stands on the wall's face, above it on the wall. */
   | { is: 'block'; box: Box; out?: number; /** A solid that goes back this far behind its plane, m: a pedestal, the attic of a portico. */ back?: number }
   /** One ornament again and again under a cornice, one `every` so much (modillions). `from` and `deep` as in an ornament, `breaks` and `rake` as in teeth. */
-  | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number; breaks?: Breaks; rake?: number }
+  | { is: 'row'; shape: OrnamentShape; box: Box; every: number; wide: number; from: number; deep: number; breaks?: Breaks; rake?: number; /** As in teeth. */ runs?: Runs; returns?: number }
   /** Cast-iron railing on a low wall (render/ironwork.ts): `box` ends at its upper rail, the heads stand over it. One upright `every` so much. */
   | { is: 'railing'; box: Box; every: number; out: number; head?: 'ball' | 'lily' }
   /** An iron gate between two posts, up to the top of its arch. `open`: width of the leaf, m, that hangs on the left end of the box and stands back from there. */

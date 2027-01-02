@@ -185,3 +185,47 @@ test('C-265: a name read letter by letter stands where the photograph has it, an
     close(set.at(-1) * w + (ink[1] * s) / 2, w, 'right edge');
   }
 });
+
+test('C-267: the Star and Garter\'s cornice: each bracket where it was read, one over every corner, and round both ends', () => {
+  const { cornice: read } = record('star-garter');
+  const { b } = rows.find((r) => r.b.row.id === 'star-garter');
+  const layout = frontLayout(b);
+  const [{ unit }] = layout.parts;
+  const part = (name) => layout.parts.find((p) => p.name === name);
+  const metres = (share) => layout.zero + share * unit;
+  const close = (a, want, margin, what) => assert.ok(Math.abs(a - want) <= margin + 1e-6, `${what}: ${a.toFixed(3)} m built, ${want} m measured`);
+  const ornaments = (name) => {
+    const to = Object.fromEntries(['wall', 'trim', 'relief', 'joint', 'faces'].map((n) => [n, new Parts()]));
+    const list = [];
+    drawPart(part(name), 0, layout.levels.at(-1), { ...to, ornaments: list });
+    return list.map((o) => ({ at: new THREE.Vector3(0, 0, 0).applyMatrix4(o.at), out: new THREE.Vector3(0, 0, 1).transformDirection(o.at) }));
+  };
+  // Brackets: number and place on the front, as drawn.
+  const all = ornaments('brackets');
+  const front = all.filter((o) => o.out.z > 0.9).map((o) => o.at.x).sort((p, q) => p - q);
+  const { middle, inner, side, outer } = read.brackets;
+  const right = [...inner, ...side, ...outer];
+  const want = [...right.map((x) => -x).reverse(), ...middle, ...right];
+  assert.equal(front.length, want.length, 'number of brackets');
+  front.forEach((x, i) => close(x, want[i], read.bracketMargin, `bracket ${i + 1}`));
+  // One over each corner of the pieces that stand forward, and on the plane of its piece.
+  for (const [a, c] of read.forward) for (const x of [a, c]) assert.ok(all.some((o) => o.out.z > 0.9 && Math.abs(o.at.x - x) < 0.12), `no bracket over the corner at ${x}`);
+  part('cornice').part.breaks.forEach(([a, c], i) => { close(metres(a), read.forward[i][0], 0.03, 'corner'); close(metres(c), read.forward[i][1], 0.03, 'corner'); });
+  const plane = (x) => all.find((o) => o.out.z > 0.9 && Math.abs(o.at.x - x) < 0.08).at.z;
+  close(plane(2.57) - plane(2.9), part('cornice').part.breaks[1][2], 0.001, 'the corner bracket stands on the forward piece');
+  // Round both ends.
+  for (const k of [-1, 1]) {
+    const end = all.filter((o) => o.out.x * k > 0.9).map((o) => o.at.z);
+    assert.ok(end.length >= 4, `${end.length} brackets round the ${k < 0 ? 'left' : 'right'} end`);
+  }
+  for (const name of ['architrave', 'dentils', 'bed', 'brackets', 'cornice']) close(part(name).part.returns, read.returns.seen, 0.001, `${name}: round the ends`);
+  close(part('cornice').part.out, read.out.top, read.out.margin, 'how far the cornice stands out');
+  const [lo, hi] = read.dentilStep;
+  for (const [a, c, n] of part('dentils').part.runs) {
+    const step = ((c - a) * unit) / (n - 1);
+    assert.ok(step > lo - 0.005 && step < hi + 0.005, `dentils ${step.toFixed(3)} m apart`);
+  }
+  const slope = ornaments('pediment brackets').map((o) => o.at.x).sort((p, q) => p - q);
+  assert.equal(slope.length, 14);
+  read.pediment.brackets.forEach((x, i) => { close(slope[i], x, read.pediment.margin, `pediment bracket ${i + 1}`); close(slope.at(-1 - i), -x, read.pediment.margin, 'its mirror'); });
+});

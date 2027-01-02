@@ -415,6 +415,42 @@ export const ORNAMENTS = {
       net(1, 1, (t, k) => [(k - 0.5) * 0.92, 0.8 + 0.2 * t, 1.03]),
     ],
   },
+  /** A carved modillion (Star and Garter, street view 2025): a slab, a front cut in tongues, and an acanthus leaf that runs from it round the belly of the scroll back to the wall. */
+  leafModillion: {
+    deep: 1.7, shadow: false,
+    madeForM: 0.08,
+    near: () => {
+      // From the wall out and up: a hollow, the belly of the scroll, lowest at half its length (read from 9 m off), the round of the front.
+      const line: [z: number, y: number][] = [[0, 0.36], [0.2, 0.22], [0.38, 0.06], [0.55, 0], [0.72, 0.07], [0.85, 0.22], [0.94, 0.42], [0.95, 0.8]];
+      const last = line.length - 1;
+      const at = (k: number) => line[Math.max(0, Math.min(last, k))];
+      const halfs = [0.3, 0.34, 0.35, 0.35, 0.37, 0.4, 0.42, 0.43];
+      /** Half width of the leaf at each step of the line, from its tip by the wall to its root at the front. */
+      const lobes = [0.1, 0.3, 0.19, 0.34, 0.22, 0.37];
+      const over = (k: number, high: number): [number, number] => {
+        const [[za, ya], [zb, yb]] = [at(k - 1), at(k + 1)];
+        const long = Math.hypot(zb - za, yb - ya);
+        return [at(k)[0] + ((yb - ya) / long) * high, at(k)[1] - ((zb - za) / long) * high];
+      };
+      return [
+        net(last, 1, (t, s) => { const k = Math.round(t * last); return [(s * 2 - 1) * halfs[k], at(k)[1], at(k)[0]]; }, (t) => (t < 0.8 ? 0.7 : 0.95)),
+        ...[-1, 1].map((e) => net(last, 1, (t, s) => { const k = Math.round(t * last); return [e * halfs[k], s === (e > 0 ? 0 : 1) ? at(k)[1] : 0.8, at(k)[0]]; }, () => 0.9)),
+        net(5, 4, (t, s) => {
+          const [k, side] = [Math.round(t * 5), s * 2 - 1];
+          const [z, y] = over(k, side === 0 ? 0.035 : Math.abs(side) === 1 ? 0.012 : 0.085);
+          return [side * lobes[k], y, z];
+        }, (_, s) => (s === 0.5 ? 0.75 : s === 0 || s === 1 ? 0.7 : 1)),
+        // Tongues with a dark cut between them.
+        ...[-0.3, -0.1, 0.1, 0.3].map((x) => net(2, 2, (t, s) => [x + (s - 0.5) * 0.17, 0.46 + 0.32 * t, 0.955 + (s === 0.5 ? 0.04 : 0) * (t === 1 ? 0.4 : 1)], (_, s) => (s === 0.5 ? 1 : 0.5))),
+        levelMoulding('plinth', -0.5, 0.5, 0.8, 1, 0, 1, [], false, true),
+      ];
+    },
+    far: () => [
+      net(1, 1, (t, k) => [(k - 0.5) * 0.84, t * 0.8, 0.3 + 0.65 * t]),
+      ...[-1, 1].map((e) => net(1, 1, (t, k) => [e * 0.42, t * 0.8, (e > 0 ? 1 - k : k) * (0.3 + 0.65 * t)])),
+      net(1, 1, (t, k) => [k - 0.5, 0.8 + 0.2 * t, 1]),
+    ],
+  },
   /** Scrolls on both sides of a pier's head under a slab, a row of eggs between them (Oamaru Mail, ground floor). */
   ionic: {
     deep: 1, shadow: true,
