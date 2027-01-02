@@ -1,0 +1,29 @@
+{
+ "thing": "The Star and Garter's upper front",
+ "accepted": [
+  {
+   "day": "2027-01-02",
+   "words": "Much better and good for beta"
+  }
+ ],
+ "made": [
+  "src/sim/fronts/starAndGarter.ts",
+  "tools/measure/star-garter.json"
+ ],
+ "register": [],
+ "findings": [],
+ "guesses": [
+  {
+   "guess": "The cornice stops 1.5 m round each corner of the building",
+   "settle": "A picture of a side wall before the neighbours were built against it, or a look over their roofs today",
+   "searched": "Street views of July 2025 and the archive's 100165, 100166, 101837 and 103467: the picture of the 1870s shows a moulding along the west wall, its brackets cannot be counted",
+   "state": "open"
+  },
+  {
+   "guess": "The height of the whole cornice, settled only within 0.1 m",
+   "settle": "A measured drawing, or a street view from further off solved together with these",
+   "searched": "Three street views of July 2025 and REF-070, solved together",
+   "state": "open"
+  }
+ ]
+}

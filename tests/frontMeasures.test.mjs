@@ -229,3 +229,66 @@ test('C-267: the Star and Garter\'s cornice: each bracket where it was read, one
   assert.equal(slope.length, 14);
   read.pediment.brackets.forEach((x, i) => { close(slope[i], x, read.pediment.margin, `pediment bracket ${i + 1}`); close(slope.at(-1 - i), -x, read.pediment.margin, 'its mirror'); });
 });
+
+test('C-268: the Star and Garter\'s pilasters, capitals, open round heads, pedestals with their urns and dormers as they were read', () => {
+  const read = record('star-garter');
+  const { b } = rows.find((r) => r.b.row.id === 'star-garter');
+  const layout = frontLayout(b);
+  const [{ unit }] = layout.parts;
+  const named = (prefix) => layout.parts.filter((p) => new RegExp(`^${prefix} \\d+$`).test(p.name));
+  const metres = (share) => layout.zero + share * unit;
+  const high = (share) => share * unit - 0.37;
+  const middle = ([a, , c]) => (metres(a) + metres(c)) / 2;
+  const wide = ([a, , c]) => (c - a) * unit;
+  const close = (a, want, margin, what) => assert.ok(Math.abs(a - want) <= margin + 1e-6, `${what}: ${a.toFixed(3)} built, ${want} measured`);
+
+  const { pilasters, capital } = read;
+  const piers = named('upper pilaster');
+  assert.equal(piers.length, 16);
+  for (const { name, part } of piers) {
+    const forward = pilasters.forward.some((x) => Math.abs(Math.abs(middle(part.box)) - x) < 0.05);
+    close(part.out, forward ? pilasters.out.forward : pilasters.out.others, pilasters.margin, `${name}: depth`);
+    close(wide(part.box), pilasters.foot, pilasters.margin, `${name}: foot`);
+    close(wide(part.box) * part.taper, pilasters.top, pilasters.margin, `${name}: top`);
+    close(wide(part.box) + 2 * part.spread, pilasters.block, pilasters.margin, `${name}: block`);
+    close(part.wide * unit, capital.wide, capital.margin, `${name}: capital`);
+    close(part.cap * unit, capital.high, capital.margin, `${name}: height of the capital`);
+    close(part.stand, capital.stand, capital.margin, `${name}: capital before the shaft`);
+  }
+
+  // The round heads are open from front to back: what stands behind one another has its hole in the same place.
+  const { crestOpening: head, pedestals, dormers } = read;
+  const part = (name) => layout.parts.find((p) => p.name === name).part;
+  for (const k of [1, 2]) {
+    const back = part(`crest ${k} sunk face`);
+    const at = (hole) => ({ half: (Math.max(...hole.map((p) => p[0])) - Math.min(...hole.map((p) => p[0]))) * unit / 2, top: high(Math.max(...hole.map((p) => p[1]))), foot: high(Math.min(...hole.map((p) => p[1]))) });
+    const [open, front] = [at(back.holes[0]), at(part(`crest ${k} wall`).holes[0])];
+    close(open.half, head.half, head.margin, 'opening: half width');
+    close(open.top, head.crown, head.margin, 'opening: crown');
+    close(open.foot, head.sill, head.margin, 'opening: sill');
+    assert.ok(front.half >= open.half && front.top >= open.top && front.foot <= open.foot, 'the face before it leaves the opening free');
+    close(part(`crest ${k} wall`).out + back.back, head.thick, head.margin, 'thickness');
+    assert.ok(!layout.parts.some((p) => p.name.startsWith(`crest ${k} niche`)), 'nothing closes it');
+    close(high(part(`crest ${k} inner arch`).box[3]), head.inner.crown, head.margin, 'inner arch');
+  }
+
+  const stands = named('pedestal').map((p) => p.part);
+  assert.equal(stands.length, 16);
+  for (const p of stands) { close(wide(p.box), pedestals.wide, pedestals.margin, 'pedestal'); close(p.out + p.back, wide(p.box), 0.001, 'the pedestal is square'); }
+  for (const { part: urn, name } of named('urn')) {
+    const under = stands.find((p) => Math.abs(middle(p.box) - middle(urn.box)) < 0.001);
+    assert.ok(under, `${name} stands over the middle of a pedestal, seen from the front`);
+    close(urn.from + urn.deep / 2, (under.out - under.back) / 2, 0.001, `${name}: over the middle, seen from the side`);
+    close(high(urn.box[3]), pedestals.urn.tip, 0.05, `${name}: tip`);
+  }
+
+  const hoods = layout.parts.filter((p) => /^dormer \d+ hood$/.test(p.name)).map((p) => p.part);
+  assert.equal(hoods.length, dormers.at.length);
+  hoods.forEach((p, i) => {
+    const [x, y] = [p.points.map((q) => metres(q[0])), p.points.map((q) => high(q[1]))];
+    close((Math.min(...x) + Math.max(...x)) / 2, dormers.at[i], dormers.margin, `dormer ${i + 1}`);
+    close((Math.max(...x) - Math.min(...x)) / 2, dormers.half, 0.06, `dormer ${i + 1}: half width`);
+    close(Math.max(...y), dormers.apex, dormers.heightMargin, `dormer ${i + 1}: top`);
+    close(p.out, dormers.front, dormers.margin, `dormer ${i + 1}: front of its hood`);
+  });
+});

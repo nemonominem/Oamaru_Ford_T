@@ -71,6 +71,32 @@ function acanthus(w: number, h: number, lean: number, roll: number): THREE.Buffe
     return [side * halves[Math.round(t * rows)] * w, y, lean * t + roll * (1 - Math.cos(over)) + (a === 0.5 ? 0.16 : a === 0 ? 0.07 : 0) * w];
   }, (t, s) => (s === 0.5 ? 0.62 : s === 0 || s === 1 ? 0.62 : 1) * (t > from ? 1 - 0.3 * (t - from) / (1 - from) : 0.7 + 0.3 * (t / from)));
 }
+/** A leaf of a rich capital: cut ribs side by side, and a head that swells forward and rolls over, its fringe hanging free (Star and Garter). `roll`: radius of the head. */
+function frond(w: number, h: number, lean: number, roll: number, ribs = 4): THREE.BufferGeometry[] {
+  const cut = (s: number): boolean => Math.round(s * ribs * 2) % 2 === 0;
+  const neck = h - roll;
+  const stem: [half: number, up: number][] = [[0.3, 0], [0.47, 0.48], [0.35, 0.62], [0.45, 1]];
+  // Over the head, down its far side and back under it to the stem: half width, height and depth from the middle of the roll.
+  const head: [half: number, y: number, z: number][] = [[0.45, 0, -1], [0.49, 0.8, -0.6], [0.51, 0.95, 0.35], [0.5, 0.1, 1.05], [0.42, -0.75, 0.7], [0.36, -0.55, -0.9]];
+  return [
+    net(3, ribs * 2, (t, s) => {
+      const [half, up] = stem[Math.round(t * 3)];
+      const side = s * 2 - 1;
+      return [side * half * w, up * neck - 0.06 * h * side * side * up, lean * up * up + (cut(s) ? 0 : 0.045) - 0.05 * side * side];
+    }, (t, s) => (cut(s) ? 0.5 : 1) * (0.75 + 0.2 * t)),
+    net(5, ribs * 2, (t, s) => {
+      const [half, y, z] = head[Math.round(t * 5)];
+      const side = 1 - s * 2;
+      const r = roll * (cut(s) ? 0.86 : 1.08) * (1 - 0.2 * side * side);
+      return [side * half * w, neck + y * r - 0.06 * h * side * side, lean + roll + z * r - 0.05 * side * side];
+    }, (t, s) => (cut(s) ? 0.6 : 1) * [0.8, 1, 1, 1, 0.55, 0.35][Math.round(t * 5)]),
+  ];
+}
+/** A slab over a plan that is open at the wall, stepped by `line`: height, and how far it lies inside the plan as a share of it. From the left round the front to the right. */
+function planned(plan: readonly (readonly [x: number, z: number])[], line: readonly (readonly [y: number, share: number])[], light = 1): THREE.BufferGeometry {
+  const [n, m] = [plan.length - 1, line.length - 1];
+  return net(m, n, (t, s) => { const [y, k] = line[Math.round(t * m)]; const [x, z] = plan[Math.round(s * n)]; return [x * k, y, z * k]; }, () => light).toNonIndexed();
+}
 /** A rounded cord along a line of points in the plane of the wall, `thick` at its start and `end` of that at its end. */
 function cord(points: readonly (readonly [number, number])[], thick: number, end: number, high: number, z = 0): THREE.BufferGeometry {
   const n = points.length - 1;
@@ -208,6 +234,9 @@ interface Ornament {
   deep: number;
   shadow: boolean;
 }
+/** Where the face of the pilaster lies in the depth of a capital that is set by it (`stand` in kit.ts). */
+export const CAPITAL_FACE = 0.62;
+
 export const ORNAMENTS = {
   /** Two rows of leaves on a bell, a scroll under each corner of the slab, a flower between them. */
   capital: {
@@ -229,6 +258,35 @@ export const ORNAMENTS = {
       levelMoulding('cap', -0.42, 0.42, 0.88, 1, 0.62, 0.1, [], true, false, 0.62),
     ],
     far: () => [levelMoulding('plinth', -0.36, 0.36, 0, 0.88, 0, 0.5, [], false, true), levelMoulding('plain', -0.46, 0.46, 0.88, 1, 0, 0.72, [], false, true)],
+  },
+  /** The rich Corinthian head of a flat pilaster (Star and Garter, C-268): ring, two cut leaves under three whose outer two lean out to the corners, sheaths from which the
+   *  scrolls rise, a hollow slab with cut corners and a flower. The pilaster's face lies at CAPITAL_FACE of its depth. Read off three street views of 2025, tools/measure/star-garter.json. */
+  corinthian: {
+    deep: 0.8, shadow: true,
+    near: () => [
+      planned([[-0.36, 0], [-0.36, 0.66], [0.36, 0.66], [0.36, 0]], [[0, 0.94], [0.035, 1.03], [0.075, 0.94]]),
+      net(3, 1, (t, s) => [(s * 2 - 1) * (0.33 + 0.07 * t * t), 0.07 + t * 0.81, 0.61 + 0.16 * t * t], () => 0.6),
+      ...[-1, 1].map((e) => net(3, 1, (t, s) => [e * (0.33 + 0.07 * t * t), 0.07 + t * 0.81, (e > 0 ? 1 - s : s) * (0.61 + 0.16 * t * t)], () => 0.6)),
+      ...[-0.17, 0.17].flatMap((x) => frond(0.32, 0.35, 0.03, 0.085).map((g) => move(g, x, 0.07, 0.6))),
+      ...frond(0.32, 0.56, 0.06, 0.09).map((g) => move(g, 0, 0.07, 0.6)),
+      ...[-1, 1].flatMap((e) => frond(0.34, 0.58, 0.02, 0.085, 3).map((g) => move(g.rotateY(e * 0.8), e * 0.27, 0.07, 0.56))),
+      // Its sides are carved alike: a low leaf before a broad high one.
+      ...[-1, 1].flatMap((e) => [...frond(0.3, 0.35, 0.02, 0.06, 2).map((g) => move(g.rotateY((e * Math.PI) / 2), e * 0.34, 0.07, 0.42)), ...frond(0.34, 0.57, 0.03, 0.07, 2).map((g) => move(g.rotateY((e * Math.PI) / 2), e * 0.33, 0.07, 0.24))]),
+      ...([-1, 1] as const).flatMap((e) => [
+        // The sheath that sweeps out to the corner and ends in its scroll; a smaller scroll leaves it towards the flower.
+        cord([[e * 0.18, 0.46], [e * 0.2, 0.64], [e * 0.28, 0.79], ...spiral(e * 0.385, 0.765, 0.105, e, e > 0 ? 0.32 : 0.18, 1.3, 10)], 0.11, 0.45, 0.08, 0.745),
+        cord(spiral(0, 0.765, 0.105, e, 0.25, 1.2, 7), 0.09, 0.5, 0.06).rotateY((e * Math.PI) / 2).translate(e * 0.42, 0, 0.72),
+        cord([[e * 0.14, 0.6], [e * 0.13, 0.7], ...spiral(e * 0.085, 0.77, 0.07, e < 0 ? 1 : -1, e > 0 ? 0.05 : 0.45, 1.1, 6)], 0.07, 0.5, 0.06, 0.74),
+      ]),
+      planned([[-0.44, 0], [-0.43, 0.5], [-0.5, 0.88], [-0.44, 1], [-0.24, 0.87], [0, 0.82], [0.24, 0.87], [0.44, 1], [0.5, 0.88], [0.43, 0.5], [0.44, 0]], [[0.86, 0.86], [0.92, 0.93], [0.935, 1], [1, 1]]),
+      // The flower, of two lobes, hangs over the slab's edge.
+      ...[-1, 1].map((e) => new THREE.SphereGeometry(0.075, 5, 3, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(0.8, 1.1, 1.3).translate(e * 0.06, 0.92, 0.84)),
+    ],
+    far: () => [
+      net(2, 1, (t, s) => [(s * 2 - 1) * (0.36 + 0.04 * t), t * 0.88, 0.68 + 0.14 * t], (t) => 0.7 + 0.2 * t),
+      ...[-1, 1].map((e) => net(2, 1, (t, s) => [e * (0.36 + 0.04 * t), t * 0.88, (e > 0 ? 1 - s : s) * (0.68 + 0.14 * t)], () => 0.75)),
+      levelMoulding('plain', -0.5, 0.5, 0.88, 1, 0, 0.92, [], false, true),
+    ],
   },
   /** The same leaves round a free-standing column: eight below, eight between them, and a scroll under each corner of the slab. What faces the wall behind is left plain. */
   roundCapital: {
@@ -421,28 +479,25 @@ export const ORNAMENTS = {
     madeForM: 0.08,
     near: () => {
       // From the wall out and up: a hollow, the belly of the scroll, lowest at half its length (read from 9 m off), the round of the front.
-      const line: [z: number, y: number][] = [[0, 0.36], [0.2, 0.22], [0.38, 0.06], [0.55, 0], [0.72, 0.07], [0.85, 0.22], [0.94, 0.42], [0.95, 0.8]];
+      const line: [z: number, y: number][] = [[0, 0.36], [0.2, 0.22], [0.38, 0.06], [0.55, 0], [0.72, 0.07], [0.82, 0.22], [0.87, 0.42], [0.88, 0.8]];
       const last = line.length - 1;
-      const at = (k: number) => line[Math.max(0, Math.min(last, k))];
       // Body 0.15 m under a slab of 0.17 m, as read, and straight back to the wall: a body that narrows bares the underside of the slab, whose lit edge then looks like a loose line.
-      const halfs = line.map(() => 0.44);
-      /** Half width of the leaf at each step of the line, from its tip by the wall to its root at the front. */
-      const lobes = [0.1, 0.3, 0.19, 0.34, 0.22, 0.37];
-      const over = (k: number, high: number): [number, number] => {
-        const [[za, ya], [zb, yb]] = [at(k - 1), at(k + 1)];
-        const long = Math.hypot(zb - za, yb - ya);
-        return [at(k)[0] + ((yb - ya) / long) * high, at(k)[1] - ((zb - za) / long) * high];
-      };
+      const half = 0.44;
+      // Across it: two round rolls, and between them a rib in a deep cut (187 degrees, from 9 m).
+      const across: [x: number, up: number][] = [[-half, 0.05], [-0.3, 0], [-0.13, 0.03], [-0.07, 0.13], [0, 0.05], [0.07, 0.13], [0.13, 0.03], [0.3, 0], [half, 0.05]];
+      // The leaf that hangs over the front from under the slab: five lobes, the middle one longest, each with a cut beside it.
+      const LOBES = 5;
       return [
-        net(last, 1, (t, s) => { const k = Math.round(t * last); return [(s * 2 - 1) * halfs[k], at(k)[1], at(k)[0]]; }, (t) => (t < 0.8 ? 0.7 : 0.95)),
-        ...[-1, 1].map((e) => net(last, 1, (t, s) => { const k = Math.round(t * last); return [e * halfs[k], s === (e > 0 ? 0 : 1) ? at(k)[1] : 0.8, at(k)[0]]; }, () => 0.9)),
-        net(5, 4, (t, s) => {
-          const [k, side] = [Math.round(t * 5), s * 2 - 1];
-          const [z, y] = over(k, side === 0 ? 0.035 : Math.abs(side) === 1 ? 0.012 : 0.085);
-          return [side * lobes[k], y, z];
-        }, (_, s) => (s === 0.5 ? 0.75 : s === 0 || s === 1 ? 0.7 : 1)),
-        // Tongues with a dark cut between them.
-        ...[-0.3, -0.1, 0.1, 0.3].map((x) => net(2, 2, (t, s) => [x + (s - 0.5) * 0.17, 0.46 + 0.32 * t, 0.955 + (s === 0.5 ? 0.04 : 0) * (t === 1 ? 0.4 : 1)], (_, s) => (s === 0.5 ? 1 : 0.5))),
+        net(last, 8, (t, s) => { const k = Math.round(t * last); const [x, up] = across[Math.round(s * 8)]; const back = k >= last - 2; return [x, line[k][1] + (back ? 0 : up), line[k][0] - (back ? up : 0)]; }, (_, s) => [0.8, 0.95, 0.75, 0.35, 0.75, 0.35, 0.75, 0.95, 0.8][Math.round(s * 8)]),
+        ...[-1, 1].map((e) => net(last, 1, (t, s) => { const k = Math.round(t * last); return [e * half, s === (e > 0 ? 0 : 1) ? line[k][1] + 0.05 : 0.8, line[k][0]]; }, () => 0.9)),
+        // The scroll on its cheeks.
+        ...([-1, 1] as const).map((e) => cord(spiral(0, 0.42, 0.27, e, e > 0 ? 0.5 : 0, 1.3, 8), 0.09, 0.5, 0.05).rotateY((e * Math.PI) / 2).translate(e * half, 0, 0.55)),
+        net(4, LOBES * 2, (t, s) => {
+          const side = 1 - s * 2;
+          const cut = Math.round(s * LOBES * 2) % 2 === 0;
+          const long = (0.56 - 0.3 * side * side) * (cut ? 0.72 : 1);
+          return [side * (0.47 - 0.05 * t), 0.8 - long * t, 0.9 + (cut ? 0 : 0.045) + 0.055 * Math.sin(Math.PI * Math.min(1, t * 0.9))];
+        }, (t, s) => (Math.round(s * LOBES * 2) % 2 === 0 ? 0.45 : 1) * (1 - 0.25 * t)),
         levelMoulding('plinth', -0.5, 0.5, 0.8, 1, 0, 1, [], false, true),
       ];
     },
@@ -529,6 +584,12 @@ export const ORNAMENTS = {
       ];
     }),
     far: null,
+  },
+  /** The Star and Garter's urn: a flared foot, a round body and a thin spike (three pictures of the 1870s and 1880s; marks in tools/measure/star-garter.json). */
+  spikedUrn: {
+    deep: 1, shadow: true,
+    near: () => [new THREE.LatheGeometry(([[0.42, 0], [0.42, 0.05], [0.28, 0.09], [0.14, 0.18], [0.1, 0.29], [0.16, 0.32], [0.14, 0.335], [0.34, 0.37], [0.47, 0.44], [0.5, 0.52], [0.47, 0.6], [0.34, 0.67], [0.13, 0.7], [0.06, 0.73], [0.1, 0.78], [0.05, 0.83], [0.025, 0.87], [0, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 12)],
+    far: () => [new THREE.LatheGeometry(([[0.42, 0], [0.12, 0.2], [0.1, 0.32], [0.5, 0.52], [0.1, 0.72], [0, 1]] as const).map(([r, y]) => new THREE.Vector2(r, y)), 5)],
   },
   /** An urn with its lid: foot, stem, a full bowl, a rim, the lid's knob (urnGeometry() in frontParts.ts has the plain one of 1882). */
   urn: {

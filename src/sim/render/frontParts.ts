@@ -8,7 +8,7 @@ import { isDoorway, type Opening } from '../openings';
 import { ROOF } from '../townRoofs';
 import { Skin, archMoulding, dressedStone, endCap, insetOutline, levelMoulding, squareMoulding } from './mouldings';
 import { gate, railing } from './ironwork';
-import { ORNAMENTS, type OrnamentShape } from './ornaments';
+import { CAPITAL_FACE, ORNAMENTS, type OrnamentShape } from './ornaments';
 import type { GasLight } from '../streetLamp';
 
 /** All in metres. */
@@ -21,6 +21,8 @@ const M = {
   iron: 0.2,
   /** Glass that is seen from far below, and slates that have gone green. */
   pane: [0.05, 0.06, 0.07],
+  /** Glass high under the sky, seen from the street: it mirrors it. */
+  skyPane: [0.2, 0.22, 0.23],
   slates: [0.13, 0.2, 0.16],
   pilaster: { cap: 0.3, foot: 0.4 },
   /** Joints every `everyM` over a plinth, heavy blocks at both ends; the skin of dressed stone stands `out` before the wall. */
@@ -575,7 +577,9 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
     }
     case 'plate': {
       const back = p.back ?? 0;
-      const g = new THREE.ExtrudeGeometry(shapeOf(p.points.map(([u, v]) => at(u, v))), { depth: p.out + back, bevelEnabled: false }).translate(0, 0, zf - back);
+      const shape = shapeOf(p.points.map(([u, v]) => at(u, v)));
+      for (const hole of p.holes ?? []) shape.holes.push(new THREE.Path(hole.map(([u, v]) => new THREE.Vector2(...at(u, v)))));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: p.out + back, bevelEnabled: false }).translate(0, 0, zf - back);
       metresUv(g);
       faces.add(g);
       break;
@@ -624,8 +628,8 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
       const rise = (p.rise ?? 0) * unit;
       const z = zf + p.out;
       const outline: Point[] = [[x0, y0], [x1, y0], ...(rise ? archPoints(x0, x1, y1 - rise, y1, 0, 12).reverse() : [[x1, y1], [x0, y1]] as Point[])];
-      dyed(new THREE.ShapeGeometry(shapeOf(outline)).translate(0, 0, z), M.pane);
-      if (!far) for (const [cx, cy, bw, bh] of [[mid, (y0 + y1) / 2, 0.05, h], [mid, (y0 + y1) / 2, w, 0.06], [mid, y0 + 0.04, w, 0.08]]) dyed(new THREE.PlaneGeometry(bw, bh).translate(cx, cy, z + 0.02), M.frameGreen);
+      dyed(new THREE.ShapeGeometry(shapeOf(outline)).translate(0, 0, z), p.bare ? M.skyPane : M.pane);
+      if (!far && !p.bare) for (const [cx, cy, bw, bh] of [[mid, (y0 + y1) / 2, 0.05, h], [mid, (y0 + y1) / 2, w, 0.06], [mid, y0 + 0.04, w, 0.08]]) dyed(new THREE.PlaneGeometry(bw, bh).translate(cx, cy, z + 0.02), M.frameGreen);
       break;
     }
     case 'shade':
@@ -872,9 +876,10 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
       const on = p.on ?? 0;
       const [foot, base, cap] = [(p.foot ?? 0) * unit, (p.base ?? 0) * unit, (p.cap ?? 0) * unit];
       const over = Math.min(0.06, Math.max(0.03, w * 0.08));
+      const spread = p.spread ?? over;
       const head = (p.head ?? 0) * unit;
       const [a, b] = [y0 + foot + base, y1 - cap - head];
-      if (foot) stone(rectangle(x0 - over, y0, x1 + over, y0 + foot), p.out + over, 0);
+      if (foot) stone(rectangle(x0 - spread, y0, x1 + spread, y0 + foot), p.out + over, 0);
       if (base) relief.add(levelMoulding('base', x0, x1, y0 + foot, a, zf + p.out, over, [], true, far, p.out - on));
       if (p.courses && !far) {
         // The channels between its stones lie in the shade.
@@ -892,11 +897,17 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at, mitre }: Pl
         }
       } else if (p.flutes && !far) {
         relief.add(flutedFace(x0, x1, a, b, zf + on, zf + p.out, p.flutes));
-      } else stone(rectangle(x0, a, x1, b), p.out, 0, on > 0);
+      } else stone(p.taper ? [[x0, a], [x1, a], [mid + (w / 2) * p.taper, b], [mid - (w / 2) * p.taper, b]] : rectangle(x0, a, x1, b), p.out, 0, on > 0);
       if (head) stone(rectangle(x0, b + cap, x1, y1), p.out, 0);
       if (p.capital) {
         const wide = (p.wide ?? 0) * unit || w * 1.5;
-        to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, zf + on).multiply(new THREE.Matrix4().makeScale(wide, cap, (p.out - on) * 1.9)) });
+        if (p.stand) {
+          // Its back may end before the wall or in it: a plain core behind it closes the gap.
+          const deep = p.stand / (1 - CAPITAL_FACE);
+          const back = zf + p.out - CAPITAL_FACE * deep;
+          if (back > zf) stone(rectangle(mid - wide * 0.36, b, mid + wide * 0.36, y1 - head), back - zf + 0.03, 0);
+          to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, back).multiply(new THREE.Matrix4().makeScale(wide, cap, deep)) });
+        } else to.ornaments?.push({ shape: p.capital, at: new THREE.Matrix4().makeTranslation(mid, b, zf + on).multiply(new THREE.Matrix4().makeScale(wide, cap, (p.out - on) * 1.9)) });
       } else if (cap) relief.add(levelMoulding(p.capProfile ?? 'impost', x0, x1, b, b + cap, zf + p.out, Math.max(0.07, cap * 0.45), [], true, far, p.out - on));
       break;
     }

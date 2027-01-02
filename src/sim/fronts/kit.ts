@@ -67,7 +67,7 @@ export type StonePart =
   | { is: 'joints'; box: Box; every: number; arches: readonly Box[]; ring: number; /** On a wall that stands forward: how far, m. */ out?: number }
   /** A flat pier with all that belongs to it, in shares of the front: `foot` a plain block, `base` its moulding, `cap` the moulding on top or a `capital`
    *  modelled once. The shaft is plain, has `flutes`, or is laid in `courses` of cut stones, `split`: every other course of two. `on`: the wall it stands on, m. */
-  | { is: 'pilaster'; box: Box; out: number; on?: number; foot?: number; base?: number; cap?: number; capProfile?: ProfileName; capital?: OrnamentShape; wide?: number; /** A plain block over the cap. */ head?: number; flutes?: number; courses?: number; split?: true; /** Every other course is a panelled block that stands forward, the rest plain. */ alternate?: true; margin?: number }
+  | { is: 'pilaster'; box: Box; out: number; on?: number; foot?: number; base?: number; cap?: number; capProfile?: ProfileName; capital?: OrnamentShape; wide?: number; /** Width of the shaft at its top, share of its width at the foot. */ taper?: number; /** How far foot and base stand out at the sides, m. */ spread?: number; /** How far the capital stands before the shaft's face, m, for one modelled with that face (CAPITAL_FACE). */ stand?: number; /** A plain block over the cap. */ head?: number; flutes?: number; courses?: number; split?: true; /** Every other course is a panelled block that stands forward, the rest plain. */ alternate?: true; margin?: number }
   /** A moulding round an opening: up one side, over the head and down the other. `round`: over a half-round head, `rise`: over a flat arch that high. `box` is its outer edge. */
   | { is: 'surround'; box: Box; ring: number; profile: ProfileName; out: number; round?: true; rise?: number; from?: number }
   /** A stone rope: level along the box, or round an arch (`ring` its thickness, `box` the outer edge from the spring up). `lay`: length of a strand. */
@@ -101,7 +101,7 @@ export type StonePart =
   /** An iron gate between two posts, up to the top of its arch. `open`: width of the leaf, m, that hangs on the left end of the box and stands back from there. */
   | { is: 'gate'; box: Box; out: number; open?: number }
   /** A window that is seen from far below only: dark glass in a frame, its head level or `rise` high. `out`: how far before the wall, m. */
-  | { is: 'pane'; box: Box; rise?: number; out: number }
+  | { is: 'pane'; box: Box; rise?: number; out: number; /** Glass alone: its frame is drawn round it. */ bare?: true }
   /** The dark behind a row of balusters that stand against solid stone. */
   | { is: 'shade'; box: Box; out: number }
   /** A clock's dial with its hands, which go by the game's hour, in a moulded ring that is as wide as `ring`. */
@@ -122,7 +122,7 @@ export type StonePart =
   /** A parapet's own outline, from left to right, closed along its foot. `back`: how deep the solid is, m; left out: a parapet's thickness. */
   | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number; back?: number; /** How far before the wall its face lies, with a `back`, m. */ out?: number }
   /** A flat stone of any outline before the wall, closed from its last point to its first: `out`, and `back` how far behind the wall's face it goes, m. */
-  | { is: 'plate'; points: readonly (readonly [u: number, v: number])[]; out: number; back?: number }
+  | { is: 'plate'; points: readonly (readonly [u: number, v: number])[]; out: number; back?: number; /** Openings that go through it. */ holes?: readonly (readonly (readonly [u: number, v: number])[])[] }
   /** `ball` is a low dome on a coping, `globe` a round stone on a short neck. */
   | { is: 'urn' | 'ball' | 'globe'; box: Box }
   | { is: 'leaf'; box: Box; out?: number }
