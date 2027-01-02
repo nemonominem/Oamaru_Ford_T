@@ -292,3 +292,35 @@ test('C-268: the Star and Garter\'s pilasters, capitals, open round heads, pedes
     close(p.out, dormers.front, dormers.margin, `dormer ${i + 1}: front of its hood`);
   });
 });
+
+test('C-269: the railing of the Star and Garter as it was read, every baluster standing on the foot and under the beam', () => {
+  const read = record('star-garter').railing;
+  const layout = frontLayout(rows.find((r) => r.b.row.id === 'star-garter').b);
+  const [{ unit }] = layout.parts;
+  const CORNICE = 9.42;
+  const over = (share) => share * unit - 0.37 - CORNICE;
+  const close = (a, want, margin, what) => assert.ok(Math.abs(a - want) <= margin + 1e-6, `${what}: ${a.toFixed(3)} built, ${want} measured`);
+  const part = (name) => layout.parts.find((p) => p.name === name)?.part;
+  const rails = layout.parts.filter((p) => /^balustrade \d+$/.test(p.name));
+  assert.equal(rails.length, 8);
+  for (const { name, part: beam } of rails) {
+    const [foot, cap] = [part(`${name} foot`), part(`${name} coping`)];
+    const turned = layout.parts.filter((p) => p.name.startsWith(`${name} turned `)).map((p) => p.part);
+    assert.equal(turned.length, 9, name);
+    close(over(foot.box[3]), read.foot, read.margin, `${name}: foot`);
+    close(over(beam.box[1]), read.beam, read.margin, `${name}: underside of the beam`);
+    close(over(cap.box[3]), read.top, read.margin, `${name}: top`);
+    for (const t of turned) {
+      assert.ok(Math.abs(t.box[1] - foot.box[3]) * unit < 0.002 && Math.abs(t.box[3] - beam.box[1]) * unit < 0.002, `${name}: a baluster touches foot and beam`);
+      for (const solid of [foot, beam]) assert.ok(solid.is === 'block' && t.from >= -solid.back - 1e-6 && t.from + t.deep <= solid.out + 1e-6, `${name}: foot and beam are solid over the whole depth of a baluster`);
+      close(t.from + t.deep / 2, read.axis, read.axisMargin, `${name}: how far back`);
+    }
+    for (let i = 1; i < turned.length; i++) close((turned[i].box[0] - turned[i - 1].box[0]) * unit, read.step, 0.01, `${name}: step`);
+    // The coping is a skin without an underside: the beam has to reach up into it.
+    assert.ok(beam.box[3] > cap.box[1] && beam.box[3] < cap.box[3], `${name}: the beam closes the coping`);
+  }
+  const caps = layout.parts.filter((p) => /^pedestal cap \d+$/.test(p.name)).map((p) => p.part);
+  assert.equal(caps.length, 16);
+  for (const c of caps) assert.ok(Math.abs(c.box[3] - part('balustrade 1 coping').box[3]) < 1e-9, 'one coping at one height');
+  close(Math.min(...caps.map((c) => c.out)) - part('balustrade 1 coping').out, read.stepBack, 0.03, 'step back from pedestal to railing');
+});

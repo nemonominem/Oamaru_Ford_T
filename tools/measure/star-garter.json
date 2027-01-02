@@ -87,6 +87,43 @@
      ]
     ]
    ]
+  },
+  {
+   "name": "photograph of 1928 to 1958",
+   "file": "docs/history/buildings/star-and-garter-1928-1958-waitaki-103456.jpg",
+   "size": [
+    1200,
+    770
+   ],
+   "camera": {
+    "focal": 1480.07,
+    "pitch": 10.77,
+    "turn": -41.57,
+    "roll": -0.58
+   },
+   "places": [
+    [
+     [
+      198.5,
+      558.5
+     ],
+     [
+      0.2866,
+      0.0723
+     ]
+    ],
+    [
+     [
+      954.7,
+      321.4
+     ],
+     [
+      0.8963,
+      0.2857
+     ]
+    ]
+   ],
+   "link": "https://collection.culturewaitaki.org.nz/objects/103456"
   }
  ],
  "marks": {
@@ -338,6 +375,7 @@
   "pilasters": {"note": "The pilasters of the upper floor, read on three street views of July 2025 (the views of `cornice`) and on REF-070. Metres. `forward`: those of the three bays that stand forward (1.38, 2.32, 7.43 and 10 m from the middle); the two outer ones at each end are taken to be as deep as those at 4.88 and 12.61.", "forward": [1.38, 2.32, 7.43, 10], "out": {"forward": 0.295, "others": 0.19}, "foot": 0.4, "top": 0.338, "block": 0.6, "margin": 0.03},
   "capital": {"note": "Corinthian. Metres; heights as shares of the capital with its ring. Lower leaves: two on the front; upper: one in the middle and one at each corner, leaning out; scrolls at the corners and two smaller ones under a flower of two lobes; the slab's front is hollow, its corners cut. How far it stands before the shaft is read on one view only.", "wide": 0.49, "high": 0.45, "ring": 0.37, "stand": 0.15, "lowerTips": [0.3, 0.43], "upperTips": [0.45, 0.63], "margin": 0.03, "leaves": {"lower": 2, "upper": 3}},
   "crestOpening": {"note": "The round heads in the parapet are open: sky between the jambs on REF-070 and on the archive's 100165 and 101837. Metres, heights from today's footpath. Over the opening hangs a key, and a moulded inner arch stands on two small brackets; each side piece has a pierced opening of four lobes.", "half": 0.215, "crown": 10.67, "sill": 9.6, "thick": 0.27, "inner": {"half": 0.43, "crown": 10.9}, "key": {"wide": 0.21, "foot": 10.61, "top": 10.9}, "lobes": {"from": 0.8, "high": 10.15}, "margin": 0.06},
-  "pedestals": {"note": "Width and depth of the pedestals of the balustrade: REF-070 at 4.88, 7.43 and 12.61 m, and 100165 at 10 m. On REF-070 the urn stands 0.17 to 0.2 m behind the pedestal's face, half its width: so the pedestals are square and the urns stand over their middle. Body of the urn from 10.9 to 11.26 m, tip of its spike 11.55 (100166 and 101837).", "wide": 0.43, "cap": 0.72, "margin": 0.04, "urnBehind": 0.19, "urn": {"body": [10.9, 11.26], "wide": 0.4, "tip": 11.55}},
+  "pedestals": {"note": "Width and depth of the pedestals of the balustrade: REF-070 at 4.88, 7.43 and 12.61 m, and 100165 at 10 m. On REF-070 the urn stands 0.17 to 0.2 m behind the pedestal's face, half its width: so the pedestals are square and the urns stand over their middle. Body of the urn from 10.9 to 11.26 m, tip of its spike 11.55 (100166 and 101837).", "wide": 0.43, "cap": 0.72, "margin": 0.04, "urnBehind": 0.19, "urn": {"body": [10.9, 11.26], "wide": 0.4, "tip": 11.55}, "restored": {"at": 7.43, "word": "Gilles, 2 January 2027: \"One is missing in the photo, but let's restore it in the digital version, This is an exception to the rule.\""}},
+  "railing": {"note": "The railing between the pedestals, read on REF-070 (from 13.7 m before the wall) and on the archive's 103456 of 1928 to 1958 (from 21 m, its camera solved on twelve capitals and the sills of both floors: 1.6 px up and down), which shows it from close by. Metres, heights over the top edge of the cornice (9.42 m), which takes out what the two cameras differ by. One coping of one height runs along railing and pedestals; it steps back from pedestal to railing by 0.17 to 0.2 m. Nine balusters stand evenly in a bay, one in its middle: how far that one is shifted against the bay, seen from the side in eight bays, gives their depth. Of the railing nothing is left today: no street view can show it.", "foot": 0.49, "beam": 0.87, "top": 1.12, "step": 0.25, "wide": 0.16, "axis": -0.14, "stepBack": 0.18, "margin": 0.06, "axisMargin": 0.08, "read": {"REF-070": {"foot": 0.53, "beam": 0.92, "top": 1.11}, "103456": {"foot": 0.46, "beam": 0.82, "top": 1.12}}},
   "dormers": {"note": "Four low dormers behind the right half of the parapet, one behind the round head (its hood shows on both sides of it); none on the left half. Places by three cameras: REF-070 from the left, 100166 and 101837 from the right, solved on the pilasters and window sills. Place and depth hang together: margin 0.25 m each. `front`: the front edge of the hood. Under the hood a flat pale face with a pair of sashes; neither side nor foot can be seen.", "at": [4.06, 6.4, 9, 11.45], "half": 0.66, "apex": 11.5, "rise": 0.35, "front": -0.72, "margin": 0.25, "heightMargin": 0.12, "views": ["docs/history/buildings/star-and-garter-1870s-waitaki-100166.jpg", "docs/history/buildings/star-and-garter-and-flett-pre-1877-waitaki-101837.jpg"]}
 }

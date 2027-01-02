@@ -4,6 +4,10 @@
   {
    "day": "2027-01-02",
    "words": "Much better and good for beta"
+  },
+  {
+   "day": "2027-01-02",
+   "words": "thet are good enough for beta"
   }
  ],
  "made": [
@@ -23,6 +27,12 @@
    "guess": "The height of the whole cornice, settled only within 0.1 m",
    "settle": "A measured drawing, or a street view from further off solved together with these",
    "searched": "Three street views of July 2025 and REF-070, solved together",
+   "state": "open"
+  },
+  {
+   "guess": "How far the capitals stand before their pilasters (0.15 m), read on one view only, and their sides, which are plainer than the carving",
+   "settle": "A close picture of one capital from the side",
+   "searched": "Street views of July 2025 from three stands: too coarse for the leaves of the side",
    "state": "open"
   }
  ]
